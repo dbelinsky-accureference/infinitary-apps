@@ -578,7 +578,7 @@ A journey back without some of its iPhone part's cards names them here with the 
 | `tailscale` | `testTailscaleInApp` | `TailscaleJourney` |
 | `talk-tasks` | `testTasksAndSteer` | `TalkTasksJourney` |
 | `cards-carried` | `testCardChoiceCarries` | Phase 1, pending INF-11845 |
-| `talk-compose` | `testComposeAndSend` | Phase 1, pending INF-11857 |
+| `talk-compose` | `testComposeAndSend` | `TalkComposeJourney` |
 | `rest` | `testCharacterAndPastChoices` | Phase 1 |
 
 The approved exceptions have no part in `PHONE_PARTS` beyond `sample` and `cards-swipe`: the widget and app shortcuts are checked by their own tests in Phase 3, as `PhoneGlanceTests` and `PhoneShortcutTests` check them on the iPhone.
