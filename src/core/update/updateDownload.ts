@@ -173,7 +173,17 @@ export async function restoreChannelMarker(
 function diagCa(list: "system" | "default" | "bundled"): string {
   try {
     const all = getCACertificates(list);
-    return `${all.length}${all.some((pem) => new X509Certificate(pem).subject.includes("CN=localhost")) ? "+localhost" : ""}`;
+    const subjects = all.flatMap((pem) => {
+      try {
+        const subject = new X509Certificate(pem).subject;
+        return /localhost|Infinitary check feed/.test(subject)
+          ? [subject.replace(/\s+/g, " ")]
+          : [];
+      } catch {
+        return [];
+      }
+    });
+    return `${all.length}[${subjects.join(";")}]`;
   } catch (error) {
     return `err:${String(error)}`;
   }
