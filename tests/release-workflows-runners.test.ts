@@ -644,7 +644,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "installed-browser-policy.yml:policy",
     // It writes Claude Code's own managed policy as root (docs/testing.md, "The Claude managed tier check on request").
     "claude-managed-tier.yml:tier",
-    // A fork's own builds (docs/fork.md): any pull request into the fork runs them.
+    // A fork's own builds (docs/fork.md), on GitHub's machines since the fork keeps none of its own.
     "fork-builds.yml:stable",
     "fork-builds.yml:release",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
@@ -1216,7 +1216,7 @@ describe("a release's hosted machines", () => {
     });
   });
 
-  it("lets only main's, the swept batch's, a release's, an outside pull request's and a fork's calls pass hosted, never a request", () => {
+  it("lets only main's, the swept batch's, a release's, an outside pull request's and a fork's calls pass hosted", () => {
     const passing: string[] = [];
     for (const file of workflows) {
       for (const [id, job] of Object.entries(workflow(file).jobs)) {
@@ -1243,7 +1243,7 @@ describe("a release's hosted machines", () => {
       "contributors.yml:journeys",
       "contributors.yml:sweep",
       "contributors.yml:windows",
-      // A fork's own builds (docs/fork.md), which any pull request into the fork runs.
+      // A fork's own builds (docs/fork.md), on GitHub's machines since the fork keeps none of its own.
       "fork-builds.yml:linux",
       "fork-builds.yml:windows",
       "journeys.yml:linux-overflow",

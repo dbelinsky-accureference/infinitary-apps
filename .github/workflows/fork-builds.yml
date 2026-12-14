@@ -33,12 +33,15 @@ jobs:
         with:
           fetch-depth: 0
       - run: scripts/fork-stable.test.sh
+      - run: scripts/fork-release.test.sh
       - id: stable
-        run: echo "tag=$(scripts/fork-stable.sh held HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          tag=$(scripts/fork-stable.sh held HEAD)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   # Built as upstream builds a package to try, with no release version: upstream's
-  # release notes catalog takes only upstream's own versions from upstream's
-  # own source commits.
+  # release notes catalog refuses a published version from any other commit
+  # than the one it was published from.
   linux:
     needs: stable
     name: ${{ format('{0} · Linux packages', needs.stable.outputs.trigger) }}
@@ -61,7 +64,6 @@ jobs:
       ref: ${{ github.sha }}
       hosted: true
 
-  # Tagged forge-<stable>-<run number>, so it never reads as one of upstream's `v` tags.
   release:
     if: ${{ github.event_name == 'push' }}
     needs: [stable, linux, windows]
@@ -83,14 +85,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STABLE: ${{ needs.stable.outputs.tag }}
           WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
-        run: |
-          set -euo pipefail
-          # The download against the list its build job wrote, not one from the same download.
-          (cd windows-installer && sha256sum --check --ignore-missing <<< "$WINDOWS_SUMS")
-          tag="forge-${STABLE#v}-$GITHUB_RUN_NUMBER"
-          mkdir release
-          cp linux-packages/*-linux-amd64.deb "release/infinitary-$tag-linux-amd64.deb"
-          cp windows-installer/*-windows-x64-setup.exe "release/Infinitary-$tag-windows-x64-setup.exe"
-          (cd release && sha256sum -- * > SHA256SUMS)
-          gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "$tag" --notes "The forge-patches branch at $GITHUB_SHA, on upstream $STABLE (docs/fork.md)."
+        run: >-
+          scripts/fork-release.sh "$GITHUB_REPOSITORY" "$STABLE" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
+          linux-packages windows-installer

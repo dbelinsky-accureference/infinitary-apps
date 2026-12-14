@@ -17,7 +17,9 @@ newest() { { grep -E "$stable" || true; } | sort -V | tail -n 1; }
 
 held() { git tag --merged "$1" --list 'v*' | newest; }
 
-repo_of() { sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$1"; }
+# owner/name, lower-cased as GitHub matches it, from an https or ssh address;
+# anything before the host, credentials included, is dropped.
+repo_of() { sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$1" | tr '[:upper:]' '[:lower:]'; }
 
 fail() {
   echo "fork-stable: $*" >&2
@@ -30,7 +32,7 @@ take() {
   [[ "$repo" != infinitary-labs/* ]] || fail "$fork is $repo, upstream's own repository; set FORK_REMOTE to the fork."
   # The pull request opens where the fork is read from, so every push must land there too.
   while read -r push; do
-    [[ $(repo_of "$push") == "$repo" ]] || fail "$fork pushes to $push, not to $repo, which it is read from."
+    [[ $(repo_of "$push") == "$repo" ]] || fail "$fork pushes to $(repo_of "$push"), not to $repo, which it is read from."
   done < <(git remote get-url --push --all "$fork")
 
   git fetch --quiet "$fork" "$base"
@@ -46,6 +48,8 @@ take() {
 
   current=$(held "$fork/$base")
   if git merge-base --is-ancestor "$tag" "$fork/$base"; then
+    # The fork's build names its release from the fork's own tags.
+    git push --quiet "$fork" "refs/tags/$tag:refs/tags/$tag"
     echo "$base already holds $tag (its newest stable is $current)."
     return
   fi
@@ -55,15 +59,19 @@ take() {
 
   branch="fork/take-$tag"
   [[ -z $(git status --porcelain --untracked-files=no) ]] || fail "the working tree has changes; commit or set them aside first."
-  if [[ $(git branch --show-current) != "$branch" ]]; then
-    if git rev-parse --verify --quiet "refs/heads/$branch" > /dev/null; then
-      git switch --quiet "$branch"
-    elif git ls-remote --exit-code --heads "$fork" "$branch" > /dev/null; then
-      git fetch --quiet "$fork" "$branch"
-      git switch --quiet -c "$branch" --track "$fork/$branch"
-    else
-      git switch --quiet --no-track -c "$branch" "$fork/$base"
-    fi
+  local sent=""
+  if git ls-remote --exit-code --heads "$fork" "$branch" > /dev/null; then
+    git fetch --quiet "$fork" "+refs/heads/$branch:refs/remotes/$fork/$branch"
+    sent="$fork/$branch"
+  fi
+  if git rev-parse --verify --quiet "refs/heads/$branch" > /dev/null; then
+    [[ $(git branch --show-current) == "$branch" ]] || git switch --quiet "$branch"
+    [[ -z "$sent" ]] || git merge --quiet --ff-only "$sent" ||
+      fail "$branch and $sent have diverged; reconcile them, then run this again."
+  elif [[ -n "$sent" ]]; then
+    git switch --quiet --no-track -c "$branch" "$sent"
+  else
+    git switch --quiet --no-track -c "$branch" "$fork/$base"
   fi
   if ! git merge --quiet --no-ff --no-edit -m "chore(fork): take upstream $tag" "$tag"; then
     [[ -z $(git diff --name-only --diff-filter=U) ]] ||
@@ -71,9 +79,11 @@ take() {
     fail "the merge of $tag failed; git said why above."
   fi
 
-  # The fork's build reads the stable a version holds from the fork's own tags.
   git push --quiet --set-upstream "$fork" "refs/tags/$tag:refs/tags/$tag" "refs/heads/$branch:refs/heads/$branch"
-  pr=$(gh pr list --repo "$repo" --base "$base" --head "$branch" --state open --json url --jq '.[0].url // empty')
+  # A pull request from another fork may share the branch's name.
+  pr=$(gh pr list --repo "$repo" --base "$base" --head "$branch" --state open \
+    --json url,headRepository,headRepositoryOwner \
+    --jq "map(select((.headRepositoryOwner.login + \"/\" + .headRepository.name | ascii_downcase) == \"$repo\"))[0].url // empty")
   if [[ -n "$pr" ]]; then
     echo "$pr"
     return
