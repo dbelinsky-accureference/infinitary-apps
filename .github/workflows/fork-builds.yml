@@ -69,9 +69,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: ./.github/actions/linux-packages
         with:
-          name: linux-packages
+          sums: ${{ needs.linux.outputs.sums }}
           path: linux-packages
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -80,12 +81,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           STABLE: ${{ needs.stable.outputs.tag }}
-          LINUX_SUMS: ${{ needs.linux.outputs.sums }}
           WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
         run: |
           set -euo pipefail
-          # Each download against the list its build job wrote, not one from the same download.
-          (cd linux-packages && sha256sum --check --ignore-missing <<< "$LINUX_SUMS")
+          # The download against the list its build job wrote, not one from the same download.
           (cd windows-installer && sha256sum --check --ignore-missing <<< "$WINDOWS_SUMS")
           tag="forge-${STABLE#v}-$GITHUB_RUN_NUMBER"
           mkdir release
