@@ -1,12 +1,14 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, X509Certificate } from "node:crypto";
 import { createWriteStream, appendFileSync as diagAppend } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir as diagTmpdir } from "node:os";
 import { join as diagJoin, dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { getCACertificates } from "node:tls";
 import * as m from "@shared/i18n/messages.generated";
 import type { UpdateChannel } from "@shared/update";
+import { diagTrustNote as diagTrust } from "../trustedRoots";
 import type { BuildDownload } from "./releaseBuilds";
 import {
   readUpdateMarker,
@@ -61,7 +63,7 @@ export async function downloadChecked(
           : `${String(e)} code=${String((e as { code?: unknown }).code)} | ${describe((e as { cause?: unknown }).cause, depth + 1)}`;
       diagAppend(
         diagJoin(diagTmpdir(), "infinitary-fetch-trace.log"),
-        `${new Date().toISOString()} ${download.url} ${describe(diagError)}\n`,
+        `${new Date().toISOString()} ${download.url} ${describe(diagError)} system=${diagCa("system")} default=${diagCa("default")} bundled=${diagCa("bundled")} trust=${diagTrust()}\n`,
       );
     } catch {}
     throw new UpdateInstallProblem(m.updateDownloadUnreachable());
@@ -166,4 +168,13 @@ export async function restoreChannelMarker(
 ): Promise<void> {
   if (earlier === null) await rm(join(dataRoot, UPDATE_CHANNEL_MARKER), { force: true });
   else await replaceChannelMarker(dataRoot, earlier);
+}
+
+function diagCa(list: "system" | "default" | "bundled"): string {
+  try {
+    const all = getCACertificates(list);
+    return `${all.length}${all.some((pem) => new X509Certificate(pem).subject.includes("CN=localhost")) ? "+localhost" : ""}`;
+  } catch (error) {
+    return `err:${String(error)}`;
+  }
 }

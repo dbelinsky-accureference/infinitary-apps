@@ -103,12 +103,23 @@ let computerTrust: Promise<boolean> = Promise.resolve(false);
 export function trustComputerRootsInBackground(
   read: () => Promise<readonly string[]> = () => readListOffThread("system"),
 ): Promise<boolean> {
+  diagStarted = new Date().toISOString();
   computerTrust = read().then(
     (system) => {
+      diagRead = `${new Date().toISOString()} read ${system.length} localhost=${system.some(
+        (pem) => {
+          try {
+            return new X509Certificate(pem).subject.includes("CN=localhost");
+          } catch {
+            return false;
+          }
+        },
+      )}`;
       if (!systemRoots) keepSystemRoots(system);
       return trustComputerRootsByDefault();
     },
-    () => {
+    (error) => {
+      diagRead = `${new Date().toISOString()} failed ${String(error)}`;
       if (!systemRoots) keepSystemRoots([]);
       return trustComputerRootsByDefault();
     },
@@ -147,4 +158,10 @@ export function trustComputerRootsByDefault(now = Date.now()): boolean {
 export function useSystemRootsForTests(read?: () => readonly string[]): void {
   readSystemRoots = read ?? (() => getCACertificates("system"));
   systemRoots = undefined;
+}
+
+let diagStarted = "never";
+let diagRead = "pending";
+export function diagTrustNote(): string {
+  return `started=${diagStarted} ${diagRead} kept=${systemRoots?.length ?? "none"}`;
 }
