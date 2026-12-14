@@ -671,8 +671,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
-  // A fork's own builds (fork-builds.yml, docs/fork.md): a push to its
-  // `forge-patches` branch, a pull request into it, and a run started by hand.
+  // A fork's own builds (fork-builds.yml, docs/fork.md).
   ...(
     [
       ["push", "Branch push"],

@@ -27,9 +27,12 @@ A push to `forge-patches` also publishes a release of the fork, `forge-<stable>-
 To install the newest on Ubuntu 24.04:
 
 ```sh
+rm -rf /tmp/infinitary
 gh release download --repo <fork> --pattern '*-linux-amd64.deb' --dir /tmp/infinitary
-sudo apt install /tmp/infinitary/infinitary-*-linux-amd64.deb
+sudo apt install --reinstall /tmp/infinitary/infinitary-*-linux-amd64.deb
 ```
+
+Successive fork packages usually report the same version, so a plain `apt install` keeps an earlier fork build installed; `--reinstall` replaces it.
 
 The installed app looks for updates where upstream publishes them (`packaging/release-source.json`), so it offers upstream's newer stables, and taking one replaces the fork's build with upstream's.
 
@@ -43,7 +46,8 @@ scripts/fork-stable.sh take v0.8.19  # a named one
 ```
 
 It merges the stable into `forge-patches` on a branch of its own, `fork/take-<tag>`, with a merge commit, sends the branch and the tag to the fork, and opens the branch's pull request into `forge-patches` on the fork.
-A stable `forge-patches` already holds changes nothing, an alpha tag is refused, and so is an `origin` that is upstream itself.
-When the merge stops on conflicts, resolve them, commit, and run it again: it sends the branch and opens the pull request once.
+A stable `forge-patches` already holds changes nothing, an alpha tag is refused, and so is an `origin` that is upstream itself or that pushes anywhere but the repository it is read from.
+When the merge stops on conflicts, resolve them, commit, and run it again.
+Run again, from this clone or another, it resumes the fork's `fork/take-<tag>` branch and opens a pull request only when none is open.
 Upstream's checks and the fork's builds then run on that pull request, and merging it with a merge commit publishes the fork's release from the push to `forge-patches`.
 `scripts/fork-stable.test.sh` checks the script against an upstream and a fork it makes, and `fork-builds.yml` runs it before it names a release.

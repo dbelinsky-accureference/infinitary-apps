@@ -2,17 +2,8 @@
 # fork-stable.sh - the upstream stables a fork's `forge-patches` branch
 # carries (docs/fork.md).
 #
-# usage: fork-stable.sh held <revision>
-#          Prints the newest upstream stable tag the revision holds.
-#        fork-stable.sh take [vX.Y.Z]
-#          Merges an upstream stable, by default the newest, into
-#          `forge-patches` on a branch of its own with a merge commit, sends
-#          that branch and the tag to the fork, and opens the branch's pull
-#          request into `forge-patches` on the fork. Run again after
-#          resolving a conflict and committing the merge; a stable
-#          `forge-patches` already holds changes nothing.
+# usage: fork-stable.sh held <revision> | take [vX.Y.Z]
 #
-# A stable is a bare vX.Y.Z tag; vX.Y.Z-alpha.N is an alpha (docs/alpha.md).
 # FORK_REMOTE (default origin) names the fork and UPSTREAM_REMOTE (default
 # upstream) the project it was forked from, which this never pushes to.
 set -euo pipefail
@@ -26,17 +17,21 @@ newest() { { grep -E "$stable" || true; } | sort -V | tail -n 1; }
 
 held() { git tag --merged "$1" --list 'v*' | newest; }
 
+repo_of() { sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$1"; }
+
 fail() {
   echo "fork-stable: $*" >&2
   exit 1
 }
 
 take() {
-  local url repo tag current branch
-  url=$(git remote get-url "$fork")
-  [[ "$url" != *infinitary-labs/* ]] || fail "$fork is $url, upstream's own repository; set FORK_REMOTE to the fork."
-  # owner/name, from an https or ssh address of GitHub.
-  repo=$(sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$url")
+  local repo push tag current branch pr
+  repo=$(repo_of "$(git remote get-url "$fork")")
+  [[ "$repo" != infinitary-labs/* ]] || fail "$fork is $repo, upstream's own repository; set FORK_REMOTE to the fork."
+  # The pull request opens where the fork is read from, so every push must land there too.
+  while read -r push; do
+    [[ $(repo_of "$push") == "$repo" ]] || fail "$fork pushes to $push, not to $repo, which it is read from."
+  done < <(git remote get-url --push --all "$fork")
 
   git fetch --quiet "$fork" "$base"
   if [[ $# -gt 0 ]]; then
@@ -63,17 +58,24 @@ take() {
   if [[ $(git branch --show-current) != "$branch" ]]; then
     if git rev-parse --verify --quiet "refs/heads/$branch" > /dev/null; then
       git switch --quiet "$branch"
+    elif git ls-remote --exit-code --heads "$fork" "$branch" > /dev/null; then
+      git fetch --quiet "$fork" "$branch"
+      git switch --quiet -c "$branch" --track "$fork/$branch"
     else
       git switch --quiet --no-track -c "$branch" "$fork/$base"
     fi
   fi
-  git merge --quiet --no-ff --no-edit -m "chore(fork): take upstream $tag" "$tag" ||
-    fail "the merge stopped on conflicts: resolve them, commit, then run this again."
+  if ! git merge --quiet --no-ff --no-edit -m "chore(fork): take upstream $tag" "$tag"; then
+    [[ -z $(git diff --name-only --diff-filter=U) ]] ||
+      fail "the merge stopped on conflicts: resolve them, commit, then run this again."
+    fail "the merge of $tag failed; git said why above."
+  fi
 
   # The fork's build reads the stable a version holds from the fork's own tags.
-  git push --quiet "$fork" "refs/tags/$tag:refs/tags/$tag"
-  git push --quiet --set-upstream "$fork" "$branch"
-  if gh pr view "$branch" --repo "$repo" --json url --jq .url 2> /dev/null; then
+  git push --quiet --set-upstream "$fork" "refs/tags/$tag:refs/tags/$tag" "refs/heads/$branch:refs/heads/$branch"
+  pr=$(gh pr list --repo "$repo" --base "$base" --head "$branch" --state open --json url --jq '.[0].url // empty')
+  if [[ -n "$pr" ]]; then
+    echo "$pr"
     return
   fi
   gh pr create --repo "$repo" --base "$base" --head "$branch" \

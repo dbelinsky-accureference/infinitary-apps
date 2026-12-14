@@ -1,8 +1,9 @@
 name: fork-builds
 
-# A fork's own builds of its `forge-patches` branch (docs/fork.md). Both called
-# workflows build with `--publish never`, so nothing here reaches upstream's
-# release storage.
+# A fork's own builds (docs/fork.md). Both called workflows build with
+# `--publish never`, so nothing here reaches upstream's release storage. Every
+# job runs on GitHub's hosted machines, whatever LINUX_RUNNER says, since a
+# pull request from anyone runs them and the fork keeps no machines of its own.
 
 on:
   push:
@@ -11,18 +12,19 @@ on:
     branches: [forge-patches]
   workflow_dispatch:
 
+# A newer commit of a pull request replaces its older run; every push keeps
+# its own run, and so its release.
 concurrency:
-  group: fork-builds-${{ github.event.pull_request.number || github.ref }}
+  group: fork-builds-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # The newest upstream stable the commit holds, which names its release.
   stable:
     name: ${{ format('{0} · Find the upstream stable', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     outputs:
       trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
       tag: ${{ steps.stable.outputs.tag }}
@@ -45,6 +47,7 @@ jobs:
       trigger: ${{ needs.stable.outputs.trigger }}
       ref: ${{ github.sha }}
       version: ''
+      hosted: true
 
   windows:
     needs: stable
@@ -58,14 +61,12 @@ jobs:
       ref: ${{ github.sha }}
       hosted: true
 
-  # A release per push, tagged forge-<stable>-<run number> so it never reads
-  # as one of upstream's `v` tags, holding the x64 Ubuntu package and the
-  # Windows installer each called workflow built and checked.
+  # Tagged forge-<stable>-<run number>, so it never reads as one of upstream's `v` tags.
   release:
     if: ${{ github.event_name == 'push' }}
     needs: [stable, linux, windows]
     name: ${{ format('{0} · Publish the fork release', needs.stable.outputs.trigger) }}
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
