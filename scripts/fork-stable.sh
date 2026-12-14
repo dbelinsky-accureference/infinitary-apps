@@ -17,9 +17,14 @@ newest() { { grep -E "$stable" || true; } | sort -V | tail -n 1; }
 
 held() { git tag --merged "$1" --list 'v*' | newest; }
 
-# owner/name, lower-cased as GitHub matches it, from an https or ssh address;
-# anything before the host, credentials included, is dropped.
-repo_of() { sed -E 's#^.*github\.com[:/]##; s#\.git$##' <<< "$1" | tr '[:upper:]' '[:lower:]'; }
+# owner/name, lower-cased as GitHub matches it, from any form of GitHub
+# address git takes (https, ssh, ssh over port 443, user@host:path) or a local
+# path ending in github.com/<owner>/<name>, as the tests' fork does. Any other
+# address is kept whole but for its credentials.
+repo_of() {
+  sed -E 's#^[a-z+]+://([^@/]*@)?(ssh\.)?github\.com(:[0-9]+)?/##; s#^([^@/:]*@)?github\.com:##; s#^/.*/github\.com/##
+    s#^([a-z+]+://)[^@/]*@#\1#; s#/$##; s#\.git$##' <<< "$1" | tr '[:upper:]' '[:lower:]'
+}
 
 fail() {
   echo "fork-stable: $*" >&2
@@ -35,7 +40,7 @@ take() {
     [[ $(repo_of "$push") == "$repo" ]] || fail "$fork pushes to $(repo_of "$push"), not to $repo, which it is read from."
   done < <(git remote get-url --push --all "$fork")
 
-  git fetch --quiet "$fork" "$base"
+  git fetch --quiet "$fork" "+refs/heads/$base:refs/remotes/$fork/$base"
   if [[ $# -gt 0 ]]; then
     tag=$1
     [[ "$tag" =~ $stable ]] || fail "$tag is not a stable tag (vX.Y.Z)."

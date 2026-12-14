@@ -676,7 +676,6 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     [
       ["push", "Branch push"],
       ["pull_request", "Pull request"],
-      ["workflow_dispatch", "Manual request"],
     ] as const
   ).map(([event_name, trigger]) => ({
     file: "fork-builds.yml",

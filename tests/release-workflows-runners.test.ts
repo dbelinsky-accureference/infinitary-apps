@@ -1258,6 +1258,12 @@ describe("a release's hosted machines", () => {
     expect(passed(workflow("journeys.yml").jobs["linux-overflow"], "hosted", { inputs: {} })).toBe(
       false,
     );
+    // A fork's push and pull request name no inputs, and pass hosted all the same.
+    for (const id of ["linux", "windows"])
+      expect(
+        passed(workflow("fork-builds.yml").jobs[id], "hosted", { vars: pc, inputs: {} }),
+        id,
+      ).toBe(true);
     // A request names no hosted input of its own.
     for (const file of [
       "verify.yml",

@@ -22,7 +22,6 @@ check() {
     failures=$((failures + 1))
   fi
 }
-# The script's exit status and the last line it printed.
 outcome() {
   local out code=0
   out=$("$script" "$@" 2>&1) || code=$?
@@ -123,6 +122,12 @@ check "a take from a single-branch clone resumes the fork's branch" "exit 0: htt
   "$(cd "$work/single" && outcome take)"
 check "... at the fork's merge" "$merge" "$(git -C "$work/single" rev-parse HEAD)"
 
+git clone --quiet --single-branch -b fork/take-v1.1.0 "$fork" "$work/taker"
+git -C "$work/taker" remote add upstream "$work/upstream"
+check "a take from a clone of the take branch alone finds its pull request" "exit 0: https://github.com/someone/apps/pull/2" \
+  "$(cd "$work/taker" && outcome take v1.1.0)"
+check "... and keeps the merge" "$merge" "$(git -C "$work/taker" rev-parse HEAD)"
+
 commit review.txt "a review edit"
 git push --quiet origin HEAD
 check "a take from a clone behind the fork's branch catches up" "exit 0: https://github.com/someone/apps/pull/2" \
@@ -172,6 +177,10 @@ check "... and sends the resolved merge" "$(git rev-parse HEAD)" \
 git remote set-url --push origin "https://token@github.com/infinitary-labs/infinitary-apps.git"
 check "a fork that pushes elsewhere than it is read from is refused, naming no credential" \
   "exit 1: fork-stable: origin pushes to infinitary-labs/infinitary-apps, not to someone/apps, which it is read from." \
+  "$(outcome take)"
+git remote set-url --push origin "ssh://git@ssh.github.com:443/Other/apps.git"
+check "a push over GitHub's ssh port names its repository" \
+  "exit 1: fork-stable: origin pushes to other/apps, not to someone/apps, which it is read from." \
   "$(outcome take)"
 ln -s someone "$work/github.com/Someone"
 git remote set-url --push origin "$work/github.com/Someone/apps.git"

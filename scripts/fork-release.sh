@@ -33,11 +33,12 @@ cp "${debs[0]}" "$release/infinitary-$tag-linux-amd64.deb"
 cp "${installers[0]}" "$release/Infinitary-$tag-windows-x64-setup.exe"
 (cd "$release" && sha256sum -- * > SHA256SUMS)
 
-# A re-run keeps its run number, so it finds the release its first attempt
-# made and sends the files again in place of any it left unsent.
-if gh release view "$tag" --repo "$repo" > /dev/null 2>&1; then
-  gh release upload "$tag" "$release"/* --repo "$repo" --clobber
-else
-  gh release create "$tag" "$release"/* --repo "$repo" --target "$commit" \
+# Drafted first and published last, so a run stopped part-way leaves a draft
+# that its re-run, keeping its run number and so its tag, completes, and
+# never a public release missing a file.
+if ! gh release view "$tag" --repo "$repo" > /dev/null 2>&1; then
+  gh release create "$tag" --repo "$repo" --draft --target "$commit" \
     --title "$tag" --notes "The forge-patches branch at $commit, on upstream $stable (docs/fork.md)."
 fi
+gh release upload "$tag" "$release"/* --repo "$repo" --clobber
+gh release edit "$tag" --repo "$repo" --draft=false

@@ -12,7 +12,8 @@ A patch stays small and on its own, so one upstream would want can be offered ba
 
 ## The builds
 
-`fork-builds.yml` runs on every pull request into `forge-patches`, on every push to `forge-patches`, and on request.
+`fork-builds.yml` runs on every pull request into `forge-patches` and on every push to `forge-patches`.
+It takes no manual request: GitHub dispatches only a workflow the default branch holds, and the fork's `main` holds upstream's alone.
 They are built as upstream builds a package to try: they report `package.json`'s version and carry the development release notes placeholder.
 Upstream's release notes catalog refuses a version upstream has published from any commit but the one it published it from, so a fork commit cannot carry the stable's own version.
 It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` (`docs/linux-packages.md`, `docs/windows.md`), so the fork follows upstream's recipe with every stable it takes:
@@ -21,10 +22,10 @@ It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` 
 - `windows.yml` builds the x64 installer on GitHub's hosted Windows, with no fresh Windows 11 check, which needs upstream's own machine.
 
 Both build with `--publish never`, and neither package is signed, so Windows warns on the installer's first run.
-A pull request's and a request's packages stay on the run as its `linux-packages` and `windows-installer` artifacts.
+A pull request's packages stay on the run as its `linux-packages` and `windows-installer` artifacts.
 A push to `forge-patches` also publishes a release of the fork, `forge-<stable>-<run number>` after the newest upstream stable the commit holds (`scripts/fork-stable.sh held <revision>`), holding the x64 Ubuntu package and the x64 Windows installer under that name, and their `SHA256SUMS` (`scripts/fork-release.sh`).
 A run whose commit holds no stable tag the fork has fails before it builds.
-Re-running a push's run sends its files again to the release its first attempt made.
+The release is drafted, filled and only then published, so a run stopped part-way leaves a draft, and re-running it completes that same release.
 
 To install the newest on Ubuntu 24.04:
 

@@ -10,7 +10,6 @@ on:
     branches: [forge-patches]
   pull_request:
     branches: [forge-patches]
-  workflow_dispatch:
 
 # A newer commit of a pull request replaces its older run; every push keeps
 # its own run, and so its release.
@@ -23,10 +22,10 @@ permissions:
 
 jobs:
   stable:
-    name: ${{ format('{0} · Find the upstream stable', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
+    name: ${{ format('{0} · Find the upstream stable', github.event_name == 'push' && 'Branch push' || 'Pull request') }}
     runs-on: ubuntu-24.04
     outputs:
-      trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
+      trigger: ${{ github.event_name == 'push' && 'Branch push' || 'Pull request' }}
       tag: ${{ steps.stable.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
