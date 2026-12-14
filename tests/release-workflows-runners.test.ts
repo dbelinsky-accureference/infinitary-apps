@@ -1240,6 +1240,9 @@ describe("a release's hosted machines", () => {
       "contributors.yml:journeys",
       "contributors.yml:sweep",
       "contributors.yml:windows",
+      // A fork's Windows installer (docs/fork.md), which has no fresh
+      // Windows 11 machine to check it on.
+      "fork-builds.yml:windows",
       "journeys.yml:linux-overflow",
       "main.yml:verify",
       "release.yml:linux",

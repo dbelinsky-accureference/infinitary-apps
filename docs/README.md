@@ -132,6 +132,7 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `replay-harness.md`: the replay harness and the interaction eval gate.
 - `release-notes.md`: the release notes ledger, version tracking and the startup note.
 - `alpha.md`: alpha, stable and public downloads, cutting an alpha and promoting one.
+- `fork.md`: a fork's `forge` branch, its own builds and taking a new upstream stable into it.
 - `local-code-signing.md`: local code signing on macOS.
 - `mac-installation.md`: installing and updating Infinitary on a Mac.
 - `windows.md`: the Windows installer and its checks.

@@ -1,0 +1,110 @@
+name: fork-builds
+
+# A fork's own builds of its `forge` branch (docs/fork.md). Both called
+# workflows build with `--publish never`, so nothing here reaches upstream's
+# release storage.
+
+on:
+  push:
+    branches: [forge]
+  pull_request:
+    branches: [forge]
+  workflow_dispatch:
+
+concurrency:
+  group: fork-builds-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The packages carry the newest upstream stable `forge` holds, and the
+  # release notes catalog of that version, as upstream's release packages
+  # its own (release.yml's `notes`).
+  notes:
+    name: ${{ format('{0} · Write the release notes catalog', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: scripts/fork-stable.test.sh
+      - id: version
+        run: |
+          set -euo pipefail
+          tag=$(scripts/fork-stable.sh held HEAD)
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/release-notes.ts generate --repo . --version "$VERSION" --source "$GITHUB_SHA" --out "$RUNNER_TEMP/release-notes/release-notes.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-notes-catalog
+          path: ${{ runner.temp }}/release-notes/
+          if-no-files-found: error
+          retention-days: 3
+
+  linux:
+    needs: notes
+    name: ${{ format('{0} · Linux packages', needs.notes.outputs.trigger) }}
+    uses: ./.github/workflows/linux-packages.yml
+    with:
+      trigger: ${{ needs.notes.outputs.trigger }}
+      ref: ${{ github.sha }}
+      version: ${{ needs.notes.outputs.version }}
+
+  windows:
+    needs: notes
+    name: ${{ format('{0} · Windows installer', needs.notes.outputs.trigger) }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/windows.yml
+    with:
+      trigger: ${{ needs.notes.outputs.trigger }}
+      ref: ${{ github.sha }}
+      version: ${{ needs.notes.outputs.version }}
+      hosted: true
+
+  # A release per push, tagged forge-<version>-<run number> so it never reads
+  # as one of upstream's `v` tags, holding the x64 Ubuntu package and the
+  # Windows installer each called workflow built and checked.
+  release:
+    if: ${{ github.event_name == 'push' }}
+    needs: [notes, linux, windows]
+    name: ${{ format('{0} · Publish the fork release', needs.notes.outputs.trigger) }}
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: linux-packages
+          path: linux-packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-installer
+          path: windows-installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.notes.outputs.version }}
+          LINUX_SUMS: ${{ needs.linux.outputs.sums }}
+          WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
+        run: |
+          set -euo pipefail
+          # Each download against the list its build job wrote, not one from the same download.
+          (cd linux-packages && sha256sum --check --ignore-missing <<< "$LINUX_SUMS")
+          (cd windows-installer && sha256sum --check --ignore-missing <<< "$WINDOWS_SUMS")
+          mkdir release
+          cp linux-packages/*-linux-amd64.deb windows-installer/*-windows-x64-setup.exe release/
+          (cd release && sha256sum -- * > SHA256SUMS)
+          tag="forge-$VERSION-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$tag" --notes "The forge branch at $GITHUB_SHA, on upstream v$VERSION (docs/fork.md)."

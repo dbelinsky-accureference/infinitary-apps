@@ -671,6 +671,19 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  // A fork's own builds (fork-builds.yml, docs/fork.md): a push to its
+  // `forge` branch, a pull request into it, and a run started by hand.
+  ...(
+    [
+      ["push", "Branch push"],
+      ["pull_request", "Pull request"],
+      ["workflow_dispatch", "Manual request"],
+    ] as const
+  ).map(([event_name, trigger]) => ({
+    file: "fork-builds.yml",
+    trigger,
+    scenario: { github: { event_name } },
+  })),
   // The feedback labels (feedback-labels.yml, docs/feedback.md "Triage"): a
   // new issue whose body carries the app's feedback mark.
   {

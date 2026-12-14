@@ -1,0 +1,48 @@
+# A fork's builds
+
+A public fork of `infinitary-labs/infinitary-apps` keeps its own patches on a `forge` branch and builds its own Ubuntu package and Windows installer from it in its own GitHub Actions.
+Nothing here pushes to upstream or publishes anywhere but the fork's own runs and releases.
+
+## The branches
+
+`main` mirrors upstream's `main` and takes no commit of its own; `gh repo sync <fork> --branch main` moves it.
+`forge` starts at upstream's newest stable tag and carries the fork's patches on top of it.
+Each patch is a pull request into `forge`, merged with a merge commit, and a pushed `forge` is never rebased.
+A patch stays small and on its own, so one upstream would want can be offered back under the contributor agreement (`CLA.md`).
+
+## The builds
+
+`fork-builds.yml` runs on every pull request into `forge`, on every push to `forge`, and on request.
+Its packages carry the version of the newest upstream stable the built commit holds (`scripts/fork-stable.sh held <revision>`), with that version's release notes catalog, as upstream's release packages its own.
+It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` (`docs/linux-packages.md`, `docs/windows.md`), so the fork follows upstream's recipe with every stable it takes:
+
+- `linux-packages.yml` builds the x64 and arm64 packages on GitHub's hosted Ubuntu and installs and runs each on a clean copy of its system, Ubuntu 24.04 among them.
+- `windows.yml` builds the x64 installer on GitHub's hosted Windows, with no fresh Windows 11 check, which needs upstream's own machine.
+
+Both build with `--publish never`, and neither package is signed, so Windows warns on the installer's first run.
+A pull request's and a request's packages stay on the run as its `linux-packages` and `windows-installer` artifacts.
+A push to `forge` also publishes a release of the fork, `forge-<version>-<run number>`, holding the x64 Ubuntu package, the x64 Windows installer and their `SHA256SUMS`.
+
+To install the newest on Ubuntu 24.04:
+
+```sh
+gh release download --repo <fork> --pattern '*-linux-amd64.deb' --dir /tmp/infinitary
+sudo apt install /tmp/infinitary/infinitary-*-linux-amd64.deb
+```
+
+The installed app looks for updates where upstream publishes them (`packaging/release-source.json`), so it offers upstream's newer stables, and taking one replaces the fork's build with upstream's.
+
+## Taking a new upstream stable
+
+From a clone whose `origin` is the fork and `upstream` is `infinitary-labs/infinitary-apps` (`FORK_REMOTE` and `UPSTREAM_REMOTE` name other remotes):
+
+```sh
+scripts/fork-stable.sh take          # the newest stable
+scripts/fork-stable.sh take v0.8.19  # a named one
+```
+
+It merges the stable into `forge` on a branch of its own, `fork/take-<tag>`, with a merge commit, sends the branch and the tag to the fork, and opens the branch's pull request into `forge` on the fork.
+A stable `forge` already holds changes nothing, an alpha tag is refused, and so is an `origin` that is upstream itself.
+When the merge stops on conflicts, resolve them, commit, and run it again: it sends the branch and opens the pull request once.
+Upstream's checks and the fork's builds then run on that pull request, and merging it with a merge commit publishes the fork's release from the push to `forge`.
+`scripts/fork-stable.test.sh` checks the script against an upstream and a fork it makes, and `fork-builds.yml` runs it before it reads a version.
