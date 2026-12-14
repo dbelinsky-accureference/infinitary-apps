@@ -1,15 +1,16 @@
 #!/bin/bash
-# fork-stable.sh - the upstream stables a fork's `forge` branch carries
-# (docs/fork.md).
+# fork-stable.sh - the upstream stables a fork's `forge-patches` branch
+# carries (docs/fork.md).
 #
 # usage: fork-stable.sh held <revision>
 #          Prints the newest upstream stable tag the revision holds.
 #        fork-stable.sh take [vX.Y.Z]
-#          Merges an upstream stable, by default the newest, into `forge` on
-#          a branch of its own with a merge commit, sends that branch and the
-#          tag to the fork, and opens the branch's pull request into `forge`
-#          on the fork. Run again after resolving a conflict and committing
-#          the merge; a stable `forge` already holds changes nothing.
+#          Merges an upstream stable, by default the newest, into
+#          `forge-patches` on a branch of its own with a merge commit, sends
+#          that branch and the tag to the fork, and opens the branch's pull
+#          request into `forge-patches` on the fork. Run again after
+#          resolving a conflict and committing the merge; a stable
+#          `forge-patches` already holds changes nothing.
 #
 # A stable is a bare vX.Y.Z tag; vX.Y.Z-alpha.N is an alpha (docs/alpha.md).
 # FORK_REMOTE (default origin) names the fork and UPSTREAM_REMOTE (default
@@ -18,7 +19,7 @@ set -euo pipefail
 
 fork=${FORK_REMOTE:-origin}
 upstream=${UPSTREAM_REMOTE:-upstream}
-base=forge
+base=forge-patches
 stable='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
 newest() { { grep -E "$stable" || true; } | sort -V | tail -n 1; }

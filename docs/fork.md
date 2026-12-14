@@ -1,18 +1,18 @@
 # A fork's builds
 
-A public fork of `infinitary-labs/infinitary-apps` keeps its own patches on a `forge` branch and builds its own Ubuntu package and Windows installer from it in its own GitHub Actions.
+A public fork of `infinitary-labs/infinitary-apps` keeps its own patches on a `forge-patches` branch and builds its own Ubuntu package and Windows installer from it in its own GitHub Actions.
 Nothing here pushes to upstream or publishes anywhere but the fork's own runs and releases.
 
 ## The branches
 
 `main` mirrors upstream's `main` and takes no commit of its own; `gh repo sync <fork> --branch main` moves it.
-`forge` starts at upstream's newest stable tag and carries the fork's patches on top of it.
-Each patch is a pull request into `forge`, merged with a merge commit, and a pushed `forge` is never rebased.
+`forge-patches` starts at upstream's newest stable tag and carries the fork's patches on top of it.
+Each patch is a pull request into `forge-patches`, merged with a merge commit, and a pushed `forge-patches` is never rebased.
 A patch stays small and on its own, so one upstream would want can be offered back under the contributor agreement (`CLA.md`).
 
 ## The builds
 
-`fork-builds.yml` runs on every pull request into `forge`, on every push to `forge`, and on request.
+`fork-builds.yml` runs on every pull request into `forge-patches`, on every push to `forge-patches`, and on request.
 Its packages carry the version of the newest upstream stable the built commit holds (`scripts/fork-stable.sh held <revision>`), with that version's release notes catalog, as upstream's release packages its own.
 It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` (`docs/linux-packages.md`, `docs/windows.md`), so the fork follows upstream's recipe with every stable it takes:
 
@@ -21,7 +21,7 @@ It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` 
 
 Both build with `--publish never`, and neither package is signed, so Windows warns on the installer's first run.
 A pull request's and a request's packages stay on the run as its `linux-packages` and `windows-installer` artifacts.
-A push to `forge` also publishes a release of the fork, `forge-<version>-<run number>`, holding the x64 Ubuntu package, the x64 Windows installer and their `SHA256SUMS`.
+A push to `forge-patches` also publishes a release of the fork, `forge-<version>-<run number>`, holding the x64 Ubuntu package, the x64 Windows installer and their `SHA256SUMS`.
 
 To install the newest on Ubuntu 24.04:
 
@@ -41,8 +41,8 @@ scripts/fork-stable.sh take          # the newest stable
 scripts/fork-stable.sh take v0.8.19  # a named one
 ```
 
-It merges the stable into `forge` on a branch of its own, `fork/take-<tag>`, with a merge commit, sends the branch and the tag to the fork, and opens the branch's pull request into `forge` on the fork.
-A stable `forge` already holds changes nothing, an alpha tag is refused, and so is an `origin` that is upstream itself.
+It merges the stable into `forge-patches` on a branch of its own, `fork/take-<tag>`, with a merge commit, sends the branch and the tag to the fork, and opens the branch's pull request into `forge-patches` on the fork.
+A stable `forge-patches` already holds changes nothing, an alpha tag is refused, and so is an `origin` that is upstream itself.
 When the merge stops on conflicts, resolve them, commit, and run it again: it sends the branch and opens the pull request once.
-Upstream's checks and the fork's builds then run on that pull request, and merging it with a merge commit publishes the fork's release from the push to `forge`.
+Upstream's checks and the fork's builds then run on that pull request, and merging it with a merge commit publishes the fork's release from the push to `forge-patches`.
 `scripts/fork-stable.test.sh` checks the script against an upstream and a fork it makes, and `fork-builds.yml` runs it before it reads a version.

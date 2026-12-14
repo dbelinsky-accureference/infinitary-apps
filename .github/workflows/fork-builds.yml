@@ -1,14 +1,14 @@
 name: fork-builds
 
-# A fork's own builds of its `forge` branch (docs/fork.md). Both called
+# A fork's own builds of its `forge-patches` branch (docs/fork.md). Both called
 # workflows build with `--publish never`, so nothing here reaches upstream's
 # release storage.
 
 on:
   push:
-    branches: [forge]
+    branches: [forge-patches]
   pull_request:
-    branches: [forge]
+    branches: [forge-patches]
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  # The packages carry the newest upstream stable `forge` holds, and the
+  # The packages carry the newest upstream stable `forge-patches` holds, and the
   # release notes catalog of that version, as upstream's release packages
   # its own (release.yml's `notes`).
   notes:
@@ -107,4 +107,4 @@ jobs:
           (cd release && sha256sum -- * > SHA256SUMS)
           tag="forge-$VERSION-$GITHUB_RUN_NUMBER"
           gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "$tag" --notes "The forge branch at $GITHUB_SHA, on upstream v$VERSION (docs/fork.md)."
+            --title "$tag" --notes "The forge-patches branch at $GITHUB_SHA, on upstream v$VERSION (docs/fork.md)."

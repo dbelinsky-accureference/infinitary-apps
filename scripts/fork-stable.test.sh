@@ -1,8 +1,8 @@
 #!/bin/bash
 # fork-stable.test.sh - runs scripts/fork-stable.sh against an upstream and a
 # fork made here, with a stand-in for gh that records what it was asked. Its
-# forge carries no patch yet, as a new fork's does, so only a merge commit
-# keeps the take from fast-forwarding forge onto upstream's history.
+# forge-patches carries no patch yet, as a new fork's does, so only a merge
+# commit keeps the take from fast-forwarding it onto upstream's history.
 # fork-builds.yml runs it before it trusts the script's version.
 set -euo pipefail
 
@@ -49,8 +49,8 @@ commit app.txt three && git tag v1.1.0
 commit app.txt four && git tag v1.1.1-alpha.1
 
 git init --quiet --bare -b trunk "$work/github.com/someone/apps.git"
-git push --quiet "$work/github.com/someone/apps.git" v1.0.0:refs/heads/forge v1.0.0
-git clone --quiet -b forge "$work/github.com/someone/apps.git" "$work/clone"
+git push --quiet "$work/github.com/someone/apps.git" v1.0.0:refs/heads/forge-patches v1.0.0
+git clone --quiet -b forge-patches "$work/github.com/someone/apps.git" "$work/clone"
 cd "$work/clone"
 git remote add upstream "$work/upstream"
 
@@ -58,22 +58,22 @@ check "held names the newest stable a revision holds" v1.0.0 "$("$script" held H
 "$script" take > /dev/null
 check "held skips alphas" v1.1.0 "$("$script" held v1.1.1-alpha.1)"
 check "take merges on a branch of its own" fork/take-v1.1.0 "$(git branch --show-current)"
-check "the merge's parents are forge and the stable" \
-  "$(git rev-parse origin/forge) $(git rev-parse v1.1.0)" "$(git log -1 --format=%P)"
+check "the merge's parents are forge-patches and the stable" \
+  "$(git rev-parse origin/forge-patches) $(git rev-parse v1.1.0)" "$(git log -1 --format=%P)"
 check "the merge says what it takes" "chore(fork): take upstream v1.1.0" "$(git log -1 --format=%s)"
 check "the fork holds the branch" "$(git rev-parse HEAD)" \
   "$(git ls-remote origin refs/heads/fork/take-v1.1.0 | cut -f1)"
 check "the fork holds the tag" "$(git rev-parse v1.1.0)" "$(git ls-remote origin refs/tags/v1.1.0 | cut -f1)"
-check "the pull request goes into forge on the fork" 1 \
-  "$(grep -c -- '^pr create --repo someone/apps --base forge --head fork/take-v1.1.0 ' "$GH_LOG")"
+check "the pull request goes into forge-patches on the fork" 1 \
+  "$(grep -c -- '^pr create --repo someone/apps --base forge-patches --head fork/take-v1.1.0 ' "$GH_LOG")"
 
 merge=$(git rev-parse HEAD)
 "$script" take > /dev/null
 check "a second take keeps the merge" "$merge" "$(git rev-parse HEAD)"
 check "a second take opens no second pull request" 1 "$(grep -c '^pr create' "$GH_LOG")"
 
-git push --quiet origin HEAD:forge
-check "a stable forge holds changes nothing" "forge already holds v1.1.0 (its newest stable is v1.1.0)." \
+git push --quiet origin HEAD:forge-patches
+check "a stable forge-patches holds changes nothing" "forge-patches already holds v1.1.0 (its newest stable is v1.1.0)." \
   "$("$script" take v1.1.0)"
 check "an alpha is refused" "fork-stable: v1.1.1-alpha.1 is not a stable tag (vX.Y.Z)." \
   "$("$script" take v1.1.1-alpha.1 2>&1 || true)"
