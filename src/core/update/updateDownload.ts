@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createWriteStream, appendFileSync as diagAppend } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { tmpdir as diagTmpdir } from "node:os";
+import { join as diagJoin, dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import * as m from "@shared/i18n/messages.generated";
@@ -52,7 +53,17 @@ export async function downloadChecked(
       redirect: "follow",
       ...(options.signal ? { signal: options.signal } : {}),
     });
-  } catch {
+  } catch (diagError) {
+    try {
+      const describe = (e: unknown, depth = 0): string =>
+        depth > 4 || !e
+          ? ""
+          : `${String(e)} code=${String((e as { code?: unknown }).code)} | ${describe((e as { cause?: unknown }).cause, depth + 1)}`;
+      diagAppend(
+        diagJoin(diagTmpdir(), "infinitary-fetch-trace.log"),
+        `${new Date().toISOString()} ${download.url} ${describe(diagError)}\n`,
+      );
+    } catch {}
     throw new UpdateInstallProblem(m.updateDownloadUnreachable());
   }
   if (!response.ok || !response.body) {

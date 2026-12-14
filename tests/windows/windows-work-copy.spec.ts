@@ -328,7 +328,18 @@ test("a Windows PC's work keeps its own copy of the home's version, goes back fr
     await test.step("the home's download order keeps its version's zip as the work's first copy, in an owner-only folder under %LOCALAPPDATA%, and Task Scheduler starts it", async () => {
       const reachedBefore = home?.reached.length ?? 0;
       const answer = await download(zipName(version), join(installers, zipName(version)));
-      keep("work-copy-first-answer.json", JSON.stringify(answer, null, 2));
+      keep(
+        "work-copy-first-answer.json",
+        JSON.stringify({ ...answer, at: new Date().toISOString() }, null, 2),
+      );
+      for (const [from, to] of [
+        [join(workDir, "work.log"), "diag-work-first.log"],
+        [join(process.env.TEMP ?? "", "infinitary-fetch-trace.log"), "diag-fetch-trace.log"],
+      ] as const) {
+        try {
+          if (evidence) copyFileSync(from, join(evidence, to));
+        } catch {}
+      }
       expect(answer).toMatchObject({ restarts: true });
       const task = runTask(label);
       keep("work-copy-task-first.json", JSON.stringify(task, null, 2));
