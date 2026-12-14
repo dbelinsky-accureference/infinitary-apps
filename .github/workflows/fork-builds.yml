@@ -19,67 +19,52 @@ permissions:
   contents: read
 
 jobs:
-  # The packages carry the newest upstream stable `forge-patches` holds, and the
-  # release notes catalog of that version, as upstream's release packages
-  # its own (release.yml's `notes`).
-  notes:
-    name: ${{ format('{0} · Write the release notes catalog', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
+  # The newest upstream stable the commit holds, which names its release.
+  stable:
+    name: ${{ format('{0} · Find the upstream stable', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     outputs:
       trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
-      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.stable.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
       - run: scripts/fork-stable.test.sh
-      - id: version
-        run: |
-          set -euo pipefail
-          tag=$(scripts/fork-stable.sh held HEAD)
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-      - env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: node scripts/release-notes.ts generate --repo . --version "$VERSION" --source "$GITHUB_SHA" --out "$RUNNER_TEMP/release-notes/release-notes.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: release-notes-catalog
-          path: ${{ runner.temp }}/release-notes/
-          if-no-files-found: error
-          retention-days: 3
+      - id: stable
+        run: echo "tag=$(scripts/fork-stable.sh held HEAD)" >> "$GITHUB_OUTPUT"
 
+  # Built as upstream builds a package to try, with no release version: upstream's
+  # release notes catalog takes only upstream's own versions from upstream's
+  # own source commits.
   linux:
-    needs: notes
-    name: ${{ format('{0} · Linux packages', needs.notes.outputs.trigger) }}
+    needs: stable
+    name: ${{ format('{0} · Linux packages', needs.stable.outputs.trigger) }}
     uses: ./.github/workflows/linux-packages.yml
     with:
-      trigger: ${{ needs.notes.outputs.trigger }}
+      trigger: ${{ needs.stable.outputs.trigger }}
       ref: ${{ github.sha }}
-      version: ${{ needs.notes.outputs.version }}
+      version: ''
 
   windows:
-    needs: notes
-    name: ${{ format('{0} · Windows installer', needs.notes.outputs.trigger) }}
+    needs: stable
+    name: ${{ format('{0} · Windows installer', needs.stable.outputs.trigger) }}
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/windows.yml
     with:
-      trigger: ${{ needs.notes.outputs.trigger }}
+      trigger: ${{ needs.stable.outputs.trigger }}
       ref: ${{ github.sha }}
-      version: ${{ needs.notes.outputs.version }}
       hosted: true
 
-  # A release per push, tagged forge-<version>-<run number> so it never reads
+  # A release per push, tagged forge-<stable>-<run number> so it never reads
   # as one of upstream's `v` tags, holding the x64 Ubuntu package and the
   # Windows installer each called workflow built and checked.
   release:
     if: ${{ github.event_name == 'push' }}
-    needs: [notes, linux, windows]
-    name: ${{ format('{0} · Publish the fork release', needs.notes.outputs.trigger) }}
+    needs: [stable, linux, windows]
+    name: ${{ format('{0} · Publish the fork release', needs.stable.outputs.trigger) }}
     runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: write
@@ -94,7 +79,7 @@ jobs:
           path: windows-installer
       - env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.notes.outputs.version }}
+          STABLE: ${{ needs.stable.outputs.tag }}
           LINUX_SUMS: ${{ needs.linux.outputs.sums }}
           WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
         run: |
@@ -102,9 +87,10 @@ jobs:
           # Each download against the list its build job wrote, not one from the same download.
           (cd linux-packages && sha256sum --check --ignore-missing <<< "$LINUX_SUMS")
           (cd windows-installer && sha256sum --check --ignore-missing <<< "$WINDOWS_SUMS")
+          tag="forge-${STABLE#v}-$GITHUB_RUN_NUMBER"
           mkdir release
-          cp linux-packages/*-linux-amd64.deb windows-installer/*-windows-x64-setup.exe release/
+          cp linux-packages/*-linux-amd64.deb "release/infinitary-$tag-linux-amd64.deb"
+          cp windows-installer/*-windows-x64-setup.exe "release/Infinitary-$tag-windows-x64-setup.exe"
           (cd release && sha256sum -- * > SHA256SUMS)
-          tag="forge-$VERSION-$GITHUB_RUN_NUMBER"
           gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "$tag" --notes "The forge-patches branch at $GITHUB_SHA, on upstream v$VERSION (docs/fork.md)."
+            --title "$tag" --notes "The forge-patches branch at $GITHUB_SHA, on upstream $STABLE (docs/fork.md)."

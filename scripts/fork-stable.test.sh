@@ -3,7 +3,7 @@
 # fork made here, with a stand-in for gh that records what it was asked. Its
 # forge-patches carries no patch yet, as a new fork's does, so only a merge
 # commit keeps the take from fast-forwarding it onto upstream's history.
-# fork-builds.yml runs it before it trusts the script's version.
+# fork-builds.yml runs it before it names a release from the script.
 set -euo pipefail
 
 script=$(cd "$(dirname "$0")" && pwd)/fork-stable.sh

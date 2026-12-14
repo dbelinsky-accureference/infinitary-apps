@@ -13,7 +13,8 @@ A patch stays small and on its own, so one upstream would want can be offered ba
 ## The builds
 
 `fork-builds.yml` runs on every pull request into `forge-patches`, on every push to `forge-patches`, and on request.
-Its packages carry the version of the newest upstream stable the built commit holds (`scripts/fork-stable.sh held <revision>`), with that version's release notes catalog, as upstream's release packages its own.
+They are built as upstream builds a package to try: they report `package.json`'s version and carry the development release notes placeholder.
+Upstream's release notes catalog takes only upstream's own `X.Y.Z` and `X.Y.Z-alpha.N` versions, each from the commit upstream published it from, so a fork commit cannot carry one.
 It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` (`docs/linux-packages.md`, `docs/windows.md`), so the fork follows upstream's recipe with every stable it takes:
 
 - `linux-packages.yml` builds the x64 and arm64 packages on GitHub's hosted Ubuntu and installs and runs each on a clean copy of its system, Ubuntu 24.04 among them.
@@ -21,7 +22,7 @@ It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` 
 
 Both build with `--publish never`, and neither package is signed, so Windows warns on the installer's first run.
 A pull request's and a request's packages stay on the run as its `linux-packages` and `windows-installer` artifacts.
-A push to `forge-patches` also publishes a release of the fork, `forge-<version>-<run number>`, holding the x64 Ubuntu package, the x64 Windows installer and their `SHA256SUMS`.
+A push to `forge-patches` also publishes a release of the fork, `forge-<stable>-<run number>` after the newest upstream stable the commit holds (`scripts/fork-stable.sh held <revision>`), holding the x64 Ubuntu package and the x64 Windows installer under that name, and their `SHA256SUMS`.
 
 To install the newest on Ubuntu 24.04:
 
@@ -45,4 +46,4 @@ It merges the stable into `forge-patches` on a branch of its own, `fork/take-<ta
 A stable `forge-patches` already holds changes nothing, an alpha tag is refused, and so is an `origin` that is upstream itself.
 When the merge stops on conflicts, resolve them, commit, and run it again: it sends the branch and opens the pull request once.
 Upstream's checks and the fork's builds then run on that pull request, and merging it with a merge commit publishes the fork's release from the push to `forge-patches`.
-`scripts/fork-stable.test.sh` checks the script against an upstream and a fork it makes, and `fork-builds.yml` runs it before it reads a version.
+`scripts/fork-stable.test.sh` checks the script against an upstream and a fork it makes, and `fork-builds.yml` runs it before it names a release.
