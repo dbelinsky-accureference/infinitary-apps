@@ -31,21 +31,22 @@ import { rulePointerText, type WakeRule } from "./rulePointer";
 import type { KindWords, WakeKeyedTask, WakeTask } from "./wakes";
 
 export type ReportFacts =
-  | {
+  | ({
       /** Host-owned delivery between a review and its builder, through the durable task lane. */
       kind: "review-handoff";
       from: string;
       head: string;
-      stage: ReviewHandoffData["stage"];
-      /** Absent from a reread whose last verdict raised no finding for the builder to answer. */
-      excerpt?: string;
       findings?: string[];
       history?: ReviewHistoryEntry[];
       /** The round its record names (`ReviewHandoffData.round`); never in the words served. */
       round?: number;
       /** The change's lines at `head`, when the host read them (`ReviewHandoffData.lines`). */
       lines?: RoundLines;
-    }
+    } & (
+      | { stage: Exclude<ReviewHandoffData["stage"], "reread">; excerpt: string }
+      /** A reread carries no excerpt when the builder's report answers no finding. */
+      | { stage: "reread"; excerpt?: string }
+    ))
   | {
       kind: "requested-response";
       requestId: string;
