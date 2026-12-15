@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HOME } from "@shared/deviceNames";
+import { said, saidLine } from "@shared/i18n/said";
 import { NO_POLICY } from "@shared/managedPolicy";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import type { InterruptEventData } from "@shared/provenance";
@@ -1090,6 +1091,10 @@ export class CrewSessions {
       // A context or refusal restart is already on its lane (`restarting`).
       if (!restarting) this.recordRestart(task.id, task.key, machine, fresh);
       if (fresh.changed === "context") task.contextRecovered = true;
+      if (fresh.changed === "round") {
+        const { text, ...fact } = saidLine(said("restartReviewRound"));
+        this.core.options.tasks.note(task.id, text, { news: false, data: fact });
+      }
     }
     const movedThere = this.core.options.tasks.get(record.id)?.shape?.computer_move;
     if (movedThere?.restartFrom !== undefined) {

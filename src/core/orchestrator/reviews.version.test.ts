@@ -720,9 +720,11 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(round).toContain(`Host handoff from ${env.tasks.get(builderId)?.key}`);
       expect(round).toContain(answer);
       // The review's Activity line for the new conversation follows the reader's language.
-      const renewed = env.tasks
+      const renewals = env.tasks
         .timeline(reviewId)
-        .find((event) => event.kind === "note" && event.text.includes("new review round"));
+        .filter((event) => event.kind === "note" && event.text.includes("new review round"));
+      expect(renewals).toHaveLength(1);
+      const renewed = renewals[0];
       const line = { text: renewed?.text ?? "", said: renewed?.data?.said as Said | undefined };
       expect(line.said).toEqual({ m: "restartReviewRound" });
       expect(inLanguage("fr", () => wordedLine(line))).not.toBe(line.text);
@@ -789,6 +791,86 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(third).toContain(fixed);
       expect(third.indexOf("The flush is never awaited.")).toBeLessThan(third.indexOf(disputed));
       expect(third.indexOf(disputed)).toBeLessThan(third.indexOf("The comment names no queue."));
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  it("writes the new round's Activity line once its conversation is accepted, not when an open fails", async () => {
+    const fresh = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const owners: string[] = [];
+    const env = setup(builder, {
+      open: async (spec) => {
+        owners.push(spec.owner);
+        const nth = owners.filter((owner) => owner === spec.owner).length;
+        if (spec.owner === owners[0]) return builder;
+        if (nth === 1) return reviewer;
+        if (nth === 2) throw new Error("The provider refused to open a conversation.");
+        return fresh;
+      },
+    });
+    const repo = gitRepo();
+    try {
+      const { repo: view } = await env.repos.setup({
+        kind: "adopt",
+        path: repo.dir,
+        name: repo.name,
+      });
+      env.repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId: builderId } = await env.supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+      });
+      await tick();
+      await reportTurn(builder, builderId, "Intent: fix. Verified: ten runs on the final commit.");
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(OLD);
+      const { taskId: reviewId } = await env.supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: builderId },
+      });
+      await tick();
+      await reviewTurn(env, reviewer, reviewId, "F1: the flush is never awaited.", {
+        code: "findings",
+        findings: [
+          {
+            id: "F1",
+            severity: "warning",
+            file: "meter.test.ts",
+            line: 3,
+            text: "The flush is never awaited.",
+            action: "auto-fix",
+          },
+        ],
+      });
+      await vi.waitFor(() => expect(builder.promptCalls.at(-1)).toContain("Auto-fix findings"));
+      const roundLines = () =>
+        env.tasks
+          .timeline(reviewId)
+          .filter((event) => (event.data?.said as Said | undefined)?.m === "restartReviewRound");
+      const answer = "F1 is already awaited one line up; nothing to commit.";
+      await env.specs[0]?.onReport?.(answer);
+      await reportTurn(builder, builderId, answer);
+      await vi.waitFor(() =>
+        expect(
+          env.tasks
+            .timeline(reviewId)
+            .some((event) => event.text.includes("its new conversation could not open")),
+        ).toBe(true),
+      );
+      expect(roundLines()).toEqual([]);
+
+      await env.supervisor.steer.steerFromCrewmateTab(reviewId, "Read the builder's answer now.");
+      await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+      expect(fresh.promptCalls[0]).toContain("a new review round opens a new conversation");
+      expect(fresh.promptCalls[0]).toContain(answer);
+      expect(roundLines()).toHaveLength(1);
     } finally {
       repo.dispose();
     }

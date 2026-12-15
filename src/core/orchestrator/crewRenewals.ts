@@ -1,4 +1,4 @@
-import { englishOf, type Said, said, saidLine } from "@shared/i18n/said";
+import { englishOf, said } from "@shared/i18n/said";
 import { capWithOverflow } from "../overflow";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -20,8 +20,6 @@ export const CONTEXT_CONTINUE_TEXT =
 /** The task's timeline line when a new conversation replaces one over the model's context limit. */
 const CONTEXT_RENEWED_NOTE =
   "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
-const renewedNote = (changed: "context" | "round"): { text: string; said?: Said } =>
-  changed === "round" ? saidLine(said("restartReviewRound")) : { text: CONTEXT_RENEWED_NOTE };
 /** Why its conversation was let go, in the failed turn the first mate hears when no new one opens. */
 // i18n-exempt: served to the first mate's model, which reads English
 const RENEWAL_FAILED_LEADS = {
@@ -345,16 +343,18 @@ export class CrewRenewals {
    * as the fresh conversation's first turn; and a wake of a conversation
    * marked full (`contextSpent`, from `deliverPendingToTask`), whose waking
    * rows go there instead. A reviewer's renews for a new review round
-   * (`round`, `CrewSessions.queueRoundRestart`), whose handoff goes there. The
-   * earlier conversation's file stays. A reopen that fails is a note on the
-   * task, and the first mate hears it as the failed turn it is.
+   * (`CrewSessions.queueRoundRestart`), whose turn's words go there; its
+   * Activity line waits for that conversation to be accepted
+   * (`CrewSessions.openResumed`). The earlier conversation's file stays. A
+   * reopen that fails is a note on the task, and the first mate hears it as
+   * the failed turn it is.
    */
   async renewConversation(task: TaskRuntime, renewal: "context" | RoundRestart): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
     const changed = renewal === "context" ? renewal : renewal.changed;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;
-    const { text, ...fact } = renewedNote(changed);
-    this.core.options.tasks.note(task.id, text, { news: false, data: fact });
+    if (changed === "context")
+      this.core.options.tasks.note(task.id, CONTEXT_RENEWED_NOTE, { news: false });
     this.core.sessions.releaseSession(task);
     this.core.tasks.delete(task.id);
     try {
