@@ -37,7 +37,8 @@ sudo apt install --reinstall /tmp/infinitary/infinitary-*-linux-amd64.deb
 
 Successive fork packages usually report the same version, so a plain `apt install` keeps an earlier fork build installed; `--reinstall` replaces it.
 
-The installed app looks for updates where upstream publishes them (`packaging/release-source.json`), so it offers upstream's newer stables, and taking one replaces the fork's build with upstream's.
+Both builds carry `packaging/fork-release-source.json` as their release source (the `release_source` input), so the installed app looks for updates in the fork's own releases alone and never in upstream's download storage or Homebrew tap.
+Its builds file would be `feeds/infinitary-builds.json` on a release tagged `feeds`, which the fork does not publish, so a fork build offers no update.
 
 ## Taking a new upstream stable
 

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-release-source",
+      "reason": "The fork's own release source: its builds look for updates in the fork's releases and never upstream's; upstream's builds are unchanged."
+    }
+  ]
+}
