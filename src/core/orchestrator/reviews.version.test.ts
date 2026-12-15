@@ -551,7 +551,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(brief).not.toContain("Intent: fix. Committed the flush.");
       expect(brief).not.toContain(earlier);
       expect(brief).toContain(
-        "Its reports are on its record, 2 so far. Your review is independent of them: your assignment serves none",
+        "Its reports are on its record, 2 so far. Your review is independent of them, and your assignment serves none.",
       );
       const read = () =>
         reviewer.emit({

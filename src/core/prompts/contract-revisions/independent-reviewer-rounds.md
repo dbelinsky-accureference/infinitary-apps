@@ -12,10 +12,11 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
   The review brief's report part is gone, and a handoff inside a round no longer serves the builder's newest report.
   The review instruction judges the change against the user's words alone, names the evidence folder and the live-validation record as the test record in place of the builder's Verified section, and drops "beside the builder's reasons for it".
   The steps part reads the saved offer only.
-  The review basis counts the builder's reports and says the review reads one only for the check result the push condition names.
-- **The push condition keeps its behaviour.**
-  Its lead now says the builder states the check's result in its report, which the assignment does not serve, and names the `tasks` query (key, field reports) that reads only that result.
-  Owed and confirm are unchanged.
+  The review basis counts the builder's reports and says the assignment serves none.
+- **The push condition reads the check's output in the evidence folder** (home: the push condition part of the brief, and the careful-change skill for the builder).
+  Its lead now says the builder saves the check's output at the exact head in its evidence folder, where the reviewer reads the result, never in the builder's reports.
+  Owed reads "when the builder's evidence folder holds no passing result" and confirm reads "from its output in the builder's evidence folder"; what each holds or clears is unchanged.
+  The careful-change skill tells the builder to save that output at each version in its evidence folder, where its reviewer reads it.
 - **The reread handoff keeps the builder's report** as its answer to the earlier findings, only after a verdict that raised findings.
   `REVIEW_HANDOFF_NEXT.reread` and the honor rule call it the builder's answer.
   After a verdict with no findings, the handoff's words in place of the report say the last verdict raised no finding to answer and the change, its evidence or its validation state moved since.
@@ -27,7 +28,7 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
   A finding that claims wrong behaviour names an entry point the running application has, under a real deployment's configuration and data, each hop as file:line and the observed outcome.
   The reviewer shows each hop reachable from the code, drops a finding whose path needs inputs, states or configuration no deployment has, and keeps one it cannot path as info marked unproven.
 
-These are a crewmate's brief, a wake and a restart's words.
+These are a crewmate's brief, a wake, a restart's words and the careful-change skill, whose sentences it only adds to.
 The Firstmate's prompt and tools are unchanged, and no fixed context grows.
 
 The served-sentence list from `node scripts/served-sentences.ts`, run against the change's base, marks nothing, since it reads the fixed prompts and tools and every sentence this revision removes or alters is in a brief, a wake or a restart's words.
@@ -53,11 +54,14 @@ The brief, wake and restart sentences it does alter, each marked:
 - "Review any steps the builder hands to the captain, in the saved offer below or in the builder's report."
   Altered to "...in the saved offer below."
   Dropped: "or in the builder's report".
-- The push condition's lead, "...states its result at the exact head in its report."
-  Kept, with "which this assignment does not serve: read only that result there, with the tasks query, key <builder>, field reports." added.
+- The push condition's lead, "The builder runs it beside this review and states its result at the exact head in its report."
+  Altered to "The builder runs it beside this review and saves its output at the exact head in its evidence folder, which this brief names: read the result there, never in the builder's reports."
+- `PUSH_CONDITION_OWED`, "when the builder's report shows no passing result" and "A result the builder reports as failed".
+  Altered to "when the builder's evidence folder holds no passing result" and "A result that output shows failed".
+- `PUSH_CONDITION_CONFIRM`, "from the builder's report and evidence".
+  Altered to "from its output in the builder's evidence folder".
 - The review basis, "...your review assignment carries the newest as the builder's report. Read earlier ones with the tasks query, key <builder>, field reports, only when a finding turns on them."
-  Altered to "Your review is independent of them: your assignment serves none, and you read one only for the check result your assignment's push condition names."
-  Moved: the query, to the push condition.
+  Altered to "Your review is independent of them, and your assignment serves none."
 - A handoff's "The builder's newest report:" and "The builder's newest report is the host handoff above."
   Dropped, and its left-out line no longer names the builder's reports.
 - `REVIEW_HANDOFF_NEXT.reread`, "...that the builder's report disputes...".

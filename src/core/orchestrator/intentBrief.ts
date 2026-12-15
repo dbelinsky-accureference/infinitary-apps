@@ -1125,7 +1125,7 @@ export function basisSectionParts(
     lines.push(
       "",
       // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-      `Its reports are on its record, ${facts.reports.length} so far. Your review is independent of them: your assignment serves none, and you read one only for the check result your assignment's push condition names.`,
+      `Its reports are on its record, ${facts.reports.length} so far. Your review is independent of them, and your assignment serves none.`,
     );
   }
   // The latest report is the outcome; the ones before it are history.

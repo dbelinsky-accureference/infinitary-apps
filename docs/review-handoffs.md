@@ -20,13 +20,13 @@ Card and reply turns inside a round keep the round's conversation.
 
 A reviewer conversation that starts - the review's first turn, a new round, a renewed conversation and a restart after the context overflowed (`docs/claude-client.md`) - reads its whole assignment once (`reviewBriefParts`, `src/core/orchestrator/reviewBrief.ts`): the user's words, the goal, the review instructions and scope, the changed-file checklist, the verdict rules, the review history, the live-validation rules, the push condition and the assigned record, the kept proof files, the builder's evidence folder, the merge card the captain read, the steps handed to the captain, the delivery and any repair.
 It serves none of the builder's reports.
-The push condition names the one thing the reviewer reads in them: the result of a check the project requires before a push, which the builder states in its report, read with the `tasks` query on the builder's record.
+The push condition sends the reviewer for the result of a check the project requires before a push to that check's output, which the builder saves at the exact head in its evidence folder, never to its reports.
 The review instructions ask each finding that claims wrong behaviour for its reproduction path: an entry point the running application has, under a real deployment's configuration and data, each hop as file and line, and the outcome someone observes; a finding with no such path is dropped, or kept as info marked unproven.
 
 The served live-validation record leaves out earlier scenario revisions and every review but the newest, and counts what it left out.
 
 A review's basis section names the builder it reviews and copies none of the builder's reports.
-It says how many the builder's record holds and that the review reads one only for the check result the push condition names (`basisSectionParts`, `src/core/orchestrator/intentBrief.ts`).
+It says how many the builder's record holds and that the assignment serves none (`basisSectionParts`, `src/core/orchestrator/intentBrief.ts`).
 A repair assessment's brief and a plan critique's carry no builder's report, so their basis keeps the builder's or planner's reports as any other basis does (`isHostAssessment`).
 A review started before this rule keeps the brief it was started with.
 

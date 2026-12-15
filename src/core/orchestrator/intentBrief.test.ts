@@ -441,10 +441,10 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(brief).toContain(
       "A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's answer to your findings that the host returns to you at the same version takes a verdict.",
     );
-    // The check's result is the one thing the reviewer reads off the builder's reports.
     expect(brief).toContain(
-      "states its result at the exact head in its report, which this assignment does not serve: read only that result there, with the tasks query, key MET-7, field reports.",
+      "The builder runs it beside this review and saves its output at the exact head in its evidence folder, which this brief names: read the result there, never in the builder's reports.",
     );
+    expect(brief).not.toContain("field reports");
     expect(brief).toContain(
       "Delivery: direct-pr - finished work is pushed and opened as a pull request where the project lives (git push, then show_merge_card, or open_change where show_merge_card is not served).",
     );
@@ -1289,7 +1289,7 @@ describe("the basis section (Task B, captain F3 A)", () => {
     expect(section).not.toContain("Full specification: stable external pager.");
     expect(section).not.toContain(facts.outcome);
     expect(section).toContain(
-      "Its reports are on its record, 2 so far. Your review is independent of them: your assignment serves none, and you read one only for the check result your assignment's push condition names.",
+      "Its reports are on its record, 2 so far. Your review is independent of them, and your assignment serves none.",
     );
   });
 
