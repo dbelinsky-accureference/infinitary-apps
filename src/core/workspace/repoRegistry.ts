@@ -940,6 +940,7 @@ export class RepoRegistry {
             .run(changes.batchGap, id);
         if (changes.crewLimit !== undefined)
           this.db
+            // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET crew_limit = ? WHERE id = ?")
             .run(changes.crewLimit, id);
         if (changes.contributorDisclosure !== undefined)

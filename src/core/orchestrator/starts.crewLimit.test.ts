@@ -6,7 +6,6 @@
  * Each case drives a real CrewSupervisor through the crew harness
  * (tests/helpers/crewHarness.ts) and reads the task records it leaves.
  */
-import { execFileSync } from "node:child_process";
 import { type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
 import { placementCrewLimitWait, placementProjectCrewLimitWait } from "@shared/placement";
 import type { WorkShape } from "@shared/routingPolicy";
@@ -21,6 +20,7 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
+import { seedProject } from "../workspace/seedProject";
 
 fakeCrewTimersEachTest();
 
@@ -37,10 +37,14 @@ const running = (tasks: TaskService, id: string, seed: Seed = {}) =>
 const queued = (tasks: TaskService, id: string, seed: Seed = {}) =>
   seedTask(tasks, { id, title: id, status: "queued", ...seed });
 
-async function project(repos: ReturnType<typeof setup>["repos"], name: string) {
-  const dir = scratchDir(`infinitary-crew-limit-${name}-`);
-  execFileSync("git", ["-C", dir, "init", "--initial-branch=main"]);
-  return (await repos.setup({ kind: "adopt", path: dir, name })).repo;
+/** A project kept on this computer, its rows saved as a person's Add project saves them. */
+function project(h: ReturnType<typeof setup>, name: string) {
+  return seedProject(h.db, {
+    id: name,
+    name,
+    path: scratchDir(`infinitary-crew-limit-${name}-`),
+    runsOn: null,
+  });
 }
 
 describe("a limit on running crewmates", () => {
@@ -110,9 +114,10 @@ describe("a limit on running crewmates", () => {
   });
 
   it("holds a project's builder at the project's limit while another project's builder and its own review start", async () => {
-    const { supervisor, tasks, repos } = harness();
-    const ledger = await project(repos, "ledger");
-    const meter = await project(repos, "meter");
+    const h = harness();
+    const { supervisor, tasks, repos } = h;
+    const ledger = project(h, "ledger");
+    const meter = project(h, "meter");
     repos.configure(ledger.id, { crewLimit: 1 });
     running(tasks, "ledger-running", { repoId: ledger.id, deviceId: "mini" });
     queued(tasks, "ledger-next", { repoId: ledger.id });
