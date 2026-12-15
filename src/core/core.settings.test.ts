@@ -294,17 +294,35 @@ describe("the core, driven with no Electron in the process", () => {
   });
 
   it("changes the limit on running crewmates for the app and a project through the first mate action", async () => {
-    const change = createAppTools({
+    const tools = createAppTools({
       dispatch: core.dispatch,
       actor: () => ({ kind: "firstmate", wake: "captain" }),
-    }).find((tool) => tool.name === "app_change");
-    if (!change) throw new Error("Missing app_change");
+    });
+    const change = tools.find((tool) => tool.name === "app_change");
+    const state = tools.find((tool) => tool.name === "app_state");
+    if (!change || !state) throw new Error("Missing catalog tools");
     expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
       builders: null,
       reviews: null,
     });
+    // Each project's id, where the crew-limit line sends the first mate for it.
+    const area = async (name: string) =>
+      JSON.parse((await state.run({ area: name })).text) as {
+        action: string;
+        line: string;
+        current: unknown;
+      }[];
+    const line = (await area("intelligence")).find((entry) => entry.action === "crew-limit")?.line;
+    expect(line).toContain("project-tags' current value (app_state area projects)");
+    const idOf = async (name: string) => {
+      const tags = (await area("projects")).find((entry) => entry.action === "project-tags");
+      const listed = (tags?.current as { projects: { id: string; name: string }[] }).projects;
+      return listed.find((project) => project.name === name)?.id ?? "";
+    };
     const created = await core.services.repos.setup({ kind: "init", name: "crew-limit" });
-    const project = core.services.repos.projectOf(created.repo.id)?.id ?? "";
+    const project = await idOf("crew-limit");
+    const scratch = await idOf("Scratch");
+    expect(project).toBe(core.services.repos.projectOf(created.repo.id)?.id);
     const set = async (value: Record<string, unknown>, evidence: string) =>
       (await change.run({ action: "crew-limit", value, evidence })).text;
     try {
@@ -332,11 +350,23 @@ describe("the core, driven with no Electron in the process", () => {
         "No limit on this project's crewmates",
       );
       expect(JSON.parse(cleared).current).toEqual({ builders: 4, reviews: null });
+      const scratchSet = await set(
+        { projects: { [scratch]: 1 } },
+        "Run at most one Scratch crewmate at a time",
+      );
+      expect(JSON.parse(scratchSet).current).toEqual({
+        builders: 4,
+        reviews: null,
+        projects: { [scratch]: 1 },
+      });
+      await set({ projects: { [scratch]: null } }, "No limit on Scratch's crewmates");
       const unknown = await set(
         { projects: { "no-such-project": 2 } },
         "Run at most two of that project's crewmates",
       );
-      expect(unknown).toContain("no-such-project");
+      expect(unknown).toContain(
+        `Unknown project "no-such-project". Read each project's id in project-tags' current value (app_state area projects).`,
+      );
       const repository = await set(
         { projects: { [created.repo.id]: 2 } },
         "Run at most two of this repository's crewmates",

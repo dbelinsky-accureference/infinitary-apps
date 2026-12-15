@@ -98,13 +98,12 @@ export function plainSettingsChannels(
     "inf:settings:hooks:file": (id: string, sha256: string) => services.hooks.file(id, sha256),
     "inf:settings:crew-limit:get": () => services.settings.getCrewLimit(),
     "inf:settings:crew-limit:set": (change: CrewLimitChange) => {
-      const projects = new Set(
-        services.repos.list().map((repo) => services.repos.projectOf(repo.id)?.id),
-      );
       for (const [id, limit] of Object.entries(change.projects ?? {}))
-        if (limit !== null && !projects.has(id))
+        if (limit !== null && !services.repos.isProject(id))
           // i18n-exempt: a refusal served to the first mate; a window names only projects it lists
-          throw new Error(`Unknown project "${id}". Read its id from app_state projects.list.`);
+          throw new Error(
+            `Unknown project "${id}". Read each project's id in project-tags' current value (app_state area projects).`,
+          );
       return services.settings.changeCrewLimit(change);
     },
     "inf:settings:summary-point:get": () => summaryPointView(services),

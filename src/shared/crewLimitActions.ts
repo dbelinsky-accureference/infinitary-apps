@@ -12,7 +12,7 @@ export const crewLimitLines = {
     change: "inf:settings:crew-limit:set",
     current: "inf:settings:crew-limit:get",
     value: crewLimitChangeSchema,
-    line: "Set the limit on crewmates running at once when asked: builders caps every crewmate that is not a review, and reviews caps reviews in a pool of their own, each computer on its own; projects maps a project's id (app_state projects.list) to the most of its crewmates that are not reviews running at once, across its repositories and every computer together. Each is a whole number or null for no limit; a number left out stays, and a project left out of projects keeps its limit. A start past a limit waits in line and starts by itself once one of its pool finishes; an idle crewmate holds no seat, and Start now does not pass it.",
+    line: "Set the limit on crewmates running at once when asked: builders caps every crewmate that is not a review, and reviews caps reviews in a pool of their own, each computer on its own; projects maps a project's id, read in project-tags' current value (app_state area projects), to the most of its crewmates that are not reviews running at once, across its repositories and every computer together. Each is a whole number or null for no limit; a number left out stays, and a project left out of projects keeps its limit. A start past a limit waits in line and starts by itself once one of its pool finishes; an idle crewmate holds no seat, and Start now does not pass it.",
     toRequest: (v) => [v],
     readValue: (c) => c as CrewLimit,
     done: (v) => {

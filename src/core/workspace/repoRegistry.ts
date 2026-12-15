@@ -1294,6 +1294,12 @@ export class RepoRegistry {
     return { id, key, name, repositories: this.projects.repositoriesOf(id).length };
   }
 
+  /** Whether a project is here: Scratch, or one that holds a repository, never one archived. */
+  isProject(projectId: string): boolean {
+    const project = this.projects.get(projectId);
+    return project !== undefined && project.archivedAt === null;
+  }
+
   /**
    * Check a move of repositories into another project (INF-5005,
    * `project-move`) and say what it would do, or refuse it in words;
