@@ -52,8 +52,7 @@ const VERDICT_WORDS: Readonly<Record<string, string>> = {
  * `body` with its Review log written from `rounds`, in place of the one it
  * carries, else below it. The oldest rounds fold to their summary line while
  * the description would pass `limit` characters, and a log that cannot fit
- * folded is left out. No round leaves the description as it is, so a log a
- * person wrote stays until the app has a round to write.
+ * folded is left out, as it is when the change has no round.
  */
 export function withReviewLog(
   body: string,
@@ -62,7 +61,7 @@ export function withReviewLog(
   limit: number,
 ): string {
   body = body.replaceAll("\r\n", "\n");
-  if (rounds.length === 0) return body;
+  if (rounds.length === 0) return withoutReviewLog(body);
   const bounds = logBounds(body);
   const titles = roundTitles(rounds, format);
   const full = rounds.map((round, index) =>

@@ -223,10 +223,11 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it("leaves a description with no recorded round as it is", () => {
+  it("writes no log on a change with no round of its own", () => {
     const byHand =
       "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: converged (0 blocking, 0 nits)</summary>\n\n</details>";
-    expect(withReviewLog(byHand, [], "github", Infinity)).toBe(byHand);
+    expect(withReviewLog(byHand, [], "github", Infinity)).toBe("Closes #24");
+    expect(withReviewLog("Closes #24", [], "github", Infinity)).toBe("Closes #24");
   });
 
   it("folds the oldest rounds to their summary line when the description would pass the host's limit", () => {

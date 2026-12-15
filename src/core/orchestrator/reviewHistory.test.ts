@@ -59,6 +59,12 @@ const version = (head: string): ChangeVersion => ({
   consent: null,
 });
 const F6 = renderFinding(f6);
+const destination = {
+  host: "github.com",
+  projectId: 1,
+  fullName: "example-studio/evidence-sample",
+  visibility: "public",
+} as const;
 const F7 = renderFinding(f7);
 
 function typedReview(
@@ -506,12 +512,6 @@ describe("the review history the app writes (INF-993)", () => {
         { head: { branch: phone }, versions: [version(SECOND)] },
       ],
     };
-    const destination = {
-      host: "github.com",
-      projectId: 1,
-      fullName: "example-studio/evidence-sample",
-      visibility: "public",
-    } as const;
     const titles = (branch: string, head: string) =>
       withReviewRounds(reader, "builder", "", destination, { branch, head }).match(
         /(?<=<summary>).*(?=<\/summary>)/g,
@@ -521,6 +521,37 @@ describe("the review history the app writes (INF-993)", () => {
       "Round 2: changes requested (counts not recorded)",
     ]);
     expect(titles(phone, SECOND)).toEqual(["Round 1: changes requested (1 blocking, 0 nits)"]);
+  });
+
+  it("keeps a log a person wrote until the task has a recorded round, then clears it from a change with none", () => {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
+    const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });
+    seedTask(tasks, {
+      id: "review",
+      title: "Review: New work",
+      status: "idle",
+      parentId: "builder",
+      shape: { kind: "review", kind_source: "host:review", basis: "builder" },
+    });
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => tasks.resolve(ref),
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: "fm/task-builder-phone" }, versions: [version(SECOND)] },
+      ],
+    };
+    const own = { branch: builder.branch ?? "", head: FIRST };
+    const byHand =
+      "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n\n</details>";
+    expect(withReviewRounds(reader, "builder", byHand, destination, own)).toBe(byHand);
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: SECOND },
+      { kind: "review", text: "review pass", data: { reviewTaskId: "review" } },
+    );
+    expect(withReviewRounds(reader, "builder", byHand, destination, own)).toBe("Closes #24");
   });
 
   it("keeps the rounds of a record written before reviews were typed, with no findings", () => {

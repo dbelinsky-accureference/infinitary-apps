@@ -305,7 +305,8 @@ export type ReviewLogChange = { branch: string; head: string };
 
 /**
  * `body` with the review rounds of the task `taskId` on `change` as its pull
- * request's Review log (docs/forge.md, "The Review log"), within the host's limit.
+ * request's Review log (docs/forge.md, "The Review log"), within the host's
+ * limit. Until the task has a recorded round, a log a person wrote stays.
  */
 export function withReviewRounds(
   reader: ReviewHistoryReader & {
@@ -317,13 +318,10 @@ export function withReviewRounds(
   change: ReviewLogChange,
 ): string {
   const builder = reader.resolve(taskId);
+  const history = builder && reviewHistory(reader, builder);
+  if (!history?.some((entry) => entry.kind === "round")) return body;
   const format = presentationFormat(destination);
-  const rounds = builder
-    ? reviewLogRounds(
-        reviewHistory(reader, builder),
-        roundOf(builder, reader.changesFor(taskId), change),
-      )
-    : [];
+  const rounds = reviewLogRounds(history, roundOf(builder, reader.changesFor(taskId), change));
   return withReviewLog(body, rounds, format, presentationBodyLimit(format));
 }
 
