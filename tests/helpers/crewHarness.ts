@@ -995,9 +995,9 @@ export async function reviewTurn(
   text: string,
   input: Parameters<typeof typedReview>[2],
 ) {
-  await env.specs.findLast((entry) => entry.taskId === reviewId)!.onReport!(text, undefined, {
-    validation: typedReview(env.tasks, reviewId, input),
-  });
+  const report = env.specs.findLast((entry) => entry.taskId === reviewId)?.onReport;
+  if (!report) throw new Error(`No reviewer session opened for ${reviewId}.`);
+  await report(text, undefined, { validation: typedReview(env.tasks, reviewId, input) });
   await reportTurn(reviewer, reviewId, text);
 }
 

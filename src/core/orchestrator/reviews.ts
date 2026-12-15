@@ -62,12 +62,7 @@ import {
 } from "./mergeAuthorization";
 import type { ReviewReturn, ReviewVerdictFacts } from "./reportWakes";
 import { readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
-import {
-  earlierHistory,
-  fixHandoffNewest,
-  isCaptainAnswer,
-  reviewHistory,
-} from "./reviewHistory";
+import { earlierHistory, fixHandoffNewest, isCaptainAnswer, reviewHistory } from "./reviewHistory";
 import { type ReviewPick, reviewPick, reviewPickLine } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
 import { decideHeld } from "./spentStarts";

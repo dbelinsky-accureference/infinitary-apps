@@ -216,7 +216,9 @@ function builderAnswer(
   const handoff = parsed.data;
   const span =
     handoff.answer ??
-    (fixHandoffNewest(builderTimeline, review, event) ? savedAnswer(event.text, handoff) : undefined);
+    (fixHandoffNewest(builderTimeline, review, event)
+      ? savedAnswer(event.text, handoff)
+      : undefined);
   const words = span ? event.text.slice(span.from, span.to).trim() : "";
   return words ? { kind: "response", at: event.at, builder: handoff.from, words } : undefined;
 }
@@ -225,8 +227,10 @@ function savedAnswer(
   text: string,
   handoff: { from: string; head: string; lines?: RoundLines },
 ): { from: number; to: number } | undefined {
+  // i18n-exempt: the words an earlier build saved around the answer, read and never shown
   const lead = `Host handoff from ${handoff.from} at ${handoff.head}: `;
   if (!text.startsWith(lead)) return undefined;
+  // i18n-exempt: the words an earlier build saved around the answer, read and never shown
   const to = text.lastIndexOf(
     handoff.lines
       ? `\nThe host counted the whole change at ${handoff.head}: `

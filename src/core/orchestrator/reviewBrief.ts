@@ -319,7 +319,10 @@ function repairAccount(facts: RepairAssessmentFacts): string[] {
  * carries the scenario as it was asked, so a check reworded under the same
  * id is still judged without the earlier plans.
  */
-function assignedValidationLines(validation: LiveValidation | undefined, builder: string): string[] {
+function assignedValidationLines(
+  validation: LiveValidation | undefined,
+  builder: string,
+): string[] {
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   if (!validation) return ["Assigned live-validation record: null"];
   const served = servedValidation(validation);

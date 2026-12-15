@@ -31,6 +31,7 @@ export type ReviewServed = { text?: string; read?: ReviewRead };
  */
 export class NewReviewRound extends Error {
   constructor(readonly verdict: number) {
+    // i18n-exempt: caught by the turn that throws it, never shown
     super("A new review round opens a new conversation.");
   }
 }
