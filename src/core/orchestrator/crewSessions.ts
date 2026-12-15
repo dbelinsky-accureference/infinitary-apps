@@ -1081,12 +1081,12 @@ export class CrewSessions {
     }
     task.unsubscribe = await this.core.toolHooks.follow(task, session);
     this.endIfLetGo(task);
-    // A moved task's record names the conversation it opened now, so a quit
-    // before its first turn ends reopens this one.
+    // A moved or restarted task's record names the conversation it opened
+    // now, so a quit before its first turn ends reopens this one.
     this.recordCrewSession(
       task,
       session,
-      task.conversationBegan ?? (target || fresh ? "move" : "resume"),
+      task.conversationBegan ?? (target ? "move" : fresh ? "start" : "resume"),
     );
     if (fresh) {
       // A context or refusal restart is already on its lane (`restarting`).

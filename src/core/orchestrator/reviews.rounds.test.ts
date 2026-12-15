@@ -246,6 +246,11 @@ describe("a review round in a new reviewer conversation", () => {
       expect(fresh.promptCalls[0]).toContain("a new review round opens a new conversation");
       expect(fresh.promptCalls[0]).toContain(answered);
       expect(roundLines()).toHaveLength(1);
+      expect(env.tasks.archive.sessions(reviewId).at(-1)).toMatchObject({
+        file: "/tmp/s2.jsonl",
+        began: "start",
+        current: true,
+      });
     } finally {
       repo.dispose();
     }
