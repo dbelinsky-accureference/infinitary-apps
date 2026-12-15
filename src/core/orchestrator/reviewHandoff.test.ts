@@ -313,7 +313,7 @@ describe("renderReviewHandoff", () => {
     expect(text).not.toContain("The builder's newest report");
     expect(text).not.toContain("field reports");
     expect(text).toContain(
-      `The builder's record holds the validation entries named before: read them with tasks, key ${BUILDER}, only when a finding turns on them.`,
+      `The builder's record holds the validation entries named before: read them with tasks, key ${BUILDER}, field live_validation, only when a finding turns on them.`,
     );
   });
 

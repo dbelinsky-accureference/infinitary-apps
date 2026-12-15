@@ -1,6 +1,10 @@
 import { reviewerOverrideWords } from "@shared/holds";
 import { emptyValidation } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
+import { createTasksQueryTool } from "../pi/taskTools";
+import { openInMemoryDatabase } from "../storage/db";
+import { queryTasks } from "../tasks/taskQuery";
+import { TaskService } from "../tasks/taskService";
 import { FLEET_STARTED_ANSWER_WORDS } from "./crewStartedWords";
 import {
   AFTER_MERGE_DELIVERY_RULE,
@@ -582,6 +586,32 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(afterPass).not.toContain(outgrownPlanRules());
   });
 
+  it("points the reviewer at the builder's basis field for its plan, which reads none of the builder's reports", async () => {
+    const db = openInMemoryDatabase();
+    try {
+      const tasks = new TaskService({ db });
+      tasks.create({ id: "plan", title: "Plan the meter fix", prompt: "p", repoId: null });
+      const builder = tasks.create({
+        id: "build",
+        title: "Fix the meter test",
+        prompt: "p",
+        repoId: null,
+        shape: { kind: "implement", basis: "plan" },
+      });
+      const report = "Intent: fix. Verified: ten runs on the final commit.";
+      tasks.turns.recordReport(builder.id, { text: report });
+      const field = /, which field (\w+) reads alone\./.exec(outgrownPlanRules())?.[1];
+      const { text: read } = await createTasksQueryTool((input) => queryTasks(tasks, input)).run({
+        key: builder.key,
+        field,
+      });
+      expect(read).toContain("plan");
+      expect(read).not.toContain(report);
+    } finally {
+      db.close();
+    }
+  });
+
   // INF-11899's plan, part c: a check the project requires before a push, such as the
   // repeated rounds of edited tests, holds the push, never the code. A code round clears
   // the code while it runs and names it owed; the read that hands the change to its
@@ -798,7 +828,7 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
         reviews: [latest],
       });
       expect(brief).toContain(
-        "The builder's task record, this review's parent, also holds 2 earlier scenario revisions and 2 earlier reviews, left out here; read them with tasks only when a finding turns on them.",
+        "The builder's task record, this review's parent, also holds 2 earlier scenario revisions and 2 earlier reviews, left out here; read them with tasks, key MET-7, field live_validation, only when a finding turns on them.",
       );
       // The check's approval keeps the words it was asked under, so a rewording stays judgeable.
       expect(served(brief).permissions[0].scenario.signal).toBe(

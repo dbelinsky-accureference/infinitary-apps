@@ -134,7 +134,7 @@ export function renderReviewHandoff(input: {
   lines.push(
     "",
     // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
-    `Left out as unchanged since your last read: ${[...unchanged, ...(moved ? ["the whole changed-file checklist"] : [])].join(", ") || "nothing else"}. They stand as you read them earlier in this conversation. The builder's record holds the validation entries named before: read them with ${appTool("tasks")}, key ${facts.builder}, only when a finding turns on them. A new conversation is served the whole assignment again.`,
+    `Left out as unchanged since your last read: ${[...unchanged, ...(moved ? ["the whole changed-file checklist"] : [])].join(", ") || "nothing else"}. They stand as you read them earlier in this conversation. The builder's record holds the validation entries named before: read them with ${appTool("tasks")}, key ${facts.builder}, field live_validation, only when a finding turns on them. A new conversation is served the whole assignment again.`,
   );
   return lines.join("\n");
 }

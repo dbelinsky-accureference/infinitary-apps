@@ -219,7 +219,7 @@ export type RepairAssessmentFacts = {
  */
 export const outgrownPlanRules = () =>
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-  `Before listing findings, weigh the whole change against what was approved: the approved plan this work is built from, any size estimate in that plan or the builder's brief, and the captain's choices since. Read that plan with ${appTool("tasks")}: the builder's task record, this review's parent, names the task it is built from as its basis. "Whatever the size of the diff" is about judging code quality; for scope, the change's size and what it builds are evidence. Read the change's lines at each reviewed version - the review history below names them round by round, and the host's count under the changed-file checklist names them now - and what each round added. A change has clearly outgrown its plan when it is well past the plan's estimate, or, where the plan gives none, when review rounds have kept adding machinery the plan never named - new records, fields, states, recovery paths or subsystems - to answer findings, so that it is now several times its first reviewed size and the next fixes would extend that same machinery. Machinery that serves a guarantee the plan's goal implies still counts when the plan did not name that machinery: whether the guarantee is worth that size is the captain's call, not yours. Growth that only finishes what the plan named is not outgrowing it, and neither is growth a captain's answer already accepted, such as a choice to fix a problem now with more review rounds, until the change outgrows what that answer accepted. When the change has clearly outgrown its plan, record one ask-user finding with id scope-outgrown-plan: say how far it has grown (its lines at the first reviewed version and now, and what it builds that the plan did not name), quote the plan's nearest sentence, and offer three ways, each with a rough size: a smaller usable step (what it reuses, which guarantees it defers, what stays off meanwhile), a simpler design that keeps every guarantee, or going on as built; name the way you recommend. That round, send no auto-fix that extends the design: any finding whose fix would add to or widen that machinery - another field, state, check, rule or code path for it - becomes ask-user and names the scope finding, while an auto-fix that only restores default-branch behavior, rewords text or corrects a comment still goes. That is the pause: the builder makes no fix that extends the design until the captain answers. When the change has not outgrown its plan, record no scope finding.`;
+  `Before listing findings, weigh the whole change against what was approved: the approved plan this work is built from, any size estimate in that plan or the builder's brief, and the captain's choices since. Read that plan with ${appTool("tasks")}: the builder's task record, this review's parent, names the task it is built from in its basis field, which field basis reads alone. "Whatever the size of the diff" is about judging code quality; for scope, the change's size and what it builds are evidence. Read the change's lines at each reviewed version - the review history below names them round by round, and the host's count under the changed-file checklist names them now - and what each round added. A change has clearly outgrown its plan when it is well past the plan's estimate, or, where the plan gives none, when review rounds have kept adding machinery the plan never named - new records, fields, states, recovery paths or subsystems - to answer findings, so that it is now several times its first reviewed size and the next fixes would extend that same machinery. Machinery that serves a guarantee the plan's goal implies still counts when the plan did not name that machinery: whether the guarantee is worth that size is the captain's call, not yours. Growth that only finishes what the plan named is not outgrowing it, and neither is growth a captain's answer already accepted, such as a choice to fix a problem now with more review rounds, until the change outgrows what that answer accepted. When the change has clearly outgrown its plan, record one ask-user finding with id scope-outgrown-plan: say how far it has grown (its lines at the first reviewed version and now, and what it builds that the plan did not name), quote the plan's nearest sentence, and offer three ways, each with a rough size: a smaller usable step (what it reuses, which guarantees it defers, what stays off meanwhile), a simpler design that keeps every guarantee, or going on as built; name the way you recommend. That round, send no auto-fix that extends the design: any finding whose fix would add to or widen that machinery - another field, state, check, rule or code path for it - becomes ask-user and names the scope finding, while an auto-fix that only restores default-branch behavior, rewords text or corrects a comment still goes. That is the pause: the builder makes no fix that extends the design until the captain answers. When the change has not outgrown its plan, record no scope finding.`;
 
 export const REPAIR_ASSESSMENT_BRIEF_OPENING = "You are assessing a repair, not building";
 
@@ -319,7 +319,7 @@ function repairAccount(facts: RepairAssessmentFacts): string[] {
  * carries the scenario as it was asked, so a check reworded under the same
  * id is still judged without the earlier plans.
  */
-function assignedValidationLines(validation: LiveValidation | undefined): string[] {
+function assignedValidationLines(validation: LiveValidation | undefined, builder: string): string[] {
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   if (!validation) return ["Assigned live-validation record: null"];
   const served = servedValidation(validation);
@@ -329,7 +329,7 @@ function assignedValidationLines(validation: LiveValidation | undefined): string
     `Assigned live-validation record: ${JSON.stringify(served)}`,
     ...(left.length
       ? [
-          `The builder's task record, this review's parent, also holds ${left.join(" and ")}, left out here; read them with ${appTool("tasks")} only when a finding turns on them.`,
+          `The builder's task record, this review's parent, also holds ${left.join(" and ")}, left out here; read them with ${appTool("tasks")}, key ${builder}, field live_validation, only when a finding turns on them.`,
         ]
       : []),
   ];
@@ -591,7 +591,7 @@ export function reviewBriefParts(
       ],
     },
     { key: "pushCondition", lines: [pushConditionLine(facts.validation)] },
-    { key: "validation", lines: assignedValidationLines(facts.validation) },
+    { key: "validation", lines: assignedValidationLines(facts.validation, facts.builder) },
     {
       key: "proofFiles",
       lines: [

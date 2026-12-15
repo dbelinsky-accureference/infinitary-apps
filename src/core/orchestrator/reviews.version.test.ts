@@ -25,6 +25,7 @@ import {
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { createTasksQueryTool } from "../pi/taskTools";
 import type { CrewmateSpec } from "./crewSession";
 import { REVIEW_BRIEF_OPENING } from "./intentBrief";
 import { earlierPassText } from "./reportWakes";
@@ -615,6 +616,18 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(second).toMatch(
         /Left out as unchanged since your last read: [^\n]*the push condition/,
       );
+      // The lookup each served pointer names, through the reviewer's own tasks tool.
+      const lookup = async (served: string) => {
+        const [, key, field] =
+          /read them with tasks(?:, key ([^,\s]+))?(?:, field (\w+))?/.exec(served) ?? [];
+        const query = env.specs.findLast((spec) => spec.taskId === reviewId)?.onQueryTasks;
+        if (!query) throw new Error("The reviewer has no tasks tool.");
+        const builderKey = env.tasks.get(builderId)?.key ?? builderId;
+        return (await createTasksQueryTool(query).run({ key: key ?? builderKey, field })).text;
+      };
+      const entries = await lookup(second);
+      expect(entries).not.toContain("Intent: fix. Committed the flush.");
+      expect(entries).toContain('"slow-flush"');
 
       reviewer.emit({
         type: "turn_failed",
@@ -631,6 +644,10 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(restarted).not.toContain("Intent: fix. Committed the flush.");
       expect(restarted).not.toContain(earlier);
       expect(restarted).not.toContain("Your review assignment changed since you last read it");
+      expect(restarted).toContain("also holds 1 earlier scenario revision");
+      const revisions = await lookup(restarted);
+      expect(revisions).toContain("Run the meter test with a slow flush.");
+      expect(revisions).not.toContain("Intent: fix. Committed the flush.");
     } finally {
       repo.dispose();
     }
