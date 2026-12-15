@@ -1387,7 +1387,6 @@ export class Reviews {
     return "returned";
   }
 
-  /** A review round's verdict on its builder, which its pull request's Review log then shows. */
   private recordRound(
     builderId: string,
     facts: ChangeEvidenceUpdate,

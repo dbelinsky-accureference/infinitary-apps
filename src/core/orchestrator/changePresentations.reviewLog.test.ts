@@ -6,8 +6,6 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { type ForgeChange, readPresentationRegion } from "../forge";
 import { seedTask } from "../tasks/seedTask";
 
-// A reviewed task's pull request keeps a Review log below its story,
-// one collapsed block per review round, written by the host from the task's record.
 const F1: ReviewFinding = {
   id: "F1",
   severity: "error",
@@ -147,22 +145,25 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     );
     expect(readPresentationRegion(body(at), TASK, [published?.region])).toBe(published?.region);
     expect(at.tasks.delivery.changePresentation(TASK)?.published).toEqual(published);
-    // Nothing changed since: nothing is sent.
     const sent = at.update.mock.calls.length;
     await at.service.refreshReviewLog(TASK, at.forge);
     expect(at.update).toHaveBeenCalledTimes(sent);
   });
 
-  it("keeps the log when the host republishes the story at a pushed version", async () => {
+  it("writes the rounds recorded since when the host republishes the story at a pushed version", async () => {
     const at = await arrange();
-    reviewed(at).round("findings", [F1, F2], ACCOUNT);
+    const review = reviewed(at);
+    review.round("findings", [F1, F2], ACCOUNT);
     await at.prepare();
     const change = await at.publish();
+    review.round("pass", []);
     const pushed = "c40687d8d4f738056e62db6ab98b90f7f7d17497";
     at.change = { ...change, headSha: pushed };
     at.setHead(pushed);
     expect(await at.service.atPushedVersion(TASK, 1, at.change, at.forge)).toBe(2);
-    expect(body(at)).toBe(`Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${ROUND_TWO}`,
+    );
   });
 
   it("publishes only the words the reviewer and the builder wrote for it, and names no task", async () => {
