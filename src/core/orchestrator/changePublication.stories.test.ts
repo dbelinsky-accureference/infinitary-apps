@@ -1135,7 +1135,6 @@ describe("shared story delivery boundaries", () => {
         number: 1653,
       });
 
-      // A round recorded while the own branch stays checked out reaches the named pull request.
       seedTask(at.tasks, {
         id: "review",
         title: "Review: translate task record details",

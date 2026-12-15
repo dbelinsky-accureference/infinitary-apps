@@ -179,7 +179,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       `F1: fixed ${PRIVATE}, the log is at ${local}/after.log for ${keys[2]}.`,
       PUBLIC_ANSWER,
     );
-    second.round("findings", [{ ...F2, text: `Reads oddly beside ${keys[0]}` }], ACCOUNT);
+    second.round("pass", [{ ...F2, text: `Reads oddly beside ${keys[0]}` }], ACCOUNT);
     await at.prepare();
     await at.publish();
     expect(body(at)).not.toContain(PRIVATE);
@@ -204,7 +204,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
         "</details>",
         "",
         "<details>",
-        "<summary>Review 2, round 1: changes requested (0 blocking, 1 nit)</summary>",
+        "<summary>Review 2, round 1: passed (0 blocking, 1 nit)</summary>",
         "",
         "**Findings**",
         "",
@@ -212,7 +212,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
         "",
         "**Response**",
         "",
-        "No answer yet.",
+        "Nothing to answer.",
         "",
         "</details>",
       ].join("\n")}`,
