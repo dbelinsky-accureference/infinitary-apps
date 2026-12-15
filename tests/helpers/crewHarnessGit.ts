@@ -279,6 +279,7 @@ export async function approved(
      */
     filed?: boolean;
     realRouter?: import("./crewHarness").SetupExtras["realRouter"];
+    crewLimit?: import("./crewHarness").SetupExtras["crewLimit"];
     /** A stand-in router's model, and the reviewer question's chooser and models (INF-5021). */
     routedModel?: import("./crewHarness").SetupExtras["routedModel"];
     reviewerChooser?: import("./crewHarness").SetupExtras["reviewerChooser"];
@@ -382,6 +383,7 @@ export async function approved(
         }
       : {}),
     ...(where.realRouter ? { realRouter: where.realRouter } : {}),
+    ...(where.crewLimit ? { crewLimit: where.crewLimit } : {}),
     ...(where.routedModel ? { routedModel: where.routedModel } : {}),
     ...(where.reviewerChooser ? { reviewerChooser: where.reviewerChooser } : {}),
     ...(where.reviewerModels ? { reviewerModels: where.reviewerModels } : {}),

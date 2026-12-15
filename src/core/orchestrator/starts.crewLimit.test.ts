@@ -1,3 +1,4 @@
+import { REPAIR_ASSESSMENT_SOURCE } from "@shared/checkRepair";
 import { type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
@@ -75,6 +76,16 @@ describe("a limit on running crewmates", () => {
       said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
     });
     expect(tasks.get("next-builder")?.status).toBe("active");
+  });
+
+  it("counts a running repair assessment against the reviews' limit", async () => {
+    const { supervisor, tasks } = harness({ reviews: 1 });
+    running(tasks, "assessment", {
+      shape: { kind: "review", kind_source: REPAIR_ASSESSMENT_SOURCE },
+    });
+    queued(tasks, "review", { shape: REVIEW });
+    await supervisor.starts.dispatchQueuedTask("review");
+    expect(tasks.get("review")?.status).toBe("open");
   });
 
   it("starts a review while builders are at their limit", async () => {
