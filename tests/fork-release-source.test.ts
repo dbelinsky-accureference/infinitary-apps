@@ -14,9 +14,8 @@ describe("a fork's builds", () => {
       "packaging/fork-release-source.json",
     ]);
     const source = JSON.parse(read(String(given[0])));
-    // `repository` also names the tracker Send Feedback files on, and the fork has no issues.
     expect(source).toEqual({
-      repository: "infinitary-labs/infinitary-apps",
+      repository: "dbelinsky-accureference/infinitary-apps",
       downloadBase: "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/",
       releasePage: "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
       tap: null,
