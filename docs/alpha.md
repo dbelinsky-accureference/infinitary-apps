@@ -482,6 +482,7 @@ The Keychain's items are tied to the signing team, so each saved item asks once 
 
 `packaging/release-source.json` owns the production download origin and hidden download-page address.
 The origin may sit below a path, as a repository's release downloads do, and its `tap` names the Homebrew tap whose builds file a Linux or Windows copy, and a paired computer's download, read when download storage has none; a null `tap` leaves download storage the only source (`docs/fork.md`).
+`linux-packages.yml` and `windows.yml` build with another file of the source as their release source when a caller names one (`release_source`), as a fork's builds do.
 The hidden download-page address, `/alpha-downloads/`, forwards to the site's official downloads page, `/downloads/`, keeping its query, and the site lists no alpha installers.
 The app keeps naming `/alpha-downloads/` as its release page, since older copies refuse a builds file that names another one (`src/core/update/releaseBuilds.ts`).
 The storage and serving Worker belong to `infinitary-infra`; creating or deploying them is separate from merging this release code.
