@@ -7,7 +7,7 @@ const releasePage = "https://github.com/someone/infinitary-fork/releases";
 
 describe("a release source's tap", () => {
   // A stable promotes an older alpha's commit, whose release-source.json predates `tap`.
-  it("is Infinitary's own tap when the file names none", () => {
+  it("is Infinitary's own tap when the file omits the tap field", () => {
     expect(releaseSourceFor(repository, downloadBase, releasePage).tapBuilds).toEqual({
       url: "https://raw.githubusercontent.com/infinitary-labs/homebrew-tap/HEAD/infinitary-builds.json",
       names: expect.objectContaining({ repo: "infinitary-labs/homebrew-tap" }),

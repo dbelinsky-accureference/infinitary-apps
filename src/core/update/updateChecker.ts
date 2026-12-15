@@ -287,6 +287,9 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   const readsBuilds = !!(linux || windows);
   const buildsUrl = options.buildsUrl ?? publicBuildsUrl;
   const tap = options.buildsUrl ? null : releaseSource.tapBuilds;
+  // A Linux or Windows copy with no offer points at its tap's releases, or at
+  // its release source's own page when that names no tap.
+  const pageNames = releaseSource.tapBuilds?.names ?? PUBLIC_RELEASE_NAMES;
   // The offer each channel's last good status was read from, for install().
   const lastOffer = new Map<string, Offer | null>();
   let installing = false;
@@ -493,7 +496,6 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   async function getStatus(): Promise<UpdateStatus> {
     await options.policy?.ready;
     const channel = channelNow();
-    // Linux and Windows have no casks: an installation there reads this build's own builds file.
     const tap = readsBuilds ? TAP : tapNow();
     const fake = simulated(channel, tap);
     if (fake) return fake;
@@ -535,7 +537,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   async function openReleasePage(): Promise<void> {
     const status = await getStatus();
     await openExternal(
-      status.releaseUrl ?? releasesPageFor(status.channel, readsBuilds ? TAP : tapNow()),
+      status.releaseUrl ?? releasesPageFor(status.channel, readsBuilds ? pageNames : tapNow()),
     );
   }
 
@@ -592,7 +594,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
         version: offer.version,
         channel,
         download,
-        page: offer.url ?? releasesPageFor(channel, TAP),
+        page: offer.url ?? releasesPageFor(channel, pageNames),
       };
       return (beforeReplace) => installWindows(plan, beforeReplace);
     }

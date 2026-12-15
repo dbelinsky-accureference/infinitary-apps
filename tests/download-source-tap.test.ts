@@ -106,6 +106,25 @@ describe("a build whose release source names no tap", () => {
     });
   }
 
+  it("sends a failed check's releases button to its own releases page", async () => {
+    const { createUpdateChecker } = await buildWith(null);
+    for (const where of installations) {
+      const opened: string[] = [];
+      const checker = createUpdateChecker({
+        currentVersion: "0.1.30",
+        channel: () => "stable",
+        ...where,
+        fetchImpl: fixture(() => new Response("Unavailable", { status: 503 })).fetchImpl,
+        openExternal: (url) => {
+          opened.push(url);
+        },
+      });
+      expect(await checker.checkNow()).toMatchObject({ phase: "error" });
+      await checker.openReleasePage();
+      expect(opened).toEqual([`${own}releases`]);
+    }
+  });
+
   it("looks for a paired computer's package only in its own releases", async () => {
     const { PublishedBuilds } = await buildWith(null);
     const f = fixture(missing);
