@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+import { messageWithoutPresentation } from "./presentation";
+import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
+
+// forge issue #3, item 5: a reviewed task's pull request keeps its review rounds as forge's
+// `forge-pr log-round` writes them, one collapsed block per round, oldest first.
+const fix: ReviewLogRound = {
+  review: "INF-7",
+  verdict: "findings",
+  findings: [
+    "F1 error The flush is never awaited - auto-fix",
+    "F2 info A name reads oddly - auto-fix",
+  ],
+  blocking: 1,
+  answer: "F1: awaited the flush in 1cca114.",
+};
+const held: ReviewLogRound = {
+  review: "INF-7",
+  verdict: "blocked",
+  findings: ["F3 warning The retry has no bound - ask-user"],
+  blocking: 1,
+};
+const passed: ReviewLogRound = { review: "INF-7", verdict: "pass", findings: [], blocking: 0 };
+
+const FIX_BLOCK = [
+  "<details>",
+  "<summary>Round 1: changes requested (1 blocking, 1 nit)</summary>",
+  "",
+  "**Findings**",
+  "",
+  "- F1 error The flush is never awaited \\- auto\\-fix",
+  "- F2 info A name reads oddly \\- auto\\-fix",
+  "",
+  "**Response**",
+  "",
+  "F1: awaited the flush in 1cca114\\.",
+  "",
+  "</details>",
+].join("\n");
+const HELD_BLOCK = [
+  "<details>",
+  "<summary>Round 2: blocked (1 blocking, 0 nits)</summary>",
+  "",
+  "**Findings**",
+  "",
+  "- F3 warning The retry has no bound \\- ask\\-user",
+  "",
+  "**Response**",
+  "",
+  "No answer yet.",
+  "",
+  "</details>",
+].join("\n");
+const PASS_BLOCK = [
+  "<details>",
+  "<summary>Round 3: passed (0 blocking, 0 nits)</summary>",
+  "",
+  "**Findings**",
+  "",
+  "No findings.",
+  "",
+  "</details>",
+].join("\n");
+
+describe("the Review log on a pull request", () => {
+  it("writes one collapsed block per round, oldest first, below the description", () => {
+    expect(withReviewLog("Closes #24", [fix, held, passed], "github", Infinity)).toBe(
+      `Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${HELD_BLOCK}\n\n${PASS_BLOCK}`,
+    );
+    expect(withReviewLog("", [passed], "gitlab", Infinity)).toBe(
+      `## Review log\n\n${PASS_BLOCK.replace("Round 3", "Round 1")}`,
+    );
+  });
+
+  it("names the review and numbers its own rounds when the task had more than one", () => {
+    const body = withReviewLog("", [fix, { ...passed, review: "INF-9" }], "github", Infinity);
+    expect(body).toContain(
+      "<summary>Round 1, INF-7: changes requested (1 blocking, 1 nit)</summary>",
+    );
+    expect(body).toContain("<summary>Round 1, INF-9: passed (0 blocking, 0 nits)</summary>");
+  });
+
+  it("writes each round as a plain section on Bitbucket, which shows no folds", () => {
+    expect(withReviewLog("Closes #24", [fix, passed], "bitbucket", Infinity)).toBe(
+      [
+        "Closes #24",
+        "## Review log",
+        "### Round 1: changes requested (1 blocking, 1 nit)",
+        "**Findings**",
+        "- F1 error The flush is never awaited \\- auto\\-fix\n- F2 info A name reads oddly \\- auto\\-fix",
+        "**Response**",
+        "F1: awaited the flush in 1cca114\\.",
+        "### Round 2: passed (0 blocking, 0 nits)",
+        "**Findings**",
+        "No findings.",
+      ].join("\n\n"),
+    );
+  });
+
+  it.each(["github", "bitbucket"] as const)(
+    "rewrites only its own log on %s, keeping a person's words above and below it",
+    (format) => {
+      const once = withReviewLog("Closes #24", [fix, held], format, Infinity);
+      const person = `${once}\n\nA person's closing note.\n\n- with a list`;
+      const again = withReviewLog(
+        person,
+        [fix, { ...held, answer: "Bounded at three." }],
+        format,
+        Infinity,
+      );
+      expect(again).toBe(
+        `${withReviewLog("Closes #24", [fix, { ...held, answer: "Bounded at three." }], format, Infinity)}\n\nA person's closing note.\n\n- with a list`,
+      );
+      expect(again.match(/## Review log/g)).toHaveLength(1);
+      expect(
+        withReviewLog(again, [fix, { ...held, answer: "Bounded at three." }], format, Infinity),
+      ).toBe(again);
+    },
+  );
+
+  it("replaces a log forge-pr wrote by hand with the rounds the app recorded", () => {
+    const byHand =
+      "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: changes requested (2 blocking, 0 nits)</summary>\n\n**Findings**\n\n1. **F1** - the flush\n\n**Response**\n\nFixed.\n\n</details>";
+    expect(withReviewLog(byHand, [fix], "github", Infinity)).toBe(
+      `Closes #24\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("leaves a description with no recorded round as it is", () => {
+    const byHand =
+      "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: converged (0 blocking, 0 nits)</summary>\n\n</details>";
+    expect(withReviewLog(byHand, [], "github", Infinity)).toBe(byHand);
+  });
+
+  it("folds the oldest rounds to their summary line when the description would pass the host's limit", () => {
+    const whole = withReviewLog("Closes #24", [fix, held], "github", Infinity);
+    const folded = withReviewLog("Closes #24", [fix, held], "github", Array.from(whole).length - 1);
+    expect(folded).toBe(
+      `Closes #24\n\n## Review log\n\n${[
+        "<details>",
+        "<summary>Round 1: changes requested (1 blocking, 1 nit)</summary>",
+        "",
+        "Folded to fit the description: the full findings and answer are in the app.",
+        "",
+        "</details>",
+      ].join("\n")}\n\n${HELD_BLOCK}`,
+    );
+    // Not even the folded log fits: the description goes without one rather than being refused.
+    expect(withReviewLog("Closes #24", [fix, held], "github", 20)).toBe("Closes #24");
+  });
+
+  it("is left out of a squash's words, which carry only a person's", () => {
+    const body = withReviewLog("Closes #24\n\nThe story.", [fix], "github", Infinity);
+    expect(withoutReviewLog(`${body}\n\nA person's note.`)).toBe(
+      "Closes #24\n\nThe story.\n\nA person's note.",
+    );
+    expect(messageWithoutPresentation(body, "ab12cd34", ["The story."])).toBe("Closes #24");
+  });
+});

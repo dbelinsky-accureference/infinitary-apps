@@ -20,6 +20,7 @@ import { tieredPresentationCardBody, tieredPresentationMarkdown } from "./presen
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentName, gitlabAttachmentUrl } from "./providers/gitlab/attachments";
 import type { RecordSectionLookup } from "./recordSections";
+import { withoutReviewLog } from "./reviewLog";
 import { storyLineBounds } from "./storyLines";
 
 export {
@@ -437,13 +438,15 @@ export function storyAlone(text: string, taskId: string, written: WrittenStories
 /**
  * INF-1365: the squash summary when the captain's words pass the saved story - the description's
  * own words around this task's story, never the story itself, whose evidence may be older than
- * the version merging. A description whose story cannot be found is kept as it is.
+ * the version merging, nor its Review log. A description whose story cannot be found is kept as
+ * it is.
  */
 export function messageWithoutPresentation(
   body: string,
   taskId: string,
   written: WrittenStories,
 ): string {
+  body = withoutReviewLog(body);
   const around = presentationAround(body, taskId, written);
   if (!around) return presentationLines(body).trim();
   return [around.above.trim(), around.below.trim()].filter(Boolean).join("\n\n");
