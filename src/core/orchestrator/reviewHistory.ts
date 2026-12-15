@@ -188,20 +188,25 @@ export function reviewHistory(
 const VERDICT_STAGES: ReadonlySet<ReviewHandoffData["stage"]> = new Set(["fix", "proof", "ship"]);
 
 /**
- * Whether the newest verdict of `review`, before the event `until` when one
- * is named, handed its builder fixes: the builder's next report is then its
- * answer to those findings. A proof or ship handoff asks for none, and
- * neither does a verdict that handed the builder nothing.
+ * Whether the newest verdict of `review` up to `until` - an event, or a time
+ * with every event at it - handed its builder fixes: the builder's next
+ * report is then its answer to those findings. A proof or ship handoff asks
+ * for none, and neither does a verdict that handed the builder nothing.
  */
 export function verdictSentFixes(
   builderTimeline: readonly TaskEvent[],
   review: Pick<TaskRecord, "id" | "key">,
-  until?: Pick<TaskEvent, "at" | "id">,
+  until?: Pick<TaskEvent, "at"> & Partial<Pick<TaskEvent, "id">>,
 ): boolean {
   for (let index = builderTimeline.length - 1; index >= 0; index -= 1) {
     const event = builderTimeline[index];
     if (!event) continue;
-    if (until && (event.at > until.at || (event.at === until.at && event.id > until.id))) continue;
+    if (
+      until &&
+      (event.at > until.at ||
+        (event.at === until.at && until.id !== undefined && event.id > until.id))
+    )
+      continue;
     if (
       event.kind === "review" &&
       event.data?.reviewTaskId === review.id &&

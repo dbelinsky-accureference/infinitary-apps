@@ -13,10 +13,13 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
+import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { REPORT_TOOL } from "../pi/crewmateTaskTools";
 import { bindTool } from "../session/tools";
 import type { CrewmateSpec } from "./crewSession";
 import { REVIEW_BRIEF_OPENING } from "./intentBrief";
+import { REVIEW_HANDOFF_NEXT } from "./reportWakes";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -169,6 +172,73 @@ describe("a review round in a new reviewer conversation", () => {
       const round = env.conversationOf(reviewId).promptCalls[0] ?? "";
       expect(round).toContain(`at head ${NEW}`);
       expect(round).not.toContain(declared);
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  it("serves a new round none of a proof report an earlier build queued for the reviewer before an update", async () => {
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const env = setup(builder, { crewmates: [reviewer] });
+    const repo = gitRepo();
+    try {
+      const { supervisor, tasks, specs, inbox } = env;
+      const { repo: view } = await env.repos.setup({
+        kind: "adopt",
+        path: repo.dir,
+        name: repo.name,
+      });
+      env.repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId: builderId } = await supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+        shape: { rigor_ask: "reviewed" },
+      });
+      await tick();
+      await reportTurn(builder, builderId, BUILT);
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(OLD);
+      seedDelivery(tasks, builderId, {
+        liveValidation: { ...noSurfaceProof(OLD), runs: [], reviews: [] },
+      });
+      const { taskId: reviewId } = await supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: builderId },
+      });
+      await tick();
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The code is clean.", {
+        code: "clear",
+        verdict: "inconclusive",
+        reason: "Proof runs after the code passes.",
+      });
+      expect(builder.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.proof);
+
+      await supervisor.steer.steerFromCrewmateTab(reviewId, "Which scenario does the proof run?");
+      await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(2));
+      const proved = "I built it with the queue shortcut and the proof passed ten times.";
+      const key = tasks.get(builderId)?.key ?? builderId;
+      // The reread the earlier build queued behind the reviewer's running turn, as it wrote it.
+      inbox.enqueueSteerOnce(reviewId, {
+        facts: {
+          kind: "review-handoff",
+          from: key,
+          head: OLD,
+          stage: "reread",
+          excerpt: proved,
+          round: 2,
+        },
+        once: `review-return:${reviewId}:${OLD}:1:0`,
+      });
+      await endTurn(reviewer, reviewId);
+
+      await vi.waitFor(() => expect(env.conversationsOf(reviewId)).toHaveLength(2));
+      await vi.waitFor(() => expect(env.conversationOf(reviewId).promptCalls).toHaveLength(1));
+      const round = env.conversationOf(reviewId).promptCalls[0] ?? "";
+      expect(round).toContain("a new review round opens a new conversation");
+      expect(round).toContain(`Host handoff from ${key} at ${OLD}: `);
+      expect(round).not.toContain(proved);
     } finally {
       repo.dispose();
     }
