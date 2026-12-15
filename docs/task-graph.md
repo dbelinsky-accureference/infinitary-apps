@@ -89,7 +89,7 @@ A start waits in line while too many crewmates already run (`crewLimitHold.ts`).
 The limit is one setting, `{ builders, reviews, projects }` (`SettingsStore.getCrewLimit`).
 Settings → Intelligence's Crewmates running at once sets `builders` and `reviews`, and each computer gets them on its own: the crewmates that are not reviews running on the start's computer reach `builders`, or the reviews running there reach `reviews`.
 Reviews, repair assessments and plan critiques among them, take seats in their own pool and never count against the others.
-A project's Crewmates running at once on its page sets its entry in `projects`, by the project's id: the most of its crewmates that are not reviews running at once on every computer together; it never holds a review.
+A project's Crewmates running at once, in its page's Project box, sets its entry in `projects`, by the project's id (`TaskRecord.projectId`): the most of its crewmates that are not reviews running at once, across all its repositories and every computer together; it never holds a review.
 The first mate sets any of them with the `crew-limit` action, which changes only what it names; null, the default for each, is no limit, a project absent from `projects` has none, and with none set no start waits for one.
 A crewmate holds a seat while its task is active and starting or running; one idle at its prompt or interrupted holds none.
 The start's computer is the one placement chose (`placementOf`, or Automatic's choice), so the limit is counted after placement and never moves work to another computer.

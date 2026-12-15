@@ -32,8 +32,7 @@ export function crewLimitWait(
   const review = reviews(record);
   const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
   const onComputer = review ? limit.reviews : limit.builders;
-  const repo = review || !record.repoId ? undefined : core.options.repos.get(record.repoId);
-  const inProject = repo ? limit.projects?.[repo.id] : undefined;
+  const inProject = review ? undefined : limit.projects?.[record.projectId];
   if (onComputer === null && inProject === undefined) return undefined;
   const machine = computer ?? LOCAL_MACHINE_ID;
   let here = 0;
@@ -41,15 +40,17 @@ export function crewLimitWait(
   for (const other of core.options.tasks.listActive()) {
     if (other.id === record.id || !runs(other) || reviews(other) !== review) continue;
     if ((other.deviceId ?? LOCAL_MACHINE_ID) === machine) here += 1;
-    if (repo && other.repoId === repo.id) project += 1;
+    if (other.projectId === record.projectId) project += 1;
   }
   if (onComputer !== null && here >= onComputer) {
     const name =
       machine === LOCAL_MACHINE_ID ? null : (core.options.machines?.nameOf(machine) ?? machine);
     return placementCrewLimitWait(review ? "reviews" : "builders", onComputer, name);
   }
-  if (repo && inProject !== undefined && project >= inProject)
-    return placementProjectCrewLimitWait(inProject, repo.name);
+  if (inProject !== undefined && project >= inProject) {
+    const name = record.repoId ? core.options.repos.projectOf(record.repoId)?.name : undefined;
+    return placementProjectCrewLimitWait(inProject, name ?? record.projectId);
+  }
   return undefined;
 }
 

@@ -19,7 +19,8 @@ const REVIEW: WorkShape = { kind: "review", kind_source: "host:review" };
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
 function harness(limit: Partial<CrewLimit>) {
-  return setup(fakeCrewmate(), { crewLimit: () => ({ ...NO_CREW_LIMIT, ...limit }) });
+  const crewLimit: CrewLimit = { ...NO_CREW_LIMIT, ...limit };
+  return { ...setup(fakeCrewmate(), { crewLimit: () => crewLimit }), crewLimit };
 }
 
 type Seed = Omit<Parameters<typeof seedTask>[1], "id" | "title" | "status">;
@@ -28,14 +29,18 @@ const running = (tasks: TaskService, id: string, seed: Seed = {}) =>
 const queued = (tasks: TaskService, id: string, seed: Seed = {}) =>
   seedTask(tasks, { id, title: id, status: "queued", ...seed });
 
-function project(h: ReturnType<typeof setup>, name: string) {
+function project(h: ReturnType<typeof setup>, name: string, joins?: string) {
   return seedProject(h.db, {
     id: name,
     name,
     path: scratchDir(`infinitary-crew-limit-${name}-`),
     runsOn: null,
+    ...(joins ? { project: joins } : {}),
   });
 }
+
+const projectOf = (h: ReturnType<typeof setup>, repoId: string) =>
+  h.repos.projectOf(repoId)?.id ?? "";
 
 describe("a limit on running crewmates", () => {
   it("holds a builder while this computer runs its limit, and starts it on the sweep once one goes idle", async () => {
@@ -107,10 +112,11 @@ describe("a limit on running crewmates", () => {
   });
 
   it("holds a project's builder at the project's limit while another project's builder and its own review start", async () => {
-    const h = harness({ projects: { ledger: 1 } });
+    const h = harness({});
     const { supervisor, tasks } = h;
     const ledger = project(h, "ledger");
     const meter = project(h, "meter");
+    h.crewLimit.projects = { [projectOf(h, ledger.id)]: 1 };
     running(tasks, "ledger-running", { repoId: ledger.id, deviceId: "mini" });
     queued(tasks, "ledger-next", { repoId: ledger.id });
     queued(tasks, "meter-next", { repoId: meter.id });
@@ -125,6 +131,23 @@ describe("a limit on running crewmates", () => {
     });
     expect(tasks.get("meter-next")?.status).toBe("active");
     expect(tasks.get("ledger-review")?.status).toBe("active");
+  });
+
+  it("counts every repository of a project against the project's limit", async () => {
+    const h = harness({});
+    const { supervisor, tasks } = h;
+    const ledger = project(h, "ledger");
+    const ledgerSite = project(h, "ledger-site", projectOf(h, ledger.id));
+    h.crewLimit.projects = { [projectOf(h, ledger.id)]: 1 };
+    queued(tasks, "ledger-next", { repoId: ledger.id });
+    queued(tasks, "site-next", { repoId: ledgerSite.id });
+    await supervisor.starts.dispatchQueuedTask("ledger-next");
+    await supervisor.starts.dispatchQueuedTask("site-next");
+    expect(tasks.get("ledger-next")?.status).toBe("active");
+    expect(tasks.get("site-next")).toMatchObject({ status: "open", startPolicy: "when-ready" });
+    expect(tasks.get("site-next")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeProjectCrewLimitWait", a: { count: "1", project: "ledger" } },
+    });
   });
 
   it("does not count a crewmate on another computer against this computer's limit", async () => {

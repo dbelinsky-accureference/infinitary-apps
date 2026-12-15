@@ -228,6 +228,7 @@ export function ProjectPage({
               />
             )}
             {project && <ProjectAccounts projectId={project.id} />}
+            {project && <ProjectCrewLimit projectId={project.id} />}
           </Box>
           {project && (
             <>
@@ -813,7 +814,6 @@ function RepositorySettings({
           }
         />
       )}
-      {!personal && <ProjectCrewLimit projectId={repo.id} />}
     </>
   );
   if (personal) {
@@ -828,8 +828,12 @@ function RepositorySettings({
     <>
       <GroupLabel>{m.settingsProjectsChangesLabel()}</GroupLabel>
       {changes}
-      <GroupLabel>{m.settingsProjectsTasksLabel()}</GroupLabel>
-      {tasks}
+      {(computers || costLimit || runsOnError) && (
+        <>
+          <GroupLabel>{m.settingsProjectsTasksLabel()}</GroupLabel>
+          {tasks}
+        </>
+      )}
       <GroupLabel>{m.settingsProjectsDetailsLabel()}</GroupLabel>
       <ProjectDetails repo={repo} withName={withName} />
       {move && (
@@ -1242,10 +1246,6 @@ function ContributorDisclosure({
   );
 }
 
-/**
- * A project's Crewmates running at once (docs/task-graph.md, "A limit on
- * running crewmates"), kept in the app's limit on running crewmates.
- */
 function ProjectCrewLimit({ projectId }: { projectId: string }) {
   const { view, error, saving, change } = useCrewLimit();
   return (

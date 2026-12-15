@@ -293,8 +293,6 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
-  // The limit on running crewmates (docs/task-graph.md, "A limit on running
-  // crewmates"): the first mate sets the app's and a project's, and each reads back as saved.
   it("changes the limit on running crewmates for the app and a project through the first mate action", async () => {
     const change = createAppTools({
       dispatch: core.dispatch,
@@ -306,7 +304,7 @@ describe("the core, driven with no Electron in the process", () => {
       reviews: null,
     });
     const created = await core.services.repos.setup({ kind: "init", name: "crew-limit" });
-    const project = created.repo.id;
+    const project = core.services.repos.projectOf(created.repo.id)?.id ?? "";
     const set = async (value: Record<string, unknown>, evidence: string) =>
       (await change.run({ action: "crew-limit", value, evidence })).text;
     try {
@@ -339,6 +337,11 @@ describe("the core, driven with no Electron in the process", () => {
         "Run at most two of that project's crewmates",
       );
       expect(unknown).toContain("no-such-project");
+      const repository = await set(
+        { projects: { [created.repo.id]: 2 } },
+        "Run at most two of this repository's crewmates",
+      );
+      expect(repository).toContain(`Unknown project "${created.repo.id}"`);
       expect(await set({ builders: 0 }, "Run no crewmates")).toContain("value.builders is 0");
       expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
         builders: 4,
@@ -346,7 +349,7 @@ describe("the core, driven with no Electron in the process", () => {
       });
     } finally {
       await core.dispatch("inf:settings:crew-limit:set", [{ builders: null, reviews: null }]);
-      core.services.repos.unregister(project);
+      core.services.repos.unregister(created.repo.id);
     }
   });
 
