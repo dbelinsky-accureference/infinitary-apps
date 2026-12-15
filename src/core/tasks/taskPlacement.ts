@@ -375,7 +375,6 @@ export class TaskPlacement {
           ...shape,
           placement_wait: {
             ...wait,
-            // A wait put back as it stood keeps when it began.
             since:
               current?.kind === wait.kind
                 ? (current.since ?? this.writer.now())

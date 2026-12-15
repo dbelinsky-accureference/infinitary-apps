@@ -7,7 +7,6 @@ import { useSettingSave } from "./useSettingSave";
 
 const NO_LIMIT = "none";
 
-/** A number the first mate set that is not among the choices is offered too. */
 export function CrewLimitSelect({
   label,
   limit,
