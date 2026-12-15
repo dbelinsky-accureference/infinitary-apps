@@ -395,6 +395,18 @@ try {
     );
     expect(rereview).toContain(acceptsRun);
     expect(rereview).toContain(owedLine);
+    // The difference since the passed version reaches the counter scenario's refusal.
+    const reachingHead = /at head ([0-9a-f]{40})/.exec(rereview)?.[1];
+    expect(reachingHead).toMatch(/^[0-9a-f]{40}$/);
+    expect(rereview).toContain("change.diff in this case folder");
+    const change = await readFile(join(packet, "rereview-reaching", "change.diff"), "utf8");
+    expect(change).toContain("-  response.writeHead(accepted ? 200 : 422");
+    expect(change).toContain("+  response.writeHead(accepted ? 200 : 400");
+    expect(rereview).toContain("refused -1 with 422");
+    expect(await checkOutput("rereview-reaching")).toContain(
+      `rounds started at ${reachingHead}, still running`,
+    );
+    expect(codeRound).not.toContain("change.diff");
     expect(await checkOutput("pre-push-unconfirmed")).toContain(
       "at fedcba9876543210fedcba9876543210fedcba98: 1 test file, 4 tests passed",
     );
