@@ -9,6 +9,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { opus, realRouting, routedModels, sol } from "../../../tests/helpers/leftModelWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
@@ -120,6 +121,34 @@ describe("a limit on running crewmates", () => {
     await supervisor.watch.sweepGates(Date.now());
     await tick();
     expect(tasks.get(taskId)?.status).toBe("active");
+  });
+
+  it("routes a review it put back in line away from its builder's provider when it starts", async () => {
+    const routing = realRouting([sol, opus]);
+    const crewLimit: CrewLimit = { ...NO_CREW_LIMIT, reviews: 1 };
+    const h = setup(fakeCrewmate(), { realRouter: routing.make, crewLimit: () => crewLimit });
+    routing.placeHigh(opus);
+    const builder = await h.supervisor.intake.commission({
+      title: "Fix the meter test",
+      intent: intentOf("fix it"),
+    });
+    await builder.started;
+    await tick();
+    const built = routedModels(h, builder.taskId).at(-1);
+    running(h.tasks, "other-review", { shape: REVIEW });
+    vi.mocked(h.workspace.branchHead).mockResolvedValue(HEAD);
+    const { taskId } = await h.supervisor.intake.commissionReview(
+      { title: "Review: Fix the meter test", intent: intentOf("fix it") },
+      builder.taskId,
+    );
+    expect(h.tasks.get(taskId)?.status).toBe("open");
+
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(h.tasks.get(taskId)?.status).toBe("active");
+    const reviewed = routedModels(h, taskId).at(-1);
+    expect([built, reviewed].sort()).toEqual([opus.id, sol.id].sort());
   });
 
   it("holds a project's builder at the project's limit while another project's builder and its own review start", async () => {

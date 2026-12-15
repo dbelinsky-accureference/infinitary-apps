@@ -1371,10 +1371,17 @@ export class CrewStarts {
           return;
         }
       }
+      // A review prefers a provider other than its builder's here too, as
+      // at its commission: one put back in line routes again on each start.
+      const basis = shape.kind === "review" ? shape.basis : undefined;
+      const avoidProvider = basis ? this.core.options.router?.servedProvider(basis) : undefined;
       const routed =
         selected?.routed ??
         (ready
-          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, { images })
+          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
+              images,
+              ...(avoidProvider ? { avoidProvider } : {}),
+            })
           : undefined);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
