@@ -882,6 +882,7 @@ export class TaskIntake {
           parentId: planner.id,
         });
         this.options.tasks.placement.setDevice(taskId, planner.deviceId ?? null);
+        this.options.tasks.capture.keepStartFiles(taskId, files);
       })
       .finally(() => forgetTaskProject(this.options.tasks, taskId));
     const created = this.options.tasks.get(taskId);
@@ -939,7 +940,6 @@ export class TaskIntake {
         routed,
         fresh: true,
         ...(input.behind ? { asked: true } : {}),
-        messageFiles: files,
       });
     const opened = () => {
       const served = this.host.runtime(taskId)?.session?.modelRef();

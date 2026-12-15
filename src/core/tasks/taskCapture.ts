@@ -14,6 +14,7 @@ import type { ConversationPage, ConversationPageRequest } from "@shared/conversa
 import { reportSummary } from "@shared/feed";
 import type { LastTurn, LastTurnReply } from "@shared/lastTurn";
 import { savedTaskTitle } from "@shared/taskTitle";
+import { z } from "zod";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import {
   type AskDelivery,
@@ -541,7 +542,29 @@ export class TaskCapture {
     this.writer.write(() => this.writer.asks.setCrewmateAsked(askId, at))();
   }
 
-  /** Complete text and kept files the messages and card choices attached to this task kept at acceptance. */
+  /**
+   * Files the host hands a task's crewmate that no message carries, such as
+   * the plan card a critique reads: kept on the task, so its start reads
+   * them from the record whenever it begins, after a wait in line too.
+   */
+  keepStartFiles(id: string, files: readonly MessageFile[]): void {
+    if (files.length === 0) return;
+    const at = this.writer.now();
+    this.writer.write(() =>
+      this.writer.addEvent({
+        taskId: id,
+        at,
+        actor: "host",
+        kind: "note",
+        // i18n-exempt: an English record note
+        text: `kept for its start: ${files.map((file) => file.name).join(", ")}`,
+        data: { [START_FILES_KEY]: files, news: false },
+        feed: false,
+      }),
+    )();
+  }
+
+  /** Complete text and kept files the messages and card choices attached to this task kept at acceptance, and those kept for its start. */
   messageFiles(id: string): MessageFile[] {
     return this.writer.events.listFor(id).flatMap((event) => {
       if (event.kind === "card_resolved") {
@@ -556,7 +579,7 @@ export class TaskCapture {
             return parsed.success ? [parsed.data] : [];
           });
         }
-        return [];
+        return startFilesOf(event);
       }
       return event.kind === "ask" && event.ref && event.data?.refused !== true
         ? (this.writer.asks.get(event.ref)?.messageFiles ?? [])
@@ -1333,4 +1356,23 @@ export class TaskCapture {
 /** A filing line's `related`, saved only when the card named a task. */
 function namedOf(related: readonly string[] | undefined): { related?: string[] } {
   return related && related.length > 0 ? { related: [...related] } : {};
+}
+
+const START_FILES_KEY = "startFiles";
+
+const startFileSchema = z.strictObject({
+  kind: z.enum(["text", "file"]),
+  name: z.string(),
+  path: z.string().min(1),
+  bytes: z.number().int().nonnegative(),
+  sha256: z.string().length(64),
+});
+
+function startFilesOf(event: TaskEvent): MessageFile[] {
+  const files = event.data?.[START_FILES_KEY];
+  if (!Array.isArray(files)) return [];
+  return files.flatMap((entry: unknown) => {
+    const file = startFileSchema.safeParse(entry);
+    return file.success ? [file.data] : [];
+  });
 }

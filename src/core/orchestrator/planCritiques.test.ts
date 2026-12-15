@@ -205,7 +205,14 @@ describe("Critique on a ready plan card", () => {
     expect(brief).not.toContain("your review assignment carries");
   });
 
-  it("starts while the reviews' pool is full, its first prompt carrying the plan card and the captain's words", async () => {
+  it("hands the critic the plan card the captain saw, as a file its brief names", async () => {
+    const h = await planned();
+    h.press();
+    await briefed(h.critic);
+    expect(handedPlan(h.critic.promptCalls[0] ?? "")).toContain(PLAN.body);
+  });
+
+  it("waits while the reviews' pool is full, then starts on the plan card the captain saw and their words", async () => {
     const h = await planned(PLAN, {
       routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
       crewLimit: () => ({ builders: null, reviews: 1 }),
@@ -218,8 +225,18 @@ describe("Critique on a ready plan card", () => {
     });
     h.press("Look hard at part two");
     await tick();
-    expect(h.critiques()[0]?.status).toBe("active");
+    const [critique] = h.critiques();
+    expect(critique).toMatchObject({ status: "open", startPolicy: "when-ready" });
+    expect(critique?.shape?.placement_wait).toMatchObject({
+      kind: "room",
+      said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
+    });
+    expect(h.critic.promptCalls).toHaveLength(0);
+
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
     await briefed(h.critic);
+    expect(h.tasks.get(critique?.id ?? "")?.status).toBe("active");
     const brief = h.critic.promptCalls[0] ?? "";
     expect(handedPlan(brief)).toContain(PLAN.body);
     expect(brief).toContain("Look hard at part two");

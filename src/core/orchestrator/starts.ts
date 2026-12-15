@@ -6,6 +6,7 @@ import { COMPUTER, HERE } from "@shared/deviceNames";
 import { said, saidLine } from "@shared/i18n/said";
 import { levelModel, levelModels, levelName } from "@shared/levelWords";
 import { placementNamedModelWait, UNCOMPARED_WAIT } from "@shared/placement";
+import { isHostAssessment } from "@shared/planCritique";
 import type { TASK_CARD_VIA } from "@shared/provenance";
 import { catalogEntry } from "@shared/providers";
 import { opensPullRequest } from "@shared/repos";
@@ -1104,8 +1105,10 @@ export class CrewStarts {
    * delivery tools and so must not be told to ship.
    */
   private queuedBrief(record: TaskRecord, shape: WorkShape): string {
-    // A review keeps the host's brief at its assigned head, through a retry.
-    if (shape.escalation || this.core.reviewBuilderOf(record)) return record.prompt;
+    // A review keeps the host's brief at its assigned head, through a retry,
+    // as a plan critique and a repair assessment keep theirs.
+    if (shape.escalation || this.core.reviewBuilderOf(record) || isHostAssessment(shape))
+      return record.prompt;
     // A folder repair is rendered again from its facts as they stand now: a
     // later refusal may have moved the version the folder must reach.
     const repo = record.repoId ? this.core.options.repos.get(record.repoId) : undefined;

@@ -4,7 +4,6 @@ import {
   placementCrewLimitWait,
   placementProjectCrewLimitWait,
 } from "@shared/placement";
-import { isHostAssessment } from "@shared/planCritique";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewCore } from "./crewCore";
@@ -30,10 +29,6 @@ export function crewLimitWait(
   record: TaskRecord,
   computer: string | null,
 ): PlacementWait | undefined {
-  // A plan critique carries its plan as a start attachment and a repair
-  // assessment's clock runs from before its start, neither of which a
-  // start from the queue keeps: each starts at once and only takes a seat.
-  if (isHostAssessment(record.shape)) return undefined;
   const review = reviews(record);
   const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
   const onComputer = review ? limit.reviews : limit.builders;

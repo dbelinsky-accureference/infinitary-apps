@@ -15,6 +15,7 @@ import {
   validationStateRevision,
 } from "@shared/liveValidation";
 import type { Slot } from "@shared/modelSlots";
+import { isCrewLimitWait } from "@shared/placement";
 import { isHostAssessment } from "@shared/planCritique";
 import type { RoundLines } from "@shared/provenance";
 import { REVIEW_VERDICT_OF_CODE, renderFinding } from "@shared/rigor";
@@ -400,9 +401,12 @@ export class Reviews {
     } else if (open) {
       const assessor = this.options.tasks.get(open.taskId);
       const live = assessor !== undefined && !TaskService.isClosed(assessor);
+      // Its time runs from its start: a wait in line for a review seat does not count.
+      const waitsForSeat =
+        live && assessor.status === "open" && isCrewLimitWait(assessor.shape?.placement_wait);
       if (
         (live || this.preparingAssessments.has(open.taskId)) &&
-        this.host.now() - open.at <= ASSESSMENT_BOUND_MS
+        (waitsForSeat || this.host.now() - (assessor?.startedAt ?? open.at) <= ASSESSMENT_BOUND_MS)
       )
         return;
       this.repairDecided(builderId, open.taskId, "failed");
