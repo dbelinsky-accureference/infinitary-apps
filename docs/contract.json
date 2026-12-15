@@ -115244,7 +115244,7 @@
               {
                 "type": "integer",
                 "exclusiveMinimum": 0,
-                "maximum": 99
+                "maximum": 9007199254740991
               },
               {
                 "type": "null"
@@ -115256,7 +115256,7 @@
               {
                 "type": "integer",
                 "exclusiveMinimum": 0,
-                "maximum": 99
+                "maximum": 9007199254740991
               },
               {
                 "type": "null"
@@ -115272,7 +115272,7 @@
             "additionalProperties": {
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 99
+              "maximum": 9007199254740991
             }
           }
         },
@@ -115296,7 +115296,7 @@
                   {
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "maximum": 99
+                    "maximum": 9007199254740991
                   },
                   {
                     "type": "null"
@@ -115308,7 +115308,7 @@
                   {
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "maximum": 99
+                    "maximum": 9007199254740991
                   },
                   {
                     "type": "null"
@@ -115326,7 +115326,7 @@
                     {
                       "type": "integer",
                       "exclusiveMinimum": 0,
-                      "maximum": 99
+                      "maximum": 9007199254740991
                     },
                     {
                       "type": "null"
@@ -115350,7 +115350,7 @@
               {
                 "type": "integer",
                 "exclusiveMinimum": 0,
-                "maximum": 99
+                "maximum": 9007199254740991
               },
               {
                 "type": "null"
@@ -115362,7 +115362,7 @@
               {
                 "type": "integer",
                 "exclusiveMinimum": 0,
-                "maximum": 99
+                "maximum": 9007199254740991
               },
               {
                 "type": "null"
@@ -115378,7 +115378,7 @@
             "additionalProperties": {
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 99
+              "maximum": 9007199254740991
             }
           }
         },

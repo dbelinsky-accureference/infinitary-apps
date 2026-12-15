@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-/** The most crewmates of one kind that run at once; a person sets a handful, never hundreds. */
-export const crewCountSchema = z.number().int().positive().max(99);
+export const crewCountSchema = z.number().int().positive();
 
 /**
  * The limit on running crewmates (docs/task-graph.md, "A limit on running

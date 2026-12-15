@@ -343,8 +343,10 @@ describe("the core, driven with no Electron in the process", () => {
       );
       expect(repository).toContain(`Unknown project "${created.repo.id}"`);
       expect(await set({ builders: 0 }, "Run no crewmates")).toContain("value.builders is 0");
+      const many = await set({ builders: 100 }, "Run at most a hundred crewmates");
+      expect(JSON.parse(many).current).toEqual({ builders: 100, reviews: null });
       expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
-        builders: 4,
+        builders: 100,
         reviews: null,
       });
     } finally {
