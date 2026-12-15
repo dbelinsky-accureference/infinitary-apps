@@ -1116,9 +1116,10 @@ export function basisSectionParts(
   }
   const builderBasis = source === "basis" && builder;
   if (builderBasis && facts.carried?.length) lines.push("", APPROVAL_WORDS_LEAD, ...facts.carried);
-  // A review's basis is the builder it reads, whose reports an independent
-  // review is not served: the brief only counts them. A repair assessment or a
-  // plan critique (`isHostAssessment`) keeps them, as any other basis does.
+  // A review's basis is the builder it reads, whose reports and declared
+  // result an independent review is not served: the brief only counts the
+  // reports. A repair assessment or a plan critique (`isHostAssessment`) keeps
+  // them, as any other basis does.
   const reviewBasis = source === "basis" && reviewer;
   const latest = facts.reports?.at(-1);
   if (reviewBasis && facts.reports?.length) {
@@ -1136,7 +1137,7 @@ export function basisSectionParts(
       latest?.text === facts.outcome ? report(latest.event_id, latest.text) : facts.outcome,
     );
   }
-  if (facts.result) lines.push("", RESULT_WORDS, resultText(facts.result));
+  if (facts.result && !reviewBasis) lines.push("", RESULT_WORDS, resultText(facts.result));
   const earlier = latest?.text === facts.outcome ? facts.reports?.slice(0, -1) : facts.reports;
   if (earlier?.length && !reviewBasis) {
     lines.push(

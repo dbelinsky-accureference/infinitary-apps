@@ -121,9 +121,9 @@ describe("a review round in a new reviewer conversation", () => {
       await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
       expect(reviewer.promptCalls).toHaveLength(1);
       expect(env.tasks.get(reviewId)?.sessionFile).toBe("/tmp/s2.jsonl");
-      const { shape } = env.sessionSpecs.findLast((spec) => spec.owner === reviewId)!;
+      const shape = env.sessionSpecs.findLast((spec) => spec.owner === reviewId)?.shape;
       expect(shape).toMatchObject({ turns: "rolling", record: { fresh: true } });
-      expect(shape.turns === "rolling" ? shape.record.resume : "one-shot").toBeUndefined();
+      expect(shape?.turns === "rolling" ? shape.record.resume : "one-shot").toBeUndefined();
       const round = fresh.promptCalls[0] ?? "";
       expect(round).toContain("a new review round opens a new conversation");
       expect(round).not.toContain("You are continuing your task");
@@ -142,6 +142,33 @@ describe("a review round in a new reviewer conversation", () => {
       const line = { text: renewed?.text ?? "", said: renewed?.data?.said as Said | undefined };
       expect(line.said).toEqual({ m: "restartReviewRound" });
       expect(inLanguage("fr", () => wordedLine(line))).not.toBe(line.text);
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  it("serves neither the first nor a later round's reviewer the builder's declared result", async () => {
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const env = setup(builder, { crewmates: [reviewer] });
+    const repo = gitRepo();
+    try {
+      const declared = "The fix uses the flush promise and passed ten local repeats.";
+      const { reviewId, answer } = await openReview(
+        env,
+        repo,
+        { builder, reviewer },
+        { result: { summary: declared } },
+      );
+      expect(reviewer.promptCalls[0]).toContain(REVIEW_BRIEF_OPENING);
+      expect(reviewer.promptCalls[0]).not.toContain(declared);
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(NEW);
+      await answer("F1: the flush is awaited now, committed.");
+      await vi.waitFor(() => expect(env.conversationsOf(reviewId)).toHaveLength(2));
+      await vi.waitFor(() => expect(env.conversationOf(reviewId).promptCalls).toHaveLength(1));
+      const round = env.conversationOf(reviewId).promptCalls[0] ?? "";
+      expect(round).toContain(`at head ${NEW}`);
+      expect(round).not.toContain(declared);
     } finally {
       repo.dispose();
     }
