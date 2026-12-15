@@ -141,7 +141,7 @@ function roundBody(round: ReviewLogRound): string {
   ].join("\n\n");
 }
 
-/** An author's words as inert Markdown, each of its lines kept by a hard break. */
+/** An author's words as inert Markdown, each line kept by a hard break and blank lines dropped. */
 function publicWords(words: string): string {
   return words
     .split("\n")

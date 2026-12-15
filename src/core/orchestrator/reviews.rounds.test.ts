@@ -424,7 +424,6 @@ describe("the Review log on the builder's pull request", () => {
       sessionId: "s2",
       resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
     });
-    // What the log would show at each rewrite, read from the record as the host reads it.
     const logs: ReturnType<typeof reviewLogRounds>[] = [];
     const env = setup(builder, {
       crewmates: [reviewer, fresh],

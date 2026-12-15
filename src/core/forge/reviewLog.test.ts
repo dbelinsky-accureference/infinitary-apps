@@ -245,7 +245,6 @@ describe("the Review log on a pull request", () => {
     expect(withReviewLog("Closes #24", [fix, held], "github", Array.from(whole).length)).toBe(
       whole,
     );
-    // Not even the folded log fits: the description goes without one rather than being refused.
     expect(withReviewLog("Closes #24", [fix, held], "github", 20)).toBe("Closes #24");
   });
 

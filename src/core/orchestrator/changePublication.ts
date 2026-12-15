@@ -476,7 +476,6 @@ export class ChangePublication {
     return { ...completion, revision: shown };
   }
 
-  /** Rewrite the Review log on the task's published pull requests (docs/forge.md, "The Review log"). */
   async refreshReviewLog(taskId: string): Promise<void> {
     const located = this.context.locate(taskId, "open", "own");
     if ("said" in located) return;
