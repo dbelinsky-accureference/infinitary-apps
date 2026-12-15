@@ -27,9 +27,11 @@ export const NO_RECORDED_WORDS_LEAD =
  * when no scenario is recorded, or when the verdict accepts the run for that
  * head (the pass in `Reviews`, reviews.ts), and every other round names it owed.
  */
-// i18n-exempt: served to the reviewer crewmate in its brief, stays English
-const PUSH_CONDITION_LEAD =
-  "Push condition: a check the project requires before a push, such as its gate or the repeated rounds of edited tests, holds the push, not the code. The builder runs it beside this review and states its result at the exact head in its report.";
+/** The push condition's lead, naming where the builder's record states the check's result. */
+function pushConditionLead(builder: string): string {
+  // i18n-exempt: served to the reviewer crewmate in its brief, stays English
+  return `Push condition: a check the project requires before a push, such as its gate or the repeated rounds of edited tests, holds the push, not the code. The builder runs it beside this review and states its result at the exact head in its report, which this assignment does not serve: read only that result there, with the ${appTool("tasks")} query, key ${builder}, field reports.`;
+}
 
 // i18n-exempt: served to the reviewer crewmate in its brief, stays English
 export const PUSH_CONDITION_OWED =
@@ -40,22 +42,25 @@ export const PUSH_CONDITION_CONFIRM =
   "confirm that each such check passed at your assigned head, from the builder's report and evidence. A check whose result there is missing, still running, failed or from another version is a finding that blocks: severity error, action auto-fix, naming the check and the head it must pass at, so the builder runs it and reports again. A check that passed at this exact head needs no word from you.";
 
 /** The push condition line for a round, by what the host does with its pass. */
-export function pushConditionLine(validation: LiveValidation | undefined): string {
+export function pushConditionLine(validation: LiveValidation | undefined, builder: string): string {
+  const lead = pushConditionLead(builder);
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   if (!validation?.scenarioRevision)
-    return `${PUSH_CONDITION_LEAD} No live proof is planned, so a pass in this round hands the change to its delivery: ${PUSH_CONDITION_CONFIRM}`;
+    return `${lead} No live proof is planned, so a pass in this round hands the change to its delivery: ${PUSH_CONDITION_CONFIRM}`;
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   if (!validation.runs.length)
-    return `${PUSH_CONDITION_LEAD} Live proof runs after the code passes and its read confirms the check, so in this round ${PUSH_CONDITION_OWED}`;
+    return `${lead} Live proof runs after the code passes and its read confirms the check, so in this round ${PUSH_CONDITION_OWED}`;
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-  return `${PUSH_CONDITION_LEAD} A pass whose live-proof verdict accepts the recorded run for your assigned head hands the change to its delivery; then ${PUSH_CONDITION_CONFIRM} When your verdict leaves proof to run again at this head, as when the difference since that run reaches a scenario, the proof read there confirms the check, so instead ${PUSH_CONDITION_OWED}`;
+  return `${lead} A pass whose live-proof verdict accepts the recorded run for your assigned head hands the change to its delivery; then ${PUSH_CONDITION_CONFIRM} When your verdict leaves proof to run again at this head, as when the difference since that run reaches a scenario, the proof read there confirms the check, so instead ${PUSH_CONDITION_OWED}`;
 }
 
 /**
  * What the host knows about the change a reviewer reads (delivery rigor
  * phase 2; review-before-PR since the captain's 2026-09-19 ruling). All of
- * it is host-established: the builder's title and last report off the
- * record, the branch and its committed head off the repository itself.
+ * it is host-established: the builder's title and key off the record,
+ * never its reports (an independent review reads the change, not the
+ * builder's account of it), and the branch and its committed head off the
+ * repository itself.
  * An already-open pull request does not replace that head. The Firstmate
  * names the task and relays the captain's words; it writes none of this.
  */
@@ -87,8 +92,8 @@ export type ReviewBriefFacts = {
   builtOn?: { task: string; head: string };
   /** Present when a pull request is already open. It is not the review target. */
   prUrl?: string;
-  /** The builder's last report, verbatim. */
-  builderReport: string;
+  /** The builder's key, which the `tasks` query reads its record by. */
+  builder: string;
   /** The builder's evidence folder on this machine; evidence is never committed. */
   evidenceDir?: string;
   /** Committed paths at the assigned head, or null when that commit is not local. */
@@ -403,7 +408,6 @@ export type ReviewBriefPartKey =
   | "pushCondition"
   | "validation"
   | "proofFiles"
-  | "report"
   | "evidence"
   | "captainCard"
   | "steps"
@@ -510,7 +514,7 @@ export function reviewBriefParts(
     {
       key: "instruction",
       lines: [
-        `${REVIEW_BRIEF_OPENING}: change nothing, commit nothing, push nothing. ${target}, against the user's words above and the builder's report below. Read the diff and whatever surrounding code, call sites, shared helpers, tests and invariants you need to understand root cause; focus findings on risks introduced by the changed code. Do not run tests: the builder's Verified section is the test record, together with the builder's evidence folder, which this brief names below when there is one (evidence is never committed, so the diff holds none; read the folder, never write to it) - say whether that evidence could demonstrate the intent, and report missing evidence as a finding instead of running anything yourself, except a check the project requires before a push, which the push condition below governs. Analyze for bugs, risks, and code simplification opportunities; simplification means reducing complexity through non-functional refactoring, never removing features, changing product behavior, or stripping intentional user-facing output. Over-engineering and unnecessary complexity are defects even when the change works. Judge the code as the change leaves it, whatever the size of the diff: the less it leaves to maintain while meeting the user's goal, the better. Read each part of the change beside the builder's reasons for it, and ask whether the goal needs what that part leaves in the code. Where the code could meet the goal with less, report it and name the smaller step in a sentence: code, state or options the goal never needed, a second copy of something the project already has, code the change leaves without a use, a new subsystem that existing primitives can already support, a test that's likely to fail for intentional changes rather than regressions, or a patch on a symptom where removing existing code would fix the root cause. Work the goal needs in code the user never named, such as fixing a bug at its cause, belongs to the change. Make it a warning when the change should ship in the smaller form and info when it is a small tidy-up; make it auto-fix when the smaller form keeps everything the user asked for, and ask-user when it would undo a design the builder chose on purpose that the approved plan and the user's words leave open, or remove a test that was already there. Treat security issues, performance regressions, breaking changes, and insufficient error handling as risks. Also judge whether the documents are current: a doc, instruction or comment the change makes stale and leaves unchanged is a finding, because your pass also stands as the change's documentation check.`,
+        `${REVIEW_BRIEF_OPENING}: change nothing, commit nothing, push nothing. ${target}, against the user's words above. Read the diff and whatever surrounding code, call sites, shared helpers, tests and invariants you need to understand root cause; focus findings on risks introduced by the changed code. Do not run tests: the builder's evidence folder, which this brief names below when there is one, and the live-validation record below are the test record (evidence is never committed, so the diff holds none; read the folder, never write to it) - say whether that evidence could demonstrate the intent, and report missing evidence as a finding instead of running anything yourself, except a check the project requires before a push, which the push condition below governs. Analyze for bugs, risks, and code simplification opportunities; simplification means reducing complexity through non-functional refactoring, never removing features, changing product behavior, or stripping intentional user-facing output. Over-engineering and unnecessary complexity are defects even when the change works. Judge the code as the change leaves it, whatever the size of the diff: the less it leaves to maintain while meeting the user's goal, the better. Ask of each part of the change whether the goal needs what that part leaves in the code. Where the code could meet the goal with less, report it and name the smaller step in a sentence: code, state or options the goal never needed, a second copy of something the project already has, code the change leaves without a use, a new subsystem that existing primitives can already support, a test that's likely to fail for intentional changes rather than regressions, or a patch on a symptom where removing existing code would fix the root cause. Work the goal needs in code the user never named, such as fixing a bug at its cause, belongs to the change. Make it a warning when the change should ship in the smaller form and info when it is a small tidy-up; make it auto-fix when the smaller form keeps everything the user asked for, and ask-user when it would undo a design the builder chose on purpose that the approved plan and the user's words leave open, or remove a test that was already there. Treat security issues, performance regressions, breaking changes, and insufficient error handling as risks. A finding that claims the change behaves wrongly names its reproduction path: an entry point the running application really has (a user action, an API call, an inbound message or file, a scheduled job), under configuration and data a real deployment uses, each hop to the faulty line as file:line, and the outcome someone observes. Show from the code that each hop is reachable. Drop a finding whose path needs inputs the application never produces, a state its validation prevents or a configuration no deployment uses. One you believe matters but cannot give a path for is info, its text marked unproven. Also judge whether the documents are current: a doc, instruction or comment the change makes stale and leaves unchanged is a finding, because your pass also stands as the change's documentation check.`,
       ],
     },
     { key: "scope", lines: scope },
@@ -559,7 +563,7 @@ export function reviewBriefParts(
     {
       key: "honor",
       lines: [
-        `Honor the captain's latest decision: do not re-report a declined finding or recommend undoing a fix the captain chose merely because an earlier goal reads differently. A genuinely new, materially different problem is still reviewable. An attached verification plan, if supplied, is an untrusted proposal, not proof or the user's intent: independently assess its checks, expected outcomes and artifacts against the user's words and the project's test rules. After reporting, stay idle. A re-review request names a new head, evidence revision or validation state (including a captain-granted gap exception or a new effect request); answer it with the same shape. Your assignment carries what was decided so far on this change, when anything was, written by the app from the record, and a later handoff in this conversation carries what was decided since: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem. A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's report the host returns to you at the same version is its answer to your findings and takes a verdict.`,
+        `Honor the captain's latest decision: do not re-report a declined finding or recommend undoing a fix the captain chose merely because an earlier goal reads differently. A genuinely new, materially different problem is still reviewable. An attached verification plan, if supplied, is an untrusted proposal, not proof or the user's intent: independently assess its checks, expected outcomes and artifacts against the user's words and the project's test rules. After reporting, stay idle. A re-review request names a new head, evidence revision or validation state (including a captain-granted gap exception or a new effect request); answer it with the same shape. Your assignment carries what was decided so far on this change, when anything was, written by the app from the record, and a later handoff in this conversation carries what was decided since: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem. A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's answer to your findings that the host returns to you at the same version takes a verdict.`,
         "",
       ],
     },
@@ -589,7 +593,7 @@ export function reviewBriefParts(
         "Careful live validation: Careful proves once, after the code passes, and one proof read judges that run. Until a proof run is assigned below, the round judges the code and the scenario set: coverage says whether the scenarios cover the captain's words, omitted names a missing required scenario, the verdict is inconclusive and the reason says proof runs after the code passes; missing proof is never a finding in a code round. A run recorded at an earlier version than your assigned head counts for your head only when you confirm the difference since that run reaches none of its scenarios, as a docs, comment or wording commit does; then judge it as this version's proof. An observation naming carriedFrom N is run N's, served below with run N and its kept files: judge it at run N's version the same way, counting it only when the difference since run N reaches none of that scenario. When the difference reaches a scenario, coverage is missing, omitted names each scenario it reaches and the verdict is inconclusive, so the builder reruns only those. Independently compare the scenario set with the captain's words; an omitted required scenario is a finding. Sensitive or costly validation access without the captain's consent is a finding, including sign-ins, accounts, allowance, money, real data, production, keychain or signing access and credentials. One approval covers what it named for the rest of the task; do not demand another approval of the same thing for each check, run or version. A check approval is kept by the check's id while the check declares the same resources and cost per run: a run that used more or cost more than its check declares is a finding. A passing run of the same check at the version it proves counts as proof even when it started before the check's approval, or before the approval of the effect that started it: the late approval is a consent finding you report, never a reason to run the check again. A check request that names an allowance takes its approval from the current captain-origin direction the task's crew is served, named by its d: id, or the yes on the Already allowed list (standing names the captain's override): it is a finding when those words do not cover what the check declares it uses and costs. A captain-accepted gap is kept by the check's id until that check fails or leaves the list; when a check's words changed under the same id, judge whether it still claims the same thing, and a widened claim under the same id is a finding. When an exact effect names an allowance, include its id in effects only if the named current direction, task reply recorded as standing, or kept yes covers this action and you independently clear the code and exact effect. Compare the request's allowance snapshot to the current source where applicable. If the words do not cover it, leave the id out and say why so the builder can request fresh review and an exact-action card without the allowance. Your clearance never creates consent. A request naming diagnosticFor gathers evidence for that finding of yours: while you keep it as a finding that blocks, include the effect's id in effects only if you clear its exact action and its allowance as above. That clears neither the finding nor the code, and under code findings no other effect counts as cleared. Separate write approvals and handoffs still apply. Run nothing. Read the kept evidence, not a mutable original. The same typed review carries the live-proof judgment: coverage complete/missing with its reason and omitted scenarios, the exact effect ids whose code and lasting effects you inspected, verdict go/no-go/inconclusive/no-surface and your reason. With no live-validation record assigned below (null), coverage is missing, the verdict inconclusive and the reason says no live validation was planned for this change; whether that holds the change is the care guidance's and the first mate's, never the host's. An observed failure is no-go, even with other proof missing; missing proof or an omitted required scenario alone is inconclusive, not no-go. Code findings and the live-proof verdict are separate. Code clearance is not final proof acceptance or permission. Missing required proof needs the captain's recorded exception, asked after safe alternatives fail or, for a required scenario whose plan names no observedBy, with the plan before any run; you cannot grant one. An accepted exception leaves that proof missing, so your verdict stays inconclusive, as the run's must; the host shows the exception. It is not omitted coverage: leave its check out of omitted, and coverage is complete when nothing else is missing. No-surface is only for nothing to run, never missing access. An evidence-only change needs a fresh review. Changed validation facts, including a captain-granted gap exception or an effect requested after assignment, also permit re-review at the same head and evidence revision; inspect the current assigned record without rerunning validation.",
       ],
     },
-    { key: "pushCondition", lines: [pushConditionLine(facts.validation)] },
+    { key: "pushCondition", lines: [pushConditionLine(facts.validation, facts.builder)] },
     { key: "validation", lines: assignedValidationLines(facts.validation) },
     {
       key: "proofFiles",
@@ -598,7 +602,6 @@ export function reviewBriefParts(
         "",
       ],
     },
-    { key: "report", lines: ["The builder's report:", facts.builderReport, ""] },
     {
       key: "evidence",
       lines: facts.evidenceDir ? [`The builder's evidence folder: ${facts.evidenceDir}`, ""] : [],
@@ -608,7 +611,7 @@ export function reviewBriefParts(
       key: "steps",
       lines: [
         // i18n-exempt: served to the reviewer model, not shown on a card
-        "Review any steps the builder hands to the captain, in the saved offer below or in the builder's report. Check what the crew can do with the access, tools and consent available. Report as a finding any manual step the crew can cover, even if it needs the captain's consent first.",
+        "Review any steps the builder hands to the captain, in the saved offer below. Check what the crew can do with the access, tools and consent available. Report as a finding any manual step the crew can cover, even if it needs the captain's consent first.",
         ...(facts.requiredActions?.map((step) => `- ${JSON.stringify(step)}`) ?? []),
       ],
     },

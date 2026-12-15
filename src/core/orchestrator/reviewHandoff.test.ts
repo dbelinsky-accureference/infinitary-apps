@@ -184,20 +184,17 @@ const facts = (overrides: Partial<ReviewBriefFacts> = {}): ReviewBriefFacts => (
   branch: "inf/remote-off-switch",
   headSha: HEAD,
   changedFiles: checklist,
-  builderReport:
-    "Intent: the switch stops every remote connection. What changed: the journey's evidence step reads the new Devices row. Verified: the focused tests pass three times. Risk: low, one journey step. Not done: the proof run waits on the review.",
+  builder: BUILDER,
   validation: record(),
   history: [],
   ...overrides,
 });
 
-const handoff = (read: ReviewRead, now: ReviewBriefFacts, reportCarried = true) =>
+const handoff = (read: ReviewRead, now: ReviewBriefFacts) =>
   renderReviewHandoff({
     built: reviewBriefParts(intent, "queue-pr", now),
     facts: now,
     read,
-    builder: BUILDER,
-    reportCarried,
   });
 
 const readOf = (at: ReviewBriefFacts) => reviewRead(reviewBriefParts(intent, "queue-pr", at), at);
@@ -244,7 +241,7 @@ describe("renderReviewHandoff", () => {
       expect(text).not.toContain(`"id":"${id}"`);
     expect(text).not.toContain("newest review");
     expect(text).not.toContain(checklist[0]);
-    expect(text).not.toContain(before.builderReport);
+    expect(text).not.toContain("The builder's newest report");
   });
 
   it("stays under an eighth of the whole assignment the recorded handoff re-served", () => {
@@ -267,7 +264,6 @@ describe("renderReviewHandoff", () => {
     const now = facts({
       headSha: NEXT,
       changedFiles: [...checklist.slice(1), "src/core/helper/remoteSwitch.ts"],
-      builderReport: "Intent: the switch stops every remote connection. What changed: one fix.",
       sinceRead: {
         from: HEAD,
         ancestor: true,
@@ -277,7 +273,7 @@ describe("renderReviewHandoff", () => {
         pathCount: 2,
       },
     });
-    const text = handoff(readOf(before), now, false) ?? "";
+    const text = handoff(readOf(before), now) ?? "";
     expect(text).toContain(`since you last read it in this conversation, at ${HEAD}`);
     expect(text).toContain(
       `Commits since ${HEAD}, newest first:\n- ${NEXT.slice(0, 12)} fix(helper): close the phone door before the bind`,
@@ -285,13 +281,13 @@ describe("renderReviewHandoff", () => {
     expect(text).toContain(
       `Paths new to the checklist since your last read:\n- "src/core/helper/remoteSwitch.ts"\nPaths no longer in the checklist:\n- ${JSON.stringify(checklist[0])}`,
     );
-    expect(text).toContain(`The builder's newest report:\n${now.builderReport}`);
+    expect(text).not.toContain("The builder's newest report");
     expect(text).not.toContain(JSON.stringify(checklist[5]));
   });
 
   it("says a rewritten branch and an unread range by the git command that reads them", () => {
     const before = facts();
-    const moved = { headSha: NEXT, builderReport: "Brought up to date." };
+    const moved = { headSha: NEXT };
     const rewritten = handoff(
       readOf(before),
       facts({
@@ -312,14 +308,14 @@ describe("renderReviewHandoff", () => {
     expect(unread).toContain(`git log --oneline ${HEAD}..${NEXT}`);
   });
 
-  it("points at the host handoff for a report it carries, and serves one it does not", () => {
-    const before = facts();
-    const now = facts({ builderReport: "Answered the finding: the comment now names the source." });
-    expect(handoff(readOf(before), now, true)).toContain(
-      "The builder's newest report is the host handoff above.",
+  // Forge issue #3, item 1: an independent review is served none of the builder's reports.
+  it("serves no builder's report, and points at the builder's record only for validation entries", () => {
+    const text = handoff(readOf(facts()), facts({ headSha: NEXT })) ?? "";
+    expect(text).not.toContain("The builder's newest report");
+    expect(text).not.toContain("field reports");
+    expect(text).toContain(
+      `The builder's record holds the validation entries named before: read them with tasks, key ${BUILDER}, only when a finding turns on them.`,
     );
-    expect(handoff(readOf(before), now, true)).not.toContain(now.builderReport);
-    expect(handoff(readOf(before), now, false)).toContain(now.builderReport);
   });
 
   /**

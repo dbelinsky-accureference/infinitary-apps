@@ -221,9 +221,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(reviewer.promptCalls).toHaveLength(1);
       // The brief reads the branch, not a PR: none exists yet.
       expect(reviewer.promptCalls[0]).toContain(`Review branch fm/task-${taskId} at head ${HEAD}`);
-      expect(reviewer.promptCalls[0]).toContain(
-        "The builder's report:\nThe builder has not reported yet.",
-      );
+      expect(reviewer.promptCalls[0]).not.toContain("The builder's report");
       await expect(review(taskId)).rejects.toThrow(/already has a review open/);
 
       // Care is a name on the record, never a gate: a Quick task is reviewed
@@ -922,7 +920,8 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(brief).toContain(
         `Changed-file checklist at ${HEAD} (committed paths against the default branch):\n- "src/meter.ts"\n- "tests/meter.test.ts"`,
       );
-      expect(brief).toContain(`The builder's report:\n${BUILDER_REPORT}`);
+      // An independent review reads the change, never the builder's account of it.
+      expect(brief).not.toContain(BUILDER_REPORT);
       expect(brief).toContain("make the meter test stop flaking");
       // No rigor section on a review: it ships nothing.
       expect(brief).not.toContain("Care:");

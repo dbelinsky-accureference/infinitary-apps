@@ -89,19 +89,14 @@ const LEFT_OUT_WORDS: Partial<Record<ReviewBriefPartKey, string>> = {
 /**
  * A handoff inside the reviewer conversation that read `read`: the goal and
  * the assigned commit, the commits and paths since that read, each changed
- * part, only the validation entries that changed by id, the builder's new
- * report unless the host handoff in the same turn carries it, and what it
- * left out and where to read it. Undefined when nothing the assignment
+ * part, only the validation entries that changed by id, and what it left
+ * out and where to read it. Undefined when nothing the assignment
  * serves changed since that read.
  */
 export function renderReviewHandoff(input: {
   built: BuiltBrief;
   facts: ReviewBriefFacts;
   read: ReviewRead;
-  /** The builder's key, where its record holds every report and the earlier validation entries. */
-  builder: string;
-  /** The host handoff served in the same turn carries the builder's report whole. */
-  reportCarried: boolean;
 }): string | undefined {
   const { built, facts, read } = input;
   const part = (key: ReviewBriefPartKey) =>
@@ -131,14 +126,6 @@ export function renderReviewHandoff(input: {
   if (changed("validation"))
     lines.push("", ...validationChangeLines(facts, read, part("validation")));
   if (changed("proofFiles")) lines.push("", ...part("proofFiles"));
-  if (changed("report"))
-    lines.push(
-      "",
-      // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
-      ...(input.reportCarried
-        ? ["The builder's newest report is the host handoff above."]
-        : ["The builder's newest report:", facts.builderReport]),
-    );
   for (const key of ["evidence", "captainCard", "steps", "delivery", "repair"] as const)
     if (changed(key)) lines.push("", ...part(key));
   const unchanged = built.parts
@@ -148,7 +135,7 @@ export function renderReviewHandoff(input: {
   lines.push(
     "",
     // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
-    `Left out as unchanged since your last read: ${[...unchanged, ...(moved ? ["the whole changed-file checklist"] : [])].join(", ") || "nothing else"}. They stand as you read them earlier in this conversation. The builder's record holds all of its reports and the validation entries named before: read them with ${appTool("tasks")}, key ${input.builder} (field reports for the reports), only when a finding turns on them. A new conversation is served the whole assignment again.`,
+    `Left out as unchanged since your last read: ${[...unchanged, ...(moved ? ["the whole changed-file checklist"] : [])].join(", ") || "nothing else"}. They stand as you read them earlier in this conversation. The builder's record holds the validation entries named before: read them with ${appTool("tasks")}, key ${facts.builder}, only when a finding turns on them. A new conversation is served the whole assignment again.`,
   );
   return lines.join("\n");
 }

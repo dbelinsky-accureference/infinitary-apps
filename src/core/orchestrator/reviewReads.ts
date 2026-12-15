@@ -16,7 +16,6 @@ import { type ReviewBriefFacts, reviewBriefParts } from "./reviewBrief";
 import { storeFilesTree } from "./reviewCarry";
 import { type ReviewRead, renderReviewHandoff, reviewRead } from "./reviewHandoff";
 import type { Reviews } from "./reviews";
-import { innerFactsOf } from "./wakes";
 
 /**
  * What a review turn serves of its assignment: the text, when it serves
@@ -195,11 +194,6 @@ export class ReviewReads {
         built,
         facts: this.scoped(review, facts),
         read,
-        builder: builder.key || builder.id,
-        reportCarried: rows.some((id) => {
-          const row = innerFactsOf(this.host.options.inbox.get(id)?.facts);
-          return row?.kind === "review-handoff" && row.excerpt === facts.builderReport;
-        }),
       });
       return text === undefined
         ? undefined

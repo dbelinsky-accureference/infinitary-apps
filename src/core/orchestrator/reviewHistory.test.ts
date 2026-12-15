@@ -241,7 +241,7 @@ describe("the review history the app writes (INF-993)", () => {
         builderTitle: builder.title,
         branch: "fm/task-builder",
         headSha: SECOND,
-        builderReport: "Fixed F7.",
+        builder: builder.key || builder.id,
         changedFiles: ["src/core/programs/journal.ts"],
         history,
       },
@@ -281,7 +281,7 @@ describe("the review history the app writes (INF-993)", () => {
       builderTitle: "New work",
       branch: "fm/task-b",
       headSha: SECOND,
-      builderReport: "Done.",
+      builder: "b",
       changedFiles: [],
       history: [],
     });

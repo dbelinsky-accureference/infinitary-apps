@@ -443,7 +443,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(prompt.split(REVIEW_BRIEF_OPENING)).toHaveLength(2);
       expect(prompt.split("Assigned live-validation record:")).toHaveLength(2);
       expect(prompt).toContain(`Review branch ${env.tasks.get(builderId)?.branch} at head ${head}`);
-      // The builder's report, the review's basis, is a section of the brief after the review section.
+      // The review's basis, the builder it reads, is a section of the brief after the review section.
       expect(prompt.split("This work is grounded in ")).toHaveLength(2);
       expect(prompt.indexOf("This work is grounded in ")).toBeLessThan(
         prompt.indexOf(REVIEW_BRIEF_OPENING),
@@ -511,9 +511,9 @@ describe("a review bound to the version it read (INF-3141)", () => {
   });
 
   // INF-11899's plan, part b: a reviewer conversation that read its assignment is handed only
-  // what changed since, and a conversation that starts over reads the whole assignment with
-  // the builder's newest report and none of its earlier ones.
-  it("hands a reviewer that read its assignment only the changed validation entries, and a restart the whole assignment without earlier reports", async () => {
+  // what changed since, and a conversation that starts over reads the whole assignment, with
+  // none of the builder's reports (forge issue #3, item 1).
+  it("hands a reviewer that read its assignment only the changed validation entries, and a restart the whole assignment without the builder's reports", async () => {
     const fresh = fakeCrewmate({
       sessionId: "s2",
       resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
@@ -548,10 +548,10 @@ describe("a review bound to the version it read (INF-3141)", () => {
       });
       await tick();
       const brief = reviewer.promptCalls[0] ?? "";
-      expect(brief).toContain("Intent: fix. Committed the flush.");
+      expect(brief).not.toContain("Intent: fix. Committed the flush.");
       expect(brief).not.toContain(earlier);
       expect(brief).toContain(
-        `Its reports are on its record, 2 so far: your review assignment carries the newest as the builder's report.`,
+        "Its reports are on its record, 2 so far. Your review is independent of them: your assignment serves none",
       );
       const read = () =>
         reviewer.emit({
@@ -625,7 +625,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       const restarted = fresh.promptCalls[0] ?? "";
       expect(restarted.split("Assigned live-validation record:")).toHaveLength(2);
       expect(restarted).toContain('"id":"meter-runs"');
-      expect(restarted).toContain("Intent: fix. Committed the flush.");
+      expect(restarted).not.toContain("Intent: fix. Committed the flush.");
       expect(restarted).not.toContain(earlier);
       expect(restarted).not.toContain("Your review assignment changed since you last read it");
     } finally {

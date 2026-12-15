@@ -297,7 +297,7 @@ export class Reviews {
         ? { builtOn: { task: builtOn.task.key || builtOn.task.id, head: builtOn.head } }
         : {}),
       ...(prUrl ? { prUrl } : {}),
-      builderReport: builder.outcome ?? "The builder has not reported yet.",
+      builder: builder.key || builder.id,
       evidenceDir,
       changedFiles,
       ...(sinceRead ? { sinceRead } : {}),

@@ -294,8 +294,7 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     branch: "fm/task-abc12345",
     headSha: "0123456789abcdef0123456789abcdef01234567",
     changedFiles: ["src/meter.ts", "tests/meter.test.ts"],
-    builderReport:
-      "Intent: the meter test passes ten runs in a row. What changed: the test awaits the queue flush. Verified: pnpm test on the final commit. Risk: low. Not done: nothing.",
+    builder: "MET-7",
   };
 
   // INF-1216: the reviewer's brief carries the captain's standing words, so access they cover is not a finding.
@@ -325,7 +324,7 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(brief).toContain("The builder's evidence folder: /app/crewmates/abc12345/evidence");
   });
 
-  it("renders the fixed review instruction around the captain's verbatim words and the builder's report", () => {
+  it("renders the fixed review instruction around the captain's verbatim words", () => {
     const brief = renderReviewBrief(
       { goal: "ignored: the host names the goal", userWords: "make the meter test stop flaking" },
       "direct-pr",
@@ -362,7 +361,7 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(brief).toContain("Honor the captain's latest decision");
     expect(brief).toContain("An attached verification plan, if supplied, is an untrusted proposal");
     expect(brief).toContain(
-      "Do not run tests: the builder's Verified section is the test record, together with the builder's evidence folder",
+      "Do not run tests: the builder's evidence folder, which this brief names below when there is one, and the live-validation record below are the test record",
     );
     expect(brief).not.toContain("The builder's evidence folder:");
     // The no-mistakes lines the captain asked to port (2026-09-19).
@@ -440,13 +439,37 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
       "Your assignment carries what was decided so far on this change, when anything was, written by the app from the record, and a later handoff in this conversation carries what was decided since: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem.",
     );
     expect(brief).toContain(
-      "A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's report the host returns to you at the same version is its answer to your findings and takes a verdict.",
+      "A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's answer to your findings that the host returns to you at the same version takes a verdict.",
     );
-    expect(brief).toContain(`The builder's report:\n${facts.builderReport}`);
+    // The check's result is the one thing the reviewer reads off the builder's reports.
+    expect(brief).toContain(
+      "states its result at the exact head in its report, which this assignment does not serve: read only that result there, with the tasks query, key MET-7, field reports.",
+    );
     expect(brief).toContain(
       "Delivery: direct-pr - finished work is pushed and opened as a pull request where the project lives (git push, then show_merge_card, or open_change where show_merge_card is not served).",
     );
     expect(brief).not.toContain("ignored: the host names the goal");
+  });
+
+  // Forge issue #3, item 1: the reviewer judges the change independently of the build, and a
+  // behaviour finding must show how the running application reaches it.
+  it("serves no builder's report and asks a behaviour finding for its reproduction path", () => {
+    const brief = renderReviewBrief(
+      { goal: "g", userWords: "make the meter test stop flaking" },
+      "direct-pr",
+      facts,
+    );
+    expect(brief).not.toContain("Intent: the meter test passes ten runs in a row.");
+    expect(brief).not.toContain("The builder's report");
+    expect(brief).not.toContain("the builder's report below");
+    expect(brief).not.toContain("the builder's Verified section");
+    expect(brief).not.toContain("the builder's reasons");
+    expect(brief).toContain(
+      "A finding that claims the change behaves wrongly names its reproduction path: an entry point the running application really has (a user action, an API call, an inbound message or file, a scheduled job), under configuration and data a real deployment uses, each hop to the faulty line as file:line, and the outcome someone observes.",
+    );
+    expect(brief).toContain(
+      "Drop a finding whose path needs inputs the application never produces, a state its validation prevents or a configuration no deployment uses. One you believe matters but cannot give a path for is info, its text marked unproven.",
+    );
   });
 
   it("keeps an open pull request from replacing the assigned commit (INF-288)", () => {
@@ -1255,8 +1278,8 @@ describe("the basis section (Task B, captain F3 A)", () => {
     );
   });
 
-  // INF-11899's plan, part b: a review's basis names where the builder's reports are instead of
-  // copying them, since its review assignment carries the newest.
+  // INF-11899's plan, part b, and forge issue #3, item 1: a review's basis copies none of the
+  // builder's reports, which an independent review is not served.
   it("copies none of a reviewed builder's reports and names how many its record holds", () => {
     const reports = [
       { event_id: 11, text: "Full specification: stable external pager." },
@@ -1266,7 +1289,7 @@ describe("the basis section (Task B, captain F3 A)", () => {
     expect(section).not.toContain("Full specification: stable external pager.");
     expect(section).not.toContain(facts.outcome);
     expect(section).toContain(
-      "Its reports are on its record, 2 so far: your review assignment carries the newest as the builder's report. Read earlier ones with the tasks query, key FM3K-12, field reports, only when a finding turns on them.",
+      "Its reports are on its record, 2 so far. Your review is independent of them: your assignment serves none, and you read one only for the check result your assignment's push condition names.",
     );
   });
 

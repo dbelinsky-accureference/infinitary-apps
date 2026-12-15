@@ -1116,18 +1116,16 @@ export function basisSectionParts(
   }
   const builderBasis = source === "basis" && builder;
   if (builderBasis && facts.carried?.length) lines.push("", APPROVAL_WORDS_LEAD, ...facts.carried);
-  // A review's basis is the builder it reads, whose newest report its review
-  // assignment carries: the brief names where the rest are, so a conversation
-  // that starts over never reads them all again (INF-11899's plan, part b). A
-  // repair assessment or a plan critique (`isHostAssessment`) has no review
-  // assignment to carry the builder's report, so it keeps them.
+  // A review's basis is the builder it reads, whose reports an independent
+  // review is not served: the brief only counts them. A repair assessment or a
+  // plan critique (`isHostAssessment`) keeps them, as any other basis does.
   const reviewBasis = source === "basis" && reviewer;
   const latest = facts.reports?.at(-1);
   if (reviewBasis && facts.reports?.length) {
     lines.push(
       "",
       // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-      `Its reports are on its record, ${facts.reports.length} so far: your review assignment carries the newest as the builder's report. Read earlier ones with the ${appTool("tasks")} query, key ${facts.key}, field reports, only when a finding turns on them.`,
+      `Its reports are on its record, ${facts.reports.length} so far. Your review is independent of them: your assignment serves none, and you read one only for the check result your assignment's push condition names.`,
     );
   }
   // The latest report is the outcome; the ones before it are history.
