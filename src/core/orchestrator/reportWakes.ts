@@ -31,20 +31,29 @@ import { rulePointerText, type WakeRule } from "./rulePointer";
 import type { KindWords, WakeKeyedTask, WakeTask } from "./wakes";
 
 export type ReportFacts =
-  | {
+  | ({
       /** Host-owned delivery between a review and its builder, through the durable task lane. */
       kind: "review-handoff";
       from: string;
       head: string;
-      stage: ReviewHandoffData["stage"];
-      excerpt: string;
       findings?: string[];
       history?: ReviewHistoryEntry[];
       /** The round its record names (`ReviewHandoffData.round`); never in the words served. */
       round?: number;
       /** The change's lines at `head`, when the host read them (`ReviewHandoffData.lines`). */
       lines?: RoundLines;
-    }
+    } & (
+      | { stage: Exclude<ReviewHandoffData["stage"], "reread">; excerpt: string }
+      /** A reread carries the builder's report only as its answer to the verdict's fixes. */
+      | { stage: "reread"; excerpt: string }
+      /**
+       * A reread with no answer returns for the captain's answer on the
+       * reviewer's card at the version its verdict read (`captain-answer`),
+       * or, with none named, for a change, evidence or validation state that
+       * moved since.
+       */
+      | { stage: "reread"; excerpt?: undefined; returns?: "captain-answer" }
+    ))
   | {
       kind: "requested-response";
       requestId: string;
@@ -612,10 +621,10 @@ export function outgrownFixRule(first: RoundLines): string {
 }
 
 export const REVIEW_HANDOFF_NEXT = {
-  fix: `${REVIEW_FIX_RULES}. Repair only the auto-fix findings in this handoff. ${SETTLED_FINDINGS_RULES} The captain's latest decisions in the history govern. Commit and report the fix without pushing; the host returns a changed head, evidence revision or validation state directly to your reviewer, though not an effect's started, succeeded or failed record. Put progress in note_progress, never a report: a report without a check-back hands your newest version to your reviewer, so report the fix ready once it is committed, even while your own test run continues in the background. A report with no new commit, such as a dispute or a finding whose fix only the first mate can route, also returns to your reviewer, once per verdict, except while the captain decides: while the verdict that sent this fix holds an ask-user finding, or your reviewer's question card or your merge card is up, it returns to no reviewer, so restate that answer in your report after the captain answers. Once the captain's merge click came after that verdict, it returns to no reviewer either. Do not ask the first mate to relay either. Use needs_firstmate for work the first mate itself must route, such as steering another task, for a handoff you cannot complete, or to reach the first mate while your work runs; a report without a check-back still returns to your reviewer beside it. A report that names a check-back returns to no reviewer, even with a new commit, and your next report without one returns your newest version, so leave check_back off a fix or answer your reviewer must read; needs_firstmate beside a check-back reaches only the first mate, and without it that report wakes no one. A turn's closing words while your work still runs return to no one and wake no one. ${REVIEW_PAUSE_RULE}`,
+  fix: `${REVIEW_FIX_RULES}. Repair only the auto-fix findings in this handoff. Your next report without a check-back is your answer to these findings, which a new reviewer conversation reads: for each finding, the fix and its commit, or why you dispute it or cannot make it, and no account of how you built the change. ${SETTLED_FINDINGS_RULES} The captain's latest decisions in the history govern. Commit and report the fix without pushing; the host returns a changed head, evidence revision or validation state directly to your reviewer, though not an effect's started, succeeded or failed record. Put progress in note_progress, never a report: a report without a check-back hands your newest version to your reviewer, so report the fix ready once it is committed, even while your own test run continues in the background. A report with no new commit, such as a dispute or a finding whose fix only the first mate can route, also returns to your reviewer, once per verdict, except while the captain decides: while the verdict that sent this fix holds an ask-user finding, or your reviewer's question card or your merge card is up, it returns to no reviewer, so restate that answer in your report after the captain answers. Once the captain's merge click came after that verdict, it returns to no reviewer either. Do not ask the first mate to relay either. Use needs_firstmate for work the first mate itself must route, such as steering another task, for a handoff you cannot complete, or to reach the first mate while your work runs; a report without a check-back still returns to your reviewer beside it. A report that names a check-back returns to no reviewer, even with a new commit, and your next report without one returns your newest version, so leave check_back off a fix or answer your reviewer must read; needs_firstmate beside a check-back reaches only the first mate, and without it that report wakes no one. A turn's closing words while your work still runs return to no one and wake no one. ${REVIEW_PAUSE_RULE}`,
   proof: `The code passed. Run live proof once after this code review, then report without pushing. The host returns the proof to this reviewer. If this reviewer already read it and found it short, repair the reported gap and rerun only affected proof. If the only missing proof requires a pushed branch, push and finish it beside the checks before the merge card. Resource consent and every captain decision still apply. ${REVIEW_PAUSE_RULE}`,
   ship: `The review passed. Follow your brief's delivery for the reviewed version, then show its completion card. A local-only change needs no push or pull request. Do not bring it up to date merely because the default branch moved. Passing review grants no merge consent. ${SETTLED_FINDINGS_RULES}`,
-  reread: `Read the builder's changed head, evidence revision or validation state assigned to this turn, and the captain's newest answer on your Review finding card in the history. When nothing changed since your last verdict and no answer of the captain's is new, this is the builder's answer to your findings at the same version, such as a dispute or a fix only the first mate can route: judge it and record a typed review at this head, keeping each finding the answer leaves open and dropping one it settles. A finding you keep that this answer disputes, or says it cannot make, becomes an ask-user finding for the captain, never the same auto-fix again. A code pass already recorded at this head makes this a proof read only. A finding you settled without asking that the builder's report disputes becomes an ask-user finding in your review. Read only the difference after an earlier code pass. The review history carries the captain's latest decisions. Report your typed review; the host delivers it directly to the builder. Escalate only a decision or a handoff you cannot complete. ${REVIEW_PAUSE_RULE}`,
+  reread: `Read the builder's changed head, evidence revision or validation state assigned to this turn, and the captain's newest answer on your Review finding card in the history. When nothing changed since your last verdict and no answer of the captain's is new, this is the builder's answer to your findings at the same version, such as a dispute or a fix only the first mate can route: judge it and record a typed review at this head, keeping each finding the answer leaves open and dropping one it settles. A finding you keep that this answer disputes, or says it cannot make, becomes an ask-user finding for the captain, never the same auto-fix again. A code pass already recorded at this head makes this a proof read only. A finding you settled without asking that the builder's answer disputes becomes an ask-user finding in your review. Read only the difference after an earlier code pass. The review history carries the captain's latest decisions. Report your typed review; the host delivers it directly to the builder. Escalate only a decision or a handoff you cannot complete. ${REVIEW_PAUSE_RULE}`,
   get card() {
     return reviewCardRules();
   },
@@ -637,10 +646,35 @@ function requestedResponseNext(facts: Extract<ReportFacts, { kind: "requested-re
   return facts.line && facts.status === "answered" ? answered : relay;
 }
 
-/** A review handoff's typed facts for its steer's record (`SteerEventData.handoff`); none for any other wake. */
-export function reviewHandoffOf(facts: { kind: string }): ReviewHandoffData | undefined {
+// i18n-exempt: served to the reviewer crewmate in its handoff, stays English
+const NO_ANSWER_WORDS =
+  "your last verdict raised no finding to answer, and the change, its evidence or its validation state moved since.";
+
+// i18n-exempt: served to the reviewer crewmate in its handoff, stays English
+const CAPTAIN_ANSWER_WORDS =
+  "the captain answered your Review finding card since your last verdict, and the change, its evidence and its validation state are as that verdict read them.";
+
+const handoffLead = (facts: { from: string; head: string }) =>
+  // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
+  `Host handoff from ${facts.from} at ${facts.head}: `;
+
+/**
+ * A review handoff's typed facts for its steer's record (`SteerEventData.handoff`),
+ * with where a reread's answer sits in `rendered`, the words it was sent as;
+ * none for any other wake.
+ */
+export function reviewHandoffOf(
+  facts: { kind: string },
+  rendered: string,
+): ReviewHandoffData | undefined {
   if (facts.kind !== "review-handoff") return undefined;
   const handoff = facts as Extract<ReportFacts, { kind: "review-handoff" }>;
+  const from = handoffLead(handoff).length;
+  const to = from + (handoff.excerpt?.length ?? 0);
+  const answered =
+    handoff.stage === "reread" &&
+    handoff.excerpt !== undefined &&
+    rendered.slice(from, to) === handoff.excerpt;
   return {
     stage: handoff.stage,
     head: handoff.head,
@@ -648,14 +682,19 @@ export function reviewHandoffOf(facts: { kind: string }): ReviewHandoffData | un
     ...(handoff.findings?.length ? { findings: handoff.findings.length } : {}),
     ...(handoff.round !== undefined ? { round: handoff.round } : {}),
     ...(handoff.lines ? { lines: handoff.lines } : {}),
+    ...(answered ? { answer: { from, to } } : {}),
   };
 }
 
 export const REPORT_WORDS: KindWords<ReportFacts> = {
   "review-handoff": (facts) => {
     const grown = facts.stage === "fix" ? grownFrom(facts.history, facts.lines) : undefined;
+    const unanswered =
+      "returns" in facts && facts.returns === "captain-answer"
+        ? CAPTAIN_ANSWER_WORDS
+        : NO_ANSWER_WORDS;
     // i18n-exempt: served to the crewmate in its handoff, stays English
-    return `Host handoff from ${facts.from} at ${facts.head}: ${facts.excerpt}${facts.lines ? `\nThe host counted the whole change at ${facts.head}: ${roundLinesWords(facts.lines)}.` : ""}${facts.findings?.length ? `\n${facts.stage === "card" ? "Findings for the captain" : "Auto-fix findings"}:\n${facts.findings.map((line) => `- ${line}`).join("\n")}` : ""}${facts.history?.length ? `\n${renderReviewHistory(facts.history)}\n` : ""}\n${REVIEW_HANDOFF_NEXT[facts.stage]}${grown ? `\n${outgrownFixRule(grown)}` : ""}`;
+    return `${handoffLead(facts)}${facts.excerpt ?? unanswered}${facts.lines ? `\nThe host counted the whole change at ${facts.head}: ${roundLinesWords(facts.lines)}.` : ""}${facts.findings?.length ? `\n${facts.stage === "card" ? "Findings for the captain" : "Auto-fix findings"}:\n${facts.findings.map((line) => `- ${line}`).join("\n")}` : ""}${facts.history?.length ? `\n${renderReviewHistory(facts.history)}\n` : ""}\n${REVIEW_HANDOFF_NEXT[facts.stage]}${grown ? `\n${outgrownFixRule(grown)}` : ""}`;
   },
   "requested-response": (facts) =>
     `${REQUESTED_RESPONSE_OPENING}${facts.responseId} to request ${facts.requestId} for task ${facts.taskId}, submitted by task ${facts.contributorTask} (${facts.status}). Request: ${facts.question}\nResponse: ${facts.excerpt}\nThis is a saved response, independent of later reports and continuing work. Handling acknowledges delivery, not correctness. ${requestedResponseNext(facts)}`,

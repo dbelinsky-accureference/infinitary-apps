@@ -35,6 +35,7 @@ import { handedFold } from "./crewFolds";
 import { CONTEXT_CONTINUE_TEXT, CrewRenewals } from "./crewRenewals";
 import { inTaskWords, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { CrewServing } from "./crewServing";
+import type { RoundRestart } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { isSignInFailure } from "./crewTurnSignIn";
 import { updatePauseLine } from "./crewUpdates";
@@ -49,6 +50,7 @@ import { closingWords } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
 import { sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
+import { NewReviewRound } from "./reviewReads";
 import { approvalLeftOut, boundLeftOut, endTurnLeftOut, releaseLeftOut } from "./useOnHold";
 import {
   batchWakeKind,
@@ -386,6 +388,10 @@ export class CrewTurns {
       // Use on leaves its project out, as read here or there: no model took its words.
       if (caught instanceof UseOnRefusal && !task.turn.pause && !task.turn.closing)
         endTurnLeftOut(this.core, task);
+      if (caught instanceof NewReviewRound && !task.turn.pause && !task.turn.closing) {
+        this.core.sessions.queueRoundRestart(task.id, caught.verdict);
+        task.turn.hold({ unstarted: true, notOpen: true });
+      }
       // Its computer waits for its person's yes, or they said Not now
       // (docs/managed-policy.md, "A yes on this computer"): no model took
       // the words, which wait unspent on the lane for its next sweep. After
@@ -1319,7 +1325,7 @@ export class CrewTurns {
     if (settleWaited || this.core.options.tasks.get(task.id)?.pendingSettle) {
       // The settle's own outcome speaks for this boundary.
     } else if (recoverContext) {
-      void this.renewals.recoverContext(task);
+      void this.renewals.renewConversation(task, "context");
     } else if (this.core.options.tasks.get(task.id)?.shape?.model_switch) {
       // A switch to another model asked for mid-turn waits on the record and
       // runs at this boundary, ahead of a move to another computer, and
@@ -1499,6 +1505,13 @@ export class CrewTurns {
     inTaskWords(task, () => this.deliverPendingInWords(task, options));
   }
 
+  private roundOpens(taskId: string): RoundRestart | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    if (record?.shape?.kind !== "review") return undefined;
+    const restart = this.core.sessions.waitingRestart(record, ["round"]);
+    return restart?.changed === "round" ? restart : undefined;
+  }
+
   private deliverPendingInWords(task: TaskRuntime, options: { announce?: boolean }): void {
     // A runtime let go as its turn ended takes no more turns.
     if (this.core.tasks.get(task.id) !== task) return;
@@ -1515,12 +1528,10 @@ export class CrewTurns {
     if (pictures.blocked) return;
     const announce =
       options.announce === true && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""));
-    // Every turn sent into a conversation over the model's context limit
-    // fails the same way: what woke the task opens a new conversation and
-    // goes there as its first turn.
-    if (task.contextSpent) {
+    const renewal = task.contextSpent ? "context" : this.roundOpens(task.id);
+    if (renewal) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);
-      void this.renewals.recoverContext(task);
+      void this.renewals.renewConversation(task, renewal);
       return;
     }
     const ids = this.deliverRows(task.id, rows);

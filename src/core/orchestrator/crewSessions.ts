@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HOME } from "@shared/deviceNames";
+import { said, saidLine } from "@shared/i18n/said";
 import { NO_POLICY } from "@shared/managedPolicy";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import type { InterruptEventData } from "@shared/provenance";
@@ -54,6 +55,7 @@ import {
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
+import { independentReviewBrief } from "./intentBrief";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
@@ -85,6 +87,10 @@ const CODEX_WEB_SEARCH = contractChange("codex-web-search");
 function distinctFrom(token: string | undefined, from: string): boolean {
   return token !== undefined && token !== from && basename(token) !== basename(from);
 }
+
+/** The restarts that replace, at its next open, the conversation their row names. */
+const WAITING_RESTARTS = ["context", "refused", "crashed", "round", "repair"] as const;
+type WaitingRestart = Extract<CrewmateRestart, { changed: (typeof WAITING_RESTARTS)[number] }>;
 
 /**
  * How long a Claude crewmate waits with nothing running before its client
@@ -394,8 +400,9 @@ export class CrewSessions {
    * What a crewmate whose conversation replaced its task's earlier one is
    * told first, queued once on its lane: the brief its first turn served,
    * read back off the record (a review's without its review section, which
-   * its current assignment carries, `refreshReview`), and where its earlier conversation's
-   * transcript is saved on the computer it runs on. The turn that brings it
+   * its current assignment carries, `refreshReview`), and, for every restart
+   * but a new review round's, where its earlier conversation's transcript is
+   * saved on the computer it runs on. The turn that brings it
    * back serves the wake first, and a quit before that turn ends clean
    * still has the row.
    */
@@ -425,7 +432,8 @@ export class CrewSessions {
             .find((rendered) => served?.startsWith(rendered))
         : undefined;
     const review = prompt !== undefined;
-    const brief = prompt !== undefined ? served?.slice(prompt.length).trimStart() : served;
+    const rest = review ? served?.slice(prompt.length).trimStart() : served;
+    const brief = review && rest ? independentReviewBrief(rest) : rest;
     const earlier = this.savedConversation(taskId, machine, restart.from);
     this.core.options.inbox.enqueueWake(
       taskId,
@@ -540,28 +548,36 @@ export class CrewSessions {
     return folders ? named(folders.sessions) : undefined;
   }
 
+  queueRoundRestart(taskId: string, verdict: number): void {
+    const record = this.core.options.tasks.get(taskId);
+    if (!record?.sessionFile) return;
+    this.recordRestart(record.id, record.key || record.id, this.core.facts.machineOf(record.id), {
+      from: record.sessionFile,
+      changed: "round",
+      verdict,
+    });
+  }
+
   /**
-   * A restart that waited for a model (`ModelWaitError`), still on the lane:
-   * its reason replaces the conversation the record still names, so the
-   * open that follows starts fresh as that restart asked, after a relaunch
-   * too. A row the delivery that opens it already claimed counts too, as no
-   * crewmate is held to hold it otherwise.
+   * A restart still on the lane for the conversation the record names - one
+   * that waited for a model (`ModelWaitError`), or a new review round's: its
+   * reason replaces that conversation, so the open that follows starts fresh
+   * as that restart asked, after a relaunch too. A row the delivery that
+   * opens it already claimed counts too, as no crewmate is held to hold it
+   * otherwise.
    */
-  private waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
+  waitingRestart(
+    record: TaskRecord,
+    kinds: readonly WaitingRestart["changed"][] = WAITING_RESTARTS,
+  ): WaitingRestart | undefined {
     if (!record.sessionFile) return undefined;
     const inbox = this.core.options.inbox;
     for (const row of [...inbox.allFor(record.id), ...inbox.inFlight(record.id)]) {
       const facts = row.facts;
       if (facts?.kind !== "conversation-restart") continue;
       const restart = facts.restart;
-      if (
-        (restart.changed === "context" ||
-          restart.changed === "refused" ||
-          restart.changed === "crashed" ||
-          restart.changed === "repair") &&
-        restart.from === record.sessionFile
-      )
-        return restart;
+      if (kinds.some((kind) => kind === restart.changed) && restart.from === record.sessionFile)
+        return restart as WaitingRestart;
     }
     return undefined;
   }
@@ -1063,17 +1079,21 @@ export class CrewSessions {
     }
     task.unsubscribe = await this.core.toolHooks.follow(task, session);
     this.endIfLetGo(task);
-    // A moved task's record names the conversation it opened now, so a quit
-    // before its first turn ends reopens this one.
+    // A moved or restarted task's record names the conversation it opened
+    // now, so a quit before its first turn ends reopens this one.
     this.recordCrewSession(
       task,
       session,
-      task.conversationBegan ?? (target || fresh ? "move" : "resume"),
+      task.conversationBegan ?? (target ? "move" : fresh ? "start" : "resume"),
     );
     if (fresh) {
       // A context or refusal restart is already on its lane (`restarting`).
       if (!restarting) this.recordRestart(task.id, task.key, machine, fresh);
       if (fresh.changed === "context") task.contextRecovered = true;
+      if (fresh.changed === "round") {
+        const { text, ...fact } = saidLine(said("restartReviewRound"));
+        this.core.options.tasks.note(task.id, text, { news: false, data: fact });
+      }
     }
     const movedThere = this.core.options.tasks.get(record.id)?.shape?.computer_move;
     if (movedThere?.restartFrom !== undefined) {

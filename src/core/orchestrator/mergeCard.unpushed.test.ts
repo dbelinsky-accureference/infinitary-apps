@@ -193,7 +193,7 @@ describe("a merge card while its task branch holds unpushed commits (INF-7438)",
     });
     await vi.waitFor(() => expect(h.tasks.get(reviewId)?.delivery?.headSha).toBe(B));
     await vi.waitFor(() => expect(reviewer.promptCalls.length).toBeGreaterThan(0));
-    await reviewTurn(h, reviewer, 1, reviewId, "No findings.", { code: "clear" });
+    await reviewTurn(h, reviewer, reviewId, "No findings.", { code: "clear" });
     await tick();
     expect(h.tasks.get(taskId)?.delivery).toMatchObject({ reviewSha: B, headSha: A });
 

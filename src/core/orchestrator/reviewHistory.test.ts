@@ -4,6 +4,7 @@
 // The app now writes every round, answer and gap answer into each reviewer
 // turn and the first mate's findings wake. The fixture is INF-812's record.
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
+import type { ReviewHandoffData, RoundLines } from "@shared/provenance";
 import { type ReviewFinding, renderFinding } from "@shared/rigor";
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
@@ -68,6 +69,11 @@ function typedReview(
     at,
   };
 }
+
+// The reread rules as an earlier build wrote them after the builder's report, before
+// reread handoffs recorded where the report sits.
+const EARLIER_REREAD_RULES =
+  "Read the builder's changed head, evidence revision or validation state assigned to this turn, and the captain's newest answer on your Review finding card in the history. When nothing changed since your last verdict and no answer of the captain's is new, this is the builder's answer to your findings at the same version, such as a dispute or a fix only the first mate can route: judge it and record a typed review at this head, keeping each finding the answer leaves open and dropping one it settles. A finding you keep that this answer disputes, or says it cannot make, becomes an ask-user finding for the captain, never the same auto-fix again. A code pass already recorded at this head makes this a proof read only. A finding you settled without asking that the builder's report disputes becomes an ask-user finding in your review. Read only the difference after an earlier code pass. The review history carries the captain's latest decisions. Report your typed review; the host delivers it directly to the builder. Escalate only a decision or a handoff you cannot complete. The project's instructions, a check that asks for a person and the captain's words come before this handoff: when one says to pause or ask before it goes on, go no further and report with stop, why naming that instruction, check or words and until naming what starts it again.";
 
 const realModel: ValidationScenario = {
   id: "real-model",
@@ -197,6 +203,41 @@ function inf812(observedReason: string) {
   return { tasks, builder };
 }
 
+/**
+ * An earlier build's review handoffs on `tasks`: the review's to the builder,
+ * and the builder's rereads, whose record spans no answer.
+ */
+function earlierBuild(tasks: TaskService, lines?: RoundLines) {
+  const key = tasks.get("builder")?.key ?? "builder";
+  const reviewKey = tasks.get("review")?.key ?? "review";
+  const steer = (taskId: string, text: string, handoff: ReviewHandoffData) =>
+    tasks.turns.recordSteer(taskId, {
+      text,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff,
+    });
+  return {
+    key,
+    handoff: (stage: ReviewHandoffData["stage"], head: string, words: string) =>
+      steer("builder", `Host handoff from ${reviewKey} at ${head}: ${words}`, {
+        stage,
+        head,
+        from: reviewKey,
+      }),
+    reread: (answer: string) =>
+      steer(
+        "review",
+        `Host handoff from ${key} at ${SECOND}: ${answer}${lines ? `\nThe host counted the whole change at ${SECOND}: +12 −3 lines.` : ""}\n${EARLIER_REREAD_RULES}`,
+        { stage: "reread", head: SECOND, from: key, round: 2, ...(lines ? { lines } : {}) },
+      ),
+  };
+}
+
 describe("the review history the app writes (INF-993)", () => {
   it("keeps the captain's answers on earlier findings in a later round, oldest first", () => {
     const { tasks, builder } = inf812(approvedReason);
@@ -220,6 +261,84 @@ describe("the review history the app writes (INF-993)", () => {
     );
   });
 
+  it("keeps the builder's answer returned to its reviewer under the round it answers", () => {
+    const { tasks } = inf812(approvedReason);
+    const answer = "F7: the replay now waits for the flush; committed as 1cca114.";
+    const key = tasks.get("builder")?.key ?? "builder";
+    const lead = `Host handoff from ${key} at ${SECOND}: `;
+    tasks.turns.recordSteer("review", {
+      text: `${lead}${answer}\nRead the builder's changed head.`,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff: {
+        stage: "reread",
+        head: SECOND,
+        from: key,
+        answer: { from: lead.length, to: lead.length + answer.length },
+      },
+    });
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    const text = renderReviewHistory(reviewHistory(tasks, builder));
+    expect(text).toContain(`- The builder ${key} answered: ${JSON.stringify(answer)}`);
+    expect(text).toContain(F7);
+    expect(text.indexOf(F7)).toBeLessThan(text.indexOf(answer));
+    expect(text).not.toContain("Read the builder's changed head.");
+  });
+
+  // A reread an earlier build steered kept no span of the answer it carried: the words were
+  // the lead, the builder's report, the host's line count when it had one, then the reread
+  // rules. One that answered a fix handoff still reads as the builder's answer after an update,
+  // a card answer between the two or not.
+  it.each([
+    ["with the host's line count", { added: 12, deleted: 3 }, false],
+    ["without a line count", undefined, false],
+    ["after the captain's card answer", undefined, true],
+  ] as const)(
+    "keeps the builder's answer an earlier build's reread carried (%s)",
+    (_, lines, answered) => {
+      const { tasks, builder } = inf812(approvedReason);
+      const { key, handoff, reread } = earlierBuild(tasks, lines);
+      handoff("fix", FIRST, "F7 is open.");
+      if (answered) handoff("decision", FIRST, 'The captain chose "It waits".');
+      const answer = "F7: the replay now waits for the flush;\ncommitted as 1cca114.";
+      reread(answer);
+      handoff("proof", SECOND, "The code passed.");
+      if (answered) handoff("decision", SECOND, 'The captain chose "It waits".');
+      const proved = "The planned proof is recorded at the reviewed commit.";
+      reread(proved);
+      const text = renderReviewHistory(reviewHistory(tasks, builder));
+      expect(text).toContain(`- The builder ${key} answered: ${JSON.stringify(answer)}`);
+      expect(text).not.toContain(proved);
+      expect(text).not.toContain("Read the builder's changed head");
+      expect(text).not.toContain("The host counted the whole change");
+    },
+  );
+
+  it("keeps no builder's words an earlier build's reread carried after a verdict that handed the builder no fix", () => {
+    const { tasks, builder } = inf812(approvedReason);
+    const { handoff, reread } = earlierBuild(tasks);
+    handoff("fix", FIRST, "F7 is open.");
+    const answer = "F7: the replay now waits for the flush; committed as 1cca114.";
+    reread(answer);
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "findings", reviewSha: SECOND },
+      { kind: "review", text: "review findings", data: { reviewTaskId: "review" } },
+    );
+    handoff("decision", SECOND, 'The captain chose "It waits".');
+    const account = "Kept the held batch waiting, as the captain chose.";
+    reread(account);
+    const text = renderReviewHistory(reviewHistory(tasks, builder));
+    expect(text).toContain(answer);
+    expect(text).not.toContain(account);
+  });
+
   // INF-1824 (the captain's answer to its question 6): an accepted gap is
   // kept by the check's id, so INF-812's reworded reason no longer ends it.
   it("says an approved gap still covers the latest run after its reason is reworded, as INF-812's was", () => {
@@ -241,7 +360,7 @@ describe("the review history the app writes (INF-993)", () => {
         builderTitle: builder.title,
         branch: "fm/task-builder",
         headSha: SECOND,
-        builderReport: "Fixed F7.",
+        builder: builder.key || builder.id,
         changedFiles: ["src/core/programs/journal.ts"],
         history,
       },
@@ -281,7 +400,7 @@ describe("the review history the app writes (INF-993)", () => {
       builderTitle: "New work",
       branch: "fm/task-b",
       headSha: SECOND,
-      builderReport: "Done.",
+      builder: "b",
       changedFiles: [],
       history: [],
     });

@@ -60,7 +60,7 @@ describe("a builder's close and its review", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The flush races the read.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The flush races the read.", {
         code: "findings",
         findings: [RACE],
         risk: { level: "medium", why: "one line moves." },

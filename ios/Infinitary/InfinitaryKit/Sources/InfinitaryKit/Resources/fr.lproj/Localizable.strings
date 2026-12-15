@@ -3983,6 +3983,7 @@
 "resetScreenKeeps" = "Les projets dans vos propres dossiers gardent tous leurs fichiers et commits.";
 "resetScreenKept" = "Rien n’a été réinitialisé.";
 "restartNotCarriedOn" = "N’a pas repris après la réouverture de l’app. %1$@";
+"restartReviewRound" = "un nouveau tour de revue a ouvert une nouvelle conversation ; la précédente est conservée";
 "riskBehavior" = "Comportement";
 "riskBehaviorHigh" = "change ce qui se passe par défaut";
 "riskBehaviorLow" = "aucun, ou un défaut corrigé";

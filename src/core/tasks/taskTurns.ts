@@ -795,7 +795,7 @@ export class TaskTurns {
           ? { pictures: input.pictures }
           : {}),
         ...(head !== undefined ? { filesAt: head.length } : {}),
-        ...(input.handoff ? { handoff: input.handoff } : {}),
+        ...(input.handoff ? { handoff: handoffIn(text, input.text, input.handoff) } : {}),
         ...(typeof input.inboxId === "number" ? { prompts: [] } : {}),
         ...(input.actor === "captain" && input.files?.length
           ? {
@@ -1002,6 +1002,18 @@ function holdRefusal(
             : !hold.reason.trim()
               ? "Give the hold's reason: what the task waits for."
               : undefined;
+}
+
+/** A review handoff's record, its answer's span moved to where redaction left it, or dropped. */
+function handoffIn(
+  kept: string,
+  original: string,
+  handoff: NonNullable<SteerEventData["handoff"]>,
+): NonNullable<SteerEventData["handoff"]> {
+  if (!handoff.answer) return handoff;
+  const { answer, ...rest } = handoff;
+  const moved = spanIn(kept, original, answer).words;
+  return moved ? { ...rest, answer: moved } : rest;
 }
 
 /**

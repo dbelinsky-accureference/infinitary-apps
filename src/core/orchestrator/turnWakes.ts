@@ -216,19 +216,15 @@ const REPETITION_OUTCOME_WORDS: Record<RepetitionOutcome, string> = {
 /** The event's words, shared with journeys that observe its delivery. */
 export const POSSIBLE_REPETITION_OPENING = "[fm-op] Possible repetition on task ";
 
+export const reviewRoundOnce = (verdict: number) => `conversation-restart:round:${verdict}`;
+
 /** The once-name of one renewal: a later renewal, from a different conversation, is a new fact. */
 export function conversationRestartOnce(restart: CrewmateRestart): string {
   if (restart.changed === "repair")
     return `conversation-restart:${restart.from}:repair:${restart.at}`;
+  if (restart.changed === "round") return reviewRoundOnce(restart.verdict);
   const changed =
-    restart.changed === "unopenable" ||
-    restart.changed === "context" ||
-    restart.changed === "refused" ||
-    restart.changed === "crashed" ||
-    restart.changed === "moved" ||
-    restart.changed === "computer"
-      ? restart.changed
-      : [...restart.changed].sort().join("+");
+    typeof restart.changed === "string" ? restart.changed : [...restart.changed].sort().join("+");
   return `conversation-restart:${restart.from}:${changed}`;
 }
 
@@ -244,13 +240,7 @@ export function conversationRestartWake(input: {
   earlier?: string;
 }): TypedWake {
   const restart =
-    input.restart.changed === "unopenable" ||
-    input.restart.changed === "context" ||
-    input.restart.changed === "refused" ||
-    input.restart.changed === "crashed" ||
-    input.restart.changed === "repair" ||
-    input.restart.changed === "moved" ||
-    input.restart.changed === "computer"
+    typeof input.restart.changed === "string"
       ? input.restart
       : { from: input.restart.from, changed: [...input.restart.changed] };
   return {

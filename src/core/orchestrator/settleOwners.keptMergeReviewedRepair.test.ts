@@ -98,7 +98,7 @@ describe("a Careful repair declared unknown, settled by its review (INF-8988 par
 
     seedDelivery(h.tasks, h.taskId, { liveValidation: noSurfaceProof(REPAIRED, reviewId) });
     const words = "impact: none\nThe repair replays the approved commit on the newer base.";
-    await reviewTurn(h, h.reviewer, 1, reviewId, words, { code: "clear" });
+    await reviewTurn(h, h.reviewer, reviewId, words, { code: "clear" });
     await vi.waitFor(() =>
       expect(h.authorization()?.lineage[0]?.assessment).toMatchObject({ verdict: "none" }),
     );
@@ -130,7 +130,7 @@ describe("a Careful repair declared unknown, settled by its review (INF-8988 par
     const h = await undecided();
     const reviewId = await reviewed(h);
     const words = "The code reads well; no findings.";
-    await reviewTurn(h, h.reviewer, 1, reviewId, words, { code: "clear" });
+    await reviewTurn(h, h.reviewer, reviewId, words, { code: "clear" });
     await vi.waitFor(() =>
       expect(h.authorization()?.undecided?.assessment?.taskId).not.toBe(reviewId),
     );

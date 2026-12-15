@@ -3983,6 +3983,7 @@
 "resetScreenKeeps" = "تحتفظ المشاريع الموجودة في مجلداتك بكل ملفاتها وإيداعاتها.";
 "resetScreenKept" = "لم يُعَد تعيين أي شيء.";
 "restartNotCarriedOn" = "لم يتابع بعد إعادة فتح التطبيق. %1$@";
+"restartReviewRound" = "فتحت جولة مراجعة جديدة محادثة جديدة؛ المحادثة السابقة محفوظة";
 "riskBehavior" = "السلوك";
 "riskBehaviorHigh" = "يغيّر ما يحدث افتراضيًا";
 "riskBehaviorLow" = "لا شيء، أو إصلاح خلل";

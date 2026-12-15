@@ -1087,3 +1087,17 @@ A started task's switch to another model that waits for its crewmate's turn is t
 Both are optional fields in JSON the tables already hold, so no migration adds them, and a task saved before them has no switch waiting and routes as it did.
 An older build's shape schema strips both on read, so it neither shows nor runs a waiting switch and routes the task by its other fields; its next write of that table drops them.
 The format revision therefore stays at 1.
+
+## A builder's answer on a saved review handoff
+
+A reread handoff's steer keeps an optional `answer` span in its `handoff` data: where the builder's answer to the review's findings sits in the steer's text, which the review history reads (`docs/delivery-rigor.md`, "The review history").
+A reread an earlier build recorded has no span, though its text carried the builder's report after the lead `Host handoff from <builder> at <head>: `, followed by the host's line count when the handoff had one and then the reread rules.
+The history reads such a reread as an answer only when its review's newest verdict before it handed the builder fixes, a card answer relayed since or not, and takes the words between that lead and the line count, or the reread rules' opening "Read the builder's changed head" when no line count was kept; a text that does not open with that lead gives none.
+A proof or ship handoff before it, or a verdict that handed the builder nothing, means the report answered no finding, and the history keeps none of it.
+An older build's schema strips the span on read and shows no answer line, as before.
+No database migration or format revision change is needed; `reviewHistory.test.ts` holds a reread recorded the earlier way, with and without a line count.
+
+An earlier build queued every reread with the builder's report as its `excerpt`, a proof report included.
+A reread row still on a review's lane at the update keeps its payload, and is served by the rule the current build writes with: its report goes as an answer only when the review's newest verdict before the row was queued handed the builder fixes (`CrewFacts.deliverableRows`); otherwise it goes without it, as the current build would have queued it.
+A review an earlier build briefed keeps its `briefed` receipt, whose basis points at the builder's reports and may carry the result the builder declared; a restart of its conversation serves that basis with the count of reports in place of the pointer and without the result (`independentReviewBrief`).
+Nothing is rewritten, so an older build reads both as it wrote them; `reviews.rounds.test.ts` holds each.

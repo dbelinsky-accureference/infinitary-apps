@@ -22,6 +22,7 @@ import {
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { createTasksQueryTool } from "../pi/taskTools";
 import type { CrewmateSpec } from "./crewSession";
 import { REVIEW_BRIEF_OPENING } from "./intentBrief";
 import { earlierPassText } from "./reportWakes";
@@ -368,7 +369,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       ).rejects.toThrow(
         `version ${NEW.slice(0, 7)} at evidence revision ${stale.revision}; this record names ${OLD.slice(0, 7)}`,
       );
-      await reviewTurn(h, h.reviewer, 1, h.reviewId, "No findings.", { code: "clear" });
+      await reviewTurn(h, h.reviewer, h.reviewId, "No findings.", { code: "clear" });
       expect(h.tasks.get(h.builderId)?.delivery).toMatchObject({
         reviewVerdict: "pass",
         reviewSha: NEW,
@@ -443,7 +444,6 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(prompt.split(REVIEW_BRIEF_OPENING)).toHaveLength(2);
       expect(prompt.split("Assigned live-validation record:")).toHaveLength(2);
       expect(prompt).toContain(`Review branch ${env.tasks.get(builderId)?.branch} at head ${head}`);
-      // The builder's report, the review's basis, is a section of the brief after the review section.
       expect(prompt.split("This work is grounded in ")).toHaveLength(2);
       expect(prompt.indexOf("This work is grounded in ")).toBeLessThan(
         prompt.indexOf(REVIEW_BRIEF_OPENING),
@@ -510,10 +510,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
     }
   });
 
-  // INF-11899's plan, part b: a reviewer conversation that read its assignment is handed only
-  // what changed since, and a conversation that starts over reads the whole assignment with
-  // the builder's newest report and none of its earlier ones.
-  it("hands a reviewer that read its assignment only the changed validation entries, and a restart the whole assignment without earlier reports", async () => {
+  it("hands a reviewer that read its assignment only the changed validation entries, and a restart the whole assignment without the builder's reports", async () => {
     const fresh = fakeCrewmate({
       sessionId: "s2",
       resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
@@ -548,10 +545,10 @@ describe("a review bound to the version it read (INF-3141)", () => {
       });
       await tick();
       const brief = reviewer.promptCalls[0] ?? "";
-      expect(brief).toContain("Intent: fix. Committed the flush.");
+      expect(brief).not.toContain("Intent: fix. Committed the flush.");
       expect(brief).not.toContain(earlier);
       expect(brief).toContain(
-        `Its reports are on its record, 2 so far: your review assignment carries the newest as the builder's report.`,
+        "Its reports are on its record, 2 so far. Your review is independent of them, and your assignment serves none.",
       );
       const read = () =>
         reviewer.emit({
@@ -612,6 +609,17 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(second).toMatch(
         /Left out as unchanged since your last read: [^\n]*the push condition/,
       );
+      const lookup = async (served: string) => {
+        const [, key, field] =
+          /read them with tasks(?:, key ([^,\s]+))?(?:, field (\w+))?/.exec(served) ?? [];
+        const query = env.specs.findLast((spec) => spec.taskId === reviewId)?.onQueryTasks;
+        if (!query) throw new Error("The reviewer has no tasks tool.");
+        const builderKey = env.tasks.get(builderId)?.key ?? builderId;
+        return (await createTasksQueryTool(query).run({ key: key ?? builderKey, field })).text;
+      };
+      const entries = await lookup(second);
+      expect(entries).not.toContain("Intent: fix. Committed the flush.");
+      expect(entries).toContain('"slow-flush"');
 
       reviewer.emit({
         type: "turn_failed",
@@ -625,16 +633,18 @@ describe("a review bound to the version it read (INF-3141)", () => {
       const restarted = fresh.promptCalls[0] ?? "";
       expect(restarted.split("Assigned live-validation record:")).toHaveLength(2);
       expect(restarted).toContain('"id":"meter-runs"');
-      expect(restarted).toContain("Intent: fix. Committed the flush.");
+      expect(restarted).not.toContain("Intent: fix. Committed the flush.");
       expect(restarted).not.toContain(earlier);
       expect(restarted).not.toContain("Your review assignment changed since you last read it");
+      expect(restarted).toContain("also holds 1 earlier scenario revision");
+      const revisions = await lookup(restarted);
+      expect(revisions).toContain("Run the meter test with a slow flush.");
+      expect(revisions).not.toContain("Intent: fix. Committed the flush.");
     } finally {
       repo.dispose();
     }
   });
 
-  // INF-11899's plan, part b: a handoff after the builder's head moved lists the commits and
-  // paths since the head the reviewer conversation read, read through the host's own wiring.
   it("lists the commits and paths since the head a reviewer conversation read when the builder commits again", async () => {
     const builder = fakeCrewmate();
     const reviewer = fakeCrewmate();
@@ -702,7 +712,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
   it("says a pass covers only an earlier version on the crew list, the builder's report and the merge card", async () => {
     const h = await commissioned();
     try {
-      await reviewTurn(h, h.reviewer, 1, h.reviewId, "No findings.", {
+      await reviewTurn(h, h.reviewer, h.reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "one test file changed." },
       });

@@ -54,10 +54,9 @@ type Event = "call" | "builderStop" | "busyStop" | "reverdict" | "reviewerStop" 
  */
 async function reviewedBuilder(builder = fakeCrewmate()) {
   const repo = gitRepo();
-  const reviewer = fakeCrewmate();
   const env = setup(builder, {
     routedModel: { provider: "openai-codex", id: "gpt-5.5" },
-    crewmates: [reviewer],
+    crewmates: [fakeCrewmate()],
   });
   const { supervisor, tasks, repos, workspace, specs } = env;
   const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
@@ -90,11 +89,13 @@ async function reviewedBuilder(builder = fakeCrewmate()) {
   let inTurn = false;
   const verdict = async (text: string, stop?: typeof STOP) => {
     const delivered = fixes().length;
-    await specs[1]?.onReport?.(text, undefined, {
-      validation: typedReview(tasks, reviewId, { code: "findings", findings: [F1] }),
-      ...(stop ? { stop } : {}),
-    });
-    await reportTurn(reviewer, reviewId, text);
+    await specs
+      .findLast((spec) => spec.taskId === reviewId)
+      ?.onReport?.(text, undefined, {
+        validation: typedReview(tasks, reviewId, { code: "findings", findings: [F1] }),
+        ...(stop ? { stop } : {}),
+      });
+    await reportTurn(env.conversationOf(reviewId), reviewId, text);
     await tick();
     // A fix handoff the builder hears starts its turn.
     if (fixes().length > delivered) inTurn = true;
@@ -121,10 +122,13 @@ async function reviewedBuilder(builder = fakeCrewmate()) {
     taskId,
     reviewId,
     builder,
-    reviewer,
+    get reviewer() {
+      return env.conversationOf(reviewId);
+    },
     head,
     inBacklog: () => tasks.get(taskId)?.backlogSince != null,
-    rereads: () => handoffs(reviewer, REVIEW_HANDOFF_NEXT.reread),
+    rereads: () =>
+      env.conversationsOf(reviewId).flatMap((crew) => handoffs(crew, REVIEW_HANDOFF_NEXT.reread)),
     choices: () => handoffs(builder, "The captain chose"),
     fixes,
     builderTurn,

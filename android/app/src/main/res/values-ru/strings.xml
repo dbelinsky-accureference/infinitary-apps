@@ -5023,6 +5023,7 @@
     <string name="resetScreenKeeps">Проекты в ваших собственных папках сохранят все файлы и коммиты.</string>
     <string name="resetScreenKept">Ничего не сброшено.</string>
     <string name="restartNotCarriedOn">Работа не продолжилась после повторного открытия приложения. %1$s</string>
+    <string name="restartReviewRound">новый раунд ревью открыл новый разговор; прежний сохранён</string>
     <string name="riskBehavior">Поведение</string>
     <string name="riskBehaviorHigh">меняет то, что происходит по умолчанию</string>
     <string name="riskBehaviorLow">ничего, или исправлен дефект</string>

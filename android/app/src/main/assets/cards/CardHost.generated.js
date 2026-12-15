@@ -103878,6 +103878,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Has not carried on after the app reopened. ${reason}`;
   }
+  function restartReviewRound() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتحت جولة مراجعة جديدة محادثة جديدة؛ المحادثة السابقة محفوظة`;
+      case "de":
+        return `eine neue Review-Runde hat eine neue Unterhaltung geöffnet; die frühere bleibt erhalten`;
+      case "es":
+        return `una nueva ronda de revisión abrió una nueva conversación; la anterior se conserva`;
+      case "fr":
+        return `un nouveau tour de revue a ouvert une nouvelle conversation ; la précédente est conservée`;
+      case "ja":
+        return `新しいレビューのラウンドで新しい会話が始まりました。前の会話は保存されています`;
+      case "ko":
+        return `새 검토 회차가 새 대화를 열었어요. 이전 대화는 보관돼요`;
+      case "pt-BR":
+        return `uma nova rodada de revisão abriu uma nova conversa; a anterior fica guardada`;
+      case "ru":
+        return `новый раунд ревью открыл новый разговор; прежний сохранён`;
+      case "vi":
+        return `một vòng rà soát mới đã mở một cuộc trò chuyện mới; cuộc trò chuyện trước được giữ lại`;
+      case "zh-Hans":
+        return `新一轮审查开启了新的对话；之前的对话已保留`;
+      case "zh-Hant":
+        return `新一輪審查開啟了新的對話；之前的對話已保留`;
+      case "en-XA":
+        return `[á ñéŵ ŕéṽîéŵ ŕöûñð öþéñéð á ñéŵ çöñṽéŕšáţîöñ; ţĥé éáŕļîéŕ öñé îš ķéþţ ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮a new review round opened a new conversation; the earlier one is kept‬`;
+    }
+    return `a new review round opened a new conversation; the earlier one is kept`;
+  }
   function riskBehavior() {
     switch (currentLanguage()) {
       case "ar":
@@ -212712,6 +212743,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     resetScreenKeeps,
     resetScreenKept,
     restartNotCarriedOn,
+    restartReviewRound,
     riskBehavior,
     riskBehaviorHigh,
     riskBehaviorLow,
@@ -218756,6 +218788,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "resetScreenKeeps": [],
     "resetScreenKept": [],
     "restartNotCarriedOn": ["reason"],
+    "restartReviewRound": [],
     "riskBehavior": [],
     "riskBehaviorHigh": [],
     "riskBehaviorLow": [],

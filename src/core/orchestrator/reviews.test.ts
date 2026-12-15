@@ -221,9 +221,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(reviewer.promptCalls).toHaveLength(1);
       // The brief reads the branch, not a PR: none exists yet.
       expect(reviewer.promptCalls[0]).toContain(`Review branch fm/task-${taskId} at head ${HEAD}`);
-      expect(reviewer.promptCalls[0]).toContain(
-        "The builder's report:\nThe builder has not reported yet.",
-      );
+      expect(reviewer.promptCalls[0]).not.toContain("The builder's report");
       await expect(review(taskId)).rejects.toThrow(/already has a review open/);
 
       // Care is a name on the record, never a gate: a Quick task is reviewed
@@ -295,7 +293,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         tasks.timeline(builderId).find((event) => event.text.includes("review opened"))?.text,
       ).toContain(`at ${repaired.slice(0, 7)}`);
 
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The flush races the read.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The flush races the read.", {
         code: "findings",
         findings: [RACE],
         risk: { level: "medium", why: "one line moves." },
@@ -311,7 +309,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(tasks.get(reviewId)?.delivery?.headSha).toBe(later);
       expect(reviewer.promptCalls.at(-1)).toContain(`at head ${later}`);
       expect(reviewer.promptCalls.at(-1)).not.toContain(recorded);
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "No findings.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "the repair is the committed head." },
       });
@@ -390,7 +388,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       const builder = fakeCrewmate();
       const firstReviewer = fakeCrewmate();
       const updateReviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, workspace, specs } = setup(builder, {
+      const { supervisor, tasks, repos, workspace, specs, conversationOf } = setup(builder, {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
         crewmates: [firstReviewer, updateReviewer],
       });
@@ -430,7 +428,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(firstReviewer.promptCalls[0]).not.toContain("An earlier review already passed");
       expect(tasks.get(firstId)?.delivery?.passedHead).toBeUndefined();
       seedDelivery(tasks, builderId, { liveValidation: noSurfaceProof(passed, firstId) });
-      await reviewTurn({ tasks, specs }, firstReviewer, 1, firstId, "No findings.", {
+      await reviewTurn({ tasks, specs }, firstReviewer, firstId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "small." },
       });
@@ -457,23 +455,17 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
 
       // A findings round keeps the scope at the fixed head, though the
       // builder's latest verdict is no longer that pass.
-      await reviewTurn(
-        { tasks, specs },
-        updateReviewer,
-        2,
-        updateId,
-        "The update drops the flush.",
-        {
-          code: "findings",
-          findings: [{ ...RACE, text: "the update drops the flush" }],
-          risk: { level: "medium", why: "one line moves." },
-        },
-      );
+      await reviewTurn({ tasks, specs }, updateReviewer, updateId, "The update drops the flush.", {
+        code: "findings",
+        findings: [{ ...RACE, text: "the update drops the flush" }],
+        risk: { level: "medium", why: "one line moves." },
+      });
       expect(tasks.get(builderId)?.delivery?.reviewVerdict).toBe("findings");
       vi.mocked(workspace.branchHead).mockResolvedValue(fixed);
       await supervisor.steer.steerCrewmate(updateId, `re-review at head ${fixed}`);
-      await tick();
-      const reread = updateReviewer.promptCalls.at(-1) ?? "";
+      await vi.waitFor(() => expect(conversationOf(updateId)).not.toBe(updateReviewer));
+      await vi.waitFor(() => expect(conversationOf(updateId).promptCalls).toHaveLength(1));
+      const reread = conversationOf(updateId).promptCalls.at(-1) ?? "";
       expect(reread).toContain(`at head ${fixed}`);
       expect(reread).toContain(`git range-diff <default>..${passed} <default>..${fixed}`);
       expect(tasks.get(updateId)?.delivery).toMatchObject({ headSha: fixed, passedHead: passed });
@@ -832,6 +824,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
+      const nextRound = fakeCrewmate({
+        sessionId: "s2",
+        resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+        model: { provider: "openai-codex", id: "gpt-5.5" },
+      });
       const mergePullRequest = vi.fn(async () => ({
         ok: true,
         text: "Change #55 is in on GitHub.",
@@ -840,7 +837,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         builder,
         {
           routedModel: { provider: "openai-codex", id: "gpt-5.5" },
-          crewmates: [reviewer],
+          crewmates: [reviewer, nextRound],
           mergePullRequest,
         },
       );
@@ -922,7 +919,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(brief).toContain(
         `Changed-file checklist at ${HEAD} (committed paths against the default branch):\n- "src/meter.ts"\n- "tests/meter.test.ts"`,
       );
-      expect(brief).toContain(`The builder's report:\n${BUILDER_REPORT}`);
+      expect(brief).not.toContain(BUILDER_REPORT);
       expect(brief).toContain("make the meter test stop flaking");
       // No rigor section on a review: it ships nothing.
       expect(brief).not.toContain("Care:");
@@ -963,7 +960,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       await reviewTurn(
         { tasks, specs },
         reviewer,
-        1,
         reviewId,
         "Two findings: the flush is awaited after the read, and the copy says Later.",
         {
@@ -1087,11 +1083,13 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       );
       expect(decision).toContain(REVIEW_HANDOFF_NEXT.decision);
       // The answer keeps the code as built: the builder's unchanged report
-      // goes to the reviewer, which reads the answer at the same version.
+      // goes to the reviewer, which reads the answer at the same version in
+      // the next round's new conversation.
       await reportTurn(builder, builderId, "The captain kept the copy; nothing to change.");
       expect(ops.slice(beforeChoice)).toEqual([]);
-      expect(reviewer.promptCalls).toHaveLength(4);
-      expect(reviewer.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
+      await vi.waitFor(() => expect(nextRound.promptCalls).toHaveLength(1));
+      expect(reviewer.promptCalls).toHaveLength(3);
+      expect(nextRound.promptCalls[0]).toContain(REVIEW_HANDOFF_NEXT.reread);
       seedDelivery(tasks, builderId, {
         liveValidation: noSurfaceProof(tasks.get(reviewId)!.delivery!.headSha!, reviewId),
       });
@@ -1103,7 +1101,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           effects: [],
         },
       });
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "No findings.", {
+      await reviewTurn({ tasks, specs }, nextRound, reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "one test file changed." },
       });
@@ -1200,7 +1198,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       });
       await tick();
       // One finding the builder fixes, one its reviewer asks the captain about.
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "Two findings.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "Two findings.", {
         code: "findings",
         findings: [
           RACY,
@@ -1411,7 +1409,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The flush races the read.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The flush races the read.", {
         code: "findings",
         findings: [RACE],
         risk: { level: "medium", why: "one line moves." },
@@ -1562,27 +1560,20 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           effects: [],
         },
       });
-      await reviewTurn(
-        { tasks, specs },
-        reviewer,
-        1,
-        reviewId,
-        "The doc still names the old flow.",
-        {
-          code: "clear",
-          findings: [
-            {
-              id: "F1",
-              severity: "info",
-              file: "docs/meter.md",
-              line: 3,
-              text: "the doc still names the old flow",
-              action: "no-op",
-            },
-          ],
-          risk: { level: "low", why: "notes only." },
-        },
-      );
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The doc still names the old flow.", {
+        code: "clear",
+        findings: [
+          {
+            id: "F1",
+            severity: "info",
+            file: "docs/meter.md",
+            line: 3,
+            text: "the doc still names the old flow",
+            action: "no-op",
+          },
+        ],
+        risk: { level: "low", why: "notes only." },
+      });
       expect(tasks.get(reviewId)).toMatchObject({ status: "done", closedReason: "finished" });
       expect(tasks.get(builderId)?.delivery).toMatchObject({
         reviewVerdict: "pass",
@@ -1754,7 +1745,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The test is racy.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The test is racy.", {
         code: "findings",
         findings: [RACY],
         risk: { level: "medium", why: "one line moves." },

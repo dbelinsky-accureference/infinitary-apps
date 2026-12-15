@@ -347,7 +347,7 @@ async function collectCrewmateSurfaces(): Promise<Surface[]> {
       branch: "inf/fix-pin",
       headSha: "0123456789abcdef0123456789abcdef01234567",
       changedFiles: ["src/pin.ts"],
-      builderReport: "Intent: fix pin. What changed: one line. Verified: tests. Risk: low.",
+      builder: "INF-4",
     }),
   });
   surfaces.push({
@@ -357,7 +357,7 @@ async function collectCrewmateSurfaces(): Promise<Surface[]> {
       branch: "inf/fix-pin",
       headSha: "0123456789abcdef0123456789abcdef01234567",
       changedFiles: ["src/pin.ts"],
-      builderReport: "Intent: fix pin. What changed: one line. Verified: tests. Risk: low.",
+      builder: "INF-4",
       validation: {
         ...emptyValidation(),
         scenarioRevision: 2,

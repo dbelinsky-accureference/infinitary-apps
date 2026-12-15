@@ -3983,6 +3983,7 @@
 "resetScreenKeeps" = "ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。";
 "resetScreenKept" = "何もリセットしていません。";
 "restartNotCarriedOn" = "アプリを再び開いた後、続行していません。%1$@";
+"restartReviewRound" = "新しいレビューのラウンドで新しい会話が始まりました。前の会話は保存されています";
 "riskBehavior" = "動作";
 "riskBehaviorHigh" = "既定の動作が変わる";
 "riskBehaviorLow" = "変化なし、または不具合の修正";

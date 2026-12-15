@@ -216,6 +216,8 @@ export class CrewSupervisor {
       reviewFacts: (builder, since) => this.reviews.reviewFacts(builder, since),
       claimRepair: (builderId, reviewId, head) =>
         this.reviews.claimRepair(builderId, reviewId, head),
+      roundEndedBy: (review, builder, assigned, returned) =>
+        this.reviews.roundEndedBy(review, builder, assigned, returned),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
     });
     this.storyNotes = new StoryNoteReads({

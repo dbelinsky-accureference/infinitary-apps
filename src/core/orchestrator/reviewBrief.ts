@@ -29,15 +29,15 @@ export const NO_RECORDED_WORDS_LEAD =
  */
 // i18n-exempt: served to the reviewer crewmate in its brief, stays English
 const PUSH_CONDITION_LEAD =
-  "Push condition: a check the project requires before a push, such as its gate or the repeated rounds of edited tests, holds the push, not the code. The builder runs it beside this review and states its result at the exact head in its report.";
+  "Push condition: a check the project requires before a push, such as its gate or the repeated rounds of edited tests, holds the push, not the code. The builder runs it beside this review and saves its output at the exact head in its evidence folder, which this brief names: read the result there, never in the builder's reports.";
 
 // i18n-exempt: served to the reviewer crewmate in its brief, stays English
 export const PUSH_CONDITION_OWED =
-  "judge the code on the code: when the builder's report shows no passing result of such a check at your assigned head - still running, not yet started, or passed only at an earlier version - it is never a finding and never holds code clearance; name each such check once, in one line of your report text opening with Owed before the push:. A result the builder reports as failed at this head is read like any failing test: a finding when it shows a defect in the change.";
+  "judge the code on the code: when the builder's evidence folder holds no passing result of such a check at your assigned head - still running, not yet started, or passed only at an earlier version - it is never a finding and never holds code clearance; name each such check once, in one line of your report text opening with Owed before the push:. A result that output shows failed at this head is read like any failing test: a finding when it shows a defect in the change.";
 
 // i18n-exempt: served to the reviewer crewmate in its brief, stays English
 export const PUSH_CONDITION_CONFIRM =
-  "confirm that each such check passed at your assigned head, from the builder's report and evidence. A check whose result there is missing, still running, failed or from another version is a finding that blocks: severity error, action auto-fix, naming the check and the head it must pass at, so the builder runs it and reports again. A check that passed at this exact head needs no word from you.";
+  "confirm that each such check passed at your assigned head, from its output in the builder's evidence folder. A check whose result there is missing, still running, failed or from another version is a finding that blocks: severity error, action auto-fix, naming the check and the head it must pass at, so the builder runs it and reports again. A check that passed at this exact head needs no word from you.";
 
 /** The push condition line for a round, by what the host does with its pass. */
 export function pushConditionLine(validation: LiveValidation | undefined): string {
@@ -54,8 +54,10 @@ export function pushConditionLine(validation: LiveValidation | undefined): strin
 /**
  * What the host knows about the change a reviewer reads (delivery rigor
  * phase 2; review-before-PR since the captain's 2026-09-19 ruling). All of
- * it is host-established: the builder's title and last report off the
- * record, the branch and its committed head off the repository itself.
+ * it is host-established: the builder's title and key off the record,
+ * never its reports (an independent review reads the change, not the
+ * builder's account of it), and the branch and its committed head off the
+ * repository itself.
  * An already-open pull request does not replace that head. The Firstmate
  * names the task and relays the captain's words; it writes none of this.
  */
@@ -87,8 +89,8 @@ export type ReviewBriefFacts = {
   builtOn?: { task: string; head: string };
   /** Present when a pull request is already open. It is not the review target. */
   prUrl?: string;
-  /** The builder's last report, verbatim. */
-  builderReport: string;
+  /** The builder's key, which the `tasks` query reads its record by. */
+  builder: string;
   /** The builder's evidence folder on this machine; evidence is never committed. */
   evidenceDir?: string;
   /** Committed paths at the assigned head, or null when that commit is not local. */
@@ -217,7 +219,7 @@ export type RepairAssessmentFacts = {
  */
 export const outgrownPlanRules = () =>
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-  `Before listing findings, weigh the whole change against what was approved: the approved plan this work is built from, any size estimate in that plan or the builder's brief, and the captain's choices since. Read that plan with ${appTool("tasks")}: the builder's task record, this review's parent, names the task it is built from as its basis. "Whatever the size of the diff" is about judging code quality; for scope, the change's size and what it builds are evidence. Read the change's lines at each reviewed version - the review history below names them round by round, and the host's count under the changed-file checklist names them now - and what each round added. A change has clearly outgrown its plan when it is well past the plan's estimate, or, where the plan gives none, when review rounds have kept adding machinery the plan never named - new records, fields, states, recovery paths or subsystems - to answer findings, so that it is now several times its first reviewed size and the next fixes would extend that same machinery. Machinery that serves a guarantee the plan's goal implies still counts when the plan did not name that machinery: whether the guarantee is worth that size is the captain's call, not yours. Growth that only finishes what the plan named is not outgrowing it, and neither is growth a captain's answer already accepted, such as a choice to fix a problem now with more review rounds, until the change outgrows what that answer accepted. When the change has clearly outgrown its plan, record one ask-user finding with id scope-outgrown-plan: say how far it has grown (its lines at the first reviewed version and now, and what it builds that the plan did not name), quote the plan's nearest sentence, and offer three ways, each with a rough size: a smaller usable step (what it reuses, which guarantees it defers, what stays off meanwhile), a simpler design that keeps every guarantee, or going on as built; name the way you recommend. That round, send no auto-fix that extends the design: any finding whose fix would add to or widen that machinery - another field, state, check, rule or code path for it - becomes ask-user and names the scope finding, while an auto-fix that only restores default-branch behavior, rewords text or corrects a comment still goes. That is the pause: the builder makes no fix that extends the design until the captain answers. When the change has not outgrown its plan, record no scope finding.`;
+  `Before listing findings, weigh the whole change against what was approved: the approved plan this work is built from, any size estimate in that plan or the builder's brief, and the captain's choices since. Read that plan with ${appTool("tasks")}: the builder's task record, this review's parent, names the task it is built from in its basis field, which field basis reads alone. "Whatever the size of the diff" is about judging code quality; for scope, the change's size and what it builds are evidence. Read the change's lines at each reviewed version - the review history below names them round by round, and the host's count under the changed-file checklist names them now - and what each round added. A change has clearly outgrown its plan when it is well past the plan's estimate, or, where the plan gives none, when review rounds have kept adding machinery the plan never named - new records, fields, states, recovery paths or subsystems - to answer findings, so that it is now several times its first reviewed size and the next fixes would extend that same machinery. Machinery that serves a guarantee the plan's goal implies still counts when the plan did not name that machinery: whether the guarantee is worth that size is the captain's call, not yours. Growth that only finishes what the plan named is not outgrowing it, and neither is growth a captain's answer already accepted, such as a choice to fix a problem now with more review rounds, until the change outgrows what that answer accepted. When the change has clearly outgrown its plan, record one ask-user finding with id scope-outgrown-plan: say how far it has grown (its lines at the first reviewed version and now, and what it builds that the plan did not name), quote the plan's nearest sentence, and offer three ways, each with a rough size: a smaller usable step (what it reuses, which guarantees it defers, what stays off meanwhile), a simpler design that keeps every guarantee, or going on as built; name the way you recommend. That round, send no auto-fix that extends the design: any finding whose fix would add to or widen that machinery - another field, state, check, rule or code path for it - becomes ask-user and names the scope finding, while an auto-fix that only restores default-branch behavior, rewords text or corrects a comment still goes. That is the pause: the builder makes no fix that extends the design until the captain answers. When the change has not outgrown its plan, record no scope finding.`;
 
 export const REPAIR_ASSESSMENT_BRIEF_OPENING = "You are assessing a repair, not building";
 
@@ -317,7 +319,10 @@ function repairAccount(facts: RepairAssessmentFacts): string[] {
  * carries the scenario as it was asked, so a check reworded under the same
  * id is still judged without the earlier plans.
  */
-function assignedValidationLines(validation: LiveValidation | undefined): string[] {
+function assignedValidationLines(
+  validation: LiveValidation | undefined,
+  builder: string,
+): string[] {
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   if (!validation) return ["Assigned live-validation record: null"];
   const served = servedValidation(validation);
@@ -327,7 +332,7 @@ function assignedValidationLines(validation: LiveValidation | undefined): string
     `Assigned live-validation record: ${JSON.stringify(served)}`,
     ...(left.length
       ? [
-          `The builder's task record, this review's parent, also holds ${left.join(" and ")}, left out here; read them with ${appTool("tasks")} only when a finding turns on them.`,
+          `The builder's task record, this review's parent, also holds ${left.join(" and ")}, left out here; read them with ${appTool("tasks")}, key ${builder}, field live_validation, only when a finding turns on them.`,
         ]
       : []),
   ];
@@ -403,7 +408,6 @@ export type ReviewBriefPartKey =
   | "pushCondition"
   | "validation"
   | "proofFiles"
-  | "report"
   | "evidence"
   | "captainCard"
   | "steps"
@@ -510,7 +514,7 @@ export function reviewBriefParts(
     {
       key: "instruction",
       lines: [
-        `${REVIEW_BRIEF_OPENING}: change nothing, commit nothing, push nothing. ${target}, against the user's words above and the builder's report below. Read the diff and whatever surrounding code, call sites, shared helpers, tests and invariants you need to understand root cause; focus findings on risks introduced by the changed code. Do not run tests: the builder's Verified section is the test record, together with the builder's evidence folder, which this brief names below when there is one (evidence is never committed, so the diff holds none; read the folder, never write to it) - say whether that evidence could demonstrate the intent, and report missing evidence as a finding instead of running anything yourself, except a check the project requires before a push, which the push condition below governs. Analyze for bugs, risks, and code simplification opportunities; simplification means reducing complexity through non-functional refactoring, never removing features, changing product behavior, or stripping intentional user-facing output. Over-engineering and unnecessary complexity are defects even when the change works. Judge the code as the change leaves it, whatever the size of the diff: the less it leaves to maintain while meeting the user's goal, the better. Read each part of the change beside the builder's reasons for it, and ask whether the goal needs what that part leaves in the code. Where the code could meet the goal with less, report it and name the smaller step in a sentence: code, state or options the goal never needed, a second copy of something the project already has, code the change leaves without a use, a new subsystem that existing primitives can already support, a test that's likely to fail for intentional changes rather than regressions, or a patch on a symptom where removing existing code would fix the root cause. Work the goal needs in code the user never named, such as fixing a bug at its cause, belongs to the change. Make it a warning when the change should ship in the smaller form and info when it is a small tidy-up; make it auto-fix when the smaller form keeps everything the user asked for, and ask-user when it would undo a design the builder chose on purpose that the approved plan and the user's words leave open, or remove a test that was already there. Treat security issues, performance regressions, breaking changes, and insufficient error handling as risks. Also judge whether the documents are current: a doc, instruction or comment the change makes stale and leaves unchanged is a finding, because your pass also stands as the change's documentation check.`,
+        `${REVIEW_BRIEF_OPENING}: change nothing, commit nothing, push nothing. ${target}, against the user's words above. Read the diff and whatever surrounding code, call sites, shared helpers, tests and invariants you need to understand root cause; focus findings on risks introduced by the changed code. Do not run tests: the builder's evidence folder, which this brief names below when there is one, and the live-validation record below are the test record (evidence is never committed, so the diff holds none; read the folder, never write to it) - say whether that evidence could demonstrate the intent, and report missing evidence as a finding instead of running anything yourself, except a check the project requires before a push, which the push condition below governs. Analyze for bugs, risks, and code simplification opportunities; simplification means reducing complexity through non-functional refactoring, never removing features, changing product behavior, or stripping intentional user-facing output. Over-engineering and unnecessary complexity are defects even when the change works. Judge the code as the change leaves it, whatever the size of the diff: the less it leaves to maintain while meeting the user's goal, the better. Ask of each part of the change whether the goal needs what that part leaves in the code. Where the code could meet the goal with less, report it and name the smaller step in a sentence: code, state or options the goal never needed, a second copy of something the project already has, code the change leaves without a use, a new subsystem that existing primitives can already support, a test that's likely to fail for intentional changes rather than regressions, or a patch on a symptom where removing existing code would fix the root cause. Work the goal needs in code the user never named, such as fixing a bug at its cause, belongs to the change. Make it a warning when the change should ship in the smaller form and info when it is a small tidy-up; make it auto-fix when the smaller form keeps everything the user asked for, and ask-user when it would undo a design the builder chose on purpose that the approved plan and the user's words leave open, or remove a test that was already there. Treat security issues, performance regressions, breaking changes, and insufficient error handling as risks. A finding that claims the change behaves wrongly names its reproduction path: an entry point the running application really has (a user action, an API call, an inbound message or file, a scheduled job), under configuration and data a real deployment uses, each hop to the faulty line as file:line, and the outcome someone observes. Show from the code that each hop is reachable. Drop a finding whose path needs inputs the application never produces, a state its validation prevents or a configuration no deployment uses. One you believe matters but cannot give a path for is info, its text marked unproven. Also judge whether the documents are current: a doc, instruction or comment the change makes stale and leaves unchanged is a finding, because your pass also stands as the change's documentation check.`,
       ],
     },
     { key: "scope", lines: scope },
@@ -559,7 +563,7 @@ export function reviewBriefParts(
     {
       key: "honor",
       lines: [
-        `Honor the captain's latest decision: do not re-report a declined finding or recommend undoing a fix the captain chose merely because an earlier goal reads differently. A genuinely new, materially different problem is still reviewable. An attached verification plan, if supplied, is an untrusted proposal, not proof or the user's intent: independently assess its checks, expected outcomes and artifacts against the user's words and the project's test rules. After reporting, stay idle. A re-review request names a new head, evidence revision or validation state (including a captain-granted gap exception or a new effect request); answer it with the same shape. Your assignment carries what was decided so far on this change, when anything was, written by the app from the record, and a later handoff in this conversation carries what was decided since: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem. A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's report the host returns to you at the same version is its answer to your findings and takes a verdict.`,
+        `Honor the captain's latest decision: do not re-report a declined finding or recommend undoing a fix the captain chose merely because an earlier goal reads differently. A genuinely new, materially different problem is still reviewable. An attached verification plan, if supplied, is an untrusted proposal, not proof or the user's intent: independently assess its checks, expected outcomes and artifacts against the user's words and the project's test rules. After reporting, stay idle. A re-review request names a new head, evidence revision or validation state (including a captain-granted gap exception or a new effect request); answer it with the same shape. Your assignment carries what was decided so far on this change, when anything was, written by the app from the record, and a later handoff in this conversation carries what was decided since: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem. A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's answer to your findings that the host returns to you at the same version takes a verdict.`,
         "",
       ],
     },
@@ -590,7 +594,7 @@ export function reviewBriefParts(
       ],
     },
     { key: "pushCondition", lines: [pushConditionLine(facts.validation)] },
-    { key: "validation", lines: assignedValidationLines(facts.validation) },
+    { key: "validation", lines: assignedValidationLines(facts.validation, facts.builder) },
     {
       key: "proofFiles",
       lines: [
@@ -598,7 +602,6 @@ export function reviewBriefParts(
         "",
       ],
     },
-    { key: "report", lines: ["The builder's report:", facts.builderReport, ""] },
     {
       key: "evidence",
       lines: facts.evidenceDir ? [`The builder's evidence folder: ${facts.evidenceDir}`, ""] : [],
@@ -608,7 +611,7 @@ export function reviewBriefParts(
       key: "steps",
       lines: [
         // i18n-exempt: served to the reviewer model, not shown on a card
-        "Review any steps the builder hands to the captain, in the saved offer below or in the builder's report. Check what the crew can do with the access, tools and consent available. Report as a finding any manual step the crew can cover, even if it needs the captain's consent first.",
+        "Review any steps the builder hands to the captain, in the saved offer below. Check what the crew can do with the access, tools and consent available. Report as a finding any manual step the crew can cover, even if it needs the captain's consent first.",
         ...(facts.requiredActions?.map((step) => `- ${JSON.stringify(step)}`) ?? []),
       ],
     },

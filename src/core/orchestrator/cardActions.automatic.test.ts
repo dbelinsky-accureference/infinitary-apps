@@ -387,7 +387,7 @@ describe("a crewmate's decision card under the Decision cards setting", () => {
       shape: { review_of: builderId },
     });
     await tick();
-    await reviewTurn(h, reviewer, 1, reviewId, "One finding.", {
+    await reviewTurn(h, reviewer, reviewId, "One finding.", {
       code: "findings",
       findings: [
         {

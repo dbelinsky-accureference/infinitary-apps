@@ -3983,6 +3983,7 @@
 "resetScreenKeeps" = "Các dự án trong thư mục riêng của bạn vẫn giữ nguyên mọi tệp và commit.";
 "resetScreenKept" = "Chưa có gì bị đặt lại.";
 "restartNotCarriedOn" = "Chưa tiếp tục sau khi ứng dụng mở lại. %1$@";
+"restartReviewRound" = "một vòng rà soát mới đã mở một cuộc trò chuyện mới; cuộc trò chuyện trước được giữ lại";
 "riskBehavior" = "Hành vi";
 "riskBehaviorHigh" = "thay đổi hành vi mặc định";
 "riskBehaviorLow" = "không thay đổi, hoặc sửa một khiếm khuyết";

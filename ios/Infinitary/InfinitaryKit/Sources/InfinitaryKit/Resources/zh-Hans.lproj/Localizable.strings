@@ -3983,6 +3983,7 @@
 "resetScreenKeeps" = "你自己文件夹中的项目会保留所有文件和提交。";
 "resetScreenKept" = "没有重置任何内容。";
 "restartNotCarriedOn" = "应用重新打开后未继续。%1$@";
+"restartReviewRound" = "新一轮审查开启了新的对话；之前的对话已保留";
 "riskBehavior" = "行为";
 "riskBehaviorHigh" = "改变了默认情况下发生的事";
 "riskBehaviorLow" = "没有变化，或只是修正了缺陷";

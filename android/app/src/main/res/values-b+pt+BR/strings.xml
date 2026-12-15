@@ -4850,6 +4850,7 @@
     <string name="resetScreenKeeps">Os projetos nas suas próprias pastas mantêm todos os arquivos e commits.</string>
     <string name="resetScreenKept">Nada foi redefinido.</string>
     <string name="restartNotCarriedOn">Não continuou depois que o app foi reaberto. %1$s</string>
+    <string name="restartReviewRound">uma nova rodada de revisão abriu uma nova conversa; a anterior fica guardada</string>
     <string name="riskBehavior">Comportamento</string>
     <string name="riskBehaviorHigh">muda o que acontece por padrão</string>
     <string name="riskBehaviorLow">nenhum, ou um defeito corrigido</string>

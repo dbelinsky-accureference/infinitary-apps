@@ -5,6 +5,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
+import type { RoundRestart } from "./crewSession";
 import { crashHeldWake, stuckWake } from "./outageWakes";
 import { crewRefusedCard } from "./refusedAccounts";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
@@ -19,6 +20,11 @@ export const CONTEXT_CONTINUE_TEXT =
 /** The task's timeline line when a new conversation replaces one over the model's context limit. */
 const CONTEXT_RENEWED_NOTE =
   "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
+// i18n-exempt: served to the first mate's model, which reads English
+const RENEWAL_FAILED_LEADS = {
+  context: "its conversation reached the model's context limit",
+  round: "its review opened a new round",
+} as const;
 
 /**
  * A crewmate's conversation let go for a fresh one (docs/inbox.md, "Stuck at
@@ -205,7 +211,7 @@ export class CrewRenewals {
       });
       // The full conversation's last words were acknowledged as it failed,
       // so with nothing waiting the new one still takes its turn, on the
-      // restart's words, as `recoverContext`'s does.
+      // restart's words, as `renewConversation`'s does.
       if (full && this.core.facts.deliverableRows(taskId, this.core.now()).length === 0) {
         if (!resumed.turn.busy && !resumed.turn.closing)
           void this.core.turns.runTurn(resumed, CONTEXT_CONTINUE_TEXT);
@@ -328,31 +334,39 @@ export class CrewRenewals {
   }
 
   /**
-   * A conversation over the model's context limit is let go, and the
+   * A conversation that cannot take the task's next turn is let go, and the
    * crewmate opens a fresh one through the restart path, which tells it why
-   * and serves its brief and where the earlier transcript is kept. It runs
-   * for two callers: a turn the limit failed in a conversation that is not
-   * already the recovery, whose held rows go again as the fresh
-   * conversation's first turn; and a wake of a conversation marked full
-   * (`contextSpent`, from `deliverPendingToTask`), whose waking rows go
-   * there instead. The earlier conversation's file stays. A reopen that fails is a note on the task, and the first mate
-   * hears it as the failed turn it is.
+   * and serves its brief. A conversation over the model's context limit
+   * (`context`) renews for two callers: a turn the limit failed in a
+   * conversation that is not already the recovery, whose held rows go again
+   * as the fresh conversation's first turn; and a wake of a conversation
+   * marked full (`contextSpent`, from `deliverPendingToTask`), whose waking
+   * rows go there instead. A reviewer's conversation renews at each review
+   * round's boundary (docs/review-handoffs.md, "A new round, a new
+   * conversation"), and the turn's words go there. The earlier
+   * conversation's file stays. A reopen that waits for a model, or whose
+   * open was not accepted, leaves the restart on the task's lane for a later
+   * open (`CrewSessions.waitingRestart`); any other failure is a note on the
+   * task, and the first mate hears it as the failed turn it is.
    */
-  async recoverContext(task: TaskRuntime): Promise<void> {
+  async renewConversation(task: TaskRuntime, renewal: "context" | RoundRestart): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
+    const changed = renewal === "context" ? renewal : renewal.changed;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;
-    this.core.options.tasks.note(task.id, CONTEXT_RENEWED_NOTE, { news: false });
+    if (changed === "context")
+      this.core.options.tasks.note(task.id, CONTEXT_RENEWED_NOTE, { news: false });
     this.core.sessions.releaseSession(task);
     this.core.tasks.delete(task.id);
     try {
       if (!from) throw new Error("its earlier conversation is not on its record");
-      const resumed = await this.core.sessions.resumeTask(task.id, undefined, {
-        from,
-        changed: "context",
-      });
-      resumed.contextRecovered = true;
-      // The failed turn held only the brief, which the restart serves: the
-      // new conversation still takes its turn, on the restart's words.
+      const resumed = await this.core.sessions.resumeTask(
+        task.id,
+        undefined,
+        renewal === "context" ? { from, changed: "context" } : renewal,
+      );
+      if (changed === "context") resumed.contextRecovered = true;
+      // A context recovery's failed turn held only the brief, which the restart
+      // serves: the new conversation still takes its turn, on the restart's words.
       this.core.turns.carryOn(resumed);
     } catch (caught) {
       // The restart stays on its lane, said once, and opens fresh once a
@@ -375,7 +389,7 @@ export class CrewRenewals {
             task: { id: task.id, title: task.title },
             crewmate: task.crewmate,
             error: capWithOverflow(
-              `its conversation reached the model's context limit, and a new one could not open: ${message}`,
+              `${RENEWAL_FAILED_LEADS[changed]}, and a new one could not open: ${message}`,
               "turn-error",
             ),
           },

@@ -46,7 +46,7 @@ import { coveringApproval, keptMergeRestsNow } from "./mergeAuthorization";
 import { candidateFrameBytes, overFrame, type Remark } from "./promptContext";
 import { type LaneRest, longChecksWake, quietRow, restingNotedLine } from "./restingBuilder";
 import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
-import { grownFromRecord } from "./reviewHistory";
+import { grownFromRecord, verdictSentFixes } from "./reviewHistory";
 import {
   type GuidanceUnfit,
   guidanceMarkOf,
@@ -426,7 +426,24 @@ export class CrewFacts {
     );
     // A policy, override or kept-copy notice alone is guidance, not permission to resume or start.
     if (!this.core.tasks.get(taskId)?.turn.running && rest.every(isStandingNotice)) return [];
-    return rest;
+    return rest.map((row) => this.rereadAsAnswered(taskId, row));
+  }
+
+  /**
+   * A reread row carries the builder's report only as the answer to fixes its review's newest
+   * verdict before the row was queued sent (`verdictSentFixes`), the rule its writer applies. An
+   * earlier build queued the report on every reread, a proof report too.
+   */
+  private rereadAsAnswered(taskId: string, row: InboxRow): InboxRow {
+    const facts = row.facts;
+    if (facts?.kind !== "review-handoff" || facts.stage !== "reread" || facts.excerpt === undefined)
+      return row;
+    const review = this.core.options.tasks.get(taskId);
+    if (review?.shape?.kind !== "review" || !review.parentId) return row;
+    const builder = this.core.options.tasks.timeline(review.parentId);
+    if (verdictSentFixes(builder, review, { at: row.createdAt })) return row;
+    const { excerpt: _report, ...unanswered } = facts;
+    return { ...row, facts: unanswered };
   }
 
   /**

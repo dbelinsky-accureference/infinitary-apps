@@ -142,7 +142,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         const builder = fakeCrewmate();
         const reviewer = fakeCrewmate();
         let knowledge: KnowledgeService | undefined;
-        const { supervisor, tasks, repos, workspace, specs, db } = setup(builder, {
+        const { supervisor, tasks, repos, workspace, specs, db, conversationOf } = setup(builder, {
           crewmates: [reviewer],
           knowledge: (registry) => {
             knowledge = new KnowledgeService({
@@ -261,8 +261,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         expect(tasks.get(reviewId)?.delivery?.validationAssignment?.effects).toEqual([]);
         await reviewTurn(
           { tasks, specs },
-          reviewer,
-          1,
+          conversationOf(reviewId),
           reviewId,
           "The effect has not been requested.",
           {
@@ -328,7 +327,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           revision: 0,
           effects: [request.id],
         });
-        await specs[1]!.onReport!(
+        await specs.findLast((spec) => spec.taskId === reviewId)!.onReport!(
           "verdict: blocked\nCode is clear; the required action awaits the captain and live proof.\nrisk: medium",
           undefined,
           {
@@ -347,7 +346,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           },
         );
         await reportTurn(
-          reviewer,
+          conversationOf(reviewId),
           reviewId,
           "verdict: blocked\nCode clearance only; required proof awaits approval.\nrisk: medium",
         );
@@ -451,9 +450,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, workspace, specs, ops, events, cards } = setup(builder, {
-        crewmates: [reviewer],
-      });
+      const { supervisor, tasks, repos, workspace, specs, ops, events, cards, conversationOf } =
+        setup(builder, {
+          crewmates: [reviewer],
+        });
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
       repos.configure(view.id, { delivery: "direct-pr" });
       const { taskId } = await supervisor.intake.commission({
@@ -611,7 +611,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         reason: "The device remains unavailable; the captain decides the specific exception.",
       };
       await specs[1]!.onReport!("verdict: pass\nrisk: low", undefined, { validation: judgment });
-      await reportTurn(reviewer, reviewId, "verdict: pass\nrisk: low");
+      await reportTurn(conversationOf(reviewId), reviewId, "verdict: pass\nrisk: low");
       expect(tasks.get(taskId)?.delivery?.reviewVerdict).toBe("pass");
       // Session audit finding E keeps this independent reader for the
       // captain's gap answer and proof read, rather than commissioning a relay.
@@ -643,8 +643,12 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(tasks.get(reReviewId)?.delivery?.validationAssignment?.stateRevision).not.toBe(
         priorState,
       );
-      await specs[1]!.onReport!("verdict: pass\nrisk: low", undefined, { validation: judgment });
-      await reportTurn(reviewer, reReviewId, "verdict: pass\nrisk: low");
+      await specs.findLast((spec) => spec.taskId === reReviewId)!.onReport!(
+        "verdict: pass\nrisk: low",
+        undefined,
+        { validation: judgment },
+      );
+      await reportTurn(conversationOf(reReviewId), reReviewId, "verdict: pass\nrisk: low");
       expect(tasks.get(reReviewId)?.status).toBe("done");
       expect(tasks.get(taskId)?.delivery?.reviewVerdict).toBe("pass");
       expect(tasks.get(taskId)?.delivery?.liveValidation?.runs).toHaveLength(1);
@@ -681,7 +685,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       try {
         const builder = fakeCrewmate();
         const reviewer = fakeCrewmate();
-        const { supervisor, tasks, repos, workspace, specs } = setup(builder, {
+        const { supervisor, tasks, repos, workspace, specs, conversationOf } = setup(builder, {
           crewmates: [reviewer],
         });
         const { repo: view } = await repos.setup({
@@ -744,7 +748,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
             reason: "Proof runs after the code passes.",
           },
         });
-        await reportTurn(reviewer, reviewId, "verdict: pass\nrisk: low");
+        await reportTurn(conversationOf(reviewId), reviewId, "verdict: pass\nrisk: low");
         expect(tasks.get(reviewId)?.status).toBe("active");
         // The run the reader is handed is its assignment's evidence revision.
         const assigned = () => tasks.get(reviewId)?.delivery?.validationAssignment?.revision;
@@ -1153,7 +1157,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, workspace, specs } = setup(builder, {
+      const { supervisor, tasks, repos, workspace, specs, conversationOf } = setup(builder, {
         crewmates: [reviewer],
       });
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
@@ -1205,7 +1209,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         "Accepted the no-surface reason",
         { validation: proof.reviews[0]! },
       );
-      await reportTurn(reviewer, reviewId, "verdict: pass\nNo running surface exists.\nrisk: low");
+      await reportTurn(
+        conversationOf(reviewId),
+        reviewId,
+        "verdict: pass\nNo running surface exists.\nrisk: low",
+      );
       expect(tasks.get(reviewId)?.status).toBe("done");
       expect(tasks.get(taskId)?.delivery?.reviewVerdict).toBe("pass");
       await report(
@@ -1253,10 +1261,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, ops, workspace, specs } = setup(builder, {
-        routedModel: { provider: "openai-codex", id: "gpt-5.5" },
-        crewmates: [reviewer],
-      });
+      const { supervisor, tasks, repos, ops, workspace, specs, conversationOf, conversationsOf } =
+        setup(builder, {
+          routedModel: { provider: "openai-codex", id: "gpt-5.5" },
+          crewmates: [reviewer],
+        });
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
       repos.configure(view.id, { delivery: "direct-pr" });
       const { taskId: builderId } = await supervisor.intake.commission({
@@ -1274,20 +1283,27 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "One finding for the captain.", {
-        code: "findings",
-        findings: [
-          {
-            id: "F1",
-            severity: "warning",
-            file: "src/meter.ts",
-            line: 40,
-            text: "the copy says Later",
-            action: "ask-user",
-          },
-        ],
-        risk: { level: "low", why: "one line." },
-      });
+      const prompted = () => conversationsOf(reviewId).flatMap((crew) => crew.promptCalls);
+      await reviewTurn(
+        { tasks, specs },
+        conversationOf(reviewId),
+        reviewId,
+        "One finding for the captain.",
+        {
+          code: "findings",
+          findings: [
+            {
+              id: "F1",
+              severity: "warning",
+              file: "src/meter.ts",
+              line: 40,
+              text: "the copy says Later",
+              action: "ask-user",
+            },
+          ],
+          risk: { level: "low", why: "one line." },
+        },
+      );
       (specs[1] as CrewmateSpec).onCard?.({
         id: "review-meter",
         title: "Keep the Later copy?",
@@ -1300,14 +1316,14 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       const cardId =
         supervisor.cards.snapshot().find((card) => card.title === "Keep the Later copy?")?.id ?? "";
       const beforeCard = ops.length;
-      await reportTurn(reviewer, reviewId, "The card is up.");
+      await reportTurn(conversationOf(reviewId), reviewId, "The card is up.");
       expect(ops.slice(beforeCard)).toEqual([]);
 
       supervisor.cardActions.replyToCard(cardId, "Is this the meter's copy?");
       await tick();
       const ask = "Choose whether the copy question belongs to another task.";
       await (specs[1] as CrewmateSpec).onReport?.(ask, undefined, { needsFirstmate: ask });
-      await reportTurn(reviewer, reviewId, ask);
+      await reportTurn(conversationOf(reviewId), reviewId, ask);
       expect(ops.slice(beforeCard)).toEqual([expect.stringContaining(ask)]);
 
       // The builder records a proof run; a reply turn under the card then takes
@@ -1325,17 +1341,17 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       supervisor.cardActions.replyToCard(cardId, "Does the empty meter show it?");
       await tick();
       const beforeRun = ops.length;
-      await reportTurn(reviewer, reviewId, "Answered under the card.");
+      await reportTurn(conversationOf(reviewId), reviewId, "Answered under the card.");
       expect(ops.slice(beforeRun)).toEqual([
         expect.stringContaining("with no typed review record"),
       ]);
       await supervisor.steer.steerCrewmate(builderId, "Report the proof you recorded.");
       await tick();
-      const beforeReturn = reviewer.promptCalls.length;
+      const beforeReturn = prompted().length;
       await reportTurn(builder, builderId, "Recorded the proof run.");
-      expect(reviewer.promptCalls).toHaveLength(beforeReturn + 1);
-      expect(reviewer.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
-      await reportTurn(reviewer, reviewId, "Read the run; no verdict yet.");
+      expect(prompted()).toHaveLength(beforeReturn + 1);
+      expect(prompted().at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
+      await reportTurn(conversationOf(reviewId), reviewId, "Read the run; no verdict yet.");
 
       // The builder commits a fix; a reply turn under the card then takes that
       // version as its assignment without reviewing it.
@@ -1346,17 +1362,17 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(tasks.get(reviewId)?.delivery?.headSha).toBe(fixed);
       // That turn ends with no verdict at a version its verdict never read: unstated.
       const beforeReply = ops.length;
-      await reportTurn(reviewer, reviewId, "Answered under the card.");
+      await reportTurn(conversationOf(reviewId), reviewId, "Answered under the card.");
       expect(ops.slice(beforeReply)).toEqual([
         expect.stringContaining("with no typed review record"),
       ]);
       await supervisor.steer.steerCrewmate(builderId, "Report the copy fix you committed.");
       await tick();
-      const prompts = reviewer.promptCalls.length;
+      const prompts = prompted().length;
       await reportTurn(builder, builderId, "Committed the copy fix.");
-      expect(reviewer.promptCalls).toHaveLength(prompts + 1);
-      expect(reviewer.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
-      expect(reviewer.promptCalls.at(-1)).toContain(fixed);
+      expect(prompted()).toHaveLength(prompts + 1);
+      expect(prompted().at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
+      expect(prompted().at(-1)).toContain(fixed);
 
       // The review passes with the card still up; the captain's choice after
       // that tells the builder to deliver a chosen change as a new version.
@@ -1364,7 +1380,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       seedDelivery(tasks, reviewId, {
         validationAssignment: { head: fixed, revision: 1, scenarioRevision: 1, effects: [] },
       });
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "No findings.", {
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "one line." },
       });

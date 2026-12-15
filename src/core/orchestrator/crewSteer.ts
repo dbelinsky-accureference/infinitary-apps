@@ -761,7 +761,7 @@ export class CrewSteer {
       (body.facts.kind === "crewmate-tab-line" || body.facts.kind === "thread-reply")
         ? body.facts.files
         : undefined;
-    const handoff = typeof body !== "string" ? reviewHandoffOf(body.facts) : undefined;
+    const handoff = typeof body !== "string" ? reviewHandoffOf(body.facts, message) : undefined;
     const source: SteerSource = {
       ...given,
       ...(words ? { words } : {}),

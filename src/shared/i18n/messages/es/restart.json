@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "No ha continuado tras reabrir la app. {reason}"
+  "restartNotCarriedOn": "No ha continuado tras reabrir la app. {reason}",
+  "restartReviewRound": "una nueva ronda de revisión abrió una nueva conversación; la anterior se conserva"
 }

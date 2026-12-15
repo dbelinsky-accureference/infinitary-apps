@@ -1088,6 +1088,26 @@ export function renderBasisSection(
   return briefText(basisSectionParts(facts, source, builder));
 }
 
+// i18n-exempt: served to the reviewer crewmate in its brief, stays English
+const reviewReportsLine = (count: number | string) =>
+  `Its reports are on its record, ${count} so far. Your review is independent of them, and your assignment serves none.`;
+
+/**
+ * An earlier build's review basis pointed at the builder's reports, and the
+ * result it declared followed it on one line of JSON.
+ */
+const EARLIER_REVIEW_REPORTS =
+  /Its reports are on its record, (\d+) so far: your review assignment carries the newest as the builder's report\. Read earlier ones with the [^\n]*? query, key [^\n]*?, field reports, only when a finding turns on them\.(?:\n\nIts result, as declared:\n[^\n]*)?/;
+
+/**
+ * A review's saved brief as the current build serves it: the basis an
+ * earlier build saved counts the builder's reports and serves none of them,
+ * nor its declared result.
+ */
+export function independentReviewBrief(saved: string): string {
+  return saved.replace(EARLIER_REVIEW_REPORTS, (_line, count: string) => reviewReportsLine(count));
+}
+
 /**
  * The basis section in pieces, each report it copies marked as its event.
  * `builder` is false for a review or repair assessment, whose basis is the
@@ -1116,20 +1136,13 @@ export function basisSectionParts(
   }
   const builderBasis = source === "basis" && builder;
   if (builderBasis && facts.carried?.length) lines.push("", APPROVAL_WORDS_LEAD, ...facts.carried);
-  // A review's basis is the builder it reads, whose newest report its review
-  // assignment carries: the brief names where the rest are, so a conversation
-  // that starts over never reads them all again (INF-11899's plan, part b). A
-  // repair assessment or a plan critique (`isHostAssessment`) has no review
-  // assignment to carry the builder's report, so it keeps them.
+  // A review's basis is the builder it reads, whose reports and declared
+  // result an independent review is not served: the brief only counts the
+  // reports. A repair assessment or a plan critique (`isHostAssessment`) keeps
+  // them, as any other basis does.
   const reviewBasis = source === "basis" && reviewer;
   const latest = facts.reports?.at(-1);
-  if (reviewBasis && facts.reports?.length) {
-    lines.push(
-      "",
-      // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-      `Its reports are on its record, ${facts.reports.length} so far: your review assignment carries the newest as the builder's report. Read earlier ones with the ${appTool("tasks")} query, key ${facts.key}, field reports, only when a finding turns on them.`,
-    );
-  }
+  if (reviewBasis && facts.reports?.length) lines.push("", reviewReportsLine(facts.reports.length));
   // The latest report is the outcome; the ones before it are history.
   if (facts.outcome && !reviewBasis) {
     lines.push(
@@ -1138,7 +1151,7 @@ export function basisSectionParts(
       latest?.text === facts.outcome ? report(latest.event_id, latest.text) : facts.outcome,
     );
   }
-  if (facts.result) lines.push("", RESULT_WORDS, resultText(facts.result));
+  if (facts.result && !reviewBasis) lines.push("", RESULT_WORDS, resultText(facts.result));
   const earlier = latest?.text === facts.outcome ? facts.reports?.slice(0, -1) : facts.reports;
   if (earlier?.length && !reviewBasis) {
     lines.push(

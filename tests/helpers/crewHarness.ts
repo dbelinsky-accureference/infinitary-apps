@@ -124,6 +124,34 @@ export function fakeQueuedSteerCrewmate(): FakeCrewmate {
   };
 }
 
+/**
+ * A listed crewmate's next conversation, such as a review's next round: a
+ * session of its own, with its own id and resume token, on the model its
+ * open asked for, else on `of`'s. A test reads and drives it through
+ * `conversationOf`, and every conversation of a task through `conversationsOf`.
+ */
+function nextConversation(
+  of: FakeCrewmate,
+  count: number,
+  asked?: { provider: string; id: string },
+): FakeCrewmate {
+  const resumed = of.resume();
+  const model = asked ?? of.modelRef();
+  return fakeCrewmate({
+    sessionId: `${of.sessionId}-next-${count}`,
+    controlProfile: of.controlProfile,
+    ...(model ? { model } : {}),
+    ...(resumed
+      ? {
+          resume:
+            "sessionFile" in resumed
+              ? { ...resumed, sessionFile: `${resumed.sessionFile}.next-${count}` }
+              : { ...resumed, sessionId: `${resumed.sessionId}-next-${count}` },
+        }
+      : {}),
+  });
+}
+
 export function fakeCrewmate(options: FakeSessionOptions = {}): FakeCrewmate {
   const session = fakeSession({
     sessionId: "s1",
@@ -388,7 +416,9 @@ export type SetupExtras = {
   /**
    * Further crewmates, one per later spawn in order (delivery rigor phase
    * 2: a builder and its reviewer are two sessions). The first spawn still
-   * gets `crewmate`; once these run out every spawn gets `crewmate` again.
+   * gets `crewmate`; once these run out, a task that opened on one of these
+   * opens its next conversation as `nextConversation` of it, and every other
+   * spawn gets `crewmate` again.
    */
   crewmates?: FakeCrewmate[];
   /** A real workspace service over real git, in place of the mocked one. */
@@ -560,14 +590,33 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     : undefined;
   const specs: CrewmateSpec[] = [];
   const sessionSpecs: SessionSpec[] = [];
+  const listedOf = new Map<string, { crewmate: FakeCrewmate; followed: number }>();
+  const conversations = new Map<string, FakeCrewmate[]>();
+  const pick = (spec: SessionSpec): FakeCrewmate => {
+    if (sessionSpecs.length === 1 || !extras.crewmates) return crewmate;
+    const listed = extras.crewmates[sessionSpecs.length - 2];
+    if (listed) {
+      listedOf.set(spec.owner, { crewmate: listed, followed: 0 });
+      return listed;
+    }
+    const earlier = listedOf.get(spec.owner);
+    if (!earlier) return crewmate;
+    earlier.followed += 1;
+    return nextConversation(earlier.crewmate, earlier.followed, spec.model);
+  };
   const open = vi.fn(async (spec: SessionSpec): Promise<ModelSession> => {
     sessionSpecs.push(spec);
     if (extras.open) return extras.open(spec);
-    if (sessionSpecs.length > 1 && extras.crewmates) {
-      return extras.crewmates[sessionSpecs.length - 2] ?? crewmate;
-    }
-    return crewmate;
+    const session = pick(spec);
+    conversations.set(spec.owner, [...(conversations.get(spec.owner) ?? []), session]);
+    return session;
   });
+  const conversationsOf = (taskId: string): FakeCrewmate[] => conversations.get(taskId) ?? [];
+  const conversationOf = (taskId: string): FakeCrewmate => {
+    const session = conversationsOf(taskId).at(-1);
+    if (!session) throw new Error(`${taskId} opened no conversation on the harness's fakes.`);
+    return session;
+  };
   const db = openInMemoryDatabase();
   const clock = extras.now ? { now: extras.now } : {};
   const repos = new RepoRegistry(db, paths.fleetDir);
@@ -831,6 +880,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     db: db as AppDatabase,
     specs,
     sessionSpecs,
+    conversationOf,
+    conversationsOf,
     paths,
     repos,
     router,
@@ -940,14 +991,13 @@ export function typedReview(
 export async function reviewTurn(
   env: { tasks: TaskService; specs: CrewmateSpec[] },
   reviewer: FakeCrewmate,
-  spec: number,
   reviewId: string,
   text: string,
   input: Parameters<typeof typedReview>[2],
 ) {
-  await env.specs[spec]!.onReport!(text, undefined, {
-    validation: typedReview(env.tasks, reviewId, input),
-  });
+  const report = env.specs.findLast((entry) => entry.taskId === reviewId)?.onReport;
+  if (!report) throw new Error(`No reviewer session opened for ${reviewId}.`);
+  await report(text, undefined, { validation: typedReview(env.tasks, reviewId, input) });
   await reportTurn(reviewer, reviewId, text);
 }
 
