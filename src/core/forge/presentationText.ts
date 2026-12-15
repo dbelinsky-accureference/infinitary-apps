@@ -1,3 +1,5 @@
+import type { ChangeRequestKind } from "@shared/forgeKinds";
+
 /**
  * The hidden lines around a story in a fork review's story comment, and in a
  * description an older version of the app wrote; a new description carries
@@ -49,4 +51,16 @@ export function presentationMarkdownText(value: string): string {
  */
 export function presentationCommandMarkdown(command: string): string {
   return command.split("\n").map(presentationMarkdownText).join("\\\n");
+}
+
+/**
+ * A part a reader opens on the host: a fold where the host shows one, and a
+ * plain section on Bitbucket, which shows Markdown but no HTML. An empty
+ * part has no fold.
+ */
+export function presentationFold(format: ChangeRequestKind, title: string, body: string): string {
+  if (!body) return "";
+  return format === "bitbucket"
+    ? `### ${title}\n\n${body}`
+    : `<details>\n<summary>${title}</summary>\n\n${body}\n\n</details>`;
 }
