@@ -643,6 +643,7 @@ const NO_ANSWER_WORDS =
   "your last verdict raised no finding to answer, and the change, its evidence or its validation state moved since.";
 
 const handoffLead = (facts: { from: string; head: string }) =>
+  // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
   `Host handoff from ${facts.from} at ${facts.head}: `;
 
 /**

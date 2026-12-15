@@ -299,13 +299,13 @@ export function crewmateRestartText(input: {
   earlier?: string;
 }): string {
   const { restart } = input;
+  const restarted = (why: string) =>
+    `Your conversation has restarted: ${why} Your earlier conversation is not in this one.`;
   return [
     ...(restart.changed === "round"
-      ? [
-          `Your conversation has restarted: ${REVIEW_ROUND_WHY} Your earlier conversation is not in this one.`,
-        ]
+      ? [restarted(REVIEW_ROUND_WHY)]
       : [
-          `Your conversation has restarted: ${restartWhy(restart)} Your earlier conversation is not in this one.`,
+          restarted(restartWhy(restart)),
           `You are continuing your task, not starting it. What you committed and changed is in your working copy, and your reports, your last card and your brief are on your task's record: read it with ${appTool("tasks")} (key ${input.taskKey}) before you act, and do not redo work it shows done.${input.earlier ? ` If you need more, the transcript of your earlier conversation is saved at ${input.earlier}; read only the parts you need.` : ""}`,
         ]),
     ...(restart.changed === "repair" ? [repairRules(restart.head, restart.issuer)] : []),
