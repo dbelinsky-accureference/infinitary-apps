@@ -254,6 +254,39 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     );
   });
 
+  it("keeps a forge round whose findings hold a fold of their own together through an around edit", async () => {
+    const at = await arrange();
+    await at.prepare();
+    await at.publish();
+    const byForge = [
+      "## Review log",
+      "",
+      "<details>",
+      "<summary>Round 1: changes requested (1 blocking, 0 nits)</summary>",
+      "",
+      "**Findings**",
+      "",
+      "1. **F1** - the fixture is missing",
+      "",
+      "<details><summary>Build output</summary>",
+      "",
+      "```",
+      "error: fixture not found",
+      "```",
+      "",
+      "</details>",
+      "",
+      "**Response**",
+      "",
+      "Added the fixture.",
+      "",
+      "</details>",
+    ].join("\n");
+    at.change = { ...(at.change as ForgeChange), body: `${story(at)}\n\n${byForge}` };
+    await at.publish(1, undefined, { from: "", to: "Closes #12" });
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${byForge}`);
+  });
+
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
     reviewed(at).round("findings", [F1, F2], ACCOUNT);

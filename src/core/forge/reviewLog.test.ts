@@ -167,6 +167,35 @@ describe("the Review log on a pull request", () => {
     );
   });
 
+  it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
+    const byForge = [
+      "## Review log",
+      "",
+      "<details>",
+      "<summary>Round 1: changes requested (1 blocking, 0 nits)</summary>",
+      "",
+      "**Findings**",
+      "",
+      "<details>",
+      "<summary>Build output</summary>",
+      "",
+      "```html",
+      "</details>",
+      "```",
+      "",
+      "</details>",
+      "",
+      "**Response**",
+      "",
+      "Closed the fold.",
+      "",
+      "</details>",
+    ].join("\n");
+    expect(withoutReviewLog(`Closes #24\n\n${byForge}\n\nA person's note.`)).toBe(
+      "Closes #24\n\nA person's note.",
+    );
+  });
+
   it("replaces a log forge-pr wrote by hand with the rounds the app recorded", () => {
     const byHand =
       "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: changes requested (2 blocking, 0 nits)</summary>\n\n**Findings**\n\n1. **F1** - the flush\n\n**Response**\n\nFixed.\n\n</details>";

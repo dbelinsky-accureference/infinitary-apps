@@ -179,7 +179,7 @@ function logBounds(body: string): Bounds | undefined {
     let last = index;
     for (let at = index + 1; at < lines.length; ) {
       while (lines[at] === "") at += 1;
-      const end = foldEnd(lines, at) ?? sectionEnd(lines, at);
+      const end = foldEnd(lines, code, at) ?? sectionEnd(lines, at);
       if (end === undefined) break;
       last = end;
       at = end + 1;
@@ -211,11 +211,22 @@ function nothingUnder(lines: readonly string[], at: number): boolean {
   return true;
 }
 
-function foldEnd(lines: readonly string[], at: number): number | undefined {
+/** The line that closes the round's fold at `at`, past the folds and code blocks inside it. */
+function foldEnd(
+  lines: readonly string[],
+  code: readonly boolean[],
+  at: number,
+): number | undefined {
   const summary = /^<summary>(.*)<\/summary>$/.exec(lines[at + 1] ?? "")?.[1];
   if (lines[at] !== "<details>" || !summary || !ROUND_TITLE.test(summary)) return undefined;
-  const end = lines.indexOf("</details>", at + 2);
-  return end < 0 ? undefined : end;
+  let depth = 1;
+  for (let end = at + 2; end < lines.length; end += 1) {
+    const line = code[end] ? "" : (lines[end] ?? "");
+    depth +=
+      (line.match(/<details[\s>]/g)?.length ?? 0) - (line.match(/<\/details>/g)?.length ?? 0);
+    if (depth === 0) return end;
+  }
+  return undefined;
 }
 
 function sectionEnd(lines: readonly string[], at: number): number | undefined {
