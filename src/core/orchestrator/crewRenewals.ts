@@ -345,7 +345,9 @@ export class CrewRenewals {
    * (`CrewSessions.queueRoundRestart`), whose turn's words go there; its
    * Activity line waits for that conversation to be accepted
    * (`CrewSessions.openResumed`). The earlier conversation's file stays. A
-   * reopen that fails is a note on the task, and the first mate hears it as
+   * reopen that waits for a model, or whose open was not accepted, leaves the
+   * restart on the task's lane for a later open (`CrewSessions.waitingRestart`);
+   * any other failure is a note on the task, and the first mate hears it as
    * the failed turn it is.
    */
   async renewConversation(task: TaskRuntime, renewal: "context" | RoundRestart): Promise<void> {
