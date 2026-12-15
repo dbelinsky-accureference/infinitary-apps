@@ -239,22 +239,27 @@ function crewmateMove({
 }: ScenarioRequest): ScenarioAnswer | undefined {
   // The reviewer (delivery rigor phase 2, capped in phase 3): findings
   // on its brief and on the first two changed heads, a pass on the
-  // third - the whole history rides the body, so the count is read off
-  // it. Its final text is its report. Its brief also carries the
+  // third. Each round reads in a new conversation, so the heads earlier
+  // rounds returned at are read off the review history its assignment
+  // carries. Its final text is its report. Its brief also carries the
   // reviewed marker, so it is read before the builder.
   if (body.includes(REVIEW_BRIEF_MARKER)) {
     // The journey promises findings on the first two changed heads. A proof
     // revision at the same head is another assignment, not another code fix.
-    const assignedHeads = new Set(
-      providerMessages(body)
-        .filter((message) => message.role === "user")
-        .flatMap((message) =>
-          [
-            ...message.text.matchAll(/with kind review, head ([a-f0-9]{40}) and revision (\d+)/g),
-          ].map((assignment) => assignment[1]),
+    const userTexts = providerMessages(body)
+      .filter((message) => message.role === "user")
+      .map((message) => message.text);
+    const readHeads = new Set(
+      userTexts.flatMap((text) => [
+        ...[...text.matchAll(/with kind review, head ([a-f0-9]{40}) and revision (\d+)/g)].map(
+          (assignment) => assignment[1]?.slice(0, 7),
         ),
+        ...[...text.matchAll(/^- Review \S+ returned \w+ at ([a-f0-9]{7})/gm)].map(
+          (round) => round[1],
+        ),
+      ]),
     );
-    const rereviews = assignedHeads.size - 1;
+    const rereviews = readHeads.size - 1;
     // Its ask-user finding comes back for it to put to the captain on its
     // own Review finding card (INF-4338): it raises the card and ends its
     // turn with no new review record.
