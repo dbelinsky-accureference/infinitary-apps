@@ -156,6 +156,17 @@ describe("the Review log on a pull request", () => {
     );
   });
 
+  it.each([
+    ["a longer fence than a line inside it", "````md\n```\n## Review log\n\n## Verification\n````"],
+    ["a tilde fence", "~~~\n## Review log\n\n## Verification\n~~~"],
+    ["a fence its example never closes", "Template:\n\n```\n## Review log"],
+  ])("keeps a heading inside %s out of the log", (_, example) => {
+    expect(withoutReviewLog(example)).toBe(example);
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
   it("replaces a log forge-pr wrote by hand with the rounds the app recorded", () => {
     const byHand =
       "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: changes requested (2 blocking, 0 nits)</summary>\n\n**Findings**\n\n1. **F1** - the flush\n\n**Response**\n\nFixed.\n\n</details>";

@@ -172,9 +172,10 @@ function logBounds(body: string): Bounds | undefined {
     starts.push(offset);
     offset += line.length + 1;
   }
+  const code = inCode(lines);
   let found: Bounds | undefined;
   lines.forEach((line, index) => {
-    if (line !== HEADING) return;
+    if (line !== HEADING || code[index]) return;
     let last = index;
     for (let at = index + 1; at < lines.length; ) {
       while (lines[at] === "") at += 1;
@@ -187,6 +188,21 @@ function logBounds(body: string): Bounds | undefined {
       found = { first: starts[index] ?? 0, end: (starts[last] ?? 0) + (lines[last]?.length ?? 0) };
   });
   return found;
+}
+
+/** Which lines are a fenced code block's, its fences included, as CommonMark reads them. */
+function inCode(lines: readonly string[]): boolean[] {
+  let open: string | undefined;
+  return lines.map((line) => {
+    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    const [marks = "", rest = ""] = fence?.slice(1) ?? [];
+    if (open) {
+      if (marks.startsWith(open) && !rest.trim()) open = undefined;
+      return true;
+    }
+    if (fence && !(marks[0] === "`" && rest.includes("`"))) open = marks;
+    return open !== undefined;
+  });
 }
 
 function nothingUnder(lines: readonly string[], at: number): boolean {

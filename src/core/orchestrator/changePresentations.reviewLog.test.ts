@@ -225,6 +225,35 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
   });
 
+  it("leaves a Review log heading inside a code block to the example it belongs to", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const template = [
+      "````markdown",
+      "## Review log",
+      "",
+      "## Verification",
+      "````",
+      "",
+      "~~~",
+      "## Review log",
+      "~~~",
+    ].join("\n");
+    at.change = {
+      ...(at.change as ForgeChange),
+      body: `Our template:\n\n${template}\n\n${story(at)}`,
+    };
+    await at.publish(1, undefined, { from: "Our template:", to: "The template we use:" });
+    expect(body(at)).toBe(`The template we use:\n\n${template}\n\n${story(at)}`);
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.publish(1, undefined, { from: "The template we use:", to: "Our template:" });
+    expect(body(at)).toBe(
+      `Our template:\n\n${template}\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`,
+    );
+  });
+
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
     reviewed(at).round("findings", [F1, F2], ACCOUNT);
