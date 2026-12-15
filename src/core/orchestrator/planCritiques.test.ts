@@ -8,6 +8,7 @@
  * the card carries one Critique line.
  */
 
+import { readFileSync } from "node:fs";
 import * as m from "@shared/i18n/messages.generated";
 import {
   isPlanCritique,
@@ -97,6 +98,13 @@ async function briefed(critic: ReturnType<typeof fakeCrewmate>): Promise<void> {
     }
   }
   expect(critic.promptCalls).toHaveLength(1);
+}
+
+/** The plan card the critic's brief hands over, read from the path its delivered file line names. */
+function handedPlan(brief: string): string {
+  const line = new RegExp(`^Attached file ${PLAN_CARD_FILE}: (.+) \\(the full copy`, "m");
+  const path = line.exec(brief)?.[1];
+  return path ? readFileSync(path, "utf8") : "";
 }
 
 async function planned(
@@ -213,7 +221,7 @@ describe("Critique on a ready plan card", () => {
     expect(h.critiques()[0]?.status).toBe("active");
     await briefed(h.critic);
     const brief = h.critic.promptCalls[0] ?? "";
-    expect(brief).toContain(PLAN_CARD_FILE);
+    expect(handedPlan(brief)).toContain(PLAN.body);
     expect(brief).toContain("Look hard at part two");
   });
 
