@@ -444,7 +444,6 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(prompt.split(REVIEW_BRIEF_OPENING)).toHaveLength(2);
       expect(prompt.split("Assigned live-validation record:")).toHaveLength(2);
       expect(prompt).toContain(`Review branch ${env.tasks.get(builderId)?.branch} at head ${head}`);
-      // The review's basis, the builder it reads, is a section of the brief after the review section.
       expect(prompt.split("This work is grounded in ")).toHaveLength(2);
       expect(prompt.indexOf("This work is grounded in ")).toBeLessThan(
         prompt.indexOf(REVIEW_BRIEF_OPENING),

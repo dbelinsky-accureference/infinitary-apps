@@ -341,14 +341,13 @@ export class CrewRenewals {
    * conversation that is not already the recovery, whose held rows go again
    * as the fresh conversation's first turn; and a wake of a conversation
    * marked full (`contextSpent`, from `deliverPendingToTask`), whose waking
-   * rows go there instead. A reviewer's renews for a new review round
-   * (`CrewSessions.queueRoundRestart`), whose turn's words go there; its
-   * Activity line waits for that conversation to be accepted
-   * (`CrewSessions.openResumed`). The earlier conversation's file stays. A
-   * reopen that waits for a model, or whose open was not accepted, leaves the
-   * restart on the task's lane for a later open (`CrewSessions.waitingRestart`);
-   * any other failure is a note on the task, and the first mate hears it as
-   * the failed turn it is.
+   * rows go there instead. A reviewer's conversation renews at each review
+   * round's boundary (docs/review-handoffs.md, "A new round, a new
+   * conversation"), and the turn's words go there. The earlier
+   * conversation's file stays. A reopen that waits for a model, or whose
+   * open was not accepted, leaves the restart on the task's lane for a later
+   * open (`CrewSessions.waitingRestart`); any other failure is a note on the
+   * task, and the first mate hears it as the failed turn it is.
    */
   async renewConversation(task: TaskRuntime, renewal: "context" | RoundRestart): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;

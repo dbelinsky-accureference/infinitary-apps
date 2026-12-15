@@ -91,7 +91,6 @@ async function openReview(
     builderId,
     reviewId,
     verdict,
-    /** The builder's report on the verdict's fix, ending its turn. */
     answer: async (text: string) => {
       await env.specs[0]?.onReport?.(text);
       await reportTurn(builder, builderId, text);

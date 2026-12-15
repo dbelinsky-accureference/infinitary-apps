@@ -106,7 +106,6 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean; askOnly
     code: "findings",
     findings: options.askOnly ? [ASK] : options.ask ? [F1, ASK] : [F1],
   });
-  // A reviewer's new round opens with its restart's words, the handoff after them.
   const handoffs = (crew: ReturnType<typeof fakeCrewmate>, stage: string) =>
     [...crew.promptCalls, ...vi.mocked(crew.steer).mock.calls.map(([text]) => text)].filter(
       (text) => text.includes("Host handoff from") && text.includes(stage),
@@ -271,8 +270,6 @@ describe("a builder's no-commit answer to its review's findings (INF-9867)", () 
     }
   });
 
-  // The captain's answer on the reviewer's card relays to the builder as a
-  // handoff of its own, which leaves the verdict's fix outstanding.
   it("returns the builder's answer to the verdict's fix after the captain answers the reviewer's card", async () => {
     const env = await reviewedBuilder({ ask: true });
     try {
