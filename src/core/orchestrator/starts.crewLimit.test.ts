@@ -1,13 +1,4 @@
-/**
- * The limit on running crewmates (docs/task-graph.md, "A limit on running
- * crewmates"): a start waits in line while the crewmates of its pool already
- * running on its computer, or its project's builders anywhere, reach the
- * limit, and the ready sweep starts it once one of them stops running.
- * Each case drives a real CrewSupervisor through the crew harness
- * (tests/helpers/crewHarness.ts) and reads the task records it leaves.
- */
 import { type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
-import { placementCrewLimitWait, placementProjectCrewLimitWait } from "@shared/placement";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -27,8 +18,8 @@ fakeCrewTimersEachTest();
 const REVIEW: WorkShape = { kind: "review", kind_source: "host:review" };
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
-function harness(limit?: Partial<CrewLimit>) {
-  return setup(fakeCrewmate(), limit ? { crewLimit: () => ({ ...NO_CREW_LIMIT, ...limit }) } : {});
+function harness(limit: Partial<CrewLimit>) {
+  return setup(fakeCrewmate(), { crewLimit: () => ({ ...NO_CREW_LIMIT, ...limit }) });
 }
 
 type Seed = Omit<Parameters<typeof seedTask>[1], "id" | "title" | "status">;
@@ -37,7 +28,6 @@ const running = (tasks: TaskService, id: string, seed: Seed = {}) =>
 const queued = (tasks: TaskService, id: string, seed: Seed = {}) =>
   seedTask(tasks, { id, title: id, status: "queued", ...seed });
 
-/** A project kept on this computer, its rows saved as a person's Add project saves them. */
 function project(h: ReturnType<typeof setup>, name: string) {
   return seedProject(h.db, {
     id: name,
@@ -55,9 +45,10 @@ describe("a limit on running crewmates", () => {
     queued(tasks, "c");
     await supervisor.starts.dispatchQueuedTask("c");
     expect(tasks.get("c")).toMatchObject({ status: "open", startPolicy: "when-ready" });
-    expect(tasks.get("c")?.shape?.placement_wait).toMatchObject(
-      placementCrewLimitWait("builders", 2, null),
-    );
+    expect(tasks.get("c")?.shape?.placement_wait).toMatchObject({
+      kind: "room",
+      said: { m: "placeCrewLimitWaitHere", a: { count: "2" } },
+    });
 
     tasks.turns.setActivity("a", "idle");
     await supervisor.watch.sweepGates(Date.now());
@@ -74,9 +65,10 @@ describe("a limit on running crewmates", () => {
     await supervisor.starts.dispatchQueuedTask("next-review");
     await supervisor.starts.dispatchQueuedTask("next-builder");
     expect(tasks.get("next-review")?.status).toBe("open");
-    expect(tasks.get("next-review")?.shape?.placement_wait).toMatchObject(
-      placementCrewLimitWait("reviews", 1, null),
-    );
+    expect(tasks.get("next-review")?.shape?.placement_wait).toMatchObject({
+      kind: "room",
+      said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
+    });
     expect(tasks.get("next-builder")?.status).toBe("active");
   });
 
@@ -103,9 +95,10 @@ describe("a limit on running crewmates", () => {
       builder.taskId,
     );
     expect(tasks.get(taskId)).toMatchObject({ status: "open", startPolicy: "when-ready" });
-    expect(tasks.get(taskId)?.shape?.placement_wait).toMatchObject(
-      placementCrewLimitWait("reviews", 1, null),
-    );
+    expect(tasks.get(taskId)?.shape?.placement_wait).toMatchObject({
+      kind: "room",
+      said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
+    });
 
     tasks.turns.setActivity("other-review", "idle");
     await supervisor.watch.sweepGates(Date.now());
@@ -126,9 +119,10 @@ describe("a limit on running crewmates", () => {
     await supervisor.starts.dispatchQueuedTask("meter-next");
     await supervisor.starts.dispatchQueuedTask("ledger-review");
     expect(tasks.get("ledger-next")?.status).toBe("open");
-    expect(tasks.get("ledger-next")?.shape?.placement_wait).toMatchObject(
-      placementProjectCrewLimitWait(1, "ledger"),
-    );
+    expect(tasks.get("ledger-next")?.shape?.placement_wait).toMatchObject({
+      kind: "room",
+      said: { m: "placeProjectCrewLimitWait", a: { count: "1", project: "ledger" } },
+    });
     expect(tasks.get("meter-next")?.status).toBe("active");
     expect(tasks.get("ledger-review")?.status).toBe("active");
   });
@@ -139,6 +133,17 @@ describe("a limit on running crewmates", () => {
     queued(tasks, "here");
     await supervisor.starts.dispatchQueuedTask("here");
     expect(tasks.get("here")?.status).toBe("active");
+  });
+
+  it("holds the captain's Start now while this computer runs its limit", async () => {
+    const { supervisor, tasks } = harness({ builders: 1 });
+    running(tasks, "a");
+    queued(tasks, "b");
+    await supervisor.starts.startQueuedNow("b", { audience: "captain", direct: true });
+    expect(tasks.get("b")).toMatchObject({ status: "open", startPolicy: "when-ready" });
+    expect(tasks.get("b")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeCrewLimitWaitHere", a: { count: "1" } },
+    });
   });
 
   it("starts exactly one of two starts in one tick when one seat is left", async () => {

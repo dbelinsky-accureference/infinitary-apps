@@ -395,7 +395,6 @@ export type SetupExtras = {
   };
   /** The home's Settings choice of where conversations summarize (INF-6693). */
   summaryPoint?: CrewSupervisorOptions["summaryPoint"];
-  /** The limit on running crewmates, each computer's and each project's; absent, none. */
   crewLimit?: CrewSupervisorOptions["crewLimit"];
   /** Where the captain's input comes from (docs/devices.md, "Where the captain is"). */
   captainPlaces?: CrewSupervisorOptions["captainPlaces"];
