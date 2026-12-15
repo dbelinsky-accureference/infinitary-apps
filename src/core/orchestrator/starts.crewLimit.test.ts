@@ -12,6 +12,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { opus, realRouting, routedModels, sol } from "../../../tests/helpers/leftModelWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import type { CrewMachines } from "../placed/crewMachines";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
 import { seedProject } from "../workspace/seedProject";
@@ -290,6 +291,62 @@ describe("a limit on running crewmates", () => {
     queued(tasks, "here");
     await supervisor.starts.dispatchQueuedTask("here");
     expect(tasks.get("here")?.status).toBe("open");
+  });
+
+  it("counts two users of one remote computer against one limit, by the hardware placement read there", async () => {
+    const hardware = "b".repeat(64);
+    let orders = 0;
+    const placed = (computerId: string) =>
+      placementSnapshotSchema.parse({
+        version: 1,
+        at: Date.now(),
+        computerId,
+        computerName: computerId,
+        physicalComputerId: hardware,
+        orderId: `order-${++orders}`,
+        demand: { cpu: 0.5, memoryBytes: 2 * 1024 ** 3 },
+        model: { provider: "fm-mock", id: "mock-1" },
+        acceptedFallback: false,
+        requirements: { tools: [] },
+        candidateCount: 1,
+        candidates: [],
+      });
+    const h = setup(fakeCrewmate(), {
+      crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+      machines: {
+        computers: () => [],
+        accountOf: () => undefined,
+        ready: () => true,
+        nameOf: (id: string) => id,
+      } as unknown as CrewMachines,
+      automatic: {
+        choose: async (record) => {
+          h.tasks.placement.commitPlacement(record.id, () => placed("second-user"));
+          return {
+            computerId: "second-user",
+            routed: { choice: { provider: "fm-mock", id: "mock-1" }, bucket: "high", rule: "R8" },
+          };
+        },
+      },
+    });
+    const ledger = seedProject(h.db, {
+      id: "ledger",
+      name: "ledger",
+      path: scratchDir("infinitary-crew-limit-hardware-"),
+      origin: "https://github.com/o/ledger.git",
+      runsOn: AUTOMATIC_COMPUTER,
+    });
+    running(h.tasks, "first-user-builder", { repoId: ledger.id });
+    h.tasks.placement.commitPlacement("first-user-builder", () => placed("first-user"));
+    queued(h.tasks, "second-user-builder", { repoId: ledger.id });
+    await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+    expect(h.tasks.get("second-user-builder")).toMatchObject({
+      status: "open",
+      startPolicy: "when-ready",
+    });
+    expect(h.tasks.get("second-user-builder")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeCrewLimitWait", a: { count: "1", computer: "second-user" } },
+    });
   });
 
   it("holds the captain's Start now while this computer runs its limit", async () => {

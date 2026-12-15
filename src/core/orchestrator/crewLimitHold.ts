@@ -34,15 +34,27 @@ export function crewLimitWait(
   const onComputer = review ? limit.reviews : limit.builders;
   const inProject = review ? undefined : limit.projects?.[record.projectId];
   if (onComputer === null && inProject === undefined) return undefined;
-  // Another user on this computer runs on its hardware, so it shares this computer's limit.
-  const hardware = (device: string | null) =>
-    device === null || device === LOCAL_MACHINE_ID || core.options.onThisMac?.(device)
-      ? LOCAL_MACHINE_ID
-      : device;
+  const active = core.options.tasks.listActive();
+  // A computer is its hardware, which every user of it shares: the identity
+  // placement read there and saved with each Automatic choice, this computer
+  // for another user on it, and else a device's own entry.
+  const identities = new Map<string, string>();
+  for (const task of [...active, core.options.tasks.get(record.id)]) {
+    const snapshot = task?.placement?.snapshot;
+    if (snapshot)
+      identities.set(snapshot.computerId ?? LOCAL_MACHINE_ID, snapshot.physicalComputerId);
+  }
+  const hardware = (device: string | null) => {
+    const entry =
+      device === null || device === LOCAL_MACHINE_ID || core.options.onThisMac?.(device)
+        ? LOCAL_MACHINE_ID
+        : device;
+    return identities.get(entry) ?? entry;
+  };
   const machine = hardware(computer);
   let here = 0;
   let project = 0;
-  for (const other of core.options.tasks.listActive()) {
+  for (const other of active) {
     if (other.id === record.id || !runs(other) || reviews(other) !== review) continue;
     if (hardware(other.deviceId ?? null) === machine) here += 1;
     if (other.projectId === record.projectId) project += 1;
@@ -50,9 +62,9 @@ export function crewLimitWait(
   if (onComputer !== null && here >= onComputer) {
     // Named, never "this computer": the record is read on every device.
     const name =
-      machine === LOCAL_MACHINE_ID
+      computer === null || computer === LOCAL_MACHINE_ID
         ? (core.options.homeName?.() ?? null)
-        : (core.options.machines?.nameOf(machine) ?? machine);
+        : (core.options.machines?.nameOf(computer) ?? computer);
     return placementCrewLimitWait(review ? "reviews" : "builders", onComputer, name);
   }
   if (inProject !== undefined && project >= inProject) {
