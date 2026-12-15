@@ -600,18 +600,26 @@ export class AutomaticPlacement {
           physicalComputerId: chosen.physicalComputerId,
           orderId: `prepare:${randomUUID()}`,
           ...(origin ? { origin } : {}),
-          ...(decision.basisPreferred && basis && basisComputer
+          // Bound again where its first choice put it, it keeps why.
+          ...(existing
             ? {
-                basis: {
-                  taskId: basis.id,
-                  taskKey: basis.key,
-                  computerId: basisComputer.computerId,
-                },
+                ...(existing.snapshot.basis ? { basis: existing.snapshot.basis } : {}),
+                ...(existing.snapshot.picked ? { picked: existing.snapshot.picked } : {}),
               }
-            : {}),
-          ...(decision.picked === "start" && pick
-            ? { picked: { ...(pick.source ? { source: pick.source } : {}) } }
-            : {}),
+            : {
+                ...(decision.basisPreferred && basis && basisComputer
+                  ? {
+                      basis: {
+                        taskId: basis.id,
+                        taskKey: basis.key,
+                        computerId: basisComputer.computerId,
+                      },
+                    }
+                  : {}),
+                ...(decision.picked === "start" && pick
+                  ? { picked: { ...(pick.source ? { source: pick.source } : {}) } }
+                  : {}),
+              }),
           demand: requirements.demand,
           model,
           acceptedFallback: options.ignoreAsk === true,

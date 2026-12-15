@@ -1234,6 +1234,36 @@ describe("Automatic asks the decision model which computer starts a new task", (
     }
   });
 
+  it("keeps why it picked a computer when a start held there binds it again", async () => {
+    const w = pickWorld({
+      allowed: () => true,
+      pick: async () => ({ computerId: macMini.id, mode: "start", source: "jev/jev-1.13.0" }),
+    });
+    try {
+      const task = w.task("held", "Continue: ship the ledger export");
+      expect(await w.start(task)).toMatchObject({ computerId: macMini.id });
+      // A start held before it began (a crew limit, a source not home) ends
+      // its reservation, and the ready sweep's start binds the same computer.
+      const first = w.tasks.get(task.id)?.placement?.snapshot;
+      w.tasks.placement.releasePlacement(task.id, first?.orderId ?? "", "ended");
+      expect(await w.start(task)).toMatchObject({ computerId: macMini.id });
+      const renewed = w.tasks.get(task.id)?.placement;
+      expect(renewed?.reservation).toBe("pending");
+      expect(renewed?.snapshot.orderId).not.toBe(first?.orderId);
+      expect(renewed?.snapshot.picked).toEqual({ source: "jev/jev-1.13.0" });
+      expect(
+        w.tasks
+          .timeline(task.id)
+          .filter((event) => event.text.startsWith("Automatic chose"))
+          .map((event) => event.text),
+      ).toEqual([
+        "Automatic chose Mac mini: the decision model picked it, reading your standing directions (answered by jev/jev-1.13.0).",
+      ]);
+    } finally {
+      w.dispose();
+    }
+  });
+
   it("keeps the ordinary rules when the model is unsure, and asks once", async () => {
     let asks = 0;
     const w = pickWorld({
