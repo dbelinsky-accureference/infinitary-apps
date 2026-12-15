@@ -388,7 +388,6 @@ export class CrewTurns {
       // Use on leaves its project out, as read here or there: no model took its words.
       if (caught instanceof UseOnRefusal && !task.turn.pause && !task.turn.closing)
         endTurnLeftOut(this.core, task);
-      // Nor in a review turn that opens a new round: they go to its new conversation.
       if (caught instanceof NewReviewRound && !task.turn.pause && !task.turn.closing) {
         this.core.sessions.queueRoundRestart(task.id, caught.verdict);
         task.turn.hold({ unstarted: true, notOpen: true });

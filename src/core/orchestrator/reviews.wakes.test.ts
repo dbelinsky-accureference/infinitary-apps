@@ -510,7 +510,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       const SECOND = "00112233445566778899aabbccddeeff00112233";
       const away = { now: false };
       const reading = { drops: 0, head: HEAD, reads: 0 };
-      // The review's next round opens its conversation there, on the harness's sessions.
       let there: { open: (spec: SessionSpec) => Promise<ModelSession> } | undefined;
       const machines = {
         computers: () => [MINI],
