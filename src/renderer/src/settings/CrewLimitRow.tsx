@@ -5,15 +5,9 @@ import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { SETTINGS_QUIET_TEXT, SettingRow } from "./settingRows";
 import { useSettingSave } from "./useSettingSave";
 
-/** The select's value for No limit. */
 const NO_LIMIT = "none";
 
-/**
- * A number of crewmates, or No limit (docs/task-graph.md, "A limit on
- * running crewmates"). A number the first mate set that is not among the
- * choices is offered too. A native select, so Tab reaches it and the arrows
- * or a first letter pick one.
- */
+/** A number the first mate set that is not among the choices is offered too. */
 export function CrewLimitSelect({
   label,
   limit,
@@ -49,10 +43,6 @@ export function CrewLimitSelect({
   );
 }
 
-/**
- * The saved limit on running crewmates, read when the row shows, and a
- * change that saves only what it names.
- */
 export function useCrewLimit() {
   const save = useSettingSave(() => window.infinitary.settings.getCrewLimit());
   useEffect(() => {
@@ -67,10 +57,6 @@ export function useCrewLimit() {
   return { view: save.value, error: save.error, saving: save.saving, change };
 }
 
-/**
- * Settings → Intelligence's Crewmates running at once: the most crewmates,
- * and apart from them the most reviews, each computer runs at once.
- */
 export function CrewLimitRow() {
   const { view, error, saving, change } = useCrewLimit();
   const pick = (

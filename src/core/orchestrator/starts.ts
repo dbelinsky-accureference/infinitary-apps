@@ -59,7 +59,7 @@ import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHol
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
 import { RequestedStarts } from "./requestedStarts";
-import { heldForSourceHome, SourceNotHome, stopForSourceHome } from "./sourceHomeHold";
+import { heldForSourceHome, holdStart, SourceNotHome, stopForSourceHome } from "./sourceHomeHold";
 import { noModelHere, noModelThere, SpentStarts } from "./spentStarts";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { StartsBehind } from "./startsBehind";
@@ -963,8 +963,7 @@ export class CrewStarts {
         const now = this.core.options.tasks.get(taskId);
         if (now && caught instanceof SourceNotHome)
           heldForSourceHome(this.core, taskId, now, false, caught.wait);
-        else if (now && caught instanceof CrewFull)
-          heldForCrewLimit(this.core, taskId, now, false, machine, caught.wait);
+        else if (now && caught instanceof CrewFull) holdStart(this.core, taskId, now, false, caught.wait);
         else if (now && caught instanceof PremiumUnasked)
           heldForPremium(this.core, taskId, now, false, caught.wait);
         return { taskId, crewmate: "queued" };

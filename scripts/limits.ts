@@ -1059,7 +1059,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     },
   },
   "src/shared/crewLimit.ts": {
-    // The captain's own limit on running crewmates; none until they set one.
     NO_CREW_LIMIT: {
       rests: "consent",
       way: "a start past a limit the captain set waits in line; they change or lift it in Settings or by asking the first mate",

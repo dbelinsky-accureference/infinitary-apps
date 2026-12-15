@@ -474,7 +474,6 @@ export const settingsChannels = {
     request: z.tuple([costLimitSchema]),
     response: appCostLimitViewSchema,
   },
-  // The limit on running crewmates, on each computer and in each project (docs/task-graph.md, "A limit on running crewmates").
   "inf:settings:crew-limit:get": {
     effect: "read",
     surface: "core",

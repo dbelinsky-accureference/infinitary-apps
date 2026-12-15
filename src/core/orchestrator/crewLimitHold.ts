@@ -53,8 +53,11 @@ export function crewLimitWait(
     if (other.projectId === record.projectId) project += 1;
   }
   if (onComputer !== null && here >= onComputer) {
+    // Named, never "this computer": the record is read on every device.
     const name =
-      machine === LOCAL_MACHINE_ID ? null : (core.options.machines?.nameOf(machine) ?? machine);
+      machine === LOCAL_MACHINE_ID
+        ? (core.options.homeName?.() ?? null)
+        : (core.options.machines?.nameOf(machine) ?? machine);
     return placementCrewLimitWait(review ? "reviews" : "builders", onComputer, name);
   }
   if (inProject !== undefined && project >= inProject) {
@@ -64,14 +67,12 @@ export function crewLimitWait(
   return undefined;
 }
 
-/** A start stopped before anything began, while its pool is full. */
 export class CrewFull extends Error {
   constructor(readonly wait: PlacementWait) {
     super(wait.words);
   }
 }
 
-/** Throws `CrewFull` when the task's pool on its computer, or its project, is full. */
 export function stopForCrewLimit(core: CrewCore, record: TaskRecord, computer: string): void {
   const wait = crewLimitWait(core, record, computer);
   if (wait) throw new CrewFull(wait);
@@ -81,7 +82,7 @@ export function stopForCrewLimit(core: CrewCore, record: TaskRecord, computer: s
  * A start whose pool is full goes back in line with a saved wait, never a
  * failure, and the ready sweep starts it once a crewmate of that pool stops
  * running. Start now does not pass it: the limit is the captain's own, not
- * a model's ask. `stopped` is the wait a start already decided on.
+ * a model's ask.
  */
 export function heldForCrewLimit(
   core: CrewCore,
@@ -89,9 +90,8 @@ export function heldForCrewLimit(
   before: TaskRecord,
   ignoreAsk: boolean,
   computer: string | null,
-  stopped?: PlacementWait,
 ): boolean {
-  const wait = stopped ?? crewLimitWait(core, before, computer);
+  const wait = crewLimitWait(core, before, computer);
   if (!wait) return false;
   holdStart(core, taskId, before, ignoreAsk, wait);
   return true;

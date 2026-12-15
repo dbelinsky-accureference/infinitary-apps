@@ -5,11 +5,6 @@ const count = (n: number | null, kind: string): string =>
   // i18n-exempt: part of an operation's saved title, written in English like every catalog line's done
   n === null ? `no limit on ${kind}` : `at most ${n} ${kind}`;
 
-/**
- * The catalog line for the limit on running crewmates (docs/task-graph.md,
- * "A limit on running crewmates"): the same request Settings → Intelligence
- * and a project's page send, on the captain's ask.
- */
 export const crewLimitLines = {
   "crew-limit": {
     area: "intelligence",
