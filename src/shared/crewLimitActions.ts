@@ -3,6 +3,7 @@ import type { ActionLine } from "./actions";
 import { type CrewLimit, crewCountSchema } from "./crewLimit";
 
 const count = (n: number | null, kind: string): string =>
+  // i18n-exempt: part of an operation's saved title, written in English like every catalog line's done
   n === null ? `no limit on ${kind}` : `at most ${n} ${kind}`;
 
 /**

@@ -70,7 +70,7 @@ export function CrewLimitRow() {
     limit: number | null | undefined,
     apply: (n: number | null) => CrewLimit,
   ) => (
-    <label
+    <div
       style={{
         display: "flex",
         alignItems: "center",
@@ -79,14 +79,14 @@ export function CrewLimitRow() {
         color: SETTINGS_QUIET_TEXT,
       }}
     >
-      {label}
+      <span aria-hidden="true">{label}</span>
       <CrewLimitSelect
         label={label}
         limit={limit}
         disabled={view === null || save.saving}
         onChange={(n) => set(apply(n))}
       />
-    </label>
+    </div>
   );
   return (
     <SettingRow

@@ -20853,6 +20853,11 @@ ${events}` : prompt;
     updatedAt: string().optional()
   });
   const contributorDisclosureSchema = string().trim().max(300);
+  const crewCountSchema = number().int().positive().max(99);
+  strictObject({
+    builders: crewCountSchema.nullable(),
+    reviews: crewCountSchema.nullable()
+  });
   const appFollowStepSchema = _enum(["getting", "waiting", "restarting", "cannot", "failed"]);
   const appFollowReasonSchema = _enum([
     "package-manager",
@@ -23551,7 +23556,7 @@ ${events}` : prompt;
     words: string(),
     /**
      * The words as a fact, worded where they are shown; `words` is its English
-     * (docs/i18n.md, "Saved facts"). Only the premium-model, Use on and source-home waits carry one yet.
+     * (docs/i18n.md, "Saved facts"). Only the premium-model, Use on, source-home and crew limit waits carry one yet.
      */
     said: saidPartSchema.optional(),
     /** When this kind of placement wait began; unchanged by fresh resource readings. */
@@ -23676,6 +23681,12 @@ ${events}` : prompt;
      */
     batchGap: batchGapSchema.nullable().optional(),
     /**
+     * Settings → Projects' Crewmates running at once (docs/task-graph.md, "A
+     * limit on running crewmates"): the most of the project's crewmates that
+     * are not reviews running at once on every computer together, or null for no limit.
+     */
+    crewLimit: crewCountSchema.nullable().optional(),
+    /**
      * Settings → Projects' Disclose AI assistance (docs/forge.md, "Disclosing AI
      * assistance"): the line that opens what the crew posts to an
      * outside contributor, an empty string to post none, or null for the
@@ -23697,7 +23708,7 @@ ${events}` : prompt;
     workingBranch: workingBranchSchema.nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, crewLimit, contributorDisclosure, reviewGate, workingBranch, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -23776,6 +23787,12 @@ ${events}` : prompt;
      * soon as a change is approved. A held batch's repair never waits for it.
      */
     batchGap: batchGapSchema.optional(),
+    /**
+     * The most of the project's crewmates that are not reviews running at once
+     * on every computer together (docs/task-graph.md, "A limit on running
+     * crewmates"); absent, no limit.
+     */
+    crewLimit: crewCountSchema.optional(),
     /**
      * The project's own line opening what the crew posts to an outside
      * contributor, or an empty string for none (docs/forge.md, "Disclosing AI
