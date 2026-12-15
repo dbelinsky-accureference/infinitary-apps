@@ -133,6 +133,19 @@ describe("a limit on running crewmates", () => {
     expect(news()).toHaveLength(1);
   });
 
+  it("names this computer in the wait, so a reader on another device knows which one is full", async () => {
+    const { supervisor, tasks } = setup(fakeCrewmate(), {
+      crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+      homeName: () => "Studio Mac",
+    });
+    running(tasks, "a");
+    queued(tasks, "b");
+    await supervisor.starts.dispatchQueuedTask("b");
+    expect(tasks.get("b")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeCrewLimitWait", a: { count: "1", computer: "Studio Mac" } },
+    });
+  });
+
   it("counts reviews in their own pool", async () => {
     const { supervisor, tasks } = harness({ builders: 2, reviews: 1 });
     running(tasks, "builder");

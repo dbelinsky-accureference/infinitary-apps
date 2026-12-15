@@ -413,6 +413,8 @@ export type CrewSupervisorOptions = {
    * computer (`DevicePairing.onThisMac`): its crewmates run on this one.
    */
   onThisMac?: (deviceId: string) => boolean;
+  /** This computer's name, as the devices list shows it, for words read on every device. */
+  homeName?: () => string;
   /**
    * The crew's approval mode and review rules on a computer, by its machine
    * id: the person's Crew actions pick within the strictest of the home's

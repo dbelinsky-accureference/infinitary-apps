@@ -289,7 +289,7 @@ export function placementSourceHomeWait(task: string, computer: string): Placeme
  * A start held while its pool on its computer runs as many crewmates as the
  * app's limit allows (docs/task-graph.md, "A limit on running crewmates"):
  * reviews and every other crewmate are counted apart. A null computer is
- * this one.
+ * this one whose name is not known.
  */
 export function placementCrewLimitWait(
   pool: "builders" | "reviews",
@@ -308,7 +308,6 @@ export function placementCrewLimitWait(
   return { kind: "room", words: englishOf(fact), said: fact };
 }
 
-/** A builder held while its project's crewmates running on every computer reach the project's limit. */
 export function placementProjectCrewLimitWait(limit: number, project: string): PlacementWait {
   const fact = saidPart("placeProjectCrewLimitWait", { count: String(limit), project });
   return { kind: "room", words: englishOf(fact), said: fact };

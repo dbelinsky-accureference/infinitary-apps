@@ -97,7 +97,7 @@ A crewmate holds a seat while its task is active and starting or running; one id
 The start's computer is the one placement chose (`placementOf`, or Automatic's choice), so the limit is counted after placement and never moves work to another computer.
 A queued start is counted just before its claim (`CrewStarts.dispatchOnce`), with nothing awaited between, so two starts in one tick never both take the last seat.
 A start born active, such as a review the host opened, is counted as it starts (`CrewStarts.startTask`), and two born in one tick each count the other: with seats for both, both start, and with one seat for the two, both go back in line and the queue starts one of them at a time.
-A held start goes back in line, set to start when ready, with a saved wait that names the full pool and its limit (`placementCrewLimitWait`, `placementProjectCrewLimitWait`), said once in Activity; any reservation Automatic made for it and never began is let go.
+A held start goes back in line, set to start when ready, with a saved wait that names the full pool, its computer or project by name, and its limit (`placementCrewLimitWait`, `placementProjectCrewLimitWait`), said once in Activity; any reservation Automatic made for it and never began is let go.
 A sweep that holds it again on the same wait keeps when that wait began (`setPlacementWait` keeps a wait put back as it stood), and Automatic's choice of the same computer is news only the first time.
 The ready sweep starts it once a seat is free: the tick, a close and the launch each run one, so a seat a turn's end frees is taken by the next tick.
 Start now, `start_now` past a wait, does not pass the limit: it is the captain's own, not a model's ask.

@@ -101,6 +101,7 @@ export function startHomeCrew({
   homeHooks,
   runbooks,
   sourceLocation,
+  homeName,
   sessionFactories,
   placed,
   takesNoWorkUntilUpdated,
@@ -179,6 +180,7 @@ export function startHomeCrew({
   homeHooks: Pick<import("../hooks/homeHooks").HomeHooks, "runsFor" | "copies">;
   runbooks: Runbooks;
   sourceLocation: Parameters<typeof readSelfSourceAsync>[0];
+  homeName: () => string;
   sessionFactories: SessionFactories;
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
@@ -313,6 +315,7 @@ export function startHomeCrew({
     summaryPoint: () => settings.getSummaryPoint(),
     crewLimit: () => settings.getCrewLimit(),
     onThisMac: (deviceId) => homeDevices.pairing.onThisMac(deviceId),
+    homeName,
     crewApproval,
     actionGate: (taskId, machineId, action, signal, approval) =>
       actionGate.decide(taskId, machineId, action, signal, approval),
