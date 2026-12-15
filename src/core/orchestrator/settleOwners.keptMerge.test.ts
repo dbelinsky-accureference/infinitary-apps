@@ -51,6 +51,7 @@ import {
   presentationContentHash,
   presentationMarkdown,
 } from "../forge";
+import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { type ChangeDelivery, createChangeDelivery } from "./changeDelivery";
 import { COMPLETION_REVISED_WHILE_RUNNING } from "./crewmateCards";
@@ -1193,6 +1194,44 @@ describe("CrewSupervisor", () => {
           shape: { review_of: h.taskId },
         }),
       ).rejects.toThrow(/already has a review open/);
+    });
+
+    it("Review carefully while the reviews' pool is full says its review waits in line, not that it started", async () => {
+      const h = await approved({ crewLimit: () => ({ builders: null, reviews: 1 }) });
+      vi.mocked(h.workspace.branchHead).mockResolvedValue(APPROVED);
+      seedTask(h.tasks, {
+        id: "other-review",
+        title: "Review: another change",
+        status: "running",
+        shape: { kind: "review", kind_source: "host:review" },
+      });
+      const careful = h.card.actions.find((action) => action.care);
+      h.supervisor.cardActions.act(h.card.id, careful?.id ?? "");
+      const review = () =>
+        h.tasks
+          .listLive()
+          .find((task) => task.shape?.kind === "review" && task.parentId === h.taskId);
+      await vi.waitFor(() => expect(review()).toMatchObject({ status: "open" }));
+      const notes = () =>
+        h.tasks
+          .timeline(h.taskId)
+          .filter((event) => event.kind === "note")
+          .map((event) => event.text);
+      await vi.waitFor(() =>
+        expect(notes()).toContain(
+          `the app opened review ${review()?.key} of version ${APPROVED.slice(0, 7)}; it waits in line and starts by itself once it can`,
+        ),
+      );
+      expect(notes().some((text) => text.startsWith("the app started review"))).toBe(false);
+      const heard = () =>
+        [...h.crewmate.promptCalls, ...h.crewmate.steer.mock.calls.map(([text]) => text)].join(
+          "\n",
+        );
+      await vi.waitFor(() =>
+        expect(heard()).toContain(
+          `The captain pressed Review carefully on your merge card, and the app opened review ${review()?.key} of your committed version ${APPROVED.slice(0, 7)}; it waits in line and starts by itself once it can.`,
+        ),
+      );
     });
 
     it("says in the feed and wakes the first mate at once when the app cannot start the review from the merge card, and the care still rose", async () => {
