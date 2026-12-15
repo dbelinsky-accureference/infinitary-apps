@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "5d56be5008bb0656"
+    "9af6731eba3c7ba1"
   "#when-a-live-check-cannot-run":
     "9eacaca65498afce"
   "#which-model-reviews":
@@ -219,8 +219,8 @@ Después de que apruebes la fusión de ese cambio, el miembro de la tripulación
 Una reparación que modifica el trabajo aprobado termina esa aprobación; las comprobaciones obligatorias, las revisiones solicitadas y las reglas del proyecto siguen vigentes.
 Cada paso entre la revisión y el tripulante se lee en la **Actividad** de la tarea como una línea, como «La ronda de revisión 2 en 7551832 encontró 8 cosas que corregir; la app se las envió al tripulante.», y las palabras que recibió el tripulante quedan en su pestaña **Tripulante**.
 Una línea de una ronda de revisión también dice cuánto medía el cambio en esa versión, como «El cambio en 7551832 suma +4.621 −0 líneas.», contando aparte los archivos que el proyecto marca como generados, para que veas crecer un cambio de una ronda a la siguiente.
-Una vez que la historia del cambio se publica en su solicitud de incorporación de cambios, su descripción termina con un **Review log** de esas mismas rondas: una entrada por ronda, plegada en GitHub y GitLab y con un encabezado propio en Bitbucket, con cuántos puntos encontró la revisión, cuántos de ellos detienen la fusión y solo lo que la revisión y el tripulante escribieron sobre ellos para publicarse allí.
-Si la descripción superara el tamaño que permite su servicio, las rondas más antiguas se reducen a una línea, y un registro que aun así no cabe se deja fuera.
+Una vez que la historia del cambio se publica en su solicitud de incorporación de cambios, su descripción lleva un **Review log** de las rondas de ese cambio, donde ya tenga uno o, si no, al final: una entrada por ronda, plegada en GitHub y GitLab y con un encabezado propio en Bitbucket, con cuántos puntos encontró la revisión, cuántos de ellos detienen la fusión y solo lo que la revisión y el tripulante escribieron sobre ellos para publicarse allí.
+Si la descripción superara el tamaño que permite su servicio, cada una de las rondas más antiguas conserva solo su título y una línea que dice que sus palabras completas están en la app, y un registro que aun así no cabe se deja fuera.
 Cuando un cambio crece mucho más allá de su plan aprobado a lo largo de las rondas de revisión, el revisor, o el tripulante si no hay una revisión abierta, deja de añadir al mismo diseño y te pregunta en una tarjeta: un paso más pequeño que ya funcione, un diseño más simple que mantenga cada garantía, o seguir tal como está. Tu respuesta vale hasta que el cambio supere lo que aceptaste.
 
 ### Cuando una comprobación en vivo no puede ejecutarse {#when-a-live-check-cannot-run}

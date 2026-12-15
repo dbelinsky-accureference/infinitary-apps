@@ -1098,6 +1098,7 @@ An older build's schema strips the span on read and shows no answer line, as bef
 No database migration or format revision change is needed; `reviewHistory.test.ts` holds a reread recorded the earlier way, with and without a line count.
 A reread whose report gave `review_answer` also keeps that answer as the handoff's optional `published`, and a typed review record keeps the reviewer's account of its findings as its optional `published`: the words the pull request's Review log publishes (`docs/forge.md`, "The Review log").
 A handoff or review saved before them has neither, and its round shows the log's fixed words for a missing account or answer.
+A verdict saved before reviews kept typed findings shows in the log with its verdict and "counts not recorded", never as a round that found nothing.
 An older build's schemas strip both on read, as they strip the span; no migration or format revision change is needed.
 
 An earlier build queued every reread with the builder's report as its `excerpt`, a proof report included.
