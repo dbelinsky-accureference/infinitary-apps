@@ -403,9 +403,10 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Update builds request failed: ${response.status}`);
     const data: unknown = await response.json();
+    // A source with no tap of its own takes no tap's builds, even from its own feed.
     const builds =
       parseBuilds(data, PUBLIC_RELEASE_NAMES) ??
-      parseBuilds(data, fromTap && tap ? tap.names : TAP);
+      (releaseSource.tapBuilds ? parseBuilds(data, fromTap && tap ? tap.names : TAP) : null);
     if (!builds) throw new Error("Update builds are invalid");
     const offer = buildOfferFor(builds, channel, where);
     return offer

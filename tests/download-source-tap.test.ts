@@ -112,6 +112,22 @@ describe("a build whose release source names no tap", () => {
     });
   }
 
+  it("offers no build its own feed names on Infinitary's tap", async () => {
+    const { createUpdateChecker, publicBuildsUrl } = await buildWith(null);
+    for (const where of installations) {
+      const f = fixture(() => Response.json(tapBuilds(INFINITARY_TAP)));
+      const checker = createUpdateChecker({
+        currentVersion: "0.1.30",
+        channel: () => "stable",
+        ...where,
+        fetchImpl: f.fetchImpl,
+      });
+      const status = await checker.getStatus();
+      expect(status).toMatchObject({ updateAvailable: false, latestVersion: null });
+      expect(f.requests).toEqual([publicBuildsUrl]);
+    }
+  });
+
   it("sends a failed check's releases button to its own releases page", async () => {
     const { createUpdateChecker } = await buildWith(null);
     for (const where of installations) {
