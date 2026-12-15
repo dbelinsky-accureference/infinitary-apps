@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { hostEnv } from "../src/core/hostEnv";
-import { loadYamlFile, workflowValue } from "./helpers/releaseWorkflows";
+import { loadYamlFile, workflowString, workflowValue } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
 type Step = { if?: string; run?: string; env?: Record<string, string> };
@@ -38,7 +38,7 @@ function copyFor(step: Step, release_source: string) {
     const env = Object.fromEntries(
       Object.entries(step.env ?? {}).map(([name, value]) => [
         name,
-        String(workflowValue(value, contexts)),
+        workflowString(value, contexts),
       ]),
     );
     execFileSync("bash", ["-c", step.run ?? ""], { cwd: dir, env: hostEnv(env) });
