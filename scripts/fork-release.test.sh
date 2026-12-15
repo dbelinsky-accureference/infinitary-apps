@@ -21,22 +21,25 @@ check() {
 
 # gh's release view, create, upload and edit, as gh 2.102 behaves: a release
 # is $GH_RELEASES/<owner>/<name>/<tag>, holding its files and a line of its
-# target, title and state; view finds drafts too, and an upload refuses a name
-# the release already holds unless told to --clobber it. GH_STOP=upload stops
-# an upload part-way, as a cancelled run does.
+# target, title and state. view finds drafts too and answers whether one is a
+# draft; an upload refuses a name the release already holds unless told to
+# --clobber it, which deletes that asset first; edit changes a release's state
+# only when told to. GH_STOP=upload stops an upload after its first file, as a
+# cancelled run does, and GH_FAIL=view fails a lookup as an unreachable GitHub
+# does.
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" << 'EOF'
 #!/bin/bash
 cmd="$1 $2"
 tag=$3
 shift 3
-files=() repo="" target="" title="" draft=false clobber=false
+files=() repo="" target="" title="" draft="" clobber=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo) repo=$2; shift ;;
     --target) target=$2; shift ;;
     --title) title=$2; shift ;;
-    --notes) shift ;;
+    --notes | --json | --jq) shift ;;
     --draft) draft=true ;;
     --draft=false) draft=false ;;
     --clobber) clobber=true ;;
@@ -46,7 +49,11 @@ while [[ $# -gt 0 ]]; do
 done
 dir="$GH_RELEASES/$repo/$tag"
 case $cmd in
-  "release view") [[ -d "$dir" ]] ;;
+  "release view")
+    [[ ${GH_FAIL:-} != view ]] || { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
+    [[ -d "$dir" ]] || { echo "release not found" >&2; exit 1; }
+    [[ $(cat "$dir/about") == *" draft" ]] && echo true || echo false
+    ;;
   "release create")
     [[ ! -d "$dir" ]] || { echo "a release with the same tag name already exists: $tag" >&2; exit 1; }
     mkdir -p "$dir/files"
@@ -56,16 +63,20 @@ case $cmd in
     ;;
   "release upload")
     [[ -d "$dir" ]] || { echo "release not found" >&2; exit 1; }
-    [[ ${GH_STOP:-} != upload ]] || { cp "${files[0]}" "$dir/files/"; exit 130; }
     for file in "${files[@]}"; do
       [[ $clobber == true || ! -e "$dir/files/$(basename "$file")" ]] ||
         { echo "asset under the same name already exists: $(basename "$file")" >&2; exit 1; }
     done
+    if [[ ${GH_STOP:-} == upload ]]; then
+      for file in "${files[@]}"; do rm -f "$dir/files/$(basename "$file")"; done
+      cp "${files[0]}" "$dir/files/"
+      exit 130
+    fi
     cp "${files[@]}" "$dir/files/"
     ;;
   "release edit")
     [[ -d "$dir" ]] || { echo "release not found" >&2; exit 1; }
-    [[ $draft == true ]] || sed -i 's/ draft$/ published/' "$dir/about"
+    [[ $draft != false ]] || sed -i 's/ draft$/ published/' "$dir/about"
     echo "https://github.com/$repo/releases/tag/$tag"
     ;;
   *) exit 1 ;;
@@ -84,7 +95,6 @@ echo zip > "$work/windows/Infinitary-0.1.30-windows-x64.zip"
 WINDOWS_SUMS=$(cd "$work/windows" && sha256sum -- *)
 export WINDOWS_SUMS
 commit=0123456789abcdef0123456789abcdef01234567
-# The exit status; what the script printed last is left in $work/said.
 publish() {
   local code=0
   "$script" someone/apps v0.8.18 "$1" "$commit" "$work/linux" "$work/windows" > "$work/said" 2>&1 || code=$?
@@ -93,7 +103,6 @@ publish() {
 said() { tail -n 1 "$work/said"; }
 release() { echo "$GH_RELEASES/someone/apps/forge-0.8.18-$1"; }
 files() { (cd "$(release "$1")/files" && printf '%s ' *); }
-# The sums a release of run $1 must carry, from the built files themselves.
 sums() {
   printf '%s  %s\n' \
     "$(sha256sum < "$work/windows/Infinitary-0.1.30-windows-x64-setup.exe" | cut -d' ' -f1)" "Infinitary-forge-0.8.18-$1-windows-x64-setup.exe" \
@@ -112,9 +121,12 @@ check "... each the very file its build made" "deb exe" \
   "$(cat "$(release 7)/files/"{infinitary-*.deb,Infinitary-*.exe} | tr '\n' ' ' | sed 's/ $//')"
 check "... and the sums of both, which hold" ok "$(holds 7)"
 
-rm "$(release 7)/files/SHA256SUMS"
-check "a re-run of a published build succeeds over the files it already sent" "exit 0" "$(publish 7)"
-check "... and completes the release" ok "$(holds 7)"
+check "a re-run of a published build succeeds without sending a file again" "exit 0" "$(GH_STOP=upload publish 7)"
+check "... leaving the release as it was" ok "$(holds 7)"
+
+check "a release lookup that fails is refused, not taken for a missing release" "exit 1" "$(GH_FAIL=view publish 11)"
+check "... saying why" "fork-release: looking up forge-0.8.18-11 failed: HTTP 502: Bad Gateway" "$(said)"
+check "... and nothing is published" "forge-0.8.18-7 " "$(cd "$GH_RELEASES/someone/apps" && printf '%s ' *)"
 
 check "a build stopped while it uploads fails" "exit 130" "$(GH_STOP=upload publish 8)"
 check "... leaving a draft, never a public release missing a file" "$commit forge-0.8.18-8 draft" "$(cat "$(release 8)/about")"

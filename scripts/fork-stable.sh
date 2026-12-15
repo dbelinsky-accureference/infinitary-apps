@@ -22,8 +22,9 @@ held() { git tag --merged "$1" --list 'v*' | newest; }
 # path ending in github.com/<owner>/<name>, as the tests' fork does. Any other
 # address is kept whole but for its credentials.
 repo_of() {
-  sed -E 's#^[a-z+]+://([^@/]*@)?(ssh\.)?github\.com(:[0-9]+)?/##; s#^([^@/:]*@)?github\.com:##; s#^/.*/github\.com/##
-    s#^([a-z+]+://)[^@/]*@#\1#; s#/$##; s#\.git$##' <<< "$1" | tr '[:upper:]' '[:lower:]'
+  tr '[:upper:]' '[:lower:]' <<< "$1" |
+    sed -E 's#^[a-z+]+://([^@/]*@)?(ssh\.)?github\.com(:[0-9]+)?/##; s#^([^@/:]*@)?github\.com:##; s#^/.*/github\.com/##
+      s#^([a-z+]+://)[^@/]*@#\1#; s#/$##; s#\.git$##'
 }
 
 fail() {

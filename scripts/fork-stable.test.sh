@@ -182,9 +182,24 @@ git remote set-url --push origin "ssh://git@ssh.github.com:443/Other/apps.git"
 check "a push over GitHub's ssh port names its repository" \
   "exit 1: fork-stable: origin pushes to other/apps, not to someone/apps, which it is read from." \
   "$(outcome take)"
+git remote set-url --push origin "https://GitHub.COM/Other/apps.git"
+check "a push to GitHub's host in capitals names its repository" \
+  "exit 1: fork-stable: origin pushes to other/apps, not to someone/apps, which it is read from." \
+  "$(outcome take)"
+
+# git pushes to every push address a remote has.
+git init --quiet --bare "$work/github.com/other/apps.git"
+git remote set-url --push origin "$fork"
+git remote set-url --add --push origin "$work/github.com/other/apps.git"
+check "a fork with a second push address elsewhere is refused" \
+  "exit 1: fork-stable: origin pushes to other/apps, not to someone/apps, which it is read from." \
+  "$(outcome take)"
+check "... and that address receives nothing" "" "$(git -C "$work/github.com/other/apps.git" for-each-ref)"
+git config --unset-all remote.origin.pushurl
 ln -s someone "$work/github.com/Someone"
-git remote set-url --push origin "$work/github.com/Someone/apps.git"
-check "the same fork spelled in another case is no other repository" "exit 0: https://github.com/someone/apps/pull/4" \
+ln -s github.com "$work/GitHub.COM"
+git remote set-url --push origin "$work/GitHub.COM/Someone/apps.git"
+check "the same fork, its host and owner spelled in other cases, is no other repository" "exit 0: https://github.com/someone/apps/pull/4" \
   "$(outcome take v1.3.0)"
 git config --unset remote.origin.pushurl
 

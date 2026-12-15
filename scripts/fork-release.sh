@@ -35,10 +35,17 @@ cp "${installers[0]}" "$release/Infinitary-$tag-windows-x64-setup.exe"
 
 # Drafted first and published last, so a run stopped part-way leaves a draft
 # that its re-run, keeping its run number and so its tag, completes, and
-# never a public release missing a file.
-if ! gh release view "$tag" --repo "$repo" > /dev/null 2>&1; then
+# never a public release missing a file. A published release is complete and
+# left alone: an upload replacing a file deletes it first.
+if ! draft=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft 2>&1); then
+  [[ "$draft" == "release not found" ]] || fail "looking up $tag failed: $draft"
   gh release create "$tag" --repo "$repo" --draft --target "$commit" \
     --title "$tag" --notes "The forge-patches branch at $commit, on upstream $stable (docs/fork.md)."
+  draft=true
 fi
-gh release upload "$tag" "$release"/* --repo "$repo" --clobber
-gh release edit "$tag" --repo "$repo" --draft=false
+if [[ "$draft" == true ]]; then
+  gh release upload "$tag" "$release"/* --repo "$repo" --clobber
+  gh release edit "$tag" --repo "$repo" --draft=false
+else
+  echo "$tag is already published."
+fi
