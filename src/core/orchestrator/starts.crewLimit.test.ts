@@ -114,11 +114,10 @@ describe("a limit on running crewmates", () => {
   });
 
   it("holds a project's builder at the project's limit while another project's builder and its own review start", async () => {
-    const h = harness();
-    const { supervisor, tasks, repos } = h;
+    const h = harness({ projects: { ledger: 1 } });
+    const { supervisor, tasks } = h;
     const ledger = project(h, "ledger");
     const meter = project(h, "meter");
-    repos.configure(ledger.id, { crewLimit: 1 });
     running(tasks, "ledger-running", { repoId: ledger.id, deviceId: "mini" });
     queued(tasks, "ledger-next", { repoId: ledger.id });
     queued(tasks, "meter-next", { repoId: meter.id });

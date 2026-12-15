@@ -39,7 +39,7 @@ import { Button, GroupedPills, Input, Switch } from "../design";
 import { useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
 import { AddProject } from "./AddProject";
 import { BatchHoldPanel, BatchWaitPanel } from "./BatchHoldPanel";
-import { CrewLimitSelect } from "./CrewLimitRow";
+import { CrewLimitSelect, useCrewLimit } from "./CrewLimitRow";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { MoveRepository } from "./MoveRepository";
 import { ProjectAccounts } from "./ProjectAccounts";
@@ -813,19 +813,7 @@ function RepositorySettings({
           }
         />
       )}
-      {!personal && (
-        <PolicyRow
-          title={m.settingsProjectsCrewLimit()}
-          description={m.settingsProjectsCrewLimitDescription()}
-          control={
-            <CrewLimitSelect
-              label={m.settingsProjectsCrewLimit()}
-              limit={repo.crewLimit}
-              onChange={(crewLimit) => onPatch({ crewLimit })}
-            />
-          }
-        />
-      )}
+      {!personal && <ProjectCrewLimit projectId={repo.id} />}
     </>
   );
   if (personal) {
@@ -1250,6 +1238,31 @@ function ContributorDisclosure({
           </Button>
         </form>
       )}
+    </>
+  );
+}
+
+/**
+ * A project's Crewmates running at once (docs/task-graph.md, "A limit on
+ * running crewmates"), kept in the app's limit on running crewmates.
+ */
+function ProjectCrewLimit({ projectId }: { projectId: string }) {
+  const { view, error, saving, change } = useCrewLimit();
+  return (
+    <>
+      <PolicyRow
+        title={m.settingsProjectsCrewLimit()}
+        description={m.settingsProjectsCrewLimitDescription()}
+        control={
+          <CrewLimitSelect
+            label={m.settingsProjectsCrewLimit()}
+            limit={view?.projects?.[projectId]}
+            disabled={view === null || saving}
+            onChange={(limit) => change({ projects: { [projectId]: limit } })}
+          />
+        }
+      />
+      <SettingError error={error} surface="crew-limit" />
     </>
   );
 }

@@ -306,45 +306,47 @@ describe("the core, driven with no Electron in the process", () => {
       reviews: null,
     });
     const created = await core.services.repos.setup({ kind: "init", name: "crew-limit" });
+    const project = created.repo.id;
+    const set = async (value: Record<string, unknown>, evidence: string) =>
+      (await change.run({ action: "crew-limit", value, evidence })).text;
     try {
-      const changed = await change.run({
-        action: "crew-limit",
-        value: { builders: 4, reviews: 2 },
-        evidence: "Run at most four crewmates and two reviews",
-      });
-      expect(JSON.parse(changed.text).current).toEqual({ builders: 4, reviews: 2 });
-      expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
+      const changed = await set(
+        { builders: 4, reviews: 2 },
+        "Run at most four crewmates and two reviews",
+      );
+      expect(JSON.parse(changed).current).toEqual({ builders: 4, reviews: 2 });
+      const projectSet = await set(
+        { projects: { [project]: 3 } },
+        "Run at most three of this project's crewmates",
+      );
+      expect(JSON.parse(projectSet).current).toEqual({
         builders: 4,
         reviews: 2,
+        projects: { [project]: 3 },
       });
-      const setProject = (crewLimit: number | null) =>
-        change.run({
-          action: "project-settings",
-          value: { repoId: created.repo.id, changes: { crewLimit } },
-          evidence: "Run at most three of this project's crewmates",
-          on_words: true,
-        });
-      const projectOf = (text: string) =>
-        JSON.parse(text).current.projects.find(
-          (project: { id: string }) => project.id === created.repo.id,
-        );
-      expect(projectOf((await setProject(3)).text).crewLimit).toBe(3);
-      expect(core.services.repos.get(created.repo.id)?.crewLimit).toBe(3);
-      expect(projectOf((await setProject(null)).text).crewLimit).toBeNull();
-      expect(core.services.repos.get(created.repo.id)?.crewLimit).toBeUndefined();
-      const malformed = await change.run({
-        action: "crew-limit",
-        value: { builders: 0, reviews: null },
-        evidence: "Run no crewmates",
+      expect(await core.dispatch("inf:settings:crew-limit:set", [{ reviews: null }])).toEqual({
+        builders: 4,
+        reviews: null,
+        projects: { [project]: 3 },
       });
-      expect(malformed.text).toContain("value.builders is 0");
+      const cleared = await set(
+        { projects: { [project]: null } },
+        "No limit on this project's crewmates",
+      );
+      expect(JSON.parse(cleared).current).toEqual({ builders: 4, reviews: null });
+      const unknown = await set(
+        { projects: { "no-such-project": 2 } },
+        "Run at most two of that project's crewmates",
+      );
+      expect(unknown).toContain("no-such-project");
+      expect(await set({ builders: 0 }, "Run no crewmates")).toContain("value.builders is 0");
       expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
         builders: 4,
-        reviews: 2,
+        reviews: null,
       });
     } finally {
       await core.dispatch("inf:settings:crew-limit:set", [{ builders: null, reviews: null }]);
-      core.services.repos.unregister(created.repo.id);
+      core.services.repos.unregister(project);
     }
   });
 

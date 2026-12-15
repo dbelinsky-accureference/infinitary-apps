@@ -1,4 +1,4 @@
-import { CREW_LIMIT_CHOICES, type CrewLimit } from "@shared/crewLimit";
+import { CREW_LIMIT_CHOICES, type CrewLimitChange } from "@shared/crewLimit";
 import * as m from "@shared/i18n/messages.generated";
 import { useEffect } from "react";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
@@ -50,25 +50,33 @@ export function CrewLimitSelect({
 }
 
 /**
- * Settings → Intelligence's Crewmates running at once: the most crewmates,
- * and apart from them the most reviews, each computer runs at once.
+ * The saved limit on running crewmates, read when the row shows, and a
+ * change that saves only what it names.
  */
-export function CrewLimitRow() {
+export function useCrewLimit() {
   const save = useSettingSave(() => window.infinitary.settings.getCrewLimit());
   useEffect(() => {
     void save.refresh();
   }, [save.refresh]);
-  const view = save.value;
-  const set = (next: CrewLimit) =>
+  const change = (next: CrewLimitChange) =>
     void save.save(() =>
       window.infinitary.settings.setCrewLimit(next).catch(() => {
         throw new Error(m.settingsCrewLimitSaveFailed());
       }),
     );
+  return { view: save.value, error: save.error, saving: save.saving, change };
+}
+
+/**
+ * Settings → Intelligence's Crewmates running at once: the most crewmates,
+ * and apart from them the most reviews, each computer runs at once.
+ */
+export function CrewLimitRow() {
+  const { view, error, saving, change } = useCrewLimit();
   const pick = (
     label: string,
     limit: number | null | undefined,
-    apply: (n: number | null) => CrewLimit,
+    apply: (n: number | null) => CrewLimitChange,
   ) => (
     <div
       style={{
@@ -83,27 +91,21 @@ export function CrewLimitRow() {
       <CrewLimitSelect
         label={label}
         limit={limit}
-        disabled={view === null || save.saving}
-        onChange={(n) => set(apply(n))}
+        disabled={view === null || saving}
+        onChange={(n) => change(apply(n))}
       />
     </div>
   );
   return (
     <SettingRow
       id="crew-limit"
-      error={save.error}
+      error={error}
       title={m.settingsCrewLimitTitle()}
       description={m.settingsCrewLimitDescription()}
       control={
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
-          {pick(m.settingsCrewLimitBuilders(), view?.builders, (builders) => ({
-            builders,
-            reviews: view?.reviews ?? null,
-          }))}
-          {pick(m.settingsCrewLimitReviews(), view?.reviews, (reviews) => ({
-            builders: view?.builders ?? null,
-            reviews,
-          }))}
+          {pick(m.settingsCrewLimitBuilders(), view?.builders, (builders) => ({ builders }))}
+          {pick(m.settingsCrewLimitReviews(), view?.reviews, (reviews) => ({ reviews }))}
         </div>
       }
     />

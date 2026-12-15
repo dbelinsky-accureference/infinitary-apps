@@ -33,7 +33,7 @@ export function crewLimitWait(
   const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
   const onComputer = review ? limit.reviews : limit.builders;
   const repo = review || !record.repoId ? undefined : core.options.repos.get(record.repoId);
-  const inProject = repo?.crewLimit;
+  const inProject = repo ? limit.projects?.[repo.id] : undefined;
   if (onComputer === null && inProject === undefined) return undefined;
   const machine = computer ?? LOCAL_MACHINE_ID;
   let here = 0;

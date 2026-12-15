@@ -451,15 +451,6 @@ A working branch a repository's own settings file sets lays over the column and 
 Dropping the column reverses it.
 An older build refuses the profile on its migration history ("Before services start").
 
-## A project's limit on running crewmates
-
-`repos.crew_limit` stores the most of a project's crewmates that are not reviews running at once on every computer together (`docs/task-graph.md`, "A limit on running crewmates").
-Null on every existing project, which has no limit.
-`RepoRegistry` is the only writer; no published view reads the column.
-Dropping the column reverses it.
-An older build refuses the profile on its migration history ("Before services start").
-The app's own limit is the `crew-limit` settings row, which an older build never reads.
-
 ## A task's conversations
 
 `task_execution.conversations_json` keeps a task's conversations once its approved builder rested: the builder's and the newest repair's resume token, level and version, which one worked last and what the next open is for (`ConversationLane`, `docs/forge.md` "A repair of an approved change").
@@ -480,6 +471,13 @@ An older build refuses the profile on its migration history ("Before services st
 
 Grouping the crew animation by project (`docs/crew-orbits.md`, "Grouping by project") is the `crew-grouping` settings row, written only while it is on, so a profile with nothing chosen needs no migration and an older build ignores the row and groups by computer.
 The appearance it hands a view carries `crewGrouping` only for a view whose hello lists the `crew-grouping` change (`unreadLook`), since an older view's strict look refuses a field it does not know.
+
+## The limit on running crewmates
+
+The limit on running crewmates (`docs/task-graph.md`, "A limit on running crewmates") is the `crew-limit` settings row, `{ builders, reviews, projects? }`, with a project's limit under its id in `projects`; `SettingsStore` is its one writer.
+No table changes and no migration runs, so a profile with nothing chosen reads as no limit and an older build ignores the row and holds no start.
+A row this build cannot read is no limit.
+Deleting the row undoes it.
 
 ## The card list view
 

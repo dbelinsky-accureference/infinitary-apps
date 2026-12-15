@@ -418,7 +418,6 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     requireChecks: "Require pull request checks",
     reviewGate: m.settingsProjectsReviewGate(),
     batchGap: BATCH_GAP_WORDS.title,
-    crewLimit: m.settingsProjectsCrewLimit(),
     contributorDisclosure: m.settingsProjectsDisclosure(),
     workingBranch: m.settingsProjectsWorkingBranch(),
   };
@@ -444,7 +443,6 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "origin" && value === null) return "Kept on this computer";
     if (key === "requireChecks" || key === "reviewGate") return value ? "On" : "Off";
     if (key === "batchGap") return BATCH_GAP_WORDS.label(value as number | null | undefined);
-    if (key === "crewLimit") return value == null ? m.settingsCrewLimitNone() : String(value);
     if (key === "contributorDisclosure")
       return value == null
         ? DEFAULT_CONTRIBUTOR_DISCLOSURE

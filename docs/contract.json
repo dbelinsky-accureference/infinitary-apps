@@ -5992,11 +5992,6 @@
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
             },
-            "crewLimit": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 99
-            },
             "contributorDisclosure": {
               "type": "string",
               "maxLength": 300
@@ -8515,11 +8510,6 @@
                 "exclusiveMinimum": 0,
                 "maximum": 9007199254740991
               },
-              "crewLimit": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 99
-              },
               "contributorDisclosure": {
                 "type": "string",
                 "maxLength": 300
@@ -9161,18 +9151,6 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "crewLimit": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 99
                   },
                   {
                     "type": "null"
@@ -11419,11 +11397,6 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
-          },
-          "crewLimit": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 99
           },
           "contributorDisclosure": {
             "type": "string",
@@ -13830,11 +13803,6 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
-          },
-          "crewLimit": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 99
           },
           "contributorDisclosure": {
             "type": "string",
@@ -26467,11 +26435,6 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
-          },
-          "crewLimit": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 99
           },
           "contributorDisclosure": {
             "type": "string",
@@ -115299,6 +115262,18 @@
                 "type": "null"
               }
             ]
+          },
+          "projects": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 99
+            }
           }
         },
         "required": [
@@ -115339,12 +115314,27 @@
                     "type": "null"
                   }
                 ]
+              },
+              "projects": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 99
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
               }
             },
-            "required": [
-              "builders",
-              "reviews"
-            ],
             "additionalProperties": false
           }
         ],
@@ -115378,6 +115368,18 @@
                 "type": "null"
               }
             ]
+          },
+          "projects": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 99
+            }
           }
         },
         "required": [

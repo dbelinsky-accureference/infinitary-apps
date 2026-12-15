@@ -403,7 +403,7 @@ export type CrewSupervisorOptions = {
   /** Where long conversations summarize (Settings → Intelligence), read as each prompt goes. */
   summaryPoint?: () => import("@shared/summaryPoint").SummaryPoint;
   /**
-   * The app's limit on running crewmates, which each computer gets on its own
+   * The limit on running crewmates, each computer's and each project's
    * (docs/task-graph.md, "A limit on running crewmates"), read at each start.
    * Absent, no start waits for one.
    */

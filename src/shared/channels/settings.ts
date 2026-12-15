@@ -2,7 +2,7 @@ import { z } from "zod";
 import { approvalModeSchema, crewActionsViewSchema } from "../approvalMode";
 import { claudeCrewModeSchema } from "../claudeCrewMode";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
-import { crewLimitSchema } from "../crewLimit";
+import { crewLimitChangeSchema, crewLimitSchema } from "../crewLimit";
 import { dictationSettingsSchema } from "../dictation";
 import { hookFileTextSchema, hooksChangeSchema, hooksViewSchema } from "../hooks";
 import { imageGenerationRowSchema, imageGenerationViewSchema } from "../imageGeneration";
@@ -474,7 +474,7 @@ export const settingsChannels = {
     request: z.tuple([costLimitSchema]),
     response: appCostLimitViewSchema,
   },
-  // The app's limit on running crewmates on each computer (docs/task-graph.md, "A limit on running crewmates").
+  // The limit on running crewmates, on each computer and in each project (docs/task-graph.md, "A limit on running crewmates").
   "inf:settings:crew-limit:get": {
     effect: "read",
     surface: "core",
@@ -486,7 +486,7 @@ export const settingsChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([crewLimitSchema]),
+    request: z.tuple([crewLimitChangeSchema]),
     response: crewLimitSchema,
   },
   // The reporting connection the person adds, beside custom API connections (docs/usage-report.md, "The person's reporting connection").
