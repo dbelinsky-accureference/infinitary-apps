@@ -194,18 +194,34 @@ function logBounds(body: string): Bounds | undefined {
   return found;
 }
 
-/** Which lines are a fenced code block's, its fences included, as CommonMark reads them. */
+/**
+ * Which lines are a fenced code block's, its fences included. A fence opens
+ * at the start of a line, after indentation or a list item's or quote's
+ * marker, and closes at a line of its own character at least as long,
+ * indented at most three spaces past its list item's words, or where its
+ * list item or quote ends: a line indented less than the item's words, or
+ * one no longer quoted. CommonMark's fences within one list item or quote,
+ * not its whole reading.
+ */
 function inCode(lines: readonly string[]): boolean[] {
-  let open: string | undefined;
+  let open: { marks: string; quoted: boolean; indent: number } | undefined;
   return lines.map((line) => {
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    const [marks = "", rest = ""] = fence?.slice(1) ?? [];
+    const lead = (open?.quoted ? /^[\s>]*/ : /^\s*/).exec(line)?.[0].length ?? 0;
+    if (open && line.trim() && (open.quoted ? !/^\s*>/.test(line) : lead < open.indent))
+      open = undefined;
     if (open) {
-      if (marks.startsWith(open) && !rest.trim()) open = undefined;
+      const close = /^(`{3,}|~{3,})\s*$/.exec(line.slice(lead))?.[1];
+      if (close?.startsWith(open.marks) && (open.quoted || lead <= open.indent + 3))
+        open = undefined;
       return true;
     }
-    if (fence && !(marks[0] === "`" && rest.includes("`"))) open = marks;
-    return open !== undefined;
+    const fence = /^((?:\s*(?:>|(?:[-+*]|\d{1,9}[.)])\s))*\s*)(`{3,}|~{3,})(.*)$/.exec(line);
+    const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
+    if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
+    const quoted = prefix.includes(">");
+    const listed = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
+    open = { marks, quoted, indent: listed && !quoted ? prefix.length : 0 };
+    return true;
   });
 }
 
@@ -215,7 +231,11 @@ function nothingUnder(lines: readonly string[], at: number): boolean {
   return true;
 }
 
-/** The line that closes the round's fold at `at`, past the folds and code blocks inside it. */
+/**
+ * The line that closes the round's fold at `at`, past the folds and code
+ * blocks inside it. A fold's tag counts only on a line an HTML block can
+ * start, so one a sentence quotes is words.
+ */
 function foldEnd(
   lines: readonly string[],
   code: readonly boolean[],
@@ -225,7 +245,8 @@ function foldEnd(
   if (lines[at] !== "<details>" || !summary || !ROUND_TITLE.test(summary)) return undefined;
   let depth = 1;
   for (let end = at + 2; end < lines.length; end += 1) {
-    const line = code[end] ? "" : (lines[end] ?? "");
+    const line = lines[end] ?? "";
+    if (code[end] || !/^ {0,3}<\/?details(?:[\s>]|$)/.test(line)) continue;
     depth +=
       (line.match(/<details[\s>]/g)?.length ?? 0) - (line.match(/<\/details>/g)?.length ?? 0);
     if (depth === 0) return end;

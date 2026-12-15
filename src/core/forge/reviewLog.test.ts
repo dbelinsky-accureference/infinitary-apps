@@ -179,10 +179,22 @@ describe("the Review log on a pull request", () => {
     ["a longer fence than a line inside it", "````md\n```\n## Review log\n\n## Verification\n````"],
     ["a tilde fence", "~~~\n## Review log\n\n## Verification\n~~~"],
     ["a fence its example never closes", "Template:\n\n```\n## Review log"],
+    ["a fence past a line indented as code", "```\n    ```\n## Review log\n\n## Verification\n```"],
+    [
+      "a fence below a list item's own code block",
+      "- ```md\n  An example.\n  ```\n\n```\n## Review log\n\n## Verification\n```",
+    ],
   ])("keeps a heading inside %s out of the log", (_, example) => {
     expect(withoutReviewLog(example)).toBe(example);
     expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
       `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("ends a list item's code block its fence leaves open where the item ends", () => {
+    const item = "- ```\n  An example left open.";
+    expect(withReviewLog(`${item}\n\n## Review log\n`, [fix], "github", Infinity)).toBe(
+      `${item}\n\n## Review log\n\n${FIX_BLOCK}\n`,
     );
   });
 
