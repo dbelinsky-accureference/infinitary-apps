@@ -318,8 +318,9 @@ export function withReviewRounds(
   change: ReviewLogChange,
 ): string {
   const builder = reader.resolve(taskId);
-  const history = builder && reviewHistory(reader, builder);
-  if (!history?.some((entry) => entry.kind === "round")) return body;
+  if (!builder) return body;
+  const history = reviewHistory(reader, builder);
+  if (!history.some((entry) => entry.kind === "round")) return body;
   const format = presentationFormat(destination);
   const rounds = reviewLogRounds(history, roundOf(builder, reader.changesFor(taskId), change));
   return withReviewLog(body, rounds, format, presentationBodyLimit(format));

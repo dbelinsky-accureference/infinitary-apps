@@ -130,14 +130,15 @@ function roundBody(round: ReviewLogRound): string {
     "**Findings**",
     round.findings ? publicWords(round.findings) : findings,
     "**Response**",
-    round.answer?.published
-      ? publicWords(round.answer.published)
-      : round.answer
-        ? NO_PUBLIC_ANSWER
-        : round.verdict === "pass" || found === false
-          ? NOTHING_TO_ANSWER
-          : NO_ANSWER,
+    response(round, found),
   ].join("\n\n");
+}
+
+function response(round: ReviewLogRound, found: boolean | undefined): string {
+  if (round.answer?.published) return publicWords(round.answer.published);
+  if (round.answer) return NO_PUBLIC_ANSWER;
+  if (round.verdict === "pass" || found === false) return NOTHING_TO_ANSWER;
+  return NO_ANSWER;
 }
 
 /** An author's words as inert Markdown, each line kept by a hard break and blank lines dropped. */
@@ -219,8 +220,8 @@ function inCode(lines: readonly string[]): boolean[] {
     const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
     if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
     const quoted = prefix.includes(">");
-    const listed = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
-    open = { marks, quoted, indent: listed && !quoted ? prefix.length : 0 };
+    const inItem = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
+    open = { marks, quoted, indent: inItem && !quoted ? prefix.length : 0 };
     return true;
   });
 }
