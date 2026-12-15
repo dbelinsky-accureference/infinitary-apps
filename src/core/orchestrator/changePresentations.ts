@@ -937,14 +937,9 @@ export class ChangePresentations {
     });
   }
 
-  /**
-   * Rewrite only the Review log on each change whose story was published,
-   * found by the branch and number its record keeps (docs/forge.md, "The
-   * Review log"); the story and its record stay as they are.
-   */
+  /** Rewrite only the Review log on each change whose story was published (docs/forge.md). */
   async refreshReviewLog(taskId: string, forge: Forge): Promise<void> {
     if (forge.storyInComment || !forge.updateChangeBody) return;
-    const update = forge.updateChangeBody.bind(forge);
     const record = this.options.tasks.get(taskId);
     if (!record) return;
     for (const ledger of storyLedgers(record.delivery)) {
@@ -962,7 +957,7 @@ export class ChangePresentations {
           branch,
           head: published.head,
         });
-        if (body !== now) await update(change, body);
+        if (body !== now) await forge.updateChangeBody?.(change, body);
       });
     }
   }

@@ -513,6 +513,7 @@
         "!src/core/orchestrator/changePublication.stories.test.ts",
         "!src/core/orchestrator/carefulRepair.story.integration.test.ts",
         "!src/core/orchestrator/changePublication.mergedStory.test.ts",
+        "!src/core/orchestrator/changePublication.reviewLog.test.ts",
         "!src/core/orchestrator/changePublication.record.test.ts",
         "!src/core/orchestrator/changePublication.publicationApproval.test.ts",
         "!src/core/orchestrator/reportIntake.publication.test.ts",
