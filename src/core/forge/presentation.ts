@@ -20,7 +20,7 @@ import { tieredPresentationCardBody, tieredPresentationMarkdown } from "./presen
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentName, gitlabAttachmentUrl } from "./providers/gitlab/attachments";
 import type { RecordSectionLookup } from "./recordSections";
-import { withoutReviewLog } from "./reviewLog";
+import { besideReviewLog, withoutReviewLog } from "./reviewLog";
 import { storyLineBounds } from "./storyLines";
 
 export {
@@ -474,7 +474,8 @@ const aroundWords = ({ above, below }: { above: string; below: string }) =>
 
 /**
  * INF-497: change one exact passage of the words around the story, in place.
- * The story's own region never moves or changes. A passage someone changed
+ * The story's own region never moves or changes, and the Review log is not
+ * among those words: it stays below them. A passage someone changed
  * since the crewmate read it is no longer there, so nothing is sent and the
  * answer quotes the words as they are now. On GitLab no line of the new words
  * starts a quick action (`/merge`, `/close`): only the captain's click merges.
@@ -486,7 +487,18 @@ export function replaceAroundPresentation(
   quickActions: boolean,
   written: WrittenStories,
 ): string {
-  body = presentationLines(body);
+  return besideReviewLog(presentationLines(body), (words) =>
+    replaceAround(words, around, taskId, quickActions, written),
+  );
+}
+
+function replaceAround(
+  body: string,
+  around: StoryAround,
+  taskId: string,
+  quickActions: boolean,
+  written: WrittenStories,
+): string {
   const bounds = presentationBounds(body, taskId, written);
   if (!bounds)
     throw new PresentationAroundError(

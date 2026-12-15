@@ -89,6 +89,18 @@ export function withoutReviewLog(body: string): string {
   return placed(body, logBounds(body), "");
 }
 
+/**
+ * `edit` applied to `body` without its Review log, which then goes back
+ * below the edited words: an edit of the words around a story never reads
+ * the log as some of them.
+ */
+export function besideReviewLog(body: string, edit: (words: string) => string): string {
+  body = body.replaceAll("\r\n", "\n");
+  const bounds = logBounds(body);
+  if (!bounds) return edit(body);
+  return placed(edit(placed(body, bounds, "")), undefined, body.slice(bounds.first, bounds.end));
+}
+
 /** Each round's summary line: its review's order when there were several, its number, verdict and counts. */
 function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKind): string[] {
   const text = format === "bitbucket" ? presentationMarkdownText : presentationHtmlText;

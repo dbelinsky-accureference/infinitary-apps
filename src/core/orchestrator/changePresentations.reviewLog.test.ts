@@ -211,6 +211,19 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     );
   });
 
+  it("adds the first words around a story that gained a log, which an around edit never reads", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    at.change = { ...(at.change as ForgeChange), body: story(at) };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    expect(body(at)).toBe(`${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
+    await at.publish(1, undefined, { from: "", to: "Closes #12" });
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
+  });
+
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
     reviewed(at).round("findings", [F1, F2], ACCOUNT);
