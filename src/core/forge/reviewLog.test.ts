@@ -122,6 +122,40 @@ describe("the Review log on a pull request", () => {
     },
   );
 
+  it.each([
+    [
+      "github",
+      "<details>\n<summary>Deployment checklist</summary>\n\n- [ ] Run the migration\n\n</details>",
+    ],
+    ["bitbucket", "### Deployment checklist\n\n- [ ] Run the migration"],
+  ] as const)("keeps a person's own section right after the log on %s", (format, checklist) => {
+    const once = withReviewLog("Closes #24", [fix], format, Infinity);
+    const edited = `${once}\n\n${checklist}`;
+    const answered = { ...fix, answer: { published: "Bounded at three." } };
+    expect(withReviewLog(edited, [answered, held], format, Infinity)).toBe(
+      `${withReviewLog("Closes #24", [answered, held], format, Infinity)}\n\n${checklist}`,
+    );
+    expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
+  });
+
+  it("fills an empty Review log heading the description already carries, last or before another section", () => {
+    const sections = "## Why\n\nThe flush.\n\n## What changed\n\nIt waits.";
+    expect(withReviewLog(`${sections}\n\n## Review log\n`, [fix], "github", Infinity)).toBe(
+      `${sections}\n\n## Review log\n\n${FIX_BLOCK}\n`,
+    );
+    expect(
+      withReviewLog(
+        `${sections}\n\n## Review log\n\n## Notes\n\nA note.`,
+        [fix],
+        "github",
+        Infinity,
+      ),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes\n\nA note.`);
+    expect(withoutReviewLog(`${sections}\n\n## Review log\n\n## Notes\n\nA note.`)).toBe(
+      `${sections}\n\n## Notes\n\nA note.`,
+    );
+  });
+
   it("replaces a log forge-pr wrote by hand with the rounds the app recorded", () => {
     const byHand =
       "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: changes requested (2 blocking, 0 nits)</summary>\n\n**Findings**\n\n1. **F1** - the flush\n\n**Response**\n\nFixed.\n\n</details>";
