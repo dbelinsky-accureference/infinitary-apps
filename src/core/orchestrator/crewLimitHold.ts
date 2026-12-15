@@ -1,10 +1,10 @@
 import { NO_CREW_LIMIT } from "@shared/crewLimit";
-import { isHostAssessment } from "@shared/planCritique";
 import {
   type PlacementWait,
   placementCrewLimitWait,
   placementProjectCrewLimitWait,
 } from "@shared/placement";
+import { isHostAssessment } from "@shared/planCritique";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewCore } from "./crewCore";

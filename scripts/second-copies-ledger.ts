@@ -70,7 +70,7 @@ export const LEDGER: Ledger = {
     ],
     "src/core/orchestrator/crewSession.ts": [stands("owns", TOOLS_THERE, 10)],
     "src/core/orchestrator/crewLimitHold.ts": [
-      stands("one record", "a wait names this computer in the reader's own words and any other by its name, so the words tell the home's id apart", 1),
+      stands("one record", "a limit counts one computer's hardware once, so the home's id and another user on it are one computer, and a wait names the home by its own name and any other computer by its name", 2),
     ],
     "src/core/orchestrator/crewHandover.ts": [
       stands("owns", "a crewmate's session, its folders, files and tools are made on the computer that runs the task, so the home takes the placed way for another computer", 2),
