@@ -5,17 +5,22 @@ import {
   presentationMarkdownText,
 } from "./presentationText";
 
-/** One review round as a pull request's Review log shows it (docs/forge.md, "The Review log"). */
+/**
+ * One review round as a pull request's Review log shows it (docs/forge.md,
+ * "The Review log"): typed counts, and only words their author wrote to be
+ * published there.
+ */
 export type ReviewLogRound = {
-  /** The review task's key or id. */
+  /** Which review the round is of, to number its rounds; never written. */
   review: string;
   verdict: string;
-  /** The round's typed findings, one rendered line each. */
-  findings: readonly string[];
-  /** How many of `findings` block (`findingsBlock`); the rest are nits. */
+  /** How many of the round's typed findings block (`findingsBlock`). */
   blocking: number;
-  /** The builder's answer the host returned to the reviewer for this round. */
-  answer?: string;
+  nits: number;
+  /** The reviewer's account of the round's findings, written for the log. */
+  findings?: string;
+  /** The builder's answer the host returned to the reviewer; `published` is its words for the log. */
+  answer?: { published?: string };
 };
 
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
@@ -23,9 +28,17 @@ const HEADING = "## Review log";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const NO_FINDINGS = "No findings.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NO_ACCOUNT = "No public account of these findings.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NOTHING_TO_ANSWER = "Nothing to answer.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const NO_ANSWER = "No answer yet.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NO_PUBLIC_ANSWER = "No public answer.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const FOLDED = "Folded to fit the description: the full findings and answer are in the app.";
+/** A round's title as the app and forge-pr write it: its number, verdict and counts. */
+const ROUND_TITLE = /^(?:Round \d+|Review \d+, round \d+): [^\n]+ \(\d+ blocking, \d+ nits?\)$/;
 const VERDICT_WORDS: Readonly<Record<string, string>> = {
   pass: "passed",
   // i18n-exempt: the Review log is read where the project lives, as a story's lines are
@@ -66,33 +79,47 @@ function logMarkdown(
   folded: number,
 ): string {
   const text = format === "bitbucket" ? presentationMarkdownText : presentationHtmlText;
-  const several = new Set(rounds.map((round) => round.review)).size > 1;
+  const reviews = [...new Set(rounds.map((round) => round.review))];
   const numbers = new Map<string, number>();
   const blocks = rounds.map((round, index) => {
     const number = (numbers.get(round.review) ?? 0) + 1;
     numbers.set(round.review, number);
-    const nits = round.findings.length - round.blocking;
     // i18n-exempt: the Review log is read where the project lives, as a story's lines are
-    const title = `Round ${number}${several ? `, ${text(round.review)}` : ""}: ${VERDICT_WORDS[round.verdict] ?? text(round.verdict)} (${round.blocking} blocking, ${nits} ${nits === 1 ? "nit" : "nits"})`;
-    const answered = round.findings.length > 0 || round.answer !== undefined;
+    const name =
+      reviews.length > 1
+        ? `Review ${reviews.indexOf(round.review) + 1}, round ${number}`
+        : `Round ${number}`;
+    // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+    const title = `${name}: ${VERDICT_WORDS[round.verdict] ?? text(round.verdict)} (${round.blocking} blocking, ${round.nits} ${round.nits === 1 ? "nit" : "nits"})`;
+    const found = round.blocking + round.nits > 0;
     const body =
       index < folded
         ? FOLDED
         : [
             "**Findings**",
-            round.findings.length > 0
-              ? round.findings.map((line) => `- ${presentationMarkdownText(line)}`).join("\n")
-              : NO_FINDINGS,
-            ...(answered
-              ? [
-                  "**Response**",
-                  round.answer === undefined ? NO_ANSWER : presentationMarkdownText(round.answer),
-                ]
-              : []),
+            round.findings ? publicWords(round.findings) : found ? NO_ACCOUNT : NO_FINDINGS,
+            "**Response**",
+            round.answer?.published
+              ? publicWords(round.answer.published)
+              : round.answer
+                ? NO_PUBLIC_ANSWER
+                : found
+                  ? NO_ANSWER
+                  : NOTHING_TO_ANSWER,
           ].join("\n\n");
     return presentationFold(format, title, body);
   });
   return [HEADING, ...blocks].join("\n\n");
+}
+
+/** An author's words as inert Markdown, each of its lines kept by a hard break. */
+function publicWords(words: string): string {
+  return words
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map(presentationMarkdownText)
+    .join("\\\n");
 }
 
 function placed(body: string, log: string): string {
@@ -141,19 +168,22 @@ function foldEnd(lines: readonly string[], at: number): number | undefined {
 }
 
 function sectionEnd(lines: readonly string[], at: number): number | undefined {
-  // i18n-exempt: the heading the app writes for a round on Bitbucket, read back and never shown
-  if (!lines[at]?.startsWith("### Round ") || lines[at + 1] !== "") return undefined;
+  const heading = lines[at];
+  if (!heading?.startsWith("### ") || !ROUND_TITLE.test(heading.slice(4))) return undefined;
+  if (lines[at + 1] !== "") return undefined;
   if (lines[at + 2] === FOLDED) return at + 2;
   if (lines[at + 2] !== "**Findings**" || lines[at + 3] !== "") return undefined;
-  let end = at + 4;
-  if (lines[end] !== NO_FINDINGS) {
-    if (!lines[end]?.startsWith("- ")) return undefined;
-    while (lines[end + 1]?.startsWith("- ")) end += 1;
-  }
-  return lines[end + 1] === "" &&
-    lines[end + 2] === "**Response**" &&
-    lines[end + 3] === "" &&
-    lines[end + 4]
-    ? end + 4
-    : end;
+  const findings = wordsEnd(lines, at + 4);
+  if (findings === undefined) return undefined;
+  if (lines[findings + 1] !== "" || lines[findings + 2] !== "**Response**") return undefined;
+  if (lines[findings + 3] !== "") return undefined;
+  return wordsEnd(lines, findings + 4);
+}
+
+/** The last line of the words at `at`, whose lines but the last end in a hard break. */
+function wordsEnd(lines: readonly string[], at: number): number | undefined {
+  if (!lines[at]) return undefined;
+  let end = at;
+  while (/(^|[^\\])(\\\\)*\\$/.test(lines[end] ?? "") && lines[end + 1]) end += 1;
+  return end;
 }

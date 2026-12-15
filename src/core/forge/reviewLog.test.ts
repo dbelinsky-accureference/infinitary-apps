@@ -4,22 +4,15 @@ import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLo
 
 // The format is forge's `forge-pr log-round`: one collapsed block per round, oldest first.
 const fix: ReviewLogRound = {
-  review: "INF-7",
+  review: "review",
   verdict: "findings",
-  findings: [
-    "F1 error The flush is never awaited - auto-fix",
-    "F2 info A name reads oddly - auto-fix",
-  ],
   blocking: 1,
-  answer: "F1: awaited the flush in 1cca114.",
+  nits: 1,
+  findings: "The flush was never awaited.\nA name reads oddly.",
+  answer: { published: "Awaited the flush." },
 };
-const held: ReviewLogRound = {
-  review: "INF-7",
-  verdict: "blocked",
-  findings: ["F3 warning The retry has no bound - ask-user"],
-  blocking: 1,
-};
-const passed: ReviewLogRound = { review: "INF-7", verdict: "pass", findings: [], blocking: 0 };
+const held: ReviewLogRound = { review: "review", verdict: "blocked", blocking: 1, nits: 0 };
+const passed: ReviewLogRound = { review: "review", verdict: "pass", blocking: 0, nits: 0 };
 
 const FIX_BLOCK = [
   "<details>",
@@ -27,12 +20,12 @@ const FIX_BLOCK = [
   "",
   "**Findings**",
   "",
-  "- F1 error The flush is never awaited \\- auto\\-fix",
-  "- F2 info A name reads oddly \\- auto\\-fix",
+  "The flush was never awaited\\.\\",
+  "A name reads oddly\\.",
   "",
   "**Response**",
   "",
-  "F1: awaited the flush in 1cca114\\.",
+  "Awaited the flush\\.",
   "",
   "</details>",
 ].join("\n");
@@ -42,7 +35,7 @@ const HELD_BLOCK = [
   "",
   "**Findings**",
   "",
-  "- F3 warning The retry has no bound \\- ask\\-user",
+  "No public account of these findings.",
   "",
   "**Response**",
   "",
@@ -58,6 +51,10 @@ const PASS_BLOCK = [
   "",
   "No findings.",
   "",
+  "**Response**",
+  "",
+  "Nothing to answer.",
+  "",
   "</details>",
 ].join("\n");
 
@@ -71,12 +68,24 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it("names the review and numbers its own rounds when the task had more than one", () => {
-    const body = withReviewLog("", [fix, { ...passed, review: "INF-9" }], "github", Infinity);
-    expect(body).toContain(
-      "<summary>Round 1, INF-7: changes requested (1 blocking, 1 nit)</summary>",
+  it("says an answer came back without public words apart from one still to come", () => {
+    const body = withReviewLog("", [{ ...held, answer: {} }], "github", Infinity);
+    expect(body).toContain("**Response**\n\nNo public answer.\n\n</details>");
+  });
+
+  it("names each review by its order, never by its task, and numbers its own rounds", () => {
+    const body = withReviewLog(
+      "",
+      [fix, { ...held, review: "second" }, { ...passed, review: "second" }],
+      "github",
+      Infinity,
     );
-    expect(body).toContain("<summary>Round 1, INF-9: passed (0 blocking, 0 nits)</summary>");
+    expect(body).toContain(
+      "<summary>Review 1, round 1: changes requested (1 blocking, 1 nit)</summary>",
+    );
+    expect(body).toContain("<summary>Review 2, round 1: blocked (1 blocking, 0 nits)</summary>");
+    expect(body).toContain("<summary>Review 2, round 2: passed (0 blocking, 0 nits)</summary>");
+    expect(body).not.toContain("second");
   });
 
   it("writes each round as a plain section on Bitbucket, which shows no folds", () => {
@@ -86,12 +95,14 @@ describe("the Review log on a pull request", () => {
         "## Review log",
         "### Round 1: changes requested (1 blocking, 1 nit)",
         "**Findings**",
-        "- F1 error The flush is never awaited \\- auto\\-fix\n- F2 info A name reads oddly \\- auto\\-fix",
+        "The flush was never awaited\\.\\\nA name reads oddly\\.",
         "**Response**",
-        "F1: awaited the flush in 1cca114\\.",
+        "Awaited the flush\\.",
         "### Round 2: passed (0 blocking, 0 nits)",
         "**Findings**",
         "No findings.",
+        "**Response**",
+        "Nothing to answer.",
       ].join("\n\n"),
     );
   });
@@ -101,19 +112,13 @@ describe("the Review log on a pull request", () => {
     (format) => {
       const once = withReviewLog("Closes #24", [fix, held], format, Infinity);
       const person = `${once}\n\nA person's closing note.\n\n- with a list`;
-      const again = withReviewLog(
-        person,
-        [fix, { ...held, answer: "Bounded at three." }],
-        format,
-        Infinity,
-      );
+      const answered = { ...held, answer: { published: "Bounded at three." } };
+      const again = withReviewLog(person, [fix, answered], format, Infinity);
       expect(again).toBe(
-        `${withReviewLog("Closes #24", [fix, { ...held, answer: "Bounded at three." }], format, Infinity)}\n\nA person's closing note.\n\n- with a list`,
+        `${withReviewLog("Closes #24", [fix, answered], format, Infinity)}\n\nA person's closing note.\n\n- with a list`,
       );
       expect(again.match(/## Review log/g)).toHaveLength(1);
-      expect(
-        withReviewLog(again, [fix, { ...held, answer: "Bounded at three." }], format, Infinity),
-      ).toBe(again);
+      expect(withReviewLog(again, [fix, answered], format, Infinity)).toBe(again);
     },
   );
 
@@ -143,6 +148,9 @@ describe("the Review log on a pull request", () => {
         "",
         "</details>",
       ].join("\n")}\n\n${HELD_BLOCK}`,
+    );
+    expect(withReviewLog("Closes #24", [fix, held], "github", Array.from(whole).length)).toBe(
+      whole,
     );
     // Not even the folded log fits: the description goes without one rather than being refused.
     expect(withReviewLog("Closes #24", [fix, held], "github", 20)).toBe("Closes #24");

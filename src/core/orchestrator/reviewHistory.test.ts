@@ -295,11 +295,70 @@ describe("the review history the app writes (INF-993)", () => {
     expect(text).not.toContain("Read the builder's changed head.");
   });
 
-  it("gives each round its blocking count and the builder's answer to it, for the Review log", () => {
+  it("gives the Review log each round's counts and only the words written for it, with the builder's answer", () => {
     const { tasks, tick } = inf812(approvedReason);
-    const reviewKey = tasks.get("review")?.key || "review";
     const key = tasks.get("builder")?.key || "builder";
     const answer = "F7: the replay now waits for the flush; committed as 1cca114.";
+    const published = "A replay now waits for the journal's last line.";
+    const lead = `Host handoff from ${key} at ${SECOND}: `;
+    tasks.turns.recordSteer("review", {
+      text: `${lead}${answer}\nRead the builder's changed head.`,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff: {
+        stage: "reread",
+        head: SECOND,
+        from: key,
+        answer: { from: lead.length, to: lead.length + answer.length },
+        published,
+      },
+    });
+    tick();
+    const nit: ReviewFinding = {
+      id: "F8",
+      severity: "info",
+      file: "src/core/programs/journal.ts",
+      line: 7,
+      text: "The flush helper's name reads as a write.",
+      action: "auto-fix",
+    };
+    const validation = tasks.get("builder")?.delivery?.liveValidation;
+    if (!validation) throw new Error("the builder's proof was not seeded");
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    const account = "One helper's name reads as a write.";
+    seedDelivery(tasks, "builder", {
+      liveValidation: {
+        ...validation,
+        reviews: [
+          ...validation.reviews,
+          { ...typedReview(THIRD, 3, [nit], 13_500), code: "clear", published: account },
+        ],
+      },
+    });
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: THIRD },
+      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+    );
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    const review = tasks.get("review")?.key || "review";
+    expect(reviewLogRounds(reviewHistory(tasks, builder))).toEqual([
+      { review, verdict: "findings", blocking: 2, nits: 0 },
+      { review, verdict: "findings", blocking: 1, nits: 0, answer: { published } },
+      { review, verdict: "pass", blocking: 0, nits: 1, findings: account },
+    ]);
+  });
+
+  it("tells the Review log an answer came back with no words written for it", () => {
+    const { tasks } = inf812(approvedReason);
+    const key = tasks.get("builder")?.key || "builder";
+    const answer = "F7: fixed beside /home/example/private-work.";
     const lead = `Host handoff from ${key} at ${SECOND}: `;
     tasks.turns.recordSteer("review", {
       text: `${lead}${answer}\nRead the builder's changed head.`,
@@ -316,40 +375,9 @@ describe("the review history the app writes (INF-993)", () => {
         answer: { from: lead.length, to: lead.length + answer.length },
       },
     });
-    tick();
-    const nit: ReviewFinding = {
-      id: "F8",
-      severity: "info",
-      file: "src/core/programs/journal.ts",
-      line: 7,
-      text: "The flush helper's name reads as a write.",
-      action: "auto-fix",
-    };
-    const validation = tasks.get("builder")?.delivery?.liveValidation;
-    if (!validation) throw new Error("the builder's proof was not seeded");
-    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
-    seedDelivery(tasks, "builder", {
-      liveValidation: {
-        ...validation,
-        reviews: [
-          ...validation.reviews,
-          { ...typedReview(THIRD, 3, [nit], 13_500), code: "clear" },
-        ],
-      },
-    });
-    seedDelivery(
-      tasks,
-      "builder",
-      { reviewVerdict: "pass", reviewSha: THIRD },
-      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
-    );
     const builder = tasks.get("builder");
     if (!builder) throw new Error("the builder was not seeded");
-    expect(reviewLogRounds(reviewHistory(tasks, builder))).toEqual([
-      { review: reviewKey, verdict: "findings", findings: [F5, F6], blocking: 2 },
-      { review: reviewKey, verdict: "findings", findings: [F7], blocking: 1, answer },
-      { review: reviewKey, verdict: "pass", findings: [renderFinding(nit)], blocking: 0 },
-    ]);
+    expect(reviewLogRounds(reviewHistory(tasks, builder)).at(-1)?.answer).toEqual({});
   });
 
   // A reread an earlier build steered kept no span of the answer it carried: the words were

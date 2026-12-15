@@ -42,6 +42,8 @@ export type ReviewHistoryEntry =
       findings: string[];
       /** How many of `findings` block (`findingsBlock`); the rest are nits. */
       blocking: number;
+      /** The reviewer's account of the findings written for the pull request's Review log. */
+      published?: string;
     }
   | {
       kind: "answer";
@@ -63,6 +65,8 @@ export type ReviewHistoryEntry =
       review: string;
       builder: string;
       words: string;
+      /** The builder's answer as it wrote it for the pull request's Review log. */
+      published?: string;
     }
   | {
       kind: "permission";
@@ -152,6 +156,7 @@ export function reviewHistory(
         ...(lines.success ? { lines: lines.data } : {}),
         findings: findings.map(renderFinding),
         blocking: findings.filter((finding) => findingsBlock([finding])).length,
+        ...(record?.published ? { published: record.published } : {}),
       });
     }
   }
@@ -271,6 +276,7 @@ function builderAnswer(
         review: review.key || review.id,
         builder: handoff.from,
         words,
+        ...(handoff.published ? { published: handoff.published } : {}),
       }
     : undefined;
 }
@@ -308,21 +314,28 @@ export function withReviewRounds(
 }
 
 /**
- * The rounds a pull request's Review log shows, oldest first, each with the
- * builder's newest answer the host returned to its review after it.
+ * The rounds a pull request's Review log shows, oldest first: each round's
+ * counts and the reviewer's words written for the log, with the builder's
+ * newest answer the host returned to its review after it. No other word of
+ * the history is published.
  */
 export function reviewLogRounds(entries: readonly ReviewHistoryEntry[]): ReviewLogRound[] {
   const rounds: ReviewLogRound[] = [];
   const newest = new Map<string, ReviewLogRound>();
   for (const entry of entries) {
     if (entry.kind === "round") {
-      const { review, verdict, findings, blocking } = entry;
-      const round = { review, verdict, findings, blocking };
+      const round: ReviewLogRound = {
+        review: entry.review,
+        verdict: entry.verdict,
+        blocking: entry.blocking,
+        nits: entry.findings.length - entry.blocking,
+        ...(entry.published ? { findings: entry.published } : {}),
+      };
       rounds.push(round);
-      newest.set(review, round);
+      newest.set(entry.review, round);
     } else if (entry.kind === "response") {
       const answered = newest.get(entry.review);
-      if (answered) answered.answer = entry.words;
+      if (answered) answered.answer = entry.published ? { published: entry.published } : {};
     }
   }
   return rounds;

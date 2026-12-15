@@ -21,14 +21,14 @@ const F2: ReviewFinding = {
   action: "auto-fix",
 };
 
+const ACCOUNT = "The flush was never awaited, and a name reads oddly.";
 const ROUND_ONE = [
   "<details>",
   "<summary>Round 1: changes requested (1 blocking, 1 nit)</summary>",
   "",
   "**Findings**",
   "",
-  "- F1 error The flush is never awaited \\- auto\\-fix",
-  "- F2 info A name reads oddly \\- auto\\-fix",
+  "The flush was never awaited, and a name reads oddly\\.",
   "",
   "**Response**",
   "",
@@ -37,6 +37,7 @@ const ROUND_ONE = [
   "</details>",
 ].join("\n");
 const ANSWER = "F1: awaited the flush in 1cca114.";
+const PUBLIC_ANSWER = "Awaited the flush.";
 const ROUND_TWO = [
   "<details>",
   "<summary>Round 2: passed (0 blocking, 0 nits)</summary>",
@@ -45,48 +46,60 @@ const ROUND_TWO = [
   "",
   "No findings.",
   "",
+  "**Response**",
+  "",
+  "Nothing to answer.",
+  "",
   "</details>",
 ].join("\n");
 
 type At = Awaited<ReturnType<typeof arrange>>;
 
 /** The task's review, whose verdicts the host records on the task as review rounds. */
-function reviewed(at: At) {
+function reviewed(at: At, id = "review") {
   seedTask(at.tasks, {
-    id: "review",
+    id,
     title: "Review: Show the change",
     status: "idle",
     parentId: TASK,
     shape: { kind: "review", kind_source: "host:review", basis: TASK },
   });
-  const key = at.tasks.get("review")?.key || "review";
   const reviews: ReturnType<typeof noSurfaceProof>["reviews"] = [];
   return {
-    round(verdict: "findings" | "pass", findings: ReviewFinding[]) {
+    round(verdict: "findings" | "pass", findings: ReviewFinding[], published?: string) {
       // Each round reads its own version, whose typed review is that round's.
       const head = String(reviews.length + 1).padEnd(40, "0");
-      const [typed] = noSurfaceProof(head, "review").reviews;
+      const [typed] = noSurfaceProof(head, id).reviews;
       if (!typed) throw new Error("the fixture's review is missing");
       reviews.push({
         ...typed,
         revision: reviews.length + 1,
         code: verdict === "pass" ? "clear" : "findings",
         findings,
+        ...(published ? { published } : {}),
         at: 0,
       });
       seedDelivery(at.tasks, TASK, {
-        liveValidation: { ...noSurfaceProof(HEAD, "review"), reviews },
+        liveValidation: {
+          ...noSurfaceProof(HEAD, id),
+          reviews: [
+            ...(at.tasks.get(TASK)?.delivery?.liveValidation?.reviews ?? []).filter(
+              (kept) => kept.reviewer !== id,
+            ),
+            ...reviews,
+          ],
+        },
       });
       seedDelivery(
         at.tasks,
         TASK,
         { reviewVerdict: verdict, reviewSha: head },
-        { kind: "review", text: `review ${verdict}`, data: { reviewTaskId: "review" } },
+        { kind: "review", text: `review ${verdict}`, data: { reviewTaskId: id } },
       );
     },
-    answer(words: string) {
+    answer(words: string, published?: string) {
       const lead = `Host handoff from ${TASK} at ${HEAD}: `;
-      at.tasks.turns.recordSteer("review", {
+      at.tasks.turns.recordSteer(id, {
         text: `${lead}${words}\nRead the builder's changed head.`,
         actor: "supervisor",
         outcome: "delivered",
@@ -99,10 +112,10 @@ function reviewed(at: At) {
           head: HEAD,
           from: TASK,
           answer: { from: lead.length, to: lead.length + words.length },
+          ...(published ? { published } : {}),
         },
       });
     },
-    key,
   };
 }
 
@@ -112,7 +125,7 @@ const body = (at: At) => (at.change as ForgeChange).body ?? "";
 describe("the Review log a reviewed task's pull request keeps", () => {
   it("ends a story's first publication with the rounds recorded before it", async () => {
     const at = await arrange();
-    reviewed(at).round("findings", [F1, F2]);
+    reviewed(at).round("findings", [F1, F2], ACCOUNT);
     await at.prepare();
     await at.publish();
     expect(body(at)).toBe(`Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
@@ -121,16 +134,16 @@ describe("the Review log a reviewed task's pull request keeps", () => {
   it("rewrites only the log after a round, keeping a person's words and the story byte for byte", async () => {
     const at = await arrange();
     const review = reviewed(at);
-    review.round("findings", [F1, F2]);
+    review.round("findings", [F1, F2], ACCOUNT);
     await at.prepare();
     await at.publish();
     const published = at.tasks.delivery.changePresentation(TASK)?.published;
     at.change = { ...(at.change as ForgeChange), body: `${body(at)}\n\nA person's closing note.` };
-    review.answer(ANSWER);
+    review.answer(ANSWER, PUBLIC_ANSWER);
     review.round("pass", []);
     await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
     expect(body(at)).toBe(
-      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE.replace("No answer yet.", "F1: awaited the flush in 1cca114\\.")}\n\n${ROUND_TWO}\n\nA person's closing note.`,
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE.replace("No answer yet.", "Awaited the flush\\.")}\n\n${ROUND_TWO}\n\nA person's closing note.`,
     );
     expect(readPresentationRegion(body(at), TASK, [published?.region])).toBe(published?.region);
     expect(at.tasks.delivery.changePresentation(TASK)?.published).toEqual(published);
@@ -142,7 +155,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
 
   it("keeps the log when the host republishes the story at a pushed version", async () => {
     const at = await arrange();
-    reviewed(at).round("findings", [F1, F2]);
+    reviewed(at).round("findings", [F1, F2], ACCOUNT);
     await at.prepare();
     const change = await at.publish();
     const pushed = "c40687d8d4f738056e62db6ab98b90f7f7d17497";
@@ -152,9 +165,55 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toBe(`Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
   });
 
+  it("publishes only the words the reviewer and the builder wrote for it, and names no task", async () => {
+    const at = await arrange();
+    const first = reviewed(at);
+    const second = reviewed(at, "second-review");
+    const keys = ["review", "second-review", TASK].map((id) => at.tasks.get(id)?.key ?? "");
+    const local = "/home/example/private-work";
+    first.round("findings", [
+      { ...F1, text: `The flush is never awaited; see ${local}/flush.log` },
+    ]);
+    first.answer(`F1: fixed, the log is at ${local}/after.log for ${keys[2]}.`, PUBLIC_ANSWER);
+    second.round("findings", [{ ...F2, text: `Reads oddly beside ${keys[0]}` }], ACCOUNT);
+    await at.prepare();
+    await at.publish();
+    expect(body(at)).not.toContain(local);
+    for (const key of keys) {
+      expect(key).toMatch(/\w/);
+      expect(body(at)).not.toContain(key);
+    }
+    expect(body(at)).toContain(
+      [
+        "<summary>Review 1, round 1: changes requested (1 blocking, 0 nits)</summary>",
+        "",
+        "**Findings**",
+        "",
+        "No public account of these findings.",
+        "",
+        "**Response**",
+        "",
+        "Awaited the flush\\.",
+      ].join("\n"),
+    );
+    expect(body(at)).toContain(
+      [
+        "<summary>Review 2, round 1: changes requested (0 blocking, 1 nit)</summary>",
+        "",
+        "**Findings**",
+        "",
+        "The flush was never awaited, and a name reads oddly\\.",
+        "",
+        "**Response**",
+        "",
+        "No answer yet.",
+      ].join("\n"),
+    );
+  });
+
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
-    reviewed(at).round("findings", [F1, F2]);
+    reviewed(at).round("findings", [F1, F2], ACCOUNT);
     // Opened where the project lives, outside the app, before the story's publication.
     at.change = {
       branch: BRANCH,
@@ -174,11 +233,11 @@ describe("the Review log a reviewed task's pull request keeps", () => {
   it("leaves the log out of the words the squash carries", async () => {
     const at = await arrange();
     const review = reviewed(at);
-    review.round("findings", [F1, F2]);
+    review.round("findings", [F1, F2], ACCOUNT);
     await at.prepare();
     const change = await at.publish();
     const squash = (await at.service.assertPublished(TASK, change, at.forge, 1)).squashMessage;
-    review.answer("BREAKING CHANGE: the old reader is gone.");
+    review.answer(ANSWER, "BREAKING CHANGE: the old reader is gone.");
     review.round("pass", []);
     await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
     expect(body(at)).toContain("BREAKING CHANGE: the old reader is gone\\.");

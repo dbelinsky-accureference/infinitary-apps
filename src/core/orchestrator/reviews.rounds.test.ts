@@ -52,7 +52,7 @@ async function openReview(
   env: ReturnType<typeof setup>,
   repo: ReturnType<typeof gitRepo>,
   crew: { builder: FakeCrewmate; reviewer: FakeCrewmate },
-  options: { built?: string; result?: Record<string, unknown> } = {},
+  options: { built?: string; result?: Record<string, unknown>; published?: string } = {},
 ) {
   const { builder, reviewer } = crew;
   const built = options.built ?? BUILT;
@@ -83,6 +83,7 @@ async function openReview(
     await reviewTurn(env, reading, reviewId, `${id}: ${text}`, {
       code: "findings",
       findings: [finding(id, text)],
+      ...(options.published ? { published: options.published } : {}),
     });
     await vi.waitFor(() => expect(builder.promptCalls.length).toBeGreaterThan(fixes));
     expect(builder.promptCalls.at(-1)).toContain("Auto-fix findings");
@@ -92,8 +93,13 @@ async function openReview(
     builderId,
     reviewId,
     verdict,
-    answer: async (text: string) => {
-      await env.specs[0]?.onReport?.(text);
+    answer: async (text: string, reviewAnswer?: string) => {
+      if (reviewAnswer === undefined) await env.specs[0]?.onReport?.(text);
+      else
+        await bindTool(REPORT_TOOL, env.specs[0] as CrewmateSpec).run({
+          text,
+          review_answer: reviewAnswer,
+        });
       await reportTurn(builder, builderId, text);
     },
   };
@@ -410,7 +416,7 @@ describe("a review round in a new reviewer conversation", () => {
 });
 
 describe("the Review log on the builder's pull request", () => {
-  it("is rewritten with each recorded round and with the builder's answer to it", async () => {
+  it("is rewritten with each recorded round and with the builder's answer to it, carrying only the answer written for it", async () => {
     const builder = fakeCrewmate();
     const reviewer = fakeCrewmate();
     const fresh = fakeCrewmate({
@@ -429,18 +435,41 @@ describe("the Review log on the builder's pull request", () => {
     const repo = gitRepo();
     try {
       const { reviewId, answer } = await openReview(env, repo, { builder, reviewer });
-      const key = env.tasks.get(reviewId)?.key || reviewId;
       const round = {
-        review: key,
+        review: env.tasks.get(reviewId)?.key,
         verdict: "findings",
-        findings: ["F1 warning meter.test.ts:3 The flush is never awaited. - auto-fix"],
         blocking: 1,
+        nits: 0,
       };
       expect(logs).toEqual([[round]]);
-      const answered = "F1 is already awaited one line up; nothing to commit.";
-      await answer(answered);
+      expect(reviewer.promptCalls[0]).toContain(
+        "published: the round's findings in a few plain sentences, which the pull request's Review log publishes beside their counts; public-writing rules apply (write for a stranger).",
+      );
+      expect(builder.promptCalls.at(-1)).toContain(
+        "Give that answer for the pull request's Review log in review_answer too.",
+      );
+      const published = "The flush was already awaited.";
+      await answer("F1 is already awaited one line up in /home/example/private-work.", published);
       await vi.waitFor(() => expect(logs).toHaveLength(2));
-      expect(logs[1]).toEqual([{ ...round, answer: answered }]);
+      expect(logs[1]).toEqual([{ ...round, answer: { published } }]);
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  it("keeps the reviewer's account of a round's findings written for the log", async () => {
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const env = setup(builder, { crewmates: [reviewer] });
+    const repo = gitRepo();
+    try {
+      const published = "A test never waits for its flush.";
+      const { builderId } = await openReview(env, repo, { builder, reviewer }, { published });
+      const task = env.tasks.get(builderId);
+      if (!task) throw new Error("the builder is missing");
+      expect(reviewLogRounds(reviewHistory(env.tasks, task))).toMatchObject([
+        { findings: published },
+      ]);
     } finally {
       repo.dispose();
     }

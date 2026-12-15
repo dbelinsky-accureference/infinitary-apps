@@ -306,6 +306,9 @@
             ]
           }
         },
+        "published": {
+          "type": "string"
+        },
         "risk": {
           "type": "object",
           "properties": {

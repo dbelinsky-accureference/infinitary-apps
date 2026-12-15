@@ -1297,9 +1297,15 @@ export class Reviews {
    * Dec 6 a builder's no-commit answer to a finding waited on a reviewer
    * that never heard it). `spent` says an answer against this verdict
    * already went and nothing changed since; `again` says this version
-   * already went to the reviewer since its verdict.
+   * already went to the reviewer since its verdict. `published` is the
+   * builder's answer written for the pull request's Review log, kept with
+   * the report it answers.
    */
-  async returnToReview(builder: TaskRecord, excerpt: string): Promise<ReviewReturn> {
+  async returnToReview(
+    builder: TaskRecord,
+    excerpt: string,
+    published?: string,
+  ): Promise<ReviewReturn> {
     const review = this.openReviewOf(builder.id);
     if (!review || !builder.delivery?.reviewedAt) return "none";
     if (builder.status === "active" && builder.backlogSince != null) return "backlog";
@@ -1368,7 +1374,7 @@ export class Reviews {
         stage: "reread",
         ...(facts.changeLines ? { lines: facts.changeLines } : {}),
         ...(answers
-          ? { excerpt }
+          ? { excerpt, ...(published ? { published } : {}) }
           : answered && unchanged
             ? { returns: "captain-answer" as const }
             : {}),

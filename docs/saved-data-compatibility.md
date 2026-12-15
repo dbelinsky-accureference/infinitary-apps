@@ -1096,6 +1096,9 @@ The history reads such a reread as an answer only when its review's newest verdi
 A proof or ship handoff before it, or a verdict that handed the builder nothing, means the report answered no finding, and the history keeps none of it.
 An older build's schema strips the span on read and shows no answer line, as before.
 No database migration or format revision change is needed; `reviewHistory.test.ts` holds a reread recorded the earlier way, with and without a line count.
+A reread whose report gave `review_answer` also keeps that answer as the handoff's optional `published`, and a typed review record keeps the reviewer's account of its findings as its optional `published`: the words the pull request's Review log publishes (`docs/forge.md`, "The Review log").
+A handoff or review saved before them has neither, and its round shows the log's fixed words for a missing account or answer.
+An older build's schemas strip both on read, as they strip the span; no migration or format revision change is needed.
 
 An earlier build queued every reread with the builder's report as its `excerpt`, a proof report included.
 A reread row still on a review's lane at the update keeps its payload, and is served by the rule the current build writes with: its report goes as an answer only when the review's newest verdict before the row was queued handed the builder fixes (`CrewFacts.deliverableRows`); otherwise it goes without it, as the current build would have queued it.
