@@ -5,12 +5,14 @@
 // turn and the first mate's findings wake. The fixture is INF-812's record.
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
 import { type ReviewFinding, renderFinding } from "@shared/rigor";
+import { roundLinesWords } from "@shared/vocabulary";
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { renderReviewBrief } from "./intentBrief";
+import { REVIEW_HANDOFF_NEXT } from "./reportWakes";
 import { DECIDED_SO_FAR, renderReviewHistory, reviewHistory } from "./reviewHistory";
 import { renderWake } from "./wakes";
 
@@ -244,8 +246,60 @@ describe("the review history the app writes (INF-993)", () => {
     if (!builder) throw new Error("the builder was not seeded");
     const text = renderReviewHistory(reviewHistory(tasks, builder));
     expect(text).toContain(`- The builder ${key} answered: ${JSON.stringify(answer)}`);
+    expect(text).toContain(F7);
     expect(text.indexOf(F7)).toBeLessThan(text.indexOf(answer));
     expect(text).not.toContain("Read the builder's changed head.");
+  });
+
+  // A reread an earlier build steered kept no span of the answer it carried: the words were
+  // the lead, the builder's report, the host's line count when it had one, then the reread
+  // rules. One that answered a fix handoff still reads as the builder's answer after an update.
+  it.each([
+    ["with the host's line count", { added: 12, deleted: 3 }],
+    ["without a line count", undefined],
+  ] as const)("keeps the builder's answer an earlier build's reread carried (%s)", (_, lines) => {
+    const { tasks } = inf812(approvedReason);
+    const key = tasks.get("builder")?.key ?? "builder";
+    const reviewKey = tasks.get("review")?.key ?? "review";
+    const steer = (taskId: string, text: string, handoff: Record<string, unknown>) =>
+      tasks.turns.recordSteer(taskId, {
+        text,
+        actor: "supervisor",
+        outcome: "delivered",
+        via: "tool",
+        decision: null,
+        cardId: null,
+        inboxId: null,
+        handoff: handoff as never,
+      });
+    const reread = (answer: string) =>
+      steer(
+        "review",
+        `Host handoff from ${key} at ${SECOND}: ${answer}${lines ? `\nThe host counted the whole change at ${SECOND}: ${roundLinesWords(lines)}.` : ""}\n${REVIEW_HANDOFF_NEXT.reread.replace("builder's answer disputes", "builder's report disputes")}`,
+        { stage: "reread", head: SECOND, from: key, round: 2, ...(lines ? { lines } : {}) },
+      );
+    steer("builder", `Host handoff from ${reviewKey} at ${FIRST}: F7 is open.`, {
+      stage: "fix",
+      head: FIRST,
+      from: reviewKey,
+      findings: 1,
+    });
+    const answer = "F7: the replay now waits for the flush;\ncommitted as 1cca114.";
+    reread(answer);
+    steer("builder", `Host handoff from ${reviewKey} at ${SECOND}: The code passed.`, {
+      stage: "proof",
+      head: SECOND,
+      from: reviewKey,
+    });
+    const proved = "The planned proof is recorded at the reviewed commit.";
+    reread(proved);
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    const text = renderReviewHistory(reviewHistory(tasks, builder));
+    expect(text).toContain(`- The builder ${key} answered: ${JSON.stringify(answer)}`);
+    expect(text).not.toContain(proved);
+    expect(text).not.toContain("Read the builder's changed head");
+    expect(text).not.toContain("The host counted the whole change");
   });
 
   // INF-1824 (the captain's answer to its question 6): an accepted gap is

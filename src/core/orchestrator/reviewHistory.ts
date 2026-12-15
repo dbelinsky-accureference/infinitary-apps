@@ -164,9 +164,12 @@ export function reviewHistory(
       const title = titles.get(card);
       entries.push({ kind: "reply", at: event.at, card, ...(title ? { title } : {}), words });
     }
-    const answer = builderAnswer(event);
-    if (answer) entries.push(answer);
   }
+  for (const review of reviews)
+    for (const event of reader.timeline(review.id)) {
+      const answer = builderAnswer(event, own, review.key || review.id);
+      if (answer) entries.push(answer);
+    }
   entries.push(...basisAnswers(reader, builder));
   entries.push(...permissionEntries(builder.delivery?.liveValidation));
   return entries
@@ -196,14 +199,40 @@ export function fixHandoffNewest(
   return false;
 }
 
-/** The builder's answer a reread handoff carried to its reviewer, where its steer's record spans it. */
-function builderAnswer(event: TaskEvent): ReviewHistoryEntry | undefined {
+/**
+ * The builder's answer a reread handoff carried to its reviewer, where its
+ * steer's record spans it. A reread an earlier build recorded keeps no span:
+ * when it followed a fix handoff, its answer is the words between the lead
+ * and the host's line count, or the reread rules when it counted none.
+ */
+function builderAnswer(
+  event: TaskEvent,
+  builderTimeline: readonly TaskEvent[],
+  review: string,
+): ReviewHistoryEntry | undefined {
   if (event.kind !== "steered") return undefined;
-  const handoff = reviewHandoffDataSchema.safeParse(event.data?.handoff);
-  const span = handoff.success && handoff.data.stage === "reread" && handoff.data.answer;
-  if (!handoff.success || !span) return undefined;
-  const words = event.text.slice(span.from, span.to).trim();
-  return words ? { kind: "response", at: event.at, builder: handoff.data.from, words } : undefined;
+  const parsed = reviewHandoffDataSchema.safeParse(event.data?.handoff);
+  if (!parsed.success || parsed.data.stage !== "reread") return undefined;
+  const handoff = parsed.data;
+  const span =
+    handoff.answer ??
+    (fixHandoffNewest(builderTimeline, review, event) ? savedAnswer(event.text, handoff) : undefined);
+  const words = span ? event.text.slice(span.from, span.to).trim() : "";
+  return words ? { kind: "response", at: event.at, builder: handoff.from, words } : undefined;
+}
+
+function savedAnswer(
+  text: string,
+  handoff: { from: string; head: string; lines?: RoundLines },
+): { from: number; to: number } | undefined {
+  const lead = `Host handoff from ${handoff.from} at ${handoff.head}: `;
+  if (!text.startsWith(lead)) return undefined;
+  const to = text.lastIndexOf(
+    handoff.lines
+      ? `\nThe host counted the whole change at ${handoff.head}: `
+      : "\nRead the builder's changed head",
+  );
+  return to >= lead.length ? { from: lead.length, to } : undefined;
 }
 
 /**
