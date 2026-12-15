@@ -49,7 +49,6 @@ jobs:
     with:
       trigger: ${{ needs.stable.outputs.trigger }}
       ref: ${{ github.sha }}
-      # The fork's own releases, never upstream's download storage or tap (docs/fork.md).
       release_source: packaging/fork-release-source.json
       version: ''
       hosted: true
