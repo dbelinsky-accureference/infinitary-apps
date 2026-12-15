@@ -113,8 +113,7 @@ async function servedTexts(): Promise<Served[]> {
       branch: "fm/task-abc12345",
       headSha: "0123456789abcdef0123456789abcdef01234567",
       changedFiles: ["src/pin.ts"],
-      builderReport:
-        "Intent: the pin stays. What changed: one line. Verified: ten runs. Risk: low.",
+      builder: "MET-7",
     }),
   });
   for (const facts of WAKES) {
