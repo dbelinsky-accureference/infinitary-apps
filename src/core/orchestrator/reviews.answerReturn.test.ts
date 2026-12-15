@@ -106,9 +106,10 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) 
     code: "findings",
     findings: options.ask ? [F1, ASK] : [F1],
   });
+  // A reviewer's new round opens with its restart's words, the handoff after them.
   const handoffs = (crew: ReturnType<typeof fakeCrewmate>, stage: string) =>
     [...crew.promptCalls, ...vi.mocked(crew.steer).mock.calls.map(([text]) => text)].filter(
-      (text) => text.startsWith("Host handoff from") && text.includes(stage),
+      (text) => text.includes("Host handoff from") && text.includes(stage),
     );
   const builderTurn = async () => {
     const turns = builder.promptCalls.length;

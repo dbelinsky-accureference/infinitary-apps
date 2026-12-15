@@ -225,6 +225,7 @@ export function conversationRestartOnce(restart: CrewmateRestart): string {
     restart.changed === "context" ||
     restart.changed === "refused" ||
     restart.changed === "crashed" ||
+    restart.changed === "round" ||
     restart.changed === "moved" ||
     restart.changed === "computer"
       ? restart.changed
@@ -248,6 +249,7 @@ export function conversationRestartWake(input: {
     input.restart.changed === "context" ||
     input.restart.changed === "refused" ||
     input.restart.changed === "crashed" ||
+    input.restart.changed === "round" ||
     input.restart.changed === "repair" ||
     input.restart.changed === "moved" ||
     input.restart.changed === "computer"

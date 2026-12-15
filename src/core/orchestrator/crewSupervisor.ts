@@ -680,6 +680,7 @@ export class CrewSupervisor {
       settling: this.settling,
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
+      newRound: (reviewId) => this.sessions.queueRoundRestart(reviewId),
       startTask: (spec) => this.starts.startTask(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),

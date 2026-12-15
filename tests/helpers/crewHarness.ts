@@ -124,6 +124,51 @@ export function fakeQueuedSteerCrewmate(): FakeCrewmate {
   };
 }
 
+/**
+ * A listed crewmate's next conversation, such as a review's next round: a
+ * session of its own, with its own id and resume token, which the test still
+ * reads and drives through `of` - its prompts and steers go through `of`
+ * too, and `of`'s emit, finishPrompt and failPrompt reach this one.
+ * It opens on the model its open asked for, else on `of`'s.
+ */
+export function nextConversation(
+  of: FakeCrewmate,
+  count: number,
+  asked?: { provider: string; id: string },
+): FakeCrewmate {
+  const resumed = of.resume();
+  const model = asked ?? of.modelRef();
+  const next = fakeCrewmate({
+    sessionId: `${of.sessionId}-next-${count}`,
+    controlProfile: of.controlProfile,
+    ...(model ? { model } : {}),
+    ...(resumed
+      ? {
+          resume:
+            "sessionFile" in resumed
+              ? { ...resumed, sessionFile: `${resumed.sessionFile}.next-${count}` }
+              : { ...resumed, sessionId: `${resumed.sessionId}-next-${count}` },
+        }
+      : {}),
+  });
+  const { prompt, steer } = next;
+  // `of`'s prompt records the call, and runs what a test wrapped around it,
+  // such as the session's word that it read the prompt; this one runs the turn.
+  next.prompt = (text, images, order) => {
+    const turn = prompt(text, images, order);
+    void of.prompt(text, images, order);
+    return turn;
+  };
+  next.steer = vi.fn(async (text, images) => {
+    void of.steer(text, images);
+    return steer(text, images);
+  });
+  of.emit = next.emit;
+  of.finishPrompt = next.finishPrompt;
+  of.failPrompt = next.failPrompt;
+  return next;
+}
+
 export function fakeCrewmate(options: FakeSessionOptions = {}): FakeCrewmate {
   const session = fakeSession({
     sessionId: "s1",
@@ -388,7 +433,9 @@ export type SetupExtras = {
   /**
    * Further crewmates, one per later spawn in order (delivery rigor phase
    * 2: a builder and its reviewer are two sessions). The first spawn still
-   * gets `crewmate`; once these run out every spawn gets `crewmate` again.
+   * gets `crewmate`; once these run out, a task that opened on one of these
+   * opens its next conversation as `nextConversation` of it, and every other
+   * spawn gets `crewmate` again.
    */
   crewmates?: FakeCrewmate[];
   /** A real workspace service over real git, in place of the mocked one. */
@@ -560,11 +607,23 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     : undefined;
   const specs: CrewmateSpec[] = [];
   const sessionSpecs: SessionSpec[] = [];
+  /** The listed crewmate each task last opened on, and how many conversations followed it. */
+  const listedOf = new Map<string, { crewmate: FakeCrewmate; followed: number }>();
   const open = vi.fn(async (spec: SessionSpec): Promise<ModelSession> => {
     sessionSpecs.push(spec);
     if (extras.open) return extras.open(spec);
     if (sessionSpecs.length > 1 && extras.crewmates) {
-      return extras.crewmates[sessionSpecs.length - 2] ?? crewmate;
+      const listed = extras.crewmates[sessionSpecs.length - 2];
+      if (listed) {
+        listedOf.set(spec.owner, { crewmate: listed, followed: 0 });
+        return listed;
+      }
+      const earlier = listedOf.get(spec.owner);
+      if (earlier) {
+        earlier.followed += 1;
+        return nextConversation(earlier.crewmate, earlier.followed, spec.model);
+      }
+      return crewmate;
     }
     return crewmate;
   });
@@ -945,7 +1004,10 @@ export async function reviewTurn(
   text: string,
   input: Parameters<typeof typedReview>[2],
 ) {
-  await env.specs[spec]!.onReport!(text, undefined, {
+  // The report comes from the conversation the task holds now, such as a review's next round.
+  const named = env.specs[spec];
+  const current = env.specs.findLast((entry) => entry.taskId === named?.taskId) ?? named;
+  await current!.onReport!(text, undefined, {
     validation: typedReview(env.tasks, reviewId, input),
   });
   await reportTurn(reviewer, reviewId, text);

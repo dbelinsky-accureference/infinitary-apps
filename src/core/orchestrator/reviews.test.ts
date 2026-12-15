@@ -830,6 +830,12 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
+      // The review's next round, in a new conversation (forge issue #3, item 1).
+      const nextRound = fakeCrewmate({
+        sessionId: "s2",
+        resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+        model: { provider: "openai-codex", id: "gpt-5.5" },
+      });
       const mergePullRequest = vi.fn(async () => ({
         ok: true,
         text: "Change #55 is in on GitHub.",
@@ -838,7 +844,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         builder,
         {
           routedModel: { provider: "openai-codex", id: "gpt-5.5" },
-          crewmates: [reviewer],
+          crewmates: [reviewer, nextRound],
           mergePullRequest,
         },
       );
@@ -1086,11 +1092,13 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       );
       expect(decision).toContain(REVIEW_HANDOFF_NEXT.decision);
       // The answer keeps the code as built: the builder's unchanged report
-      // goes to the reviewer, which reads the answer at the same version.
+      // goes to the reviewer, which reads the answer at the same version in
+      // the next round's new conversation.
       await reportTurn(builder, builderId, "The captain kept the copy; nothing to change.");
       expect(ops.slice(beforeChoice)).toEqual([]);
-      expect(reviewer.promptCalls).toHaveLength(4);
-      expect(reviewer.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
+      await vi.waitFor(() => expect(nextRound.promptCalls).toHaveLength(1));
+      expect(reviewer.promptCalls).toHaveLength(3);
+      expect(nextRound.promptCalls[0]).toContain(REVIEW_HANDOFF_NEXT.reread);
       seedDelivery(tasks, builderId, {
         liveValidation: noSurfaceProof(tasks.get(reviewId)!.delivery!.headSha!, reviewId),
       });
@@ -1102,7 +1110,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           effects: [],
         },
       });
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "No findings.", {
+      await reviewTurn({ tasks, specs }, nextRound, 1, reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "one test file changed." },
       });

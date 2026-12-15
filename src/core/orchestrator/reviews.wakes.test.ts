@@ -20,7 +20,9 @@ import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { EMIT_CARD_TOOL } from "../pi/cardTool";
+import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
 import type { CrewMachines } from "../placed/crewMachines";
+import type { ModelSession, SessionSpec } from "../session/session";
 import { bindTool } from "../session/tools";
 import type { CrewmateSpec } from "./crewSession";
 import { IDLE_NUDGE_TEXT } from "./idleWakes";
@@ -183,11 +185,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       try {
         const builder = fakeCrewmate();
         const reviewer = fakeCrewmate();
-        const reviewer2 = fakeCrewmate();
         const env = setup(builder, {
           now: () => now,
           routedModel: { provider: "openai-codex", id: "gpt-5.5" },
-          crewmates: [reviewer, reviewer2],
+          crewmates: [reviewer],
         });
         const { supervisor, tasks, repos, ops, workspace, specs } = env;
         const { repo: view } = await repos.setup({
@@ -421,7 +422,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         // the reviewer answers the returned dispute in the turn it started.
         expect(returns()).toHaveLength(2);
         const beforeDecision = ops.length;
-        await specs[1]?.onReport?.("The review needs a decision before publishing.", undefined, {
+        // The reviewer reports from the conversation its round opened.
+        const reviewing = specs.findLast((spec) => spec.taskId === reviewId);
+        await reviewing?.onReport?.("The review needs a decision before publishing.", undefined, {
           validation: typedReview(tasks, reviewId, { code: "clear" }),
           needsFirstmate: "Choose whether the new requirement belongs in this change",
         });
@@ -449,6 +452,8 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       const SECOND = "00112233445566778899aabbccddeeff00112233";
       const away = { now: false };
       const reading = { drops: 0, head: HEAD, reads: 0 };
+      // The review's next round opens its conversation there, on the harness's sessions.
+      let there: { open: (spec: SessionSpec) => Promise<ModelSession> } | undefined;
       const machines = {
         computers: () => [MINI],
         nameOf: () => "the Mac mini",
@@ -480,14 +485,22 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         cutOffOf: () => undefined,
         servingAccount: () => undefined,
         takesCheckDeclarations: () => true,
+        factories: () => ({
+          pi: {
+            backend: "pi",
+            controlProfile: PI_CONTROL_PROFILE,
+            open: (spec: SessionSpec) => there!.open(spec),
+          },
+        }),
       } as unknown as CrewMachines;
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, ops, workspace, specs } = setup(builder, {
+      const { supervisor, tasks, repos, ops, workspace, specs, sessions } = setup(builder, {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
         crewmates: [reviewer],
         machines,
       });
+      there = sessions;
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
       repos.configure(view.id, { delivery: "direct-pr" });
       const { taskId: builderId } = await supervisor.intake.commission({

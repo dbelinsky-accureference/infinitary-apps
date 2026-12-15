@@ -1319,7 +1319,7 @@ export class CrewTurns {
     if (settleWaited || this.core.options.tasks.get(task.id)?.pendingSettle) {
       // The settle's own outcome speaks for this boundary.
     } else if (recoverContext) {
-      void this.renewals.recoverContext(task);
+      void this.renewals.renewConversation(task, "context");
     } else if (this.core.options.tasks.get(task.id)?.shape?.model_switch) {
       // A switch to another model asked for mid-turn waits on the record and
       // runs at this boundary, ahead of a move to another computer, and
@@ -1516,11 +1516,18 @@ export class CrewTurns {
     const announce =
       options.announce === true && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""));
     // Every turn sent into a conversation over the model's context limit
-    // fails the same way: what woke the task opens a new conversation and
-    // goes there as its first turn.
-    if (task.contextSpent) {
+    // fails the same way, and a new review round is read by an independent
+    // reviewer: what woke the task opens a new conversation and goes there
+    // as its first turn.
+    const record = this.core.options.tasks.get(task.id);
+    const renewal = task.contextSpent
+      ? "context"
+      : record && this.core.sessions.waitingRestart(record)?.changed === "round"
+        ? "round"
+        : undefined;
+    if (renewal) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);
-      void this.renewals.recoverContext(task);
+      void this.renewals.renewConversation(task, renewal);
       return;
     }
     const ids = this.deliverRows(task.id, rows);

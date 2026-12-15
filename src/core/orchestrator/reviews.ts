@@ -91,6 +91,8 @@ export type ReviewsHost = {
   notifyOp: FirstmateHooks["notifyOp"];
   /** Steer a task as the host, answering no message or card. */
   steer(taskId: string, wake: TypedWake): Promise<unknown>;
+  /** Open a new conversation for a review's next round, at its next turn (`CrewSessions.queueRoundRestart`). */
+  newRound(reviewId: string): void;
   startTask(spec: {
     taskId: string;
     title: string;
@@ -1326,6 +1328,7 @@ export class Reviews {
       // or ended its turn without a verdict.
       return "again";
     }
+    this.host.newRound(review.id);
     await this.host.steer(review.id, {
       facts: {
         kind: "review-handoff",

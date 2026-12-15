@@ -432,7 +432,7 @@ export type TaskRuntime = {
   lastTurnUnexpected?: true;
   /**
    * This conversation is the one fresh conversation a context-limit failure
-   * opened (`CrewRenewals.recoverContext`), and no turn in it has ended clean
+   * opened (`CrewRenewals.renewConversation`), and no turn in it has ended clean
    * yet: a second context-limit failure is not recovered at once.
    */
   contextRecovered?: true;

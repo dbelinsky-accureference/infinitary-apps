@@ -296,6 +296,27 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
   expect(unopenable).toContain("could not be reopened");
 });
 
+// Forge issue #3, item 1: a review round is read by an independent reviewer, so the new
+// conversation it opens is told nothing that points back at the rounds before it.
+it("opens a new review round's conversation with no earlier transcript and no continuing task", () => {
+  const round = crewmateRestartText({
+    restart: { from: "round-1-conversation", changed: "round" },
+    taskKey: "FI3-8",
+    brief: "This work is grounded in FI3-7.",
+    reviewRest: true,
+    earlier: "/records/round-1-conversation.jsonl",
+  });
+  const [why] = round.split("\n\n");
+  expect(why).toContain("a new review round opens a new conversation");
+  expect(why).toContain("review the change afresh");
+  expect(round).not.toContain("/records/round-1-conversation.jsonl");
+  expect(round).not.toContain("transcript of your earlier conversation");
+  expect(round).not.toContain("You are continuing your task");
+  expect(round).not.toContain("do not redo work");
+  expect(round).toContain("This work is grounded in FI3-7.");
+  expect(round.endsWith("The message that brought you back follows.")).toBe(true);
+});
+
 // A user's report: GPT-6.x Sol crew sessions summarized near 483,600 tokens,
 // so a long build sent requests past the 272,000-token price step, where every
 // input token costs twice as much. INF-6693: every crewmate summarizes at

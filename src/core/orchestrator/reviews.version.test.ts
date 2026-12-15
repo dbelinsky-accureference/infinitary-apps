@@ -633,6 +633,78 @@ describe("a review bound to the version it read (INF-3141)", () => {
     }
   });
 
+  // Forge issue #3, item 1: each review round is read by an independent reviewer, so the
+  // builder's answer to a findings verdict opens a new reviewer conversation, served the whole
+  // assignment and no builder's report, with the answer as the message that brought it back.
+  it("opens a new reviewer conversation for the round a builder's answer returns, with no builder's report", async () => {
+    const fresh = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const env = setup(builder, { crewmates: [reviewer, fresh] });
+    const repo = gitRepo();
+    try {
+      const { repo: view } = await env.repos.setup({
+        kind: "adopt",
+        path: repo.dir,
+        name: repo.name,
+      });
+      env.repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId: builderId } = await env.supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+      });
+      await tick();
+      const built = "Intent: fix. Verified: the meter test passed ten runs on the final commit.";
+      await reportTurn(builder, builderId, built);
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(OLD);
+      const { taskId: reviewId } = await env.supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: builderId },
+      });
+      await tick();
+      expect(reviewer.promptCalls).toHaveLength(1);
+      await reviewTurn(env, reviewer, 1, reviewId, "F1: the flush is never awaited.", {
+        code: "findings",
+        findings: [
+          {
+            id: "F1",
+            severity: "warning",
+            file: "meter.test.ts",
+            line: 3,
+            text: "The flush is never awaited.",
+            action: "auto-fix",
+          },
+        ],
+      });
+      // The findings went to the builder as a fix handoff, which starts its turn.
+      await vi.waitFor(() => expect(builder.promptCalls.at(-1)).toContain("Auto-fix findings"));
+      const answer = "F1 is already awaited one line up; nothing to commit.";
+      await env.specs[0]?.onReport?.(answer);
+      await reportTurn(builder, builderId, answer);
+
+      await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+      expect(reviewer.promptCalls).toHaveLength(1);
+      expect(env.tasks.get(reviewId)?.sessionFile).toBe("/tmp/s2.jsonl");
+      const round = fresh.promptCalls[0] ?? "";
+      expect(round).toContain("a new review round opens a new conversation");
+      expect(round).not.toContain("You are continuing your task");
+      expect(round.split(REVIEW_BRIEF_OPENING)).toHaveLength(2);
+      expect(round.split("Assigned live-validation record:")).toHaveLength(2);
+      expect(round).not.toContain("Your review assignment changed since you last read it");
+      expect(round).not.toContain(built);
+      expect(round).not.toContain("The builder's report");
+      expect(round).toContain(`Host handoff from ${env.tasks.get(builderId)?.key}`);
+      expect(round).toContain(answer);
+    } finally {
+      repo.dispose();
+    }
+  });
+
   // INF-11899's plan, part b: a handoff after the builder's head moved lists the commits and
   // paths since the head the reviewer conversation read, read through the host's own wiring.
   it("lists the commits and paths since the head a reviewer conversation read when the builder commits again", async () => {

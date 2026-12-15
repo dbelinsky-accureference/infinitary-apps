@@ -541,13 +541,27 @@ export class CrewSessions {
   }
 
   /**
-   * A restart that waited for a model (`ModelWaitError`), still on the lane:
-   * its reason replaces the conversation the record still names, so the
-   * open that follows starts fresh as that restart asked, after a relaunch
-   * too. A row the delivery that opens it already claimed counts too, as no
-   * crewmate is held to hold it otherwise.
+   * A new round of a review: the reviewer's next turn opens a new conversation
+   * (`waitingRestart`), whether its crewmate is idle, busy or closed.
    */
-  private waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
+  queueRoundRestart(taskId: string): void {
+    const record = this.core.options.tasks.get(taskId);
+    if (!record?.sessionFile) return;
+    this.recordRestart(record.id, record.key || record.id, this.core.facts.machineOf(record.id), {
+      from: record.sessionFile,
+      changed: "round",
+    });
+  }
+
+  /**
+   * A restart still on the lane for the conversation the record names - one
+   * that waited for a model (`ModelWaitError`), or a new review round's: its
+   * reason replaces that conversation, so the open that follows starts fresh
+   * as that restart asked, after a relaunch too. A row the delivery that
+   * opens it already claimed counts too, as no crewmate is held to hold it
+   * otherwise.
+   */
+  waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
     if (!record.sessionFile) return undefined;
     const inbox = this.core.options.inbox;
     for (const row of [...inbox.allFor(record.id), ...inbox.inFlight(record.id)]) {
@@ -558,6 +572,7 @@ export class CrewSessions {
         (restart.changed === "context" ||
           restart.changed === "refused" ||
           restart.changed === "crashed" ||
+          restart.changed === "round" ||
           restart.changed === "repair") &&
         restart.from === record.sessionFile
       )

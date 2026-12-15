@@ -232,7 +232,7 @@ export function crewmateContractStamp(
 export type CrewmateRestart =
   | SessionRenewal
   | { from: string; changed: "unopenable" }
-  /** The earlier one reached its model's context limit and could not go on (`CrewRenewals.recoverContext`). */
+  /** The earlier one reached its model's context limit and could not go on (`CrewRenewals.renewConversation`). */
   | { from: string; changed: "context" }
   /** The provider kept refusing its requests the same way, and the first mate restarted it (`CrewRenewals.unstick`). */
   | { from: string; changed: "refused" }
@@ -241,6 +241,8 @@ export type CrewmateRestart =
    * twice in a row under its turn, and the first mate restarted it (`CrewRenewals.unstick`).
    */
   | { from: string; changed: "crashed" }
+  /** A builder's report opened a new round of its review, which an independent reviewer reads (`Reviews.returnToReview`). */
+  | { from: string; changed: "round" }
   /**
    * A repair of the approved change opened on the same task after its builder
    * rested while its approval waited (INF-10951 part 2; `repairLane.ts`): at
@@ -305,7 +307,10 @@ export function crewmateRestartText(input: {
         ? "your earlier conversation reached the model's context limit, so you continue in a new one."
         : restart.changed === "refused"
           ? "the provider refused your earlier conversation's requests the same way several times in a row, so the first mate restarted you in a new one."
-          : restart.changed === "repair"
+          : restart.changed === "round"
+            ? // i18n-exempt: served to the crewmate, never shown to a person
+              "a new review round opens a new conversation, so you read it as an independent reviewer holding nothing of earlier rounds beyond what your assignment serves: the review history's findings and the captain's answers, and the builder's answer in the message that follows. So review the change afresh."
+            : restart.changed === "repair"
             ? // i18n-exempt: served to the crewmate, never shown to a person
               `${mergeApprover(restart.issuer)} approved your change, and while it waited to merge your earlier conversation ended. Something now needs the approved change repaired, so you continue in a new conversation that repairs it.`
             : restart.changed === "crashed"
@@ -320,9 +325,14 @@ export function crewmateRestartText(input: {
                     : restart.changed.includes("prompt")
                       ? `the app was updated, and the instructions and tools you started this task under changed. ${kept}`
                       : `${HERE.this}'s own instructions and skills changed since your earlier conversation began. ${kept}`;
+  const round = restart.changed === "round";
   return [
     `Your conversation has restarted: ${why} Your earlier conversation is not in this one.`,
-    `You are continuing your task, not starting it. What you committed and changed is in your working copy, and your reports, your last card and your brief are on your task's record: read it with ${appTool("tasks")} (key ${input.taskKey}) before you act, and do not redo work it shows done.${input.earlier ? ` If you need more, the transcript of your earlier conversation is saved at ${input.earlier}; read only the parts you need.` : ""}`,
+    ...(round
+      ? []
+      : [
+          `You are continuing your task, not starting it. What you committed and changed is in your working copy, and your reports, your last card and your brief are on your task's record: read it with ${appTool("tasks")} (key ${input.taskKey}) before you act, and do not redo work it shows done.${input.earlier ? ` If you need more, the transcript of your earlier conversation is saved at ${input.earlier}; read only the parts you need.` : ""}`,
+        ]),
     ...(restart.changed === "repair" ? [repairRules(restart.head, restart.issuer)] : []),
     ...(input.brief
       ? [
