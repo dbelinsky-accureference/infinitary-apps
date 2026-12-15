@@ -1365,7 +1365,11 @@ export class Reviews {
         head: facts.headSha,
         stage: "reread",
         ...(facts.changeLines ? { lines: facts.changeLines } : {}),
-        ...(answers ? { excerpt } : {}),
+        ...(answers
+          ? { excerpt }
+          : answered && unchanged
+            ? { returns: "captain-answer" as const }
+            : {}),
         // The round this read makes: one past the verdicts already recorded.
         round: this.roundsOf(builder) + 1,
       },

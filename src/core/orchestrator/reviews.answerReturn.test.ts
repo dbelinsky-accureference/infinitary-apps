@@ -60,7 +60,7 @@ const AGAIN = "Still waiting on the code pass before the live proof; nothing new
 type Event = "call" | "ask" | "closing" | "checkBack" | "checkBackAsk" | "reverdict";
 
 /** A Careful builder whose open review returned F1 at its committed head. */
-async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) {
+async function reviewedBuilder(options: { card?: boolean; ask?: boolean; askOnly?: boolean } = {}) {
   const repo = gitRepo();
   const builder = fakeCrewmate();
   const reviewer = fakeCrewmate();
@@ -104,7 +104,7 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) 
     });
   await reviewTurn({ tasks, specs }, reviewer, reviewId, "F1 needs a hand-over.", {
     code: "findings",
-    findings: options.ask ? [F1, ASK] : [F1],
+    findings: options.askOnly ? [ASK] : options.ask ? [F1, ASK] : [F1],
   });
   // A reviewer's new round opens with its restart's words, the handoff after them.
   const handoffs = (crew: ReturnType<typeof fakeCrewmate>, stage: string) =>
@@ -293,6 +293,40 @@ describe("a builder's no-commit answer to its review's findings (INF-9867)", () 
       await vi.waitFor(() => expect(env.rereads()).toHaveLength(1));
       expect(env.rereads()[0]).toContain(`at ${env.head}: ${HAND_OVER}`);
       expect(env.rereads()[0]).not.toContain("your last verdict raised no finding to answer");
+    } finally {
+      env.repo.dispose();
+    }
+  });
+
+  it("tells the reviewer the captain answered its card at the version its verdict read, after a verdict with only a question for the captain", async () => {
+    const env = await reviewedBuilder({ askOnly: true });
+    try {
+      expect(env.fixes()).toEqual([]);
+      await bindTool(EMIT_CARD_TOOL, env.specs[1] as CrewmateSpec).run({
+        title: "Review of the repair set",
+        body: "<p>Does the held batch wait for the other repair?</p>",
+        actions: [
+          { id: "as-built", label: "Leave it as built", default: true },
+          { id: "wait", label: "It waits" },
+        ],
+      });
+      await reportTurn(env.reviewer, env.reviewId, "The card is up.");
+      const card = env.cardStore.listOpen().find((entry) => entry.taskId === env.reviewId);
+      if (!card) throw new Error("no review card is up");
+      const before = env.tasks.get(env.taskId)?.delivery;
+      env.supervisor.cardActions.act(card.id, "as-built", "chrome", { answers: [] });
+      await tick();
+      await env.builderReports("call", "Left the held batch as built, as the captain chose.");
+      await vi.waitFor(() => expect(env.rereads()).toHaveLength(1));
+      const after = env.tasks.get(env.taskId)?.delivery;
+      expect(after?.headSha).toBe(before?.headSha);
+      expect(after?.liveValidation).toEqual(before?.liveValidation);
+      const reread = env.rereads()[0];
+      expect(reread).toContain(
+        `at ${env.head}: the captain answered your Review finding card since your last verdict, and the change, its evidence and its validation state are as that verdict read them.`,
+      );
+      expect(reread).not.toContain("moved");
+      expect(reread).not.toContain("Left the held batch as built");
     } finally {
       env.repo.dispose();
     }

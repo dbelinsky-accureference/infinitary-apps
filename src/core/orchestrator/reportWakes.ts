@@ -44,8 +44,15 @@ export type ReportFacts =
       lines?: RoundLines;
     } & (
       | { stage: Exclude<ReviewHandoffData["stage"], "reread">; excerpt: string }
-      /** A reread carries no excerpt when the builder's report answers no finding. */
-      | { stage: "reread"; excerpt?: string }
+      /** A reread carries the builder's report only as its answer to the verdict's fixes. */
+      | { stage: "reread"; excerpt: string }
+      /**
+       * A reread with no answer returns for the captain's answer on the
+       * reviewer's card at the version its verdict read (`captain-answer`),
+       * or, with none named, for a change, evidence or validation state that
+       * moved since.
+       */
+      | { stage: "reread"; excerpt?: undefined; returns?: "captain-answer" }
     ))
   | {
       kind: "requested-response";
@@ -643,6 +650,10 @@ function requestedResponseNext(facts: Extract<ReportFacts, { kind: "requested-re
 const NO_ANSWER_WORDS =
   "your last verdict raised no finding to answer, and the change, its evidence or its validation state moved since.";
 
+// i18n-exempt: served to the reviewer crewmate in its handoff, stays English
+const CAPTAIN_ANSWER_WORDS =
+  "the captain answered your Review finding card since your last verdict, and the change, its evidence and its validation state are as that verdict read them.";
+
 const handoffLead = (facts: { from: string; head: string }) =>
   // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
   `Host handoff from ${facts.from} at ${facts.head}: `;
@@ -679,7 +690,11 @@ export const REPORT_WORDS: KindWords<ReportFacts> = {
   "review-handoff": (facts) => {
     const grown = facts.stage === "fix" ? grownFrom(facts.history, facts.lines) : undefined;
     // i18n-exempt: served to the crewmate in its handoff, stays English
-    return `${handoffLead(facts)}${facts.excerpt ?? NO_ANSWER_WORDS}${facts.lines ? `\nThe host counted the whole change at ${facts.head}: ${roundLinesWords(facts.lines)}.` : ""}${facts.findings?.length ? `\n${facts.stage === "card" ? "Findings for the captain" : "Auto-fix findings"}:\n${facts.findings.map((line) => `- ${line}`).join("\n")}` : ""}${facts.history?.length ? `\n${renderReviewHistory(facts.history)}\n` : ""}\n${REVIEW_HANDOFF_NEXT[facts.stage]}${grown ? `\n${outgrownFixRule(grown)}` : ""}`;
+    const unanswered =
+      "returns" in facts && facts.returns === "captain-answer"
+        ? CAPTAIN_ANSWER_WORDS
+        : NO_ANSWER_WORDS;
+    return `${handoffLead(facts)}${facts.excerpt ?? unanswered}${facts.lines ? `\nThe host counted the whole change at ${facts.head}: ${roundLinesWords(facts.lines)}.` : ""}${facts.findings?.length ? `\n${facts.stage === "card" ? "Findings for the captain" : "Auto-fix findings"}:\n${facts.findings.map((line) => `- ${line}`).join("\n")}` : ""}${facts.history?.length ? `\n${renderReviewHistory(facts.history)}\n` : ""}\n${REVIEW_HANDOFF_NEXT[facts.stage]}${grown ? `\n${outgrownFixRule(grown)}` : ""}`;
   },
   "requested-response": (facts) =>
     `${REQUESTED_RESPONSE_OPENING}${facts.responseId} to request ${facts.requestId} for task ${facts.taskId}, submitted by task ${facts.contributorTask} (${facts.status}). Request: ${facts.question}\nResponse: ${facts.excerpt}\nThis is a saved response, independent of later reports and continuing work. Handling acknowledges delivery, not correctness. ${requestedResponseNext(facts)}`,
