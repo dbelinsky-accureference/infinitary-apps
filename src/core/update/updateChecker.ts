@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { SENDS_ACTIVE_MARKS } from "@shared/activeMarks";
 import type { AppFollowReason, AppFollowResult } from "@shared/appFollow";
 import type { DeviceChip } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
@@ -23,13 +24,7 @@ import {
   readLinuxInstallation,
 } from "./linuxInstall";
 import { createMacUpdateChecker, type MacUpdateDriver } from "./macUpdates";
-import {
-  BUILDS_URL,
-  type BuildDownload,
-  buildOfferFor,
-  parseBuilds,
-  WINDOWS_INSTALLER,
-} from "./releaseBuilds";
+import { type BuildDownload, buildOfferFor, parseBuilds, WINDOWS_INSTALLER } from "./releaseBuilds";
 import { PUBLIC_RELEASE_NAMES, publicBuildsUrl, releaseSource } from "./releaseSource";
 import { createSourceUpdateChecker } from "./sourceUpdates";
 import {
@@ -289,9 +284,11 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
 
   const linux = options.linux;
   const windows = linux ? undefined : options.windows;
-  // Both read the builds file of this build's own tap, never a cask's.
+  // Both read this build's own builds file, never a cask's.
   const readsBuilds = !!(linux || windows);
   const buildsUrl = options.buildsUrl ?? publicBuildsUrl;
+  const tap = options.buildsUrl ? null : releaseSource.tapBuilds;
+  const pageNames = releaseSource.tapBuilds?.names ?? PUBLIC_RELEASE_NAMES;
   // The offer each channel's last good status was read from, for install().
   const lastOffer = new Map<string, Offer | null>();
   let installing = false;
@@ -390,21 +387,26 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
       if (response.ok) mark?.answered();
     } catch (error) {
       // INF-1613: before the bucket/domain exists, newly released Linux copies still read the tap.
-      if (options.buildsUrl) throw error;
+      if (!tap) throw error;
       fromTap = true;
-      response = await fetchImpl(BUILDS_URL, {
+      response = await fetchImpl(tap.url, {
         headers: { Accept: "application/json", ...REQUEST_HEADERS },
       });
     }
     // Keep historical downloads reachable before the new host's first publication.
-    if (response.status === 404 && !options.buildsUrl && !fromTap)
-      response = await fetchImpl(BUILDS_URL, {
+    if (response.status === 404 && tap && !fromTap) {
+      fromTap = true;
+      response = await fetchImpl(tap.url, {
         headers: { Accept: "application/json", ...REQUEST_HEADERS },
       });
+    }
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Update builds request failed: ${response.status}`);
     const data: unknown = await response.json();
-    const builds = parseBuilds(data, PUBLIC_RELEASE_NAMES) ?? parseBuilds(data);
+    // A source with no tap of its own takes no tap's builds, even from its own feed.
+    const builds =
+      parseBuilds(data, PUBLIC_RELEASE_NAMES) ??
+      (releaseSource.tapBuilds ? parseBuilds(data, fromTap && tap ? tap.names : TAP) : null);
     if (!builds) throw new Error("Update builds are invalid");
     const offer = buildOfferFor(builds, channel, where);
     return offer
@@ -494,7 +496,6 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   async function getStatus(): Promise<UpdateStatus> {
     await options.policy?.ready;
     const channel = channelNow();
-    // Linux and Windows have no casks: an installation there always reads this build's own tap.
     const tap = readsBuilds ? TAP : tapNow();
     const fake = simulated(channel, tap);
     if (fake) return fake;
@@ -536,7 +537,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   async function openReleasePage(): Promise<void> {
     const status = await getStatus();
     await openExternal(
-      status.releaseUrl ?? releasesPageFor(status.channel, readsBuilds ? TAP : tapNow()),
+      status.releaseUrl ?? releasesPageFor(status.channel, readsBuilds ? pageNames : tapNow()),
     );
   }
 
@@ -593,7 +594,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
         version: offer.version,
         channel,
         download,
-        page: offer.url ?? releasesPageFor(channel, TAP),
+        page: offer.url ?? releasesPageFor(channel, pageNames),
       };
       return (beforeReplace) => installWindows(plan, beforeReplace);
     }
@@ -919,7 +920,9 @@ export function createInstalledUpdateChecker(
       saving,
       ...(policy ? { policy } : {}),
       // An installed copy marks its feed reads; a development or source run sends nothing new.
-      ...(app.packaged ? { activeMarks: createActiveMarks(app.userDataDir) } : {}),
+      ...(app.packaged && SENDS_ACTIVE_MARKS
+        ? { activeMarks: createActiveMarks(app.userDataDir) }
+        : {}),
     });
   }
   // An installed Linux app knows which package it came from; a run from
@@ -1008,7 +1011,9 @@ export function createInstalledUpdateChecker(
     ...(windows ? { windows } : {}),
     ...(windowsHandOver ? { windowsHandOverProblem: windowsHandOverProblem(windowsHandOver) } : {}),
     ...(overrides.buildsUrl ? { buildsUrl: overrides.buildsUrl } : {}),
-    ...(linux && app.packaged ? { activeMarks: createActiveMarks(app.userDataDir) } : {}),
+    ...(linux && app.packaged && SENDS_ACTIVE_MARKS
+      ? { activeMarks: createActiveMarks(app.userDataDir) }
+      : {}),
     // A copy that takes its channel's newest from its own window offers
     // Stable or Alpha in Settings, as a direct Mac copy does; Homebrew, Arch
     // and NixOS copies follow the channel their package manager installs.

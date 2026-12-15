@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises";
 import type { DeviceChip } from "@shared/devices";
 import type { SystemPackageKind } from "@shared/workUpdate";
 import { BUILDS_FILE, BUILDS_URL, parseBuilds } from "../update/releaseBuilds";
-import { PUBLIC_RELEASE_NAMES, publicBuildsUrl } from "../update/releaseSource";
+import { PUBLIC_RELEASE_NAMES, publicBuildsUrl, releaseSource } from "../update/releaseSource";
 import { buildDownloadUrl, INFINITARY_TAP, publicTagFor, TAP_REPO } from "../update/updateChannels";
 import { LINUX_APP_FILE } from "./farSystems";
 
@@ -25,8 +25,10 @@ import { LINUX_APP_FILE } from "./farSystems";
  * The Firstmate published for another system, at this computer's own
  * version (docs/devices.md, "Infinitary for another system"): a Mac's
  * universal zip, a Windows x64 app zip, or Linux's AppImage or Ubuntu
- * package on x64 or arm64, from this version's release on the public tap.
- * Its SHA-256 is the one the tap's builds file names for this
+ * package on x64 or arm64, from this version's release at the release
+ * source, or on its Homebrew tap when the source names one and has no such
+ * release (`releaseSource.tapBuilds`).
+ * Its SHA-256 is the one that source's builds file names for this
  * version (`infinitary-builds.json`), written after the release fetched
  * every file back and checked it; a version the file no longer names is
  * checked against the `.sha256` its release publishes beside the file. The
@@ -73,7 +75,7 @@ export type PublishedBuildsOptions = {
   /** Where the checked bytes are kept: `devices/builds/` in the app's own data. */
   dir: string;
   fetchImpl?: typeof fetch;
-  /** The builds file; the tap's own unless a test stands one in. */
+  /** The builds file; the release source's own unless a test stands one in. */
   buildsUrl?: string;
   maxBytes?: number;
 };
@@ -190,14 +192,15 @@ export class PublishedBuilds {
     asset: string | null,
     signal?: AbortSignal,
   ): Promise<{ url: string; sha256: string } | null> {
-    const { version } = this.options;
+    const { version, buildsUrl } = this.options;
     // Old release links remain valid; an exact historical version may still live on the tap.
+    const tap = buildsUrl ? { url: buildsUrl, names: INFINITARY_TAP } : releaseSource.tapBuilds;
     const sources = [
-      { url: this.options.buildsUrl ?? publicBuildsUrl, names: PUBLIC_RELEASE_NAMES },
-      { url: this.options.buildsUrl ?? BUILDS_URL, names: INFINITARY_TAP },
+      { url: buildsUrl ?? publicBuildsUrl, names: PUBLIC_RELEASE_NAMES },
+      ...(tap ? [tap] : []),
     ];
     for (const source of sources) {
-      const allowUnreachable = !this.options.buildsUrl && source.url === publicBuildsUrl;
+      const allowUnreachable = !buildsUrl && source.url === publicBuildsUrl;
       const builds = await this.readJson(source.url, signal, allowUnreachable);
       const parsed = builds === null ? null : parseBuilds(builds, source.names);
       for (const entry of [parsed?.channels.stable, parsed?.channels.alpha]) {

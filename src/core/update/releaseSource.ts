@@ -1,9 +1,20 @@
 import configuration from "../../../packaging/release-source.json" with { type: "json" };
-import { INFINITARY_TAP, type TapNames } from "./updateChannels";
+import { buildsUrlOf, INFINITARY_TAP, type TapNames } from "./updateChannels";
 
-/** Build-owned destination, never a runtime environment override in a distributed app. */
-export function releaseSourceFor(repository: string, downloadBase: string, releasePage: string) {
-  if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repository)) {
+const REPOSITORY = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
+
+/**
+ * Build-owned destination, never a runtime environment override in a distributed app.
+ * An omitted `tap` keeps Infinitary's own: a stable promotes an older alpha's
+ * commit, whose file predates the field (docs/alpha.md, "Download storage").
+ */
+export function releaseSourceFor(
+  repository: string,
+  downloadBase: string,
+  releasePage: string,
+  tap: string | null = INFINITARY_TAP.repo,
+) {
+  if (!REPOSITORY.test(repository) || (tap !== null && !REPOSITORY.test(tap))) {
     throw new Error("Invalid public release destination");
   }
   const base = new URL(downloadBase);
@@ -14,7 +25,7 @@ export function releaseSourceFor(repository: string, downloadBase: string, relea
     base.password ||
     base.search ||
     base.hash ||
-    base.pathname !== "/" ||
+    !base.pathname.endsWith("/") ||
     page.protocol !== "https:" ||
     page.username ||
     page.password ||
@@ -22,12 +33,14 @@ export function releaseSourceFor(repository: string, downloadBase: string, relea
   ) {
     throw new Error("Invalid public download address");
   }
+  const tapNames = tap === null ? null : { ...INFINITARY_TAP, repo: tap };
   return {
     repository,
     downloadBase: base.href,
     feedUrl: new URL("feeds/", base).href,
     releasesUrl: page.href,
     releaseUrl: (_version: string) => page.href,
+    tapBuilds: tapNames && { url: buildsUrlOf(tapNames), names: tapNames },
   };
 }
 
@@ -35,6 +48,7 @@ export const releaseSource = releaseSourceFor(
   configuration.repository,
   configuration.downloadBase,
   configuration.releasePage,
+  configuration.tap,
 );
 
 /** The existing target/build schemas at the selected host, without cask publication. */

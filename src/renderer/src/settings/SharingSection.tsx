@@ -1,3 +1,4 @@
+import { SENDS_ACTIVE_MARKS } from "@shared/activeMarks";
 import {
   DIAGNOSTIC_EVENT_NAMES,
   DIAGNOSTIC_EVENTS,
@@ -162,12 +163,14 @@ export function SharingSectionView({
         ) : null}
         {/* The one thing that leaves for us whatever the switches say: the update
             check's active mark (docs/sharing.md, "The update check's active mark"). */}
-        <p
-          data-sharing-update-check
-          style={{ margin: 0, fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}
-        >
-          {m.settingsSharingUpdateCheck()}
-        </p>
+        {SENDS_ACTIVE_MARKS ? (
+          <p
+            data-sharing-update-check
+            style={{ margin: 0, fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}
+          >
+            {m.settingsSharingUpdateCheck()}
+          </p>
+        ) : null}
         <div data-sharing-privacy>
           <Button
             variant="secondary"

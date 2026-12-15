@@ -45,6 +45,9 @@ for (const file of PROBE_FILES) {
 
 // Module mocks, process-state writers and cold-cache fixture guards retain isolation.
 const isolatedUnit = [
+  // Stand in for a fork's release source by mocking packaging/release-source.json.
+  "tests/download-source-tap.test.ts",
+  "src/renderer/src/settings/SharingSection.releaseSource.test.tsx",
   // Sets Node's process-wide TLS key exchange default.
   "src/main/hybridKeyExchange.test.ts",
   "src/core/selfSource/resolveAsync.test.ts",

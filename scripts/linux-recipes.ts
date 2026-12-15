@@ -72,7 +72,7 @@ export function tapUrl(version: string, debName: string): string {
   }
   const { downloadBase } = JSON.parse(readFileSync(join(root, "packaging/release-source.json"), "utf8"));
   const base = new URL(downloadBase);
-  if (base.protocol !== "https:" || base.username || base.password || base.pathname !== "/" || base.search || base.hash)
+  if (base.protocol !== "https:" || base.username || base.password || !base.pathname.endsWith("/") || base.search || base.hash)
     throw new Error("Invalid public release destination");
   return new URL(`releases/v${version}/${debName}`, base).href;
 }
