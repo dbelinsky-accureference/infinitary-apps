@@ -471,7 +471,8 @@ export class CrewStarts {
     try {
       // A start born active, such as a review the host opened, takes its
       // seat here; a queued start took its seat before its claim. Two born
-      // in one tick each count the other, and the queue starts them apart.
+      // in one tick each count the other: with one seat for the two, both go
+      // back in line and the queue starts one at a time.
       if (spec.fresh && record) stopForCrewLimit(this.core, record, machine);
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
