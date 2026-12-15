@@ -409,6 +409,11 @@ export type CrewSupervisorOptions = {
    */
   crewLimit?: () => import("@shared/crewLimit").CrewLimit;
   /**
+   * Whether a computer on the devices list runs as another user on this
+   * computer (`DevicePairing.onThisMac`): its crewmates run on this one.
+   */
+  onThisMac?: (deviceId: string) => boolean;
+  /**
    * The crew's approval mode and review rules on a computer, by its machine
    * id: the person's Crew actions pick within the strictest of the home's
    * and that computer's policy (docs/managed-policy.md, "Approval modes").

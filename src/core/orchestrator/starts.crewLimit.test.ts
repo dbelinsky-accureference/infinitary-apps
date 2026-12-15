@@ -198,6 +198,17 @@ describe("a limit on running crewmates", () => {
     expect(tasks.get("here")?.status).toBe("active");
   });
 
+  it("counts another user's crewmates on this computer against this computer's limit", async () => {
+    const { supervisor, tasks } = setup(fakeCrewmate(), {
+      crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+      onThisMac: (deviceId) => deviceId === "other-user",
+    });
+    running(tasks, "as-other-user", { deviceId: "other-user" });
+    queued(tasks, "here");
+    await supervisor.starts.dispatchQueuedTask("here");
+    expect(tasks.get("here")?.status).toBe("open");
+  });
+
   it("holds the captain's Start now while this computer runs its limit", async () => {
     const { supervisor, tasks } = harness({ builders: 1 });
     running(tasks, "a");

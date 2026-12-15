@@ -183,7 +183,10 @@ export function startHomeCrew({
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns">;
+  homeDevices: Pick<
+    HomeDevices,
+    "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns" | "pairing"
+  >;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -309,6 +312,7 @@ export function startHomeCrew({
     policyOf: (taskId) => taskPolicy(later.port(), tasks.get(taskId)?.deviceId ?? null),
     summaryPoint: () => settings.getSummaryPoint(),
     crewLimit: () => settings.getCrewLimit(),
+    onThisMac: (deviceId) => homeDevices.pairing.onThisMac(deviceId),
     crewApproval,
     actionGate: (taskId, machineId, action, signal, approval) =>
       actionGate.decide(taskId, machineId, action, signal, approval),

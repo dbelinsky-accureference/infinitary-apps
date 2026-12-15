@@ -396,6 +396,7 @@ export type SetupExtras = {
   /** The home's Settings choice of where conversations summarize (INF-6693). */
   summaryPoint?: CrewSupervisorOptions["summaryPoint"];
   crewLimit?: CrewSupervisorOptions["crewLimit"];
+  onThisMac?: CrewSupervisorOptions["onThisMac"];
   /** Where the captain's input comes from (docs/devices.md, "Where the captain is"). */
   captainPlaces?: CrewSupervisorOptions["captainPlaces"];
   /** The commit name a crewmate session's shell carries (`workspace/commitName.ts`). */
@@ -762,6 +763,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.summaryPoint ? { summaryPoint: extras.summaryPoint } : {}),
     ...(extras.crewLimit ? { crewLimit: extras.crewLimit } : {}),
+    ...(extras.onThisMac ? { onThisMac: extras.onThisMac } : {}),
     ...(extras.takesNoWorkUntilUpdated
       ? { takesNoWorkUntilUpdated: extras.takesNoWorkUntilUpdated }
       : {}),

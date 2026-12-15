@@ -39,12 +39,17 @@ export function crewLimitWait(
   const onComputer = review ? limit.reviews : limit.builders;
   const inProject = review ? undefined : limit.projects?.[record.projectId];
   if (onComputer === null && inProject === undefined) return undefined;
-  const machine = computer ?? LOCAL_MACHINE_ID;
+  // Another user on this computer runs on its hardware, so it shares this computer's limit.
+  const hardware = (device: string | null) =>
+    device === null || device === LOCAL_MACHINE_ID || core.options.onThisMac?.(device)
+      ? LOCAL_MACHINE_ID
+      : device;
+  const machine = hardware(computer);
   let here = 0;
   let project = 0;
   for (const other of core.options.tasks.listActive()) {
     if (other.id === record.id || !runs(other) || reviews(other) !== review) continue;
-    if ((other.deviceId ?? LOCAL_MACHINE_ID) === machine) here += 1;
+    if (hardware(other.deviceId ?? null) === machine) here += 1;
     if (other.projectId === record.projectId) project += 1;
   }
   if (onComputer !== null && here >= onComputer) {
