@@ -616,7 +616,6 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(second).toMatch(
         /Left out as unchanged since your last read: [^\n]*the push condition/,
       );
-      // The lookup each served pointer names, through the reviewer's own tasks tool.
       const lookup = async (served: string) => {
         const [, key, field] =
           /read them with tasks(?:, key ([^,\s]+))?(?:, field (\w+))?/.exec(served) ?? [];
@@ -719,7 +718,6 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(round).not.toContain("The builder's report");
       expect(round).toContain(`Host handoff from ${env.tasks.get(builderId)?.key}`);
       expect(round).toContain(answer);
-      // The review's Activity line for the new conversation follows the reader's language.
       const renewals = env.tasks
         .timeline(reviewId)
         .filter((event) => event.kind === "note" && event.text.includes("new review round"));

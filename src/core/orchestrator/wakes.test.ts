@@ -608,7 +608,6 @@ describe("renderWake", () => {
     expect(REVIEW_HANDOFF_NEXT.fix).toContain(
       "Your next report without a check-back is your answer to these findings, which a new reviewer conversation reads: for each finding, the fix and its commit, or why you dispute it or cannot make it, and no account of how you built the change.",
     );
-    // A reread after a verdict with no findings carries no words of the builder's.
     expect(
       renderWake({
         facts: { kind: "review-handoff", from: "FI3-8", head: "0123456789ab", stage: "reread" },

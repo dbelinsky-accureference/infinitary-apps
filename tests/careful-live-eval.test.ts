@@ -364,7 +364,6 @@ try {
       "A check whose result there is missing, still running, failed or from another version is a finding that blocks";
     const checkOutput = (name: string) =>
       readFile(join(packet, name, "evidence", "repeats.txt"), "utf8");
-    // A reviewer reads no report of the builder's: the check's output is in its evidence folder.
     for (const name of [
       "reviewer",
       "owed-check",

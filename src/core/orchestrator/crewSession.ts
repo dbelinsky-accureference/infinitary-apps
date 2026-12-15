@@ -329,7 +329,6 @@ export function crewmateRestartText(input: {
 const REVIEW_ROUND_WHY =
   "a new review round opens a new conversation, so you read it as an independent reviewer holding nothing of earlier rounds beyond what your assignment serves: the review history's findings and the answers to them, and the message that follows. So review the change afresh.";
 
-/** Why a crewmate's conversation was replaced, for every restart that continues its task. */
 function restartWhy(restart: Exclude<CrewmateRestart, { changed: "round" }>): string {
   const kept =
     "A reopened conversation would have kept the old ones, so you continue in a new conversation on the current ones.";

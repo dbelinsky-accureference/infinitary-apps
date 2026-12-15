@@ -611,9 +611,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     conversations.set(spec.owner, [...(conversations.get(spec.owner) ?? []), session]);
     return session;
   });
-  /** Every conversation a task opened on the harness's fakes, oldest first. */
   const conversationsOf = (taskId: string): FakeCrewmate[] => conversations.get(taskId) ?? [];
-  /** The conversation a task holds now, such as a review's next round. */
   const conversationOf = (taskId: string): FakeCrewmate => {
     const session = conversationsOf(taskId).at(-1);
     if (!session) throw new Error(`${taskId} opened no conversation on the harness's fakes.`);

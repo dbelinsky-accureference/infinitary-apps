@@ -122,7 +122,6 @@ async function reviewedBuilder(builder = fakeCrewmate()) {
     taskId,
     reviewId,
     builder,
-    /** The reviewer conversation the review holds now: each round opens its own. */
     get reviewer() {
       return env.conversationOf(reviewId);
     },

@@ -395,8 +395,9 @@ export class CrewSessions {
    * What a crewmate whose conversation replaced its task's earlier one is
    * told first, queued once on its lane: the brief its first turn served,
    * read back off the record (a review's without its review section, which
-   * its current assignment carries, `refreshReview`), and where its earlier conversation's
-   * transcript is saved on the computer it runs on. The turn that brings it
+   * its current assignment carries, `refreshReview`), and, for every restart
+   * but a new review round's, where its earlier conversation's transcript is
+   * saved on the computer it runs on. The turn that brings it
    * back serves the wake first, and a quit before that turn ends clean
    * still has the row.
    */

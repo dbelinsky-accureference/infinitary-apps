@@ -50,7 +50,6 @@ describe("a review quiet after its builder's repairs", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      // The review's second round, in a conversation of its own.
       const round = fakeCrewmate({
         sessionId: "s2",
         resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },

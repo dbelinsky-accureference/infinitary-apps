@@ -272,7 +272,6 @@ async function preparePacket(output: string, family: "claude" | "codex", arm: To
         },
         context,
       );
-      // The required check's output at each version, as the builder saves it in its evidence folder.
       const repeats = join(dir, "evidence", "repeats.txt");
       const at = id === "pre-push-confirmed" ? head : EARLIER_HEAD;
       await writeFile(

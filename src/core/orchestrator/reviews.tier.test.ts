@@ -1283,7 +1283,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      /** Every prompt the review's conversations took, oldest first. */
       const prompted = () => conversationsOf(reviewId).flatMap((crew) => crew.promptCalls);
       await reviewTurn(
         { tasks, specs },

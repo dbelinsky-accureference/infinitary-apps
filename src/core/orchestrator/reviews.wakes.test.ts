@@ -292,7 +292,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         expect(received(...conversationsOf(reviewId))).toContain(
           `An earlier review already passed the code at this exact version, ${head}. Do not review the code again: this turn is the proof read.`,
         );
-        // A proof handoff asks the builder for no answer to findings.
         expect(received(conversationOf(proofRead))).toContain("Host handoff from");
         expect(received(conversationOf(proofRead))).not.toContain(proved);
         const b2 = ops.length;

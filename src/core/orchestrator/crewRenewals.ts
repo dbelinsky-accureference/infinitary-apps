@@ -20,7 +20,6 @@ export const CONTEXT_CONTINUE_TEXT =
 /** The task's timeline line when a new conversation replaces one over the model's context limit. */
 const CONTEXT_RENEWED_NOTE =
   "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
-/** Why its conversation was let go, in the failed turn the first mate hears when no new one opens. */
 // i18n-exempt: served to the first mate's model, which reads English
 const RENEWAL_FAILED_LEADS = {
   context: "its conversation reached the model's context limit",

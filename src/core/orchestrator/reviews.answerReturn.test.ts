@@ -145,7 +145,6 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) 
     head,
     taskId,
     reviewId,
-    /** The reviewer conversation the review holds now: each round opens its own. */
     get reviewer() {
       return env.conversationOf(reviewId);
     },

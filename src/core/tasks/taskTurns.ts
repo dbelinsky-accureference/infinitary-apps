@@ -1004,13 +1004,6 @@ function holdRefusal(
               : undefined;
 }
 
-/**
- * The captain's words' span in the text the timeline keeps. It stands on
- * the text it was measured on; when redaction changed that text, such as a
- * secret in a pasted log, it is measured again on the redacted words, so
- * their line still shows their words and the file's row, never the
- * preview. Without a place that fits, the steer keeps no span.
- */
 /** A review handoff's record, its answer's span moved to where redaction left it, or dropped. */
 function handoffIn(
   kept: string,
@@ -1023,6 +1016,13 @@ function handoffIn(
   return moved ? { ...rest, answer: moved } : rest;
 }
 
+/**
+ * The captain's words' span in the text the timeline keeps. It stands on
+ * the text it was measured on; when redaction changed that text, such as a
+ * secret in a pasted log, it is measured again on the redacted words, so
+ * their line still shows their words and the file's row, never the
+ * preview. Without a place that fits, the steer keeps no span.
+ */
 function spanIn(
   kept: string,
   original: string,

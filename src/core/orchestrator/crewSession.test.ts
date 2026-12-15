@@ -297,7 +297,7 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
 });
 
 // A review round is read by an independent reviewer: its new conversation
-// names no earlier transcript, and only the review history carries earlier rounds.
+// names no earlier transcript.
 it("opens a new review round's conversation with no earlier transcript and no continuing task", () => {
   const round = crewmateRestartText({
     restart: { from: "round-1-conversation", changed: "round", verdict: 1 },
