@@ -935,28 +935,29 @@ export class ChangePresentations {
   }
 
   /**
-   * Rewrite only the Review log on the change whose story was published
-   * (docs/forge.md, "The Review log"); the story and its record stay as they are.
+   * Rewrite only the Review log on each change whose story was published,
+   * found by the branch and number its record keeps (docs/forge.md, "The
+   * Review log"); the story and its record stay as they are.
    */
-  async refreshReviewLog(taskId: string, forge: Forge, branch: string): Promise<void> {
-    await this.serial(taskId, async () => {
-      const record = this.options.tasks.delivery.changePresentation(taskId, branch);
-      const published = record?.published;
-      const story = record?.revisions.find((saved) => saved.revision === published?.revision);
-      if (
-        !published ||
-        !story ||
-        !hostedPresentation(story.destination) ||
-        forge.storyInComment ||
-        !forge.updateChangeBody
-      )
-        return;
-      const change = await forge.changeFor(branch);
-      if (!change || change.number !== published.number) return;
-      const now = presentationLines(change.body ?? "");
-      const body = withReviewRounds(this.options.tasks, taskId, now, story.destination);
-      if (body !== now) await forge.updateChangeBody(change, body);
-    });
+  async refreshReviewLog(taskId: string, forge: Forge): Promise<void> {
+    if (forge.storyInComment || !forge.updateChangeBody) return;
+    const update = forge.updateChangeBody.bind(forge);
+    const record = this.options.tasks.get(taskId);
+    if (!record) return;
+    for (const ledger of storyLedgers(record.delivery)) {
+      const published = ledger.published;
+      const story = ledger.revisions.find((saved) => saved.revision === published?.revision);
+      if (!published || !story || ledger.forkNumber !== undefined) continue;
+      if (!hostedPresentation(story.destination)) continue;
+      const branch = ledger.branch ?? record.branch;
+      await this.serial(taskId, async () => {
+        const change = await forge.changeFor(branch);
+        if (!change || change.number !== published.number) return;
+        const now = presentationLines(change.body ?? "");
+        const body = withReviewRounds(this.options.tasks, taskId, now, story.destination);
+        if (body !== now) await update(change, body);
+      });
+    }
   }
 
   /** Send each selected file once, by its receipt; a failed or uncertain upload stops before any write. */

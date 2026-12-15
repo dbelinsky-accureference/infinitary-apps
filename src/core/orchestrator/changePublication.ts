@@ -476,18 +476,11 @@ export class ChangePublication {
     return { ...completion, revision: shown };
   }
 
-  /**
-   * Rewrite the Review log on the task's own pull request, the change on the
-   * branch `open_change` publishes (docs/forge.md, "The Review log").
-   */
+  /** Rewrite the Review log on the task's published pull requests (docs/forge.md, "The Review log"). */
   async refreshReviewLog(taskId: string): Promise<void> {
-    const presentations = this.options.presentations;
-    if (!presentations) return;
     const located = this.context.locate(taskId, "open", "own");
     if ("said" in located) return;
-    const branch =
-      (await this.presentationBranch(taskId, "own").catch(() => undefined)) ?? located.branch;
-    await presentations.refreshReviewLog(taskId, located.forge, branch);
+    await this.options.presentations?.refreshReviewLog(taskId, located.forge);
   }
 
   /**

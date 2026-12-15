@@ -141,7 +141,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     at.change = { ...(at.change as ForgeChange), body: `${body(at)}\n\nA person's closing note.` };
     review.answer(ANSWER, PUBLIC_ANSWER);
     review.round("pass", []);
-    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    await at.service.refreshReviewLog(TASK, at.forge);
     expect(body(at)).toBe(
       `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE.replace("No answer yet.", "Awaited the flush\\.")}\n\n${ROUND_TWO}\n\nA person's closing note.`,
     );
@@ -149,7 +149,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(at.tasks.delivery.changePresentation(TASK)?.published).toEqual(published);
     // Nothing changed since: nothing is sent.
     const sent = at.update.mock.calls.length;
-    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    await at.service.refreshReviewLog(TASK, at.forge);
     expect(at.update).toHaveBeenCalledTimes(sent);
   });
 
@@ -218,7 +218,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     await at.publish();
     at.change = { ...(at.change as ForgeChange), body: story(at) };
     review.round("findings", [F1, F2], ACCOUNT);
-    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    await at.service.refreshReviewLog(TASK, at.forge);
     expect(body(at)).toBe(`${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
     await at.publish(1, undefined, { from: "", to: "Closes #12" });
     expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
@@ -236,9 +236,9 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       number: 1,
       url: "https://github.com/example-studio/evidence-sample/pull/1",
     };
-    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    await at.service.refreshReviewLog(TASK, at.forge);
     await at.prepare();
-    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    await at.service.refreshReviewLog(TASK, at.forge);
     expect(at.update).not.toHaveBeenCalled();
     expect(body(at)).toBe("Closes #24");
   });
@@ -252,7 +252,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     const squash = (await at.service.assertPublished(TASK, change, at.forge, 1)).squashMessage;
     review.answer(ANSWER, "BREAKING CHANGE: the old reader is gone.");
     review.round("pass", []);
-    await at.service.refreshReviewLog(TASK, at.forge, BRANCH);
+    await at.service.refreshReviewLog(TASK, at.forge);
     expect(body(at)).toContain("BREAKING CHANGE: the old reader is gone\\.");
     expect(
       (await at.service.assertPublished(TASK, at.change as ForgeChange, at.forge, 1)).squashMessage,

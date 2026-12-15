@@ -315,7 +315,6 @@ describe("shared story delivery boundaries", () => {
     expect(at.update).toHaveBeenCalledTimes(1);
   });
 
-  // The Review log is written on the change open_change published, with the story left as published.
   it("rewrites only the Review log on the published pull request after a review round", async () => {
     const at = await saved();
     const region = at.forge.change?.body ?? "";
@@ -334,7 +333,7 @@ describe("shared story delivery boundaries", () => {
     );
     await at.service.publication.refreshReviewLog("ab12cd34");
     expect(at.forge.change?.body).toBe(
-      `${region}\n\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n\n**Findings**\n\nNo findings.\n\n</details>`,
+      `${region}\n\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n\n**Findings**\n\nNo findings.\n\n**Response**\n\nNothing to answer.\n\n</details>`,
     );
     expect(at.update).toHaveBeenCalledTimes(1);
   });
@@ -1158,6 +1157,25 @@ describe("shared story delivery boundaries", () => {
         branch: named,
         number: 1653,
       });
+
+      // A round recorded while the own branch stays checked out reaches the named pull request.
+      seedTask(at.tasks, {
+        id: "review",
+        title: "Review: translate task record details",
+        status: "idle",
+        parentId: "ab12cd34",
+        shape: { kind: "review", kind_source: "host:review", basis: "ab12cd34" },
+      });
+      seedDelivery(
+        at.tasks,
+        "ab12cd34",
+        { reviewVerdict: "pass", reviewSha: original },
+        { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+      );
+      await at.service.publication.refreshReviewLog("ab12cd34");
+      expect(at.forge.change?.body).toContain(
+        "## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>",
+      );
 
       // While the own branch stays checked out, the card calls say how to show the named branch's.
       const howTo = `${named}, the task's current change, keeps story revision 1; its merge card follows the branch the working copy has checked out. Check out ${named}`;
