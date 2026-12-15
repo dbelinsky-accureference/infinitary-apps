@@ -1,5 +1,9 @@
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { ACTIVE_MARK_FILE, ACTIVE_MARK_HEADER } from "../src/core/update/activeMark";
+import { PACKAGE_TYPE_FILE } from "../src/core/update/linuxInstall";
+import type { MacUpdateDriver } from "../src/core/update/macUpdates";
 import {
   buildDownloadUrl,
   buildsUrlOf,
@@ -14,7 +18,7 @@ const namedTap: TapNames = { ...INFINITARY_TAP, repo: "someone/homebrew-tap" };
 const version = "0.8.18";
 const sha256 = "a".repeat(64);
 
-async function buildWith(tap: string | null) {
+async function buildWith(tap: string | null, activeMarks?: boolean) {
   vi.resetModules();
   vi.doMock("../packaging/release-source.json", () => ({
     default: {
@@ -22,12 +26,15 @@ async function buildWith(tap: string | null) {
       downloadBase: `${own}releases/download/`,
       releasePage: `${own}releases`,
       tap,
+      ...(activeMarks === undefined ? {} : { activeMarks }),
     },
   }));
-  const { createUpdateChecker } = await import("../src/core/update/updateChecker");
+  const { createUpdateChecker, createInstalledUpdateChecker } = await import(
+    "../src/core/update/updateChecker"
+  );
   const { PublishedBuilds } = await import("../src/core/devices/publishedBuilds");
   const { publicBuildsUrl } = await import("../src/core/update/releaseSource");
-  return { createUpdateChecker, PublishedBuilds, publicBuildsUrl };
+  return { createUpdateChecker, createInstalledUpdateChecker, PublishedBuilds, publicBuildsUrl };
 }
 
 function tapBuilds(names: TapNames) {
@@ -170,4 +177,59 @@ describe("a build whose release source names its own tap", () => {
       sha256,
     });
   });
+});
+
+describe("whether a build's installed copies send the active mark", () => {
+  for (const [activeMarks, sent] of [
+    [undefined, "day, month"],
+    [false, null],
+  ] as const) {
+    it(`sends ${sent ?? "none"} when its release source says ${activeMarks}`, async () => {
+      const { createInstalledUpdateChecker, publicBuildsUrl } = await buildWith(null, activeMarks);
+      const resourcesDir = scratchDir("infinitary-source-marks-resources-");
+      writeFileSync(join(resourcesDir, PACKAGE_TYPE_FILE), "deb");
+      const linuxData = scratchDir("infinitary-source-marks-linux-");
+      const linuxMarks: (string | null)[] = [];
+      await createInstalledUpdateChecker({
+        app: {
+          version: "0.1.30",
+          packaged: true,
+          userDataDir: linuxData,
+          platform: "linux",
+          resourcesDir,
+        },
+        openExternal: () => {},
+        env: {},
+        fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
+          if (String(url) === publicBuildsUrl)
+            linuxMarks.push(new Headers(init?.headers).get(ACTIVE_MARK_HEADER));
+          return Response.json({ schemaVersion: 1, channels: {} });
+        }) as typeof fetch,
+      }).checkNow();
+
+      const macData = scratchDir("infinitary-source-marks-mac-");
+      const macMarks: (string | null)[] = [];
+      const driver: MacUpdateDriver = {
+        installation: { kind: "direct" },
+        check: async (_channel, mark) => {
+          macMarks.push(mark?.value ?? null);
+          mark?.answered();
+          return null;
+        },
+        download: async () => {},
+        install: async () => {},
+      };
+      await createInstalledUpdateChecker({
+        app: { version: "0.1.30", packaged: true, userDataDir: macData },
+        openExternal: () => {},
+        env: {},
+        macDriver: driver,
+        fetchImpl: (async () => Response.json({})) as typeof fetch,
+      }).checkNow();
+
+      expect({ linux: linuxMarks, mac: macMarks }).toEqual({ linux: [sent], mac: [sent] });
+      const kept = [linuxData, macData].map((dir) => readdirSync(dir).includes(ACTIVE_MARK_FILE));
+      expect(kept).toEqual([sent !== null, sent !== null]);
+    });
+  }
 });

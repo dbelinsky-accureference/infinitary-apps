@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { SENDS_ACTIVE_MARKS } from "@shared/activeMarks";
 import type { AppFollowReason, AppFollowResult } from "@shared/appFollow";
 import type { DeviceChip } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
@@ -918,7 +919,9 @@ export function createInstalledUpdateChecker(
       saving,
       ...(policy ? { policy } : {}),
       // An installed copy marks its feed reads; a development or source run sends nothing new.
-      ...(app.packaged ? { activeMarks: createActiveMarks(app.userDataDir) } : {}),
+      ...(app.packaged && SENDS_ACTIVE_MARKS
+        ? { activeMarks: createActiveMarks(app.userDataDir) }
+        : {}),
     });
   }
   // An installed Linux app knows which package it came from; a run from
@@ -1007,7 +1010,9 @@ export function createInstalledUpdateChecker(
     ...(windows ? { windows } : {}),
     ...(windowsHandOver ? { windowsHandOverProblem: windowsHandOverProblem(windowsHandOver) } : {}),
     ...(overrides.buildsUrl ? { buildsUrl: overrides.buildsUrl } : {}),
-    ...(linux && app.packaged ? { activeMarks: createActiveMarks(app.userDataDir) } : {}),
+    ...(linux && app.packaged && SENDS_ACTIVE_MARKS
+      ? { activeMarks: createActiveMarks(app.userDataDir) }
+      : {}),
     // A copy that takes its channel's newest from its own window offers
     // Stable or Alpha in Settings, as a direct Mac copy does; Homebrew, Arch
     // and NixOS copies follow the channel their package manager installs.

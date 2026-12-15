@@ -57,9 +57,10 @@ Days and months are Pacific, the stats page's own day, so a copy counts at most 
 - Only an installed copy sends it, and only to the download server: a direct Mac copy's feed read (`src/main/host/macUpdates.ts` sets it on the update library's request headers for the check alone, so a download never carries it), and a Linux package's read of the builds file, never its fallback to the tap.
   A Homebrew copy reads its tap on GitHub, a Windows copy reads nothing, and a development, source or test run marks nothing.
   The project's own checks that open a packaged copy with a fresh data folder (`scripts/check-app-launch.sh`, `scripts/check-user-data-dir.sh` and the Linux package checks' `tests/installed/installedApp.ts`) write today's `active-mark.json` there first, so they are never counted.
-- `src/core/update/activeMark.test.ts`, `src/core/update/updateChecker.test.ts` and `src/main/host/macUpdateFeed.test.ts` hold the days, the months, the read it rides and the reads it never rides.
+- A build whose release source sets `"activeMarks": false` (`packaging/release-source.json`, read by `src/shared/activeMarks.ts`) marks nothing at all; a fork's builds do, since their feed is not Infinitary's (`docs/fork.md`).
+- `src/core/update/activeMark.test.ts`, `src/core/update/updateChecker.test.ts` and `src/main/host/macUpdateFeed.test.ts` hold the days, the months, the read it rides and the reads it never rides; `tests/download-source-tap.test.ts` holds a release source that turns it off.
 
-Settings → General → Sharing says it in a line under the switches, and the alpha notice and the privacy policy say it too.
+Settings → General → Sharing says it in a line under the switches, which a build that marks nothing leaves out, and the alpha notice and the privacy policy say it too.
 
 ### The events
 

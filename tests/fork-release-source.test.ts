@@ -19,6 +19,7 @@ describe("a fork's builds", () => {
       downloadBase: "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/",
       releasePage: "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
       tap: null,
+      activeMarks: false,
     });
     expect(
       releaseSourceFor(source.repository, source.downloadBase, source.releasePage, source.tap),
