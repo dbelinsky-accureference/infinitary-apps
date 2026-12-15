@@ -234219,11 +234219,6 @@ ${FRAME_KEYBOARD_SCRIPT}
     limit: costLimitSchema,
     source: _enum(["task", "project", "app"])
   });
-  const crewCountSchema = number().int().positive().max(99);
-  strictObject({
-    builders: crewCountSchema.nullable(),
-    reviews: crewCountSchema.nullable()
-  });
   const bytes$1 = number().int().nonnegative();
   const growth = number().int().positive();
   const taskId = string().min(1).max(128);
@@ -236497,12 +236492,6 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     batchGap: batchGapSchema.nullable().optional(),
     /**
-     * Settings → Projects' Crewmates running at once (docs/task-graph.md, "A
-     * limit on running crewmates"): the most of the project's crewmates that
-     * are not reviews running at once on every computer together, or null for no limit.
-     */
-    crewLimit: crewCountSchema.nullable().optional(),
-    /**
      * Settings → Projects' Disclose AI assistance (docs/forge.md, "Disclosing AI
      * assistance"): the line that opens what the crew posts to an
      * outside contributor, an empty string to post none, or null for the
@@ -236524,7 +236513,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     workingBranch: workingBranchSchema.nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, crewLimit, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -236603,12 +236592,6 @@ ${FRAME_KEYBOARD_SCRIPT}
      * soon as a change is approved. A held batch's repair never waits for it.
      */
     batchGap: batchGapSchema.optional(),
-    /**
-     * The most of the project's crewmates that are not reviews running at once
-     * on every computer together (docs/task-graph.md, "A limit on running
-     * crewmates"); absent, no limit.
-     */
-    crewLimit: crewCountSchema.optional(),
     /**
      * The project's own line opening what the crew posts to an outside
      * contributor, or an empty string for none (docs/forge.md, "Disclosing AI
