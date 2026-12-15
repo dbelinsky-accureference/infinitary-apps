@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises";
 import type { DeviceChip } from "@shared/devices";
 import type { SystemPackageKind } from "@shared/workUpdate";
 import { BUILDS_FILE, BUILDS_URL, parseBuilds } from "../update/releaseBuilds";
-import { PUBLIC_RELEASE_NAMES, publicBuildsUrl } from "../update/releaseSource";
+import { PUBLIC_RELEASE_NAMES, publicBuildsUrl, releaseSource } from "../update/releaseSource";
 import { buildDownloadUrl, INFINITARY_TAP, publicTagFor, TAP_REPO } from "../update/updateChannels";
 import { LINUX_APP_FILE } from "./farSystems";
 
@@ -190,14 +190,15 @@ export class PublishedBuilds {
     asset: string | null,
     signal?: AbortSignal,
   ): Promise<{ url: string; sha256: string } | null> {
-    const { version } = this.options;
+    const { version, buildsUrl } = this.options;
     // Old release links remain valid; an exact historical version may still live on the tap.
+    const tap = buildsUrl ? { url: buildsUrl, names: INFINITARY_TAP } : releaseSource.tapBuilds;
     const sources = [
-      { url: this.options.buildsUrl ?? publicBuildsUrl, names: PUBLIC_RELEASE_NAMES },
-      { url: this.options.buildsUrl ?? BUILDS_URL, names: INFINITARY_TAP },
+      { url: buildsUrl ?? publicBuildsUrl, names: PUBLIC_RELEASE_NAMES },
+      ...(tap ? [tap] : []),
     ];
     for (const source of sources) {
-      const allowUnreachable = !this.options.buildsUrl && source.url === publicBuildsUrl;
+      const allowUnreachable = !buildsUrl && source.url === publicBuildsUrl;
       const builds = await this.readJson(source.url, signal, allowUnreachable);
       const parsed = builds === null ? null : parseBuilds(builds, source.names);
       for (const entry of [parsed?.channels.stable, parsed?.channels.alpha]) {

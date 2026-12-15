@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "release-source-own-tap",
+      "reason": "The update check and a paired computer's download read the Homebrew tap that packaging/release-source.json names, which is the same tap as before for every published copy; only a build whose release source names none, such as a fork's, stops reading upstream's tap."
+    }
+  ]
+}
