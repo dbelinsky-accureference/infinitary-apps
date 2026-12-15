@@ -645,9 +645,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         priorState,
       );
       // The same reader's next round reports from the conversation that round opened.
-      await specs
-        .findLast((spec) => spec.taskId === reReviewId)!
-        .onReport!("verdict: pass\nrisk: low", undefined, { validation: judgment });
+      await specs.findLast((spec) => spec.taskId === reReviewId)!.onReport!(
+        "verdict: pass\nrisk: low",
+        undefined,
+        { validation: judgment },
+      );
       await reportTurn(reviewer, reReviewId, "verdict: pass\nrisk: low");
       expect(tasks.get(reReviewId)?.status).toBe("done");
       expect(tasks.get(taskId)?.delivery?.reviewVerdict).toBe("pass");

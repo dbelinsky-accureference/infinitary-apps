@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { validationRevision, validationStateRevision } from "@shared/liveValidation";
 import { roundLinesWords } from "@shared/vocabulary";
-import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
 import {
   type ReviewBriefFacts,

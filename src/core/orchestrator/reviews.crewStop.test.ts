@@ -91,10 +91,12 @@ async function reviewedBuilder(builder = fakeCrewmate()) {
   const verdict = async (text: string, stop?: typeof STOP) => {
     const delivered = fixes().length;
     // Each round reports from the reviewer conversation that round opened.
-    await specs.findLast((spec) => spec.taskId === reviewId)?.onReport?.(text, undefined, {
-      validation: typedReview(tasks, reviewId, { code: "findings", findings: [F1] }),
-      ...(stop ? { stop } : {}),
-    });
+    await specs
+      .findLast((spec) => spec.taskId === reviewId)
+      ?.onReport?.(text, undefined, {
+        validation: typedReview(tasks, reviewId, { code: "findings", findings: [F1] }),
+        ...(stop ? { stop } : {}),
+      });
     await reportTurn(reviewer, reviewId, text);
     await tick();
     // A fix handoff the builder hears starts its turn.

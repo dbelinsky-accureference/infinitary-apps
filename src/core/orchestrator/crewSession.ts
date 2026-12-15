@@ -311,20 +311,20 @@ export function crewmateRestartText(input: {
             ? // i18n-exempt: served to the crewmate, never shown to a person
               "a new review round opens a new conversation, so you read it as an independent reviewer holding nothing of earlier rounds beyond what your assignment serves: the review history's findings and the captain's answers, and the builder's answer in the message that follows. So review the change afresh."
             : restart.changed === "repair"
-            ? // i18n-exempt: served to the crewmate, never shown to a person
-              `${mergeApprover(restart.issuer)} approved your change, and while it waited to merge your earlier conversation ended. Something now needs the approved change repaired, so you continue in a new conversation that repairs it.`
-            : restart.changed === "crashed"
               ? // i18n-exempt: served to the crewmate, never shown to a person
-                "the app stopped unexpectedly twice in a row while your earlier conversation's turn ran, so the first mate restarted you in a new one. That turn may have started what brought it down, such as a build or test that used up the computer's memory: check what it ran before you run it again."
-              : restart.changed === "moved"
-                ? `your task moved to ${restart.to}, which cannot reopen a conversation another provider held, so you continue in a new one.`
-                : restart.changed === "computer" && restart.leftBehind
-                  ? `your task moved to ${restart.to} while ${restart.leftBehind.on}, where it ran, was out of reach, so nothing came from ${restart.leftBehind.on}. Your working copy starts at commit ${restart.leftBehind.head.slice(0, 7)}, the newest of your commits that the computer the first mate lives on held, and your task folders hold only what that computer had of them. What only ${restart.leftBehind.on} held stays there: commits after that one, edits you had not committed, files git did not track, and the evidence and card bodies you wrote there. Check your working copy against your record before you act, and redo what it lacks. When ${restart.leftBehind.on} is back, the app keeps that copy and tells you where it is. Paths in your earlier messages and your brief name the folders on ${restart.leftBehind.on}, so use the ones your instructions name now.`
-                  : restart.changed === "computer"
-                    ? `your task moved to ${restart.to}, where your working copy, your evidence, your card bodies and your handed files were moved with it, in the folders your instructions name now. Paths in your earlier messages and your brief name the folders on the computer it left, so use the ones your instructions name now.`
-                    : restart.changed.includes("prompt")
-                      ? `the app was updated, and the instructions and tools you started this task under changed. ${kept}`
-                      : `${HERE.this}'s own instructions and skills changed since your earlier conversation began. ${kept}`;
+                `${mergeApprover(restart.issuer)} approved your change, and while it waited to merge your earlier conversation ended. Something now needs the approved change repaired, so you continue in a new conversation that repairs it.`
+              : restart.changed === "crashed"
+                ? // i18n-exempt: served to the crewmate, never shown to a person
+                  "the app stopped unexpectedly twice in a row while your earlier conversation's turn ran, so the first mate restarted you in a new one. That turn may have started what brought it down, such as a build or test that used up the computer's memory: check what it ran before you run it again."
+                : restart.changed === "moved"
+                  ? `your task moved to ${restart.to}, which cannot reopen a conversation another provider held, so you continue in a new one.`
+                  : restart.changed === "computer" && restart.leftBehind
+                    ? `your task moved to ${restart.to} while ${restart.leftBehind.on}, where it ran, was out of reach, so nothing came from ${restart.leftBehind.on}. Your working copy starts at commit ${restart.leftBehind.head.slice(0, 7)}, the newest of your commits that the computer the first mate lives on held, and your task folders hold only what that computer had of them. What only ${restart.leftBehind.on} held stays there: commits after that one, edits you had not committed, files git did not track, and the evidence and card bodies you wrote there. Check your working copy against your record before you act, and redo what it lacks. When ${restart.leftBehind.on} is back, the app keeps that copy and tells you where it is. Paths in your earlier messages and your brief name the folders on ${restart.leftBehind.on}, so use the ones your instructions name now.`
+                    : restart.changed === "computer"
+                      ? `your task moved to ${restart.to}, where your working copy, your evidence, your card bodies and your handed files were moved with it, in the folders your instructions name now. Paths in your earlier messages and your brief name the folders on the computer it left, so use the ones your instructions name now.`
+                      : restart.changed.includes("prompt")
+                        ? `the app was updated, and the instructions and tools you started this task under changed. ${kept}`
+                        : `${HERE.this}'s own instructions and skills changed since your earlier conversation began. ${kept}`;
   const round = restart.changed === "round";
   return [
     `Your conversation has restarted: ${why} Your earlier conversation is not in this one.`,
