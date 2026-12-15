@@ -293,6 +293,61 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
+  // The limit on running crewmates (docs/task-graph.md, "A limit on running
+  // crewmates"): the first mate sets the app's and a project's, and each reads back as saved.
+  it("changes the limit on running crewmates for the app and a project through the first mate action", async () => {
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((tool) => tool.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
+      builders: null,
+      reviews: null,
+    });
+    const created = await core.services.repos.setup({ kind: "init", name: "crew-limit" });
+    try {
+      const changed = await change.run({
+        action: "crew-limit",
+        value: { builders: 4, reviews: 2 },
+        evidence: "Run at most four crewmates and two reviews",
+      });
+      expect(JSON.parse(changed.text).current).toEqual({ builders: 4, reviews: 2 });
+      expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
+        builders: 4,
+        reviews: 2,
+      });
+      const setProject = (crewLimit: number | null) =>
+        change.run({
+          action: "project-settings",
+          value: { repoId: created.repo.id, changes: { crewLimit } },
+          evidence: "Run at most three of this project's crewmates",
+          on_words: true,
+        });
+      const projectOf = (text: string) =>
+        JSON.parse(text).current.projects.find(
+          (project: { id: string }) => project.id === created.repo.id,
+        );
+      expect(projectOf((await setProject(3)).text).crewLimit).toBe(3);
+      expect(core.services.repos.get(created.repo.id)?.crewLimit).toBe(3);
+      expect(projectOf((await setProject(null)).text).crewLimit).toBeNull();
+      expect(core.services.repos.get(created.repo.id)?.crewLimit).toBeUndefined();
+      const malformed = await change.run({
+        action: "crew-limit",
+        value: { builders: 0, reviews: null },
+        evidence: "Run no crewmates",
+      });
+      expect(malformed.text).toContain("value.builders is 0");
+      expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
+        builders: 4,
+        reviews: 2,
+      });
+    } finally {
+      await core.dispatch("inf:settings:crew-limit:set", [{ builders: null, reviews: null }]);
+      core.services.repos.unregister(created.repo.id);
+    }
+  });
+
   // Intent: the captain's ask that batch controls be "something the user can do on the batch
   // panel, and through first mate as well": the first mate pauses and resumes a batched
   // project's new batches when asked, and its operation names the project.

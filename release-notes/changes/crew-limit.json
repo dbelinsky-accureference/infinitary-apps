@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "crew-limit",
+      "kind": "feature",
+      "area": "crewmates",
+      "title": "Choose how many crewmates run at once",
+      "body": "Settings → Intelligence has Crewmates running at once: the most crewmates, and apart from them the most reviews, each computer runs at once. A project's page has its own limit for that project's crewmates on all your computers together. A new crewmate past a limit waits in line, says what it waits for, and starts by itself once one finishes; a crewmate idle at its prompt takes no seat. You can also ask your first mate to set either limit. With no limit set, nothing changes.",
+      "noPicture": "Two small selects on an existing Settings row and a project page; no hero picture is needed to find them.",
+      "noDocsSite": "The docs site's Settings and Projects pages do not list Intelligence's rows or a project page's Tasks rows one by one, such as the cost limit, so no page names this row.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

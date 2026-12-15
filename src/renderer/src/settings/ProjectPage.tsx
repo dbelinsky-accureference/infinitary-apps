@@ -39,6 +39,7 @@ import { Button, GroupedPills, Input, Switch } from "../design";
 import { useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
 import { AddProject } from "./AddProject";
 import { BatchHoldPanel, BatchWaitPanel } from "./BatchHoldPanel";
+import { CrewLimitSelect } from "./CrewLimitRow";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { MoveRepository } from "./MoveRepository";
 import { ProjectAccounts } from "./ProjectAccounts";
@@ -812,6 +813,19 @@ function RepositorySettings({
           }
         />
       )}
+      {!personal && (
+        <PolicyRow
+          title={m.settingsProjectsCrewLimit()}
+          description={m.settingsProjectsCrewLimitDescription()}
+          control={
+            <CrewLimitSelect
+              label={m.settingsProjectsCrewLimit()}
+              limit={repo.crewLimit}
+              onChange={(crewLimit) => onPatch({ crewLimit })}
+            />
+          }
+        />
+      )}
     </>
   );
   if (personal) {
@@ -826,12 +840,8 @@ function RepositorySettings({
     <>
       <GroupLabel>{m.settingsProjectsChangesLabel()}</GroupLabel>
       {changes}
-      {(computers || costLimit || runsOnError) && (
-        <>
-          <GroupLabel>{m.settingsProjectsTasksLabel()}</GroupLabel>
-          {tasks}
-        </>
-      )}
+      <GroupLabel>{m.settingsProjectsTasksLabel()}</GroupLabel>
+      {tasks}
       <GroupLabel>{m.settingsProjectsDetailsLabel()}</GroupLabel>
       <ProjectDetails repo={repo} withName={withName} />
       {move && (

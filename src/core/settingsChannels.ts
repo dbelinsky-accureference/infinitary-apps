@@ -4,6 +4,7 @@ import {
   type CrewActionsView,
   crewApprovalMode,
 } from "@shared/approvalMode";
+import type { CrewLimit } from "@shared/crewLimit";
 import type { HooksChange } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import type { ImageGenerationRow } from "@shared/imageGeneration";
@@ -94,6 +95,11 @@ export function plainSettingsChannels(
     "inf:settings:hooks:get": () => services.hooks.view(),
     "inf:settings:hooks:change": (change: HooksChange) => services.hooks.change(change),
     "inf:settings:hooks:file": (id: string, sha256: string) => services.hooks.file(id, sha256),
+    "inf:settings:crew-limit:get": () => services.settings.getCrewLimit(),
+    "inf:settings:crew-limit:set": (limit: CrewLimit) => {
+      services.settings.setCrewLimit(limit);
+      return services.settings.getCrewLimit();
+    },
     "inf:settings:summary-point:get": () => summaryPointView(services),
     "inf:settings:summary-point:set": (point: SummaryPoint) => {
       services.settings.setSummaryPoint(point);

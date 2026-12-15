@@ -140,6 +140,7 @@ export const PANEL_CHANGES = {
   "project-batch-control": true,
   "cost-limit": true,
   "summary-point": true,
+  "crew-limit": true,
   "crew-actions": [
     "consent",
     "Crew actions is the captain's choice of how much the crew does without a yes",
