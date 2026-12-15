@@ -1092,7 +1092,7 @@ The format revision therefore stays at 1.
 
 A reread handoff's steer keeps an optional `answer` span in its `handoff` data: where the builder's answer to the review's findings sits in the steer's text, which the review history reads (`docs/delivery-rigor.md`, "The review history").
 A reread an earlier build recorded has no span, though its text carried the builder's report after the lead `Host handoff from <builder> at <head>: `, followed by the host's line count when the handoff had one and then the reread rules.
-The history reads such a reread as an answer only when the newest handoff its review sent the builder before it was a fix handoff, and takes the words between that lead and the line count, or the reread rules' opening "Read the builder's changed head" when no line count was kept; a text that does not open with that lead gives none.
-A proof or ship handoff before it means the report answered no finding, and the history keeps none of it.
+The history reads such a reread as an answer only when its review's newest verdict before it handed the builder fixes, a card answer relayed since or not, and takes the words between that lead and the line count, or the reread rules' opening "Read the builder's changed head" when no line count was kept; a text that does not open with that lead gives none.
+A proof or ship handoff before it, or a verdict that handed the builder nothing, means the report answered no finding, and the history keeps none of it.
 An older build's schema strips the span on read and shows no answer line, as before.
 No database migration or format revision change is needed; `reviewHistory.test.ts` holds a reread recorded the earlier way, with and without a line count.

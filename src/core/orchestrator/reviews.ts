@@ -62,7 +62,7 @@ import {
 } from "./mergeAuthorization";
 import type { ReviewReturn, ReviewVerdictFacts } from "./reportWakes";
 import { readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
-import { earlierHistory, fixHandoffNewest, isCaptainAnswer, reviewHistory } from "./reviewHistory";
+import { earlierHistory, isCaptainAnswer, reviewHistory, verdictSentFixes } from "./reviewHistory";
 import { type ReviewPick, reviewPick, reviewPickLine } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
 import { decideHeld } from "./spentStarts";
@@ -1357,10 +1357,7 @@ export class Reviews {
       // or ended its turn without a verdict.
       return "again";
     }
-    const answers = fixHandoffNewest(
-      this.options.tasks.timeline(builder.id),
-      review.key || review.id,
-    );
+    const answers = verdictSentFixes(this.options.tasks.timeline(builder.id), review);
     await this.host.steer(review.id, {
       facts: {
         kind: "review-handoff",

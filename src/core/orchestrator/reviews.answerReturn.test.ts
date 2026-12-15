@@ -271,6 +271,33 @@ describe("a builder's no-commit answer to its review's findings (INF-9867)", () 
     }
   });
 
+  // The captain's answer on the reviewer's card relays to the builder as a
+  // handoff of its own, which leaves the verdict's fix outstanding.
+  it("returns the builder's answer to the verdict's fix after the captain answers the reviewer's card", async () => {
+    const env = await reviewedBuilder({ ask: true });
+    try {
+      await bindTool(EMIT_CARD_TOOL, env.specs[1] as CrewmateSpec).run({
+        title: "Review of the repair set",
+        body: "<p>Does the held batch wait for the other repair?</p>",
+        actions: [
+          { id: "wait", label: "It waits", default: true },
+          { id: "go", label: "It goes alone" },
+        ],
+      });
+      await reportTurn(env.reviewer, env.reviewId, "The card is up.");
+      const card = env.cardStore.listOpen().find((entry) => entry.taskId === env.reviewId);
+      if (!card) throw new Error("no review card is up");
+      env.supervisor.cardActions.act(card.id, "wait", "chrome", { answers: [] });
+      await tick();
+      await env.builderReports("call", HAND_OVER);
+      await vi.waitFor(() => expect(env.rereads()).toHaveLength(1));
+      expect(env.rereads()[0]).toContain(`at ${env.head}: ${HAND_OVER}`);
+      expect(env.rereads()[0]).not.toContain("your last verdict raised no finding to answer");
+    } finally {
+      env.repo.dispose();
+    }
+  });
+
   // The builder's merge card up puts the version to the captain, as on the
   // captain's "stop the review and merge it" (the batch journey
   // agents-reach.spec.ts saw each report then re-reviewed): its report then

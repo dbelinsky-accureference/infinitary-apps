@@ -2,7 +2,12 @@ import { cardAnswerLines } from "@shared/cardAnswerLines";
 import { type CardAnswer, choiceCarriedRecordSchema } from "@shared/cards";
 import { gapPermission, type LiveValidation } from "@shared/liveValidation";
 import { isHostAssessment } from "@shared/planCritique";
-import { type RoundLines, reviewHandoffDataSchema, roundLinesSchema } from "@shared/provenance";
+import {
+  type ReviewHandoffData,
+  type RoundLines,
+  reviewHandoffDataSchema,
+  roundLinesSchema,
+} from "@shared/provenance";
 import { renderFinding } from "@shared/rigor";
 import { roundLinesWords } from "@shared/vocabulary";
 import { withoutFirstmateHint } from "../overflow";
@@ -136,7 +141,8 @@ export function reviewHistory(
   const titles = new Map<string, string>();
   // A reviewer's own Review finding card sits on its review (INF-4338's
   // direction D), so its answers and replies are on the review's timeline.
-  for (const event of [...own, ...reviews.flatMap((review) => reader.timeline(review.id))]) {
+  const reviewTimelines = reviews.map((review) => ({ review, events: reader.timeline(review.id) }));
+  for (const event of [...own, ...reviewTimelines.flatMap(({ events }) => events)]) {
     if (event.kind === "card_raised" && event.ref) {
       const title = /card "(.*)"/.exec(event.text)?.[1];
       if (title) titles.set(event.ref, title);
@@ -165,9 +171,9 @@ export function reviewHistory(
       entries.push({ kind: "reply", at: event.at, card, ...(title ? { title } : {}), words });
     }
   }
-  for (const review of reviews)
-    for (const event of reader.timeline(review.id)) {
-      const answer = builderAnswer(event, own, review.key || review.id);
+  for (const { review, events } of reviewTimelines)
+    for (const event of events) {
+      const answer = builderAnswer(event, own, review);
       if (answer) entries.push(answer);
     }
   entries.push(...basisAnswers(reader, builder));
@@ -178,23 +184,38 @@ export function reviewHistory(
     .map(({ entry }) => entry);
 }
 
+/** The stages a review's verdict hands its builder; a card answer relays between them. */
+const VERDICT_STAGES: ReadonlySet<ReviewHandoffData["stage"]> = new Set(["fix", "proof", "ship"]);
+
 /**
- * Whether the newest handoff review `review` sent its builder, before the
- * event `until` when one is named, asked for fixes: the builder's next
- * report is then its answer to those findings. A proof or ship handoff asks
- * for none.
+ * Whether the newest verdict of `review`, before the event `until` when one
+ * is named, handed its builder fixes: the builder's next report is then its
+ * answer to those findings. A proof or ship handoff asks for none, and
+ * neither does a verdict that handed the builder nothing.
  */
-export function fixHandoffNewest(
+export function verdictSentFixes(
   builderTimeline: readonly TaskEvent[],
-  review: string,
+  review: Pick<TaskRecord, "id" | "key">,
   until?: Pick<TaskEvent, "at" | "id">,
 ): boolean {
   for (let index = builderTimeline.length - 1; index >= 0; index -= 1) {
     const event = builderTimeline[index];
-    if (event?.kind !== "steered") continue;
+    if (!event) continue;
     if (until && (event.at > until.at || (event.at === until.at && event.id > until.id))) continue;
+    if (
+      event.kind === "review" &&
+      event.data?.reviewTaskId === review.id &&
+      typeof event.data.reviewVerdict === "string"
+    )
+      return false;
+    if (event.kind !== "steered") continue;
     const handoff = reviewHandoffDataSchema.safeParse(event.data?.handoff);
-    if (handoff.success && handoff.data.from === review) return handoff.data.stage === "fix";
+    if (
+      handoff.success &&
+      handoff.data.from === (review.key || review.id) &&
+      VERDICT_STAGES.has(handoff.data.stage)
+    )
+      return handoff.data.stage === "fix";
   }
   return false;
 }
@@ -202,13 +223,14 @@ export function fixHandoffNewest(
 /**
  * The builder's answer a reread handoff carried to its reviewer, where its
  * steer's record spans it. A reread an earlier build recorded keeps no span:
- * when it followed a fix handoff, its answer is the words between the lead
- * and the host's line count, or the reread rules when it counted none.
+ * when its review's newest verdict sent fixes, its answer is the words
+ * between the lead and the host's line count, or the reread rules when it
+ * counted none.
  */
 function builderAnswer(
   event: TaskEvent,
   builderTimeline: readonly TaskEvent[],
-  review: string,
+  review: Pick<TaskRecord, "id" | "key">,
 ): ReviewHistoryEntry | undefined {
   if (event.kind !== "steered") return undefined;
   const parsed = reviewHandoffDataSchema.safeParse(event.data?.handoff);
@@ -216,7 +238,7 @@ function builderAnswer(
   const handoff = parsed.data;
   const span =
     handoff.answer ??
-    (fixHandoffNewest(builderTimeline, review, event)
+    (verdictSentFixes(builderTimeline, review, event)
       ? savedAnswer(event.text, handoff)
       : undefined);
   const words = span ? event.text.slice(span.from, span.to).trim() : "";
