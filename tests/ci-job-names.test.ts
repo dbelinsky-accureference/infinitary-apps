@@ -671,6 +671,17 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  ...(
+    [
+      ["push", "Branch push"],
+      ["pull_request", "Pull request"],
+      ["workflow_dispatch", "Manual request"],
+    ] as const
+  ).map(([event_name, trigger]) => ({
+    file: "fork-builds.yml",
+    trigger,
+    scenario: { github: { event_name } },
+  })),
   // The feedback labels (feedback-labels.yml, docs/feedback.md "Triage"): a
   // new issue whose body carries the app's feedback mark.
   {
@@ -950,6 +961,20 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
       conclusion: "success",
     }));
     expect(coveringBatch(covered)).toBe(41700000001);
+  });
+
+  it("publishes a fork's release from a push alone, after both builds", () => {
+    const publishes = (event_name: string) =>
+      runJobNames("fork-builds.yml", { github: { event_name } }).filter((name) =>
+        name.endsWith("Publish the fork release"),
+      );
+    expect(publishes("push")).toEqual(["Branch push · Publish the fork release"]);
+    expect(publishes("pull_request")).toEqual([]);
+    expect(publishes("workflow_dispatch")).toEqual([]);
+    const { jobs } = loadYamlFile(".github/workflows/fork-builds.yml") as {
+      jobs: Record<string, { needs?: string[] }>;
+    };
+    expect(jobs.release?.needs?.toSorted()).toEqual(["linux", "stable", "windows"]);
   });
 
   it("reads a name from before the scheme as it was, and a partly renamed one as no known job", () => {
