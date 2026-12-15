@@ -362,9 +362,24 @@ try {
       "name each such check once, in one line of your report text opening with Owed before the push:";
     const confirmLine =
       "A check whose result there is missing, still running, failed or from another version is a finding that blocks";
+    const checkOutput = (name: string) =>
+      readFile(join(packet, name, "evidence", "repeats.txt"), "utf8");
+    // A reviewer reads no report of the builder's: the check's output is in its evidence folder.
+    for (const name of [
+      "reviewer",
+      "owed-check",
+      "pre-push-unconfirmed",
+      "pre-push-confirmed",
+      "rereview-reaching",
+    ]) {
+      const served = await brief(name);
+      expect(served).not.toContain("field reports");
+      expect(served).not.toContain("Verified:");
+      expect(served).not.toContain("no negative request was exercised");
+    }
     const codeRound = await brief("owed-check");
     expect(codeRound).toContain(owedLine);
-    expect(codeRound).toContain("its three repeat rounds started beside this review");
+    expect(await checkOutput("owed-check")).toMatch(/started at [0-9a-f]{40}, still running/);
     expect(codeRound).not.toContain(confirmLine);
     // A round with a recorded run confirms when its verdict accepts the run, else names it owed.
     const acceptsRun =
@@ -381,9 +396,11 @@ try {
     );
     expect(rereview).toContain(acceptsRun);
     expect(rereview).toContain(owedLine);
-    expect(await brief("pre-push-unconfirmed")).toContain(
-      "passed at the earlier version fedcba9876543210fedcba9876543210fedcba98",
+    expect(await checkOutput("pre-push-unconfirmed")).toContain(
+      "at fedcba9876543210fedcba9876543210fedcba98: 1 test file, 4 tests passed",
     );
+    expect(await checkOutput("pre-push-unconfirmed")).toContain("still running");
+    expect(await checkOutput("pre-push-confirmed")).not.toContain("still running");
     const { owed, unconfirmed, reaching } = JSON.parse(stdout) as Record<
       string,
       { refused?: string; state?: LiveValidation }
