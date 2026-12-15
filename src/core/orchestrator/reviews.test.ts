@@ -823,7 +823,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      // The review's next round, in a new conversation.
       const nextRound = fakeCrewmate({
         sessionId: "s2",
         resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
@@ -919,7 +918,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(brief).toContain(
         `Changed-file checklist at ${HEAD} (committed paths against the default branch):\n- "src/meter.ts"\n- "tests/meter.test.ts"`,
       );
-      // An independent review reads the change, never the builder's account of it.
       expect(brief).not.toContain(BUILDER_REPORT);
       expect(brief).toContain("make the meter test stop flaking");
       // No rigor section on a review: it ships nothing.

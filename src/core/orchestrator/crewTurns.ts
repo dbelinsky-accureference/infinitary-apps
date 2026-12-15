@@ -1495,6 +1495,20 @@ export class CrewTurns {
    * newest (`QUEUED_GUIDANCE_FOLD`, INF-1137). Rows are marked in-flight
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
+  /** Whether a review's lane holds a new round's restart for the conversation its record names (`CrewSessions.queueRoundRestart`). */
+  private roundOpens(taskId: string): boolean {
+    const record = this.core.options.tasks.get(taskId);
+    if (record?.shape?.kind !== "review" || !record.sessionFile) return false;
+    return this.core.options.inbox
+      .allFor(taskId)
+      .some(
+        (row) =>
+          row.facts?.kind === "conversation-restart" &&
+          row.facts.restart.changed === "round" &&
+          row.facts.restart.from === record.sessionFile,
+      );
+  }
+
   deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
     inTaskWords(task, () => this.deliverPendingInWords(task, options));
   }
@@ -1519,12 +1533,7 @@ export class CrewTurns {
     // fails the same way, and a new review round is read by an independent
     // reviewer: what woke the task opens a new conversation and goes there
     // as its first turn.
-    const record = this.core.options.tasks.get(task.id);
-    const renewal = task.contextSpent
-      ? "context"
-      : record && this.core.sessions.waitingRestart(record)?.changed === "round"
-        ? "round"
-        : undefined;
+    const renewal = task.contextSpent ? "context" : this.roundOpens(task.id) ? "round" : undefined;
     if (renewal) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);
       void this.renewals.renewConversation(task, renewal);

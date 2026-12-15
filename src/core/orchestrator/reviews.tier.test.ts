@@ -327,7 +327,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           revision: 0,
           effects: [request.id],
         });
-        // The re-review reports from the conversation its round opened.
         await specs.findLast((spec) => spec.taskId === reviewId)!.onReport!(
           "verdict: blocked\nCode is clear; the required action awaits the captain and live proof.\nrisk: medium",
           undefined,
@@ -644,7 +643,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(tasks.get(reReviewId)?.delivery?.validationAssignment?.stateRevision).not.toBe(
         priorState,
       );
-      // The same reader's next round reports from the conversation that round opened.
       await specs.findLast((spec) => spec.taskId === reReviewId)!.onReport!(
         "verdict: pass\nrisk: low",
         undefined,

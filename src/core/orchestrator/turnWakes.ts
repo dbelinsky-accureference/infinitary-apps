@@ -221,15 +221,7 @@ export function conversationRestartOnce(restart: CrewmateRestart): string {
   if (restart.changed === "repair")
     return `conversation-restart:${restart.from}:repair:${restart.at}`;
   const changed =
-    restart.changed === "unopenable" ||
-    restart.changed === "context" ||
-    restart.changed === "refused" ||
-    restart.changed === "crashed" ||
-    restart.changed === "round" ||
-    restart.changed === "moved" ||
-    restart.changed === "computer"
-      ? restart.changed
-      : [...restart.changed].sort().join("+");
+    typeof restart.changed === "string" ? restart.changed : [...restart.changed].sort().join("+");
   return `conversation-restart:${restart.from}:${changed}`;
 }
 
@@ -245,14 +237,7 @@ export function conversationRestartWake(input: {
   earlier?: string;
 }): TypedWake {
   const restart =
-    input.restart.changed === "unopenable" ||
-    input.restart.changed === "context" ||
-    input.restart.changed === "refused" ||
-    input.restart.changed === "crashed" ||
-    input.restart.changed === "round" ||
-    input.restart.changed === "repair" ||
-    input.restart.changed === "moved" ||
-    input.restart.changed === "computer"
+    typeof input.restart.changed === "string"
       ? input.restart
       : { from: input.restart.from, changed: [...input.restart.changed] };
   return {

@@ -19,7 +19,6 @@ export const CONTEXT_CONTINUE_TEXT =
 /** The task's timeline line when a new conversation replaces one over the model's context limit. */
 const CONTEXT_RENEWED_NOTE =
   "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
-/** The task's timeline line when a new conversation replaces its earlier one, by why; a review round's is worded where it is shown. */
 const renewedNote = (changed: "context" | "round"): { text: string; said?: Said } =>
   changed === "round" ? saidLine(said("restartReviewRound")) : { text: CONTEXT_RENEWED_NOTE };
 /** Why its conversation was let go, in the failed turn the first mate hears when no new one opens. */

@@ -635,9 +635,6 @@ describe("a review bound to the version it read (INF-3141)", () => {
     }
   });
 
-  // Each review round is read by an independent reviewer, so the
-  // builder's answer to a findings verdict opens a new reviewer conversation, served the whole
-  // assignment and no builder's report, with the answer as the message that brought it back.
   it("opens a new reviewer conversation for the round a builder's answer returns, with no builder's report", async () => {
     const fresh = fakeCrewmate({
       sessionId: "s2",
@@ -683,7 +680,6 @@ describe("a review bound to the version it read (INF-3141)", () => {
           },
         ],
       });
-      // The findings went to the builder as a fix handoff, which starts its turn.
       await vi.waitFor(() => expect(builder.promptCalls.at(-1)).toContain("Auto-fix findings"));
       const answer = "F1 is already awaited one line up; nothing to commit.";
       await env.specs[0]?.onReport?.(answer);

@@ -561,7 +561,7 @@ export class CrewSessions {
    * opens it already claimed counts too, as no crewmate is held to hold it
    * otherwise.
    */
-  waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
+  private waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
     if (!record.sessionFile) return undefined;
     const inbox = this.core.options.inbox;
     for (const row of [...inbox.allFor(record.id), ...inbox.inFlight(record.id)]) {

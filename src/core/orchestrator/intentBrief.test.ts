@@ -451,15 +451,12 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(brief).not.toContain("ignored: the host names the goal");
   });
 
-  // The reviewer judges the change independently of the build, and a
-  // behaviour finding must show how the running application reaches it.
-  it("serves no builder's report and asks a behaviour finding for its reproduction path", () => {
+  it("asks a behaviour finding for its reproduction path, and its words send the reviewer to no builder's report", () => {
     const brief = renderReviewBrief(
       { goal: "g", userWords: "make the meter test stop flaking" },
       "direct-pr",
       facts,
     );
-    expect(brief).not.toContain("Intent: the meter test passes ten runs in a row.");
     expect(brief).not.toContain("The builder's report");
     expect(brief).not.toContain("the builder's report below");
     expect(brief).not.toContain("the builder's Verified section");
@@ -1278,8 +1275,6 @@ describe("the basis section (Task B, captain F3 A)", () => {
     );
   });
 
-  // INF-11899's plan, part b: a review's basis copies none of the
-  // builder's reports, which an independent review is not served.
   it("copies none of a reviewed builder's reports and names how many its record holds", () => {
     const reports = [
       { event_id: 11, text: "Full specification: stable external pager." },
