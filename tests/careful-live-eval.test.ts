@@ -400,7 +400,11 @@ try {
       "at fedcba9876543210fedcba9876543210fedcba98: 1 test file, 4 tests passed",
     );
     expect(await checkOutput("pre-push-unconfirmed")).toContain("still running");
-    expect(await checkOutput("pre-push-confirmed")).not.toContain("still running");
+    const confirmedHead = /at head ([0-9a-f]{40})/.exec(await brief("pre-push-confirmed"))?.[1];
+    expect(confirmedHead).toMatch(/^[0-9a-f]{40}$/);
+    expect((await checkOutput("pre-push-confirmed")).split("\n")).toEqual(
+      [1, 2, 3].map((round) => `round ${round} at ${confirmedHead}: 1 test file, 4 tests passed`),
+    );
     const { owed, unconfirmed, reaching } = JSON.parse(stdout) as Record<
       string,
       { refused?: string; state?: LiveValidation }
