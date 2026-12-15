@@ -287,8 +287,6 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   const readsBuilds = !!(linux || windows);
   const buildsUrl = options.buildsUrl ?? publicBuildsUrl;
   const tap = options.buildsUrl ? null : releaseSource.tapBuilds;
-  // A Linux or Windows copy with no offer points at its tap's releases, or at
-  // its release source's own page when that names no tap.
   const pageNames = releaseSource.tapBuilds?.names ?? PUBLIC_RELEASE_NAMES;
   // The offer each channel's last good status was read from, for install().
   const lastOffer = new Map<string, Offer | null>();

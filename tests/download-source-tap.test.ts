@@ -97,7 +97,6 @@ describe("a build whose release source names no tap", () => {
           channel: () => "stable",
           ...where,
           fetchImpl: f.fetchImpl,
-          openExternal: () => {},
         });
         const status = await checker.getStatus();
         expect(status).toMatchObject({ updateAvailable: false, latestVersion: null });
@@ -149,11 +148,26 @@ describe("a build whose release source names its own tap", () => {
         channel: () => "stable",
         ...where,
         fetchImpl: f.fetchImpl,
-        openExternal: () => {},
       });
       const status = await checker.getStatus();
       expect(status).toMatchObject({ updateAvailable: true, latestVersion: version });
       expect(f.requests).toEqual([publicBuildsUrl, buildsUrlOf(namedTap)]);
     }
+  });
+
+  it("finds a paired computer's package on that tap when its own server has none", async () => {
+    const { PublishedBuilds } = await buildWith(namedTap.repo);
+    const f = fixture(missing);
+    const published = new PublishedBuilds({
+      version,
+      dir: join(scratchDir("infinitary-source-named-tap-"), "builds"),
+      fetchImpl: f.fetchImpl,
+    });
+    expect(
+      await published.downloadFor({ system: "linux", chip: "x64", kind: "deb" }),
+    ).toMatchObject({
+      url: buildDownloadUrl(version, `infinitary-${version}-linux-amd64.deb`, namedTap),
+      sha256,
+    });
   });
 });
