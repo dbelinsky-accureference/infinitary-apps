@@ -3,6 +3,7 @@
 // mate's retyped list said "none", and read an approved gap as unanswered.
 // The app now writes every round, answer and gap answer into each reviewer
 // turn and the first mate's findings wake. The fixture is INF-812's record.
+import type { ChangeVersion } from "@shared/change";
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
 import type { ReviewHandoffData, RoundLines } from "@shared/provenance";
 import { type ReviewFinding, renderFinding } from "@shared/rigor";
@@ -17,6 +18,7 @@ import {
   renderReviewHistory,
   reviewHistory,
   reviewLogRounds,
+  withReviewRounds,
 } from "./reviewHistory";
 import { renderWake } from "./wakes";
 
@@ -47,6 +49,15 @@ const f7: ReviewFinding = {
   action: "auto-fix",
 };
 const F5 = renderFinding(f5);
+const version = (head: string): ChangeVersion => ({
+  seq: 1,
+  head,
+  at: null,
+  checks: null,
+  review: null,
+  story: null,
+  consent: null,
+});
 const F6 = renderFinding(f6);
 const F7 = renderFinding(f7);
 
@@ -470,6 +481,46 @@ describe("the review history the app writes (INF-993)", () => {
     });
     expect(wake).toContain(renderReviewHistory(history));
     expect(wake).toContain("Leave them out, and correct the comments that claim them");
+  });
+
+  it("writes on each pull request only the rounds of its own change", () => {
+    const { tasks } = inf812(approvedReason);
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "findings", reviewSha: THIRD },
+      { kind: "review", text: "review findings", data: { reviewTaskId: "review" } },
+    );
+    const own = "fm/task-builder";
+    const phone = "fm/task-builder-phone";
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => {
+        const record = tasks.resolve(ref);
+        return record?.id === "builder" ? { ...record, branch: own } : record;
+      },
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: own }, versions: [version(FIRST)] },
+        { head: { branch: phone }, versions: [version(SECOND)] },
+      ],
+    };
+    const destination = {
+      host: "github.com",
+      projectId: 1,
+      fullName: "example-studio/evidence-sample",
+      visibility: "public",
+    } as const;
+    const titles = (branch: string, head: string) =>
+      withReviewRounds(reader, "builder", "", destination, { branch, head }).match(
+        /(?<=<summary>).*(?=<\/summary>)/g,
+      );
+    expect(titles(own, FIRST)).toEqual([
+      "Round 1: changes requested (2 blocking, 0 nits)",
+      "Round 2: changes requested (counts not recorded)",
+    ]);
+    expect(titles(phone, SECOND)).toEqual(["Round 1: changes requested (1 blocking, 0 nits)"]);
   });
 
   it("keeps the rounds of a record written before reviews were typed, with no findings", () => {

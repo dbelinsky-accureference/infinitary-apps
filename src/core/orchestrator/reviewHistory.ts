@@ -1,5 +1,6 @@
 import { cardAnswerLines } from "@shared/cardAnswerLines";
 import { type CardAnswer, choiceCarriedRecordSchema } from "@shared/cards";
+import type { ChangeRecord } from "@shared/change";
 import { gapPermission, type LiveValidation } from "@shared/liveValidation";
 import { isHostAssessment } from "@shared/planCritique";
 import {
@@ -299,30 +300,69 @@ function savedAnswer(
   return to >= lead.length ? { from: lead.length, to } : undefined;
 }
 
+/** The change a Review log is written on: its branch, and the version its story was published at. */
+export type ReviewLogChange = { branch: string; head: string };
+
 /**
- * `body` with the review rounds of the task `taskId` as its pull request's
- * Review log (docs/forge.md, "The Review log"), within the host's limit.
+ * `body` with the review rounds of the task `taskId` on `change` as its pull
+ * request's Review log (docs/forge.md, "The Review log"), within the host's limit.
  */
 export function withReviewRounds(
-  reader: ReviewHistoryReader,
+  reader: ReviewHistoryReader & {
+    changesFor(id: string): readonly Pick<ChangeRecord, "head" | "versions">[];
+  },
   taskId: string,
   body: string,
   destination: HostedPresentationDestination,
+  change: ReviewLogChange,
 ): string {
   const builder = reader.resolve(taskId);
   const format = presentationFormat(destination);
-  const rounds = builder ? reviewLogRounds(reviewHistory(reader, builder)) : [];
+  const rounds = builder
+    ? reviewLogRounds(
+        reviewHistory(reader, builder),
+        roundOf(builder, reader.changesFor(taskId), change),
+      )
+    : [];
   return withReviewLog(body, rounds, format, presentationBodyLimit(format));
 }
 
 /**
- * The rounds a pull request's Review log shows, oldest first: each round's
- * counts and the reviewer's words written for the log, with the builder's
- * newest answer the host returned to its review after it. No other word of
- * the history is published.
+ * Whether a round that read `head` is one of `change`'s, as the change record
+ * binds a review verdict to the version it read (primitives/changes.md): a
+ * round at a version of that change, or at the one its story was published
+ * at, is; one at another change's version is not; and one at a head no
+ * change holds, read in the builder's working copy before a push, is the
+ * task's own change's.
  */
-export function reviewLogRounds(entries: readonly ReviewHistoryEntry[]): ReviewLogRound[] {
-  const rounds: ReviewLogRound[] = [];
+function roundOf(
+  builder: Pick<TaskRecord, "branch">,
+  changes: readonly Pick<ChangeRecord, "head" | "versions">[],
+  change: ReviewLogChange,
+): (head: string | undefined) => boolean {
+  const heads = (here: boolean) =>
+    new Set(
+      changes
+        .filter((each) => (each.head.branch === change.branch) === here)
+        .flatMap((each) => each.versions.map((version) => version.head)),
+    );
+  const here = heads(true).add(change.head);
+  const elsewhere = heads(false);
+  const own = change.branch === builder.branch;
+  return (head) => (head !== undefined ? here.has(head) || (own && !elsewhere.has(head)) : own);
+}
+
+/**
+ * The rounds a pull request's Review log shows, oldest first, those `shown`
+ * takes by the version each read: each round's counts and the reviewer's
+ * words written for the log, with the builder's newest answer the host
+ * returned to its review after it. No other word of the history is published.
+ */
+export function reviewLogRounds(
+  entries: readonly ReviewHistoryEntry[],
+  shown: (head: string | undefined) => boolean = () => true,
+): ReviewLogRound[] {
+  const rounds: { round: ReviewLogRound; head: string | undefined }[] = [];
   const newest = new Map<string, ReviewLogRound>();
   for (const entry of entries) {
     if (entry.kind === "round") {
@@ -334,14 +374,14 @@ export function reviewLogRounds(entries: readonly ReviewHistoryEntry[]): ReviewL
           : {}),
         ...(entry.published ? { findings: entry.published } : {}),
       };
-      rounds.push(round);
+      rounds.push({ round, head: entry.head });
       newest.set(entry.review, round);
     } else if (entry.kind === "response") {
       const answered = newest.get(entry.review);
       if (answered) answered.answer = entry.published ? { published: entry.published } : {};
     }
   }
-  return rounds;
+  return rounds.filter(({ head }) => shown(head)).map(({ round }) => round);
 }
 
 /**

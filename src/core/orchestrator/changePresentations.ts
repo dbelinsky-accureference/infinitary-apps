@@ -79,7 +79,7 @@ import { sameStoryWords, shownRevision } from "./storyRevisions";
 import { filledSections, type RankedCardSection, unansweredAsk } from "./storySections";
 import { StoryValidation, withKeptEvidence } from "./storyValidation";
 
-export type PresentationLedger = Pick<TaskService, "get"> &
+export type PresentationLedger = Pick<TaskService, "get" | "changesFor"> &
   ReviewHistoryReader & {
     delivery: Pick<
       TaskService["delivery"],
@@ -617,7 +617,10 @@ export class ChangePresentations {
         : changed;
       const body = forge.storyInComment
         ? told
-        : withReviewRounds(this.options.tasks, taskId, told, destination);
+        : withReviewRounds(this.options.tasks, taskId, told, destination, {
+            branch,
+            head: story.head,
+          });
       const limit = presentationBodyLimit(presentationFormat(destination));
       if (Array.from(body).length > limit)
         throw new Error(
@@ -955,7 +958,10 @@ export class ChangePresentations {
         const change = await forge.changeFor(branch);
         if (!change || change.number !== published.number) return;
         const now = presentationLines(change.body ?? "");
-        const body = withReviewRounds(this.options.tasks, taskId, now, destination);
+        const body = withReviewRounds(this.options.tasks, taskId, now, destination, {
+          branch,
+          head: published.head,
+        });
         if (body !== now) await update(change, body);
       });
     }
