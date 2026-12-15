@@ -3141,6 +3141,7 @@
   {"said":{"m":"resetScreenKeeps"},"words":"Projects in your own folders keep every file and commit."},
   {"said":{"m":"resetScreenKept"},"words":"Nothing was reset."},
   {"said":{"m":"restartNotCarriedOn","a":{"reason":"‹reason›"}},"words":"Has not carried on after the app reopened. ‹reason›"},
+  {"said":{"m":"restartReviewRound"},"words":"a new review round opened a new conversation; the earlier one is kept"},
   {"said":{"m":"riskBehavior"},"words":"Behavior"},
   {"said":{"m":"riskBehaviorHigh"},"words":"changes what happens by default"},
   {"said":{"m":"riskBehaviorLow"},"words":"nothing, or a defect corrected"},

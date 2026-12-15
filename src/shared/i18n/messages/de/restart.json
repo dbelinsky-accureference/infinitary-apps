@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "Hat nach dem erneuten Öffnen der App nicht weitergemacht. {reason}"
+  "restartNotCarriedOn": "Hat nach dem erneuten Öffnen der App nicht weitergemacht. {reason}",
+  "restartReviewRound": "eine neue Review-Runde hat eine neue Unterhaltung geöffnet; die frühere bleibt erhalten"
 }

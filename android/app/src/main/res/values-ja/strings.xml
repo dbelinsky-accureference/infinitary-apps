@@ -4504,6 +4504,7 @@
     <string name="resetScreenKeeps">ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。</string>
     <string name="resetScreenKept">何もリセットしていません。</string>
     <string name="restartNotCarriedOn">アプリを再び開いた後、続行していません。%1$s</string>
+    <string name="restartReviewRound">新しいレビューのラウンドで新しい会話が始まりました。前の会話は保存されています</string>
     <string name="riskBehavior">動作</string>
     <string name="riskBehaviorHigh">既定の動作が変わる</string>
     <string name="riskBehaviorLow">変化なし、または不具合の修正</string>

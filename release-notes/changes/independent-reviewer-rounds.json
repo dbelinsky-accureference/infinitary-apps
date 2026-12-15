@@ -1,9 +1,15 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "independent-reviewer-rounds",
-      "reason": "What an independent reviewer crewmate is told: each review round opens a new reviewer conversation, its assignment leaves out the builder's reports, and a behaviour finding names its reproduction path. The person sees the same review cards and verdicts."
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "Each review round reads the change afresh",
+      "body": "When a crewmate sends its work back to review, the reviewer starts a new conversation that sees the change, what you were offered and what earlier rounds found and how the crewmate answered, but not how the crewmate says it built the change. The review task's Activity shows one line where each new round starts, and the earlier conversation is kept. A finding about wrong behavior now says how a real use of the app reaches it.",
+      "noPicture": "Only one line in the review task's Activity is new on screen; the change is in what the reviewer reads.",
+      "noDocsSite": "The tasks page already says each step between the review and the crewmate reads on the task's Activity as one line; the new round's line is one of those steps.",
+      "provenance": { "origin": "change" }
     }
-  ]
+  ],
+  "exclusions": []
 }

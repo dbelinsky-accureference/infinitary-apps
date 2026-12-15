@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "앱을 다시 연 뒤 이어서 진행하지 않았습니다. {reason}"
+  "restartNotCarriedOn": "앱을 다시 연 뒤 이어서 진행하지 않았습니다. {reason}",
+  "restartReviewRound": "새 검토 회차가 새 대화를 열었어요. 이전 대화는 보관돼요"
 }

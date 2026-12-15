@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "Has not carried on after the app reopened. {reason}"
+  "restartNotCarriedOn": "Has not carried on after the app reopened. {reason}",
+  "restartReviewRound": "a new review round opened a new conversation; the earlier one is kept"
 }

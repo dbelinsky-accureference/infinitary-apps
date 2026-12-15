@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SETTLE_FACT_VALUE_CLASS } from "@shared/cards";
+import { inLanguage } from "@shared/i18n/current";
+import { type Said, wordedLine } from "@shared/i18n/said";
 import { REVIEW_EARLIER_WORDS } from "@shared/vocabulary";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -703,6 +705,13 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(round).not.toContain("The builder's report");
       expect(round).toContain(`Host handoff from ${env.tasks.get(builderId)?.key}`);
       expect(round).toContain(answer);
+      // The review's Activity line for the new conversation follows the reader's language.
+      const renewed = env.tasks
+        .timeline(reviewId)
+        .find((event) => event.kind === "note" && event.text.includes("new review round"));
+      const line = { text: renewed?.text ?? "", said: renewed?.data?.said as Said | undefined };
+      expect(line.said).toEqual({ m: "restartReviewRound" });
+      expect(inLanguage("fr", () => wordedLine(line))).not.toBe(line.text);
     } finally {
       repo.dispose();
     }

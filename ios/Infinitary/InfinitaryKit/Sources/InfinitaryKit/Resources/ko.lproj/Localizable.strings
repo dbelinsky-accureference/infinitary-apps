@@ -3983,6 +3983,7 @@
 "resetScreenKeeps" = "내 폴더에 있는 프로젝트는 모든 파일과 커밋이 그대로 남아요.";
 "resetScreenKept" = "아무것도 재설정하지 않았어요.";
 "restartNotCarriedOn" = "앱을 다시 연 뒤 이어서 진행하지 않았습니다. %1$@";
+"restartReviewRound" = "새 검토 회차가 새 대화를 열었어요. 이전 대화는 보관돼요";
 "riskBehavior" = "동작";
 "riskBehaviorHigh" = "기본으로 일어나는 일이 바뀜";
 "riskBehaviorLow" = "없음, 또는 결함 수정";

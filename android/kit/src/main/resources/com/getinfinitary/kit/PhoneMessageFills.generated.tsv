@@ -4155,6 +4155,7 @@ resetRunEnded
 resetScreenKeeps		
 resetScreenKept		
 restartNotCarriedOn	reason	
+restartReviewRound		
 riskBehavior		
 riskBehaviorHigh		
 riskBehaviorLow		

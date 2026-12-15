@@ -1,4 +1,4 @@
-import { englishOf, said } from "@shared/i18n/said";
+import { englishOf, type Said, said, saidLine } from "@shared/i18n/said";
 import { capWithOverflow } from "../overflow";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -19,12 +19,9 @@ export const CONTEXT_CONTINUE_TEXT =
 /** The task's timeline line when a new conversation replaces one over the model's context limit. */
 const CONTEXT_RENEWED_NOTE =
   "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
-/** The task's timeline line when a new conversation replaces its earlier one, by why. */
-const RENEWED_NOTES = {
-  context: CONTEXT_RENEWED_NOTE,
-  // i18n-exempt: a restart reason's note stays English (docs/i18n.md)
-  round: "a new review round opened a new conversation; the earlier one is kept",
-} as const;
+/** The task's timeline line when a new conversation replaces its earlier one, by why; a review round's is worded where it is shown. */
+const renewedNote = (changed: "context" | "round"): { text: string; said?: Said } =>
+  changed === "round" ? saidLine(said("restartReviewRound")) : { text: CONTEXT_RENEWED_NOTE };
 /** Why its conversation was let go, in the failed turn the first mate hears when no new one opens. */
 // i18n-exempt: served to the first mate's model, which reads English
 const RENEWAL_FAILED_LEADS = {
@@ -355,7 +352,8 @@ export class CrewRenewals {
   async renewConversation(task: TaskRuntime, changed: "context" | "round"): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;
-    this.core.options.tasks.note(task.id, RENEWED_NOTES[changed], { news: false });
+    const { text, ...fact } = renewedNote(changed);
+    this.core.options.tasks.note(task.id, text, { news: false, data: fact });
     this.core.sessions.releaseSession(task);
     this.core.tasks.delete(task.id);
     try {

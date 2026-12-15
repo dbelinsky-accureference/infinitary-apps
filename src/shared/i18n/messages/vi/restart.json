@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "Chưa tiếp tục sau khi ứng dụng mở lại. {reason}"
+  "restartNotCarriedOn": "Chưa tiếp tục sau khi ứng dụng mở lại. {reason}",
+  "restartReviewRound": "một vòng rà soát mới đã mở một cuộc trò chuyện mới; cuộc trò chuyện trước được giữ lại"
 }

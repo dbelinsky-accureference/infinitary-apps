@@ -4677,6 +4677,7 @@
     <string name="resetScreenKeeps">Projects in your own folders keep every file and commit.</string>
     <string name="resetScreenKept">Nothing was reset.</string>
     <string name="restartNotCarriedOn">Has not carried on after the app reopened. %1$s</string>
+    <string name="restartReviewRound">a new review round opened a new conversation; the earlier one is kept</string>
     <string name="riskBehavior">Behavior</string>
     <string name="riskBehaviorHigh">changes what happens by default</string>
     <string name="riskBehaviorLow">nothing, or a defect corrected</string>

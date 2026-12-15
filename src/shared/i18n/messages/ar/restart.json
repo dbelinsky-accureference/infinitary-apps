@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "لم يتابع بعد إعادة فتح التطبيق. {reason}"
+  "restartNotCarriedOn": "لم يتابع بعد إعادة فتح التطبيق. {reason}",
+  "restartReviewRound": "فتحت جولة مراجعة جديدة محادثة جديدة؛ المحادثة السابقة محفوظة"
 }

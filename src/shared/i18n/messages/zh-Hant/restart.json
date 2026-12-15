@@ -1,3 +1,4 @@
 {
-  "restartNotCarriedOn": "應用程式重新開啟後未繼續。{reason}"
+  "restartNotCarriedOn": "應用程式重新開啟後未繼續。{reason}",
+  "restartReviewRound": "新一輪審查開啟了新的對話；之前的對話已保留"
 }

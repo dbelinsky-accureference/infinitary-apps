@@ -4504,6 +4504,7 @@
     <string name="resetScreenKeeps">Các dự án trong thư mục riêng của bạn vẫn giữ nguyên mọi tệp và commit.</string>
     <string name="resetScreenKept">Chưa có gì bị đặt lại.</string>
     <string name="restartNotCarriedOn">Chưa tiếp tục sau khi ứng dụng mở lại. %1$s</string>
+    <string name="restartReviewRound">một vòng rà soát mới đã mở một cuộc trò chuyện mới; cuộc trò chuyện trước được giữ lại</string>
     <string name="riskBehavior">Hành vi</string>
     <string name="riskBehaviorHigh">thay đổi hành vi mặc định</string>
     <string name="riskBehaviorLow">không thay đổi, hoặc sửa một khiếm khuyết</string>
