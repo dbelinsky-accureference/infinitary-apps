@@ -1096,3 +1096,8 @@ The history reads such a reread as an answer only when its review's newest verdi
 A proof or ship handoff before it, or a verdict that handed the builder nothing, means the report answered no finding, and the history keeps none of it.
 An older build's schema strips the span on read and shows no answer line, as before.
 No database migration or format revision change is needed; `reviewHistory.test.ts` holds a reread recorded the earlier way, with and without a line count.
+
+An earlier build queued every reread with the builder's report as its `excerpt`, a proof report included.
+A reread row still on a review's lane at the update keeps its payload, and is served by the rule the current build writes with: its report goes as an answer only when the review's newest verdict before the row was queued handed the builder fixes (`CrewFacts.deliverableRows`); otherwise it goes without it, as the current build would have queued it.
+A review an earlier build briefed keeps its `briefed` receipt, whose basis points at the builder's reports and may carry the result the builder declared; a restart of its conversation serves that basis with the count of reports in place of the pointer and without the result (`independentReviewBrief`).
+Nothing is rewritten, so an older build reads both as it wrote them; `reviews.rounds.test.ts` holds each.

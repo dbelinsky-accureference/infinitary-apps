@@ -14,13 +14,17 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
   The review instruction judges the change against the user's words alone, names the evidence folder and the live-validation record as the test record in place of the builder's Verified section, and drops "beside the builder's reasons for it".
   The steps part reads the saved offer only.
   The review basis counts the builder's reports and says the assignment serves none.
+  A review an earlier build commissioned keeps its saved brief, and a restart of its conversation serves that brief's basis the same way: the line pointing at the builder's reports becomes the count, and the result the builder declared is left out.
 - **The push condition reads the check's output in the evidence folder** (home: the push condition part of the brief, and the careful-change skill for the builder).
   Its lead now says the builder saves the check's output at the exact head in its evidence folder, where the reviewer reads the result, never in the builder's reports.
   Owed reads "when the builder's evidence folder holds no passing result" and confirm reads "from its output in the builder's evidence folder"; what each holds or clears is unchanged.
   The careful-change skill tells the builder to save that output at each version in its evidence folder, where its reviewer reads it.
-- **The reread handoff keeps the builder's report** as its answer to the earlier findings, only when the newest handoff the review sent the builder was a fix handoff.
+- **The reread handoff keeps the builder's report** as its answer to the earlier findings, only when the review's newest verdict handed the builder fixes.
+  A card answer the host relayed to the builder since that verdict does not change that, and a newer verdict that handed the builder nothing means the report answers no finding.
   `REVIEW_HANDOFF_NEXT.reread` and the honor rule call it the builder's answer.
-  After any other, such as a proof or ship handoff, the handoff's words in place of the report say the last verdict raised no finding to answer and the change, its evidence or its validation state moved since.
+  After a proof or ship handoff, or a verdict that handed the builder nothing, the handoff's words in place of the report say the last verdict raised no finding to answer and the change, its evidence or its validation state moved since.
+  When nothing moved and the reread returns for the captain's answer on the reviewer's card since that verdict, they say instead: "the captain answered your Review finding card since your last verdict, and the change, its evidence and its validation state are as that verdict read them."
+  A reread an earlier build queued before an update is served by the same rule, as of when it was queued, so a proof report it carried never reaches the reviewer.
 - **The builder's answers stay in the review history** (home: the review history, `reviewHistory`).
   Each answer a reread returned is a history line, "The builder <key> answered: ...", under the round it answers, so a later round's new conversation reads every answer, not only the newest.
 - **The fix handoff asks for an answer, not a build account** (home: `REVIEW_HANDOFF_NEXT.fix`).
