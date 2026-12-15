@@ -175,6 +175,27 @@ export function reviewHistory(
     .map(({ entry }) => entry);
 }
 
+/**
+ * Whether the newest handoff review `review` sent its builder, before the
+ * event `until` when one is named, asked for fixes: the builder's next
+ * report is then its answer to those findings. A proof or ship handoff asks
+ * for none.
+ */
+export function fixHandoffNewest(
+  builderTimeline: readonly TaskEvent[],
+  review: string,
+  until?: Pick<TaskEvent, "at" | "id">,
+): boolean {
+  for (let index = builderTimeline.length - 1; index >= 0; index -= 1) {
+    const event = builderTimeline[index];
+    if (event?.kind !== "steered") continue;
+    if (until && (event.at > until.at || (event.at === until.at && event.id > until.id))) continue;
+    const handoff = reviewHandoffDataSchema.safeParse(event.data?.handoff);
+    if (handoff.success && handoff.data.from === review) return handoff.data.stage === "fix";
+  }
+  return false;
+}
+
 /** The builder's answer a reread handoff carried to its reviewer, where its steer's record spans it. */
 function builderAnswer(event: TaskEvent): ReviewHistoryEntry | undefined {
   if (event.kind !== "steered") return undefined;

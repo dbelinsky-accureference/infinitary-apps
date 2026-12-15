@@ -179,9 +179,14 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
 
   // INF-2672, the captain's direction A: "review the code first, prove once,
   // and the reviewer reads that proof once".
-  it.each(["local-only", "direct-pr"] as const)(
-    "a code pass preserves proof order and nudges a stopped proof builder (%s, F2/F3/F7)",
-    async (delivery) => {
+  it.each([
+    ["local-only", "no findings"],
+    ["direct-pr", "no findings"],
+    ["local-only", "an informational note"],
+    ["direct-pr", "an informational note"],
+  ] as const)(
+    "a code pass preserves proof order and nudges a stopped proof builder (%s, %s, F2/F3/F7)",
+    async (delivery, noted) => {
       const repo = gitRepo();
       const head = execFileSync("git", ["-C", repo.dir, "rev-parse", "HEAD"], {
         encoding: "utf8",
@@ -232,6 +237,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           "The code is clean.",
           {
             code: "clear",
+            ...(noted === "an informational note" ? { findings: [NOTE] } : {}),
             coverageReason: "The scenario set covers the captain's words.",
             verdict: "inconclusive",
             reason: "Proof runs after the code passes.",
@@ -260,25 +266,35 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         });
 
         // The builder proves once at the passed version; the proof read follows.
-        seedDelivery(tasks, builderId, {
-          liveValidation: { ...planned, reviews: [] },
-        });
-        await reportTurn(
-          builder,
-          builderId,
-          "The planned no-surface proof is recorded at the reviewed commit.",
-        );
+        const proved = "The planned no-surface proof is recorded at the reviewed commit.";
+        await specs
+          .find((spec) => spec.taskId === builderId)
+          ?.onReport?.(proved, undefined, {
+            validation: {
+              kind: "run",
+              id: "empty-branch",
+              head,
+              scenarioRevision: 1,
+              completion: "complete",
+              verdict: "no-surface",
+              reason: "This empty branch has no behavior to run.",
+              observations: [],
+              evidence: [],
+            },
+          });
+        await reportTurn(builder, builderId, proved);
         await tick();
+        expect(
+          tasks.get(builderId)?.delivery?.liveValidation?.reviews.map((entry) => entry.reviewer),
+        ).toEqual([reviewId]);
         const proofRead = reviewId;
         expect(tasks.get(proofRead)?.delivery?.passedHead).toBe(head);
         expect(received(...conversationsOf(reviewId))).toContain(
           `An earlier review already passed the code at this exact version, ${head}. Do not review the code again: this turn is the proof read.`,
         );
-        // A verdict with no findings leaves the builder no answer to give.
+        // A proof handoff asks the builder for no answer to findings.
         expect(received(conversationOf(proofRead))).toContain("Host handoff from");
-        expect(received(conversationOf(proofRead))).not.toContain(
-          "The planned no-surface proof is recorded at the reviewed commit.",
-        );
+        expect(received(conversationOf(proofRead))).not.toContain(proved);
         const b2 = ops.length;
         await reviewTurn(
           { tasks, specs },

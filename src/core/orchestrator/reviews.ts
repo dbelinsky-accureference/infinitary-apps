@@ -62,7 +62,12 @@ import {
 } from "./mergeAuthorization";
 import type { ReviewReturn, ReviewVerdictFacts } from "./reportWakes";
 import { readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
-import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory";
+import {
+  earlierHistory,
+  fixHandoffNewest,
+  isCaptainAnswer,
+  reviewHistory,
+} from "./reviewHistory";
 import { type ReviewPick, reviewPick, reviewPickLine } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
 import { decideHeld } from "./spentStarts";
@@ -1357,11 +1362,10 @@ export class Reviews {
       // or ended its turn without a verdict.
       return "again";
     }
-    // The builder's report is its answer only to a verdict that raised findings.
-    const lastVerdict = validation?.reviews.findLast((entry) => entry.reviewer === review.id);
-    const answers = lastVerdict
-      ? (lastVerdict.findings?.length ?? 0) > 0
-      : builder.delivery?.reviewVerdict === "findings";
+    const answers = fixHandoffNewest(
+      this.options.tasks.timeline(builder.id),
+      review.key || review.id,
+    );
     await this.host.steer(review.id, {
       facts: {
         kind: "review-handoff",
