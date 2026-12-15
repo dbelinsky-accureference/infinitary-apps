@@ -1088,6 +1088,26 @@ export function renderBasisSection(
   return briefText(basisSectionParts(facts, source, builder));
 }
 
+// i18n-exempt: served to the reviewer crewmate in its brief, stays English
+const reviewReportsLine = (count: number | string) =>
+  `Its reports are on its record, ${count} so far. Your review is independent of them, and your assignment serves none.`;
+
+/**
+ * An earlier build's review basis pointed at the builder's reports, and the
+ * result it declared followed it on one line of JSON.
+ */
+const EARLIER_REVIEW_REPORTS =
+  /Its reports are on its record, (\d+) so far: your review assignment carries the newest as the builder's report\. Read earlier ones with the [^\n]*? query, key [^\n]*?, field reports, only when a finding turns on them\.(?:\n\nIts result, as declared:\n[^\n]*)?/;
+
+/**
+ * A review's saved brief as the current build serves it: the basis an
+ * earlier build saved counts the builder's reports and serves none of them,
+ * nor its declared result.
+ */
+export function independentReviewBrief(saved: string): string {
+  return saved.replace(EARLIER_REVIEW_REPORTS, (_line, count: string) => reviewReportsLine(count));
+}
+
 /**
  * The basis section in pieces, each report it copies marked as its event.
  * `builder` is false for a review or repair assessment, whose basis is the
@@ -1122,13 +1142,7 @@ export function basisSectionParts(
   // them, as any other basis does.
   const reviewBasis = source === "basis" && reviewer;
   const latest = facts.reports?.at(-1);
-  if (reviewBasis && facts.reports?.length) {
-    lines.push(
-      "",
-      // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-      `Its reports are on its record, ${facts.reports.length} so far. Your review is independent of them, and your assignment serves none.`,
-    );
-  }
+  if (reviewBasis && facts.reports?.length) lines.push("", reviewReportsLine(facts.reports.length));
   // The latest report is the outcome; the ones before it are history.
   if (facts.outcome && !reviewBasis) {
     lines.push(

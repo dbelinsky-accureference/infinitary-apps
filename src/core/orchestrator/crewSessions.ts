@@ -55,6 +55,7 @@ import {
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
+import { independentReviewBrief } from "./intentBrief";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
@@ -427,7 +428,8 @@ export class CrewSessions {
             .find((rendered) => served?.startsWith(rendered))
         : undefined;
     const review = prompt !== undefined;
-    const brief = prompt !== undefined ? served?.slice(prompt.length).trimStart() : served;
+    const rest = review ? served?.slice(prompt.length).trimStart() : served;
+    const brief = review && rest ? independentReviewBrief(rest) : rest;
     const earlier = this.savedConversation(taskId, machine, restart.from);
     this.core.options.inbox.enqueueWake(
       taskId,

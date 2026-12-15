@@ -177,6 +177,54 @@ describe("a review round in a new reviewer conversation", () => {
     }
   });
 
+  it("serves a later round none of the builder's declared result or reports a brief an earlier build saved named", async () => {
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const env = setup(builder, { crewmates: [reviewer] });
+    const repo = gitRepo();
+    try {
+      const declared = "I used a shortcut when I built it and ten local repeats passed.";
+      const { builderId, reviewId, answer } = await openReview(
+        env,
+        repo,
+        { builder, reviewer },
+        { result: { summary: declared } },
+      );
+      const key = env.tasks.get(builderId)?.key;
+      const reports = env.tasks.timeline(builderId).filter((event) => event.kind === "report");
+      const receipt = env.tasks
+        .timeline(reviewId)
+        .filter((event) => event.kind === "briefed")
+        .at(-1);
+      if (!receipt) throw new Error("the review recorded no brief");
+      const current = `Its reports are on its record, ${reports.length} so far. Your review is independent of them, and your assignment serves none.`;
+      const served = env.tasks.servedBrief(receipt);
+      expect(served).toContain(current);
+      // The review section and basis an earlier build saved for this review, as it wrote them.
+      env.tasks.recordBrief(reviewId, [
+        served.replace(
+          current,
+          `Its reports are on its record, ${reports.length} so far: your review assignment carries the newest as the builder's report. Read earlier ones with the tasks query, key ${key}, field reports, only when a finding turns on them.\n\nIts result, as declared:\n${JSON.stringify({ summary: declared })}`,
+        ),
+      ]);
+
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(NEW);
+      await answer("F1: the flush is awaited now, committed.");
+      await vi.waitFor(() => expect(env.conversationsOf(reviewId)).toHaveLength(2));
+      await vi.waitFor(() => expect(env.conversationOf(reviewId).promptCalls).toHaveLength(1));
+      const round = env.conversationOf(reviewId).promptCalls[0] ?? "";
+      expect(round).toContain(`at head ${NEW}`);
+      expect(round).toContain(`This work is grounded in ${key} "Fix the meter test"`);
+      expect(round).toContain("What the captain asked of it, verbatim:\nfix it");
+      expect(round).toContain(current);
+      expect(round).not.toContain(declared);
+      expect(round).not.toContain("Its result, as declared:");
+      expect(round).not.toContain("field reports");
+    } finally {
+      repo.dispose();
+    }
+  });
+
   it("serves a new round none of a proof report an earlier build queued for the reviewer before an update", async () => {
     const builder = fakeCrewmate();
     const reviewer = fakeCrewmate();
