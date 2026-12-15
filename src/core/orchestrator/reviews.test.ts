@@ -388,7 +388,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       const builder = fakeCrewmate();
       const firstReviewer = fakeCrewmate();
       const updateReviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, workspace, specs } = setup(builder, {
+      const { supervisor, tasks, repos, workspace, specs, conversationOf } = setup(builder, {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
         crewmates: [firstReviewer, updateReviewer],
       });
@@ -463,8 +463,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(tasks.get(builderId)?.delivery?.reviewVerdict).toBe("findings");
       vi.mocked(workspace.branchHead).mockResolvedValue(fixed);
       await supervisor.steer.steerCrewmate(updateId, `re-review at head ${fixed}`);
-      await tick();
-      const reread = updateReviewer.promptCalls.at(-1) ?? "";
+      await vi.waitFor(() => expect(conversationOf(updateId)).not.toBe(updateReviewer));
+      await vi.waitFor(() => expect(conversationOf(updateId).promptCalls).toHaveLength(1));
+      const reread = conversationOf(updateId).promptCalls.at(-1) ?? "";
       expect(reread).toContain(`at head ${fixed}`);
       expect(reread).toContain(`git range-diff <default>..${passed} <default>..${fixed}`);
       expect(tasks.get(updateId)?.delivery).toMatchObject({ headSha: fixed, passedHead: passed });

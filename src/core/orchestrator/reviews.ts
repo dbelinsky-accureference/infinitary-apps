@@ -66,6 +66,7 @@ import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory"
 import { type ReviewPick, reviewPick, reviewPickLine } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
 import { decideHeld } from "./spentStarts";
+import { reviewRoundOnce } from "./turnWakes";
 import type { TypedWake } from "./wakes";
 import { withBasisVerdict } from "./workShape";
 
@@ -91,8 +92,6 @@ export type ReviewsHost = {
   notifyOp: FirstmateHooks["notifyOp"];
   /** Steer a task as the host, answering no message or card. */
   steer(taskId: string, wake: TypedWake): Promise<unknown>;
-  /** Open a new conversation for a review's next round, at its next turn (`CrewSessions.queueRoundRestart`). */
-  newRound(reviewId: string): void;
   startTask(spec: {
     taskId: string;
     title: string;
@@ -1148,6 +1147,36 @@ export class Reviews {
   }
 
   /**
+   * When the verdict a review turn ends the round of was recorded: this
+   * review's last verdict, while no new round opened since it and a
+   * conversation of the review's is on its record, when the turn
+   * carries the builder's report returned to it (`returned`) or would assign
+   * a version other than the one that verdict read. Undefined keeps the turn
+   * in its conversation, as a card or reply turn at the verdict's version is.
+   */
+  roundEndedBy(
+    review: TaskRecord,
+    builder: TaskRecord,
+    assigned: { head: string; revision: number; stateRevision: number },
+    returned: boolean,
+  ): number | undefined {
+    const at = builder.delivery?.reviewedAt;
+    if (
+      at === undefined ||
+      !review.sessionFile ||
+      this.options.tasks.graph.verdictReviewOf(builder)?.id !== review.id ||
+      this.options.inbox.woken(review.id, reviewRoundOnce(at))
+    )
+      return undefined;
+    const read = this.lastRead(review, builder);
+    const moved =
+      assigned.head !== read.head ||
+      assigned.revision !== read.revision ||
+      assigned.stateRevision !== read.stateRevision;
+    return returned || moved ? at : undefined;
+  }
+
+  /**
    * How many review verdicts the change's record holds (`reviewHistory`'s
    * rounds): the round a handoff's record line names, for reading only.
    * Nothing holds, caps or routes by it, and it is not the retired
@@ -1333,7 +1362,6 @@ export class Reviews {
     const answers = lastVerdict
       ? (lastVerdict.findings?.length ?? 0) > 0
       : builder.delivery?.reviewVerdict === "findings";
-    this.host.newRound(review.id);
     await this.host.steer(review.id, {
       facts: {
         kind: "review-handoff",

@@ -300,7 +300,7 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
 // names no earlier transcript, and only the review history carries earlier rounds.
 it("opens a new review round's conversation with no earlier transcript and no continuing task", () => {
   const round = crewmateRestartText({
-    restart: { from: "round-1-conversation", changed: "round" },
+    restart: { from: "round-1-conversation", changed: "round", verdict: 1 },
     taskKey: "FI3-8",
     brief: "This work is grounded in FI3-7.",
     reviewRest: true,

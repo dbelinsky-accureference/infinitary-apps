@@ -541,15 +541,16 @@ export class CrewSessions {
   }
 
   /**
-   * A new round of a review: the reviewer's next turn opens a new conversation
-   * (`waitingRestart`), whether its crewmate is idle, busy or closed.
+   * A new round of a review, after the verdict recorded at `verdict`: the
+   * reviewer's next open starts a new conversation (`waitingRestart`).
    */
-  queueRoundRestart(taskId: string): void {
+  queueRoundRestart(taskId: string, verdict: number): void {
     const record = this.core.options.tasks.get(taskId);
     if (!record?.sessionFile) return;
     this.recordRestart(record.id, record.key || record.id, this.core.facts.machineOf(record.id), {
       from: record.sessionFile,
       changed: "round",
+      verdict,
     });
   }
 

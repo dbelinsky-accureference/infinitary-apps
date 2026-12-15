@@ -5,6 +5,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
+import type { RoundRestart } from "./crewSession";
 import { crashHeldWake, stuckWake } from "./outageWakes";
 import { crewRefusedCard } from "./refusedAccounts";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
@@ -348,8 +349,9 @@ export class CrewRenewals {
    * earlier conversation's file stays. A reopen that fails is a note on the
    * task, and the first mate hears it as the failed turn it is.
    */
-  async renewConversation(task: TaskRuntime, changed: "context" | "round"): Promise<void> {
+  async renewConversation(task: TaskRuntime, renewal: "context" | RoundRestart): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
+    const changed = renewal === "context" ? renewal : renewal.changed;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;
     const { text, ...fact } = renewedNote(changed);
     this.core.options.tasks.note(task.id, text, { news: false, data: fact });
@@ -357,7 +359,11 @@ export class CrewRenewals {
     this.core.tasks.delete(task.id);
     try {
       if (!from) throw new Error("its earlier conversation is not on its record");
-      const resumed = await this.core.sessions.resumeTask(task.id, undefined, { from, changed });
+      const resumed = await this.core.sessions.resumeTask(
+        task.id,
+        undefined,
+        renewal === "context" ? { from, changed: "context" } : renewal,
+      );
       if (changed === "context") resumed.contextRecovered = true;
       // A context recovery's failed turn held only the brief, which the restart
       // serves: the new conversation still takes its turn, on the restart's words.

@@ -16,6 +16,7 @@ import { type ReviewBriefFacts, reviewBriefParts } from "./reviewBrief";
 import { storeFilesTree } from "./reviewCarry";
 import { type ReviewRead, renderReviewHandoff, reviewRead } from "./reviewHandoff";
 import type { Reviews } from "./reviews";
+import { innerFactsOf } from "./wakes";
 
 /**
  * What a review turn serves of its assignment: the text, when it serves
@@ -23,11 +24,23 @@ import type { Reviews } from "./reviews";
  */
 export type ReviewServed = { text?: string; read?: ReviewRead };
 
+/**
+ * A review turn that would open a new round in the conversation that judged
+ * the last one (`Reviews.roundEndedBy`): no model takes its words, which go
+ * to a new conversation (`CrewSessions.queueRoundRestart`).
+ */
+export class NewReviewRound extends Error {
+  constructor(readonly verdict: number) {
+    super("A new review round opens a new conversation.");
+  }
+}
+
 /** What the review owner reads from the supervisor that builds it. */
 export interface ReviewReadsHost {
   readonly options: CrewSupervisorOptions;
   reviewFacts: Reviews["reviewFacts"];
   claimRepair: Reviews["claimRepair"];
+  roundEndedBy: Reviews["roundEndedBy"];
   taskDelivery: CrewFacts["taskDelivery"];
 }
 
@@ -103,6 +116,7 @@ export class ReviewReads {
    * a review's carries only the rest of its brief (`CrewSessions.recordRestart`).
    * `held` is what this very conversation already read of its assignment: a turn then
    * serves only what changed since (`renderReviewHandoff`), and nothing when nothing did.
+   * A turn that opens a new review round throws `NewReviewRound` before it moves anything.
    */
   async refreshReview(
     task: TaskRuntime,
@@ -146,8 +160,21 @@ export class ReviewReads {
       routineRepairReviewDeferred(builder, facts.headSha)
     )
       return undefined;
+    const assigned = validationAssignment(builder.delivery?.liveValidation, facts.headSha);
+    const verdict = restarted
+      ? undefined
+      : this.host.roundEndedBy(
+          review,
+          builder,
+          assigned,
+          rows.some((id) => {
+            const row = innerFactsOf(this.host.options.inbox.get(id)?.facts);
+            return row?.kind === "review-handoff" && row.stage === "reread";
+          }),
+        );
+    if (verdict !== undefined) throw new NewReviewRound(verdict);
     this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
-      validationAssignment: validationAssignment(builder.delivery?.liveValidation, facts.headSha),
+      validationAssignment: assigned,
     });
     const previousHead = review.delivery?.headSha;
     if (!review.intent) throw new Error("The review has no recorded brief to refresh.");

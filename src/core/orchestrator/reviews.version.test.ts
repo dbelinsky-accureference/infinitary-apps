@@ -9,6 +9,7 @@ import { REVIEW_EARLIER_WORDS } from "@shared/vocabulary";
 import { describe, expect, it, vi } from "vitest";
 import {
   completionBody,
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -771,6 +772,73 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(third).toContain(fixed);
       expect(third.indexOf("The flush is never awaited.")).toBeLessThan(third.indexOf(disputed));
       expect(third.indexOf(disputed)).toBeLessThan(third.indexOf("The comment names no queue."));
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  it("keeps the captain's words at the verdict's version in its conversation, and opens a new one for a turn that reads a newer commit", async () => {
+    const fresh = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const env = setup(builder, { crewmates: [reviewer, fresh] });
+    const repo = gitRepo();
+    try {
+      const { repo: view } = await env.repos.setup({
+        kind: "adopt",
+        path: repo.dir,
+        name: repo.name,
+      });
+      env.repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId: builderId } = await env.supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+      });
+      await tick();
+      await reportTurn(builder, builderId, "Intent: fix. Verified: ten runs on the final commit.");
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(OLD);
+      const { taskId: reviewId } = await env.supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: builderId },
+      });
+      await tick();
+      await reviewTurn(env, reviewer, reviewId, "F1: the flush is never awaited.", {
+        code: "findings",
+        findings: [
+          {
+            id: "F1",
+            severity: "warning",
+            file: "meter.test.ts",
+            line: 3,
+            text: "The flush is never awaited.",
+            action: "auto-fix",
+          },
+        ],
+      });
+      await vi.waitFor(() => expect(builder.promptCalls.at(-1)).toContain("Auto-fix findings"));
+
+      const asked = "Which line does F1 mean?";
+      await env.supervisor.steer.steerFromCrewmateTab(reviewId, asked);
+      await vi.waitFor(() => expect(reviewer.promptCalls.at(-1)).toContain(asked));
+      await endTurn(reviewer, reviewId);
+      expect(fresh.promptCalls).toEqual([]);
+
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(NEW);
+      const steered = "Review the newly committed fix now.";
+      await env.supervisor.steer.steerFromCrewmateTab(reviewId, steered);
+      await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+      expect(reviewer.promptCalls.join("\n")).not.toContain(steered);
+      expect(env.tasks.get(reviewId)?.sessionFile).toBe("/tmp/s2.jsonl");
+      const round = fresh.promptCalls[0] ?? "";
+      expect(round).toContain("a new review round opens a new conversation");
+      expect(round).toContain(steered);
+      expect(round).toContain(`at head ${NEW}`);
+      expect(round).not.toContain("Your review assignment changed since you last read it");
     } finally {
       repo.dispose();
     }

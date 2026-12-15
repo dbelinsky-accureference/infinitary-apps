@@ -241,8 +241,11 @@ export type CrewmateRestart =
    * twice in a row under its turn, and the first mate restarted it (`CrewRenewals.unstick`).
    */
   | { from: string; changed: "crashed" }
-  /** A builder's report opened a new round of its review, which an independent reviewer reads (`Reviews.returnToReview`). */
-  | { from: string; changed: "round" }
+  /**
+   * A review turn after the verdict recorded at `verdict` opened a new round, which an
+   * independent reviewer reads (`Reviews.roundEndedBy`): one new conversation per verdict.
+   */
+  | { from: string; changed: "round"; verdict: number }
   /**
    * A repair of the approved change opened on the same task after its builder
    * rested while its approval waited (INF-10951 part 2; `repairLane.ts`): at
@@ -271,6 +274,8 @@ export type CrewmateRestart =
       to: string;
       leftBehind?: { on: string; head: string };
     };
+
+export type RoundRestart = Extract<CrewmateRestart, { changed: "round" }>;
 
 /** The task timeline's line for a renewed conversation: what changed, and that the earlier one is kept. */
 export function crewmateRenewedNote(renewal: SessionRenewal): string {

@@ -35,6 +35,7 @@ import { handedFold } from "./crewFolds";
 import { CONTEXT_CONTINUE_TEXT, CrewRenewals } from "./crewRenewals";
 import { inTaskWords, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { CrewServing } from "./crewServing";
+import type { RoundRestart } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { isSignInFailure } from "./crewTurnSignIn";
 import { updatePauseLine } from "./crewUpdates";
@@ -49,6 +50,7 @@ import { closingWords } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
 import { sortReport } from "./reportSort";
 import { ReportSorting, relayRecovery } from "./reportSorting";
+import { NewReviewRound } from "./reviewReads";
 import { approvalLeftOut, boundLeftOut, endTurnLeftOut, releaseLeftOut } from "./useOnHold";
 import {
   batchWakeKind,
@@ -386,6 +388,11 @@ export class CrewTurns {
       // Use on leaves its project out, as read here or there: no model took its words.
       if (caught instanceof UseOnRefusal && !task.turn.pause && !task.turn.closing)
         endTurnLeftOut(this.core, task);
+      // Nor in a review turn that opens a new round: they go to its new conversation.
+      if (caught instanceof NewReviewRound && !task.turn.pause && !task.turn.closing) {
+        this.core.sessions.queueRoundRestart(task.id, caught.verdict);
+        task.turn.hold({ unstarted: true, notOpen: true });
+      }
       // Its computer waits for its person's yes, or they said Not now
       // (docs/managed-policy.md, "A yes on this computer"): no model took
       // the words, which wait unspent on the lane for its next sweep. After
@@ -1495,22 +1502,24 @@ export class CrewTurns {
    * newest (`QUEUED_GUIDANCE_FOLD`, INF-1137). Rows are marked in-flight
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
-  /** Whether a review's lane holds a new round's restart for the conversation its record names (`CrewSessions.queueRoundRestart`). */
-  private roundOpens(taskId: string): boolean {
-    const record = this.core.options.tasks.get(taskId);
-    if (record?.shape?.kind !== "review" || !record.sessionFile) return false;
-    return this.core.options.inbox
-      .allFor(taskId)
-      .some(
-        (row) =>
-          row.facts?.kind === "conversation-restart" &&
-          row.facts.restart.changed === "round" &&
-          row.facts.restart.from === record.sessionFile,
-      );
-  }
-
   deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
     inTaskWords(task, () => this.deliverPendingInWords(task, options));
+  }
+
+  /** A new review round's restart on the lane for the conversation the record names (`CrewSessions.queueRoundRestart`). */
+  private roundOpens(taskId: string): RoundRestart | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    if (record?.shape?.kind !== "review" || !record.sessionFile) return undefined;
+    for (const row of this.core.options.inbox.allFor(taskId)) {
+      const facts = row.facts;
+      if (
+        facts?.kind === "conversation-restart" &&
+        facts.restart.changed === "round" &&
+        facts.restart.from === record.sessionFile
+      )
+        return facts.restart;
+    }
+    return undefined;
   }
 
   private deliverPendingInWords(task: TaskRuntime, options: { announce?: boolean }): void {
@@ -1533,7 +1542,7 @@ export class CrewTurns {
     // fails the same way, and a new review round is read by an independent
     // reviewer: what woke the task opens a new conversation and goes there
     // as its first turn.
-    const renewal = task.contextSpent ? "context" : this.roundOpens(task.id) ? "round" : undefined;
+    const renewal = task.contextSpent ? "context" : this.roundOpens(task.id);
     if (renewal) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);
       void this.renewals.renewConversation(task, renewal);

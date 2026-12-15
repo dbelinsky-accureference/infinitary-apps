@@ -216,10 +216,14 @@ const REPETITION_OUTCOME_WORDS: Record<RepetitionOutcome, string> = {
 /** The event's words, shared with journeys that observe its delivery. */
 export const POSSIBLE_REPETITION_OPENING = "[fm-op] Possible repetition on task ";
 
+/** The once-name of the round a review's verdict recorded at `verdict` ended. */
+export const reviewRoundOnce = (verdict: number) => `conversation-restart:round:${verdict}`;
+
 /** The once-name of one renewal: a later renewal, from a different conversation, is a new fact. */
 export function conversationRestartOnce(restart: CrewmateRestart): string {
   if (restart.changed === "repair")
     return `conversation-restart:${restart.from}:repair:${restart.at}`;
+  if (restart.changed === "round") return reviewRoundOnce(restart.verdict);
   const changed =
     typeof restart.changed === "string" ? restart.changed : [...restart.changed].sort().join("+");
   return `conversation-restart:${restart.from}:${changed}`;

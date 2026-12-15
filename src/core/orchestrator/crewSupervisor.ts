@@ -216,6 +216,8 @@ export class CrewSupervisor {
       reviewFacts: (builder, since) => this.reviews.reviewFacts(builder, since),
       claimRepair: (builderId, reviewId, head) =>
         this.reviews.claimRepair(builderId, reviewId, head),
+      roundEndedBy: (review, builder, assigned, returned) =>
+        this.reviews.roundEndedBy(review, builder, assigned, returned),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
     });
     this.storyNotes = new StoryNoteReads({
@@ -680,7 +682,6 @@ export class CrewSupervisor {
       settling: this.settling,
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
-      newRound: (reviewId) => this.sessions.queueRoundRestart(reviewId),
       startTask: (spec) => this.starts.startTask(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
