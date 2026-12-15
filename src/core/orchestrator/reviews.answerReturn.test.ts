@@ -102,7 +102,7 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) 
         { id: "builder", label: "This change" },
       ],
     });
-  await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 needs a hand-over.", {
+  await reviewTurn({ tasks, specs }, reviewer, reviewId, "F1 needs a hand-over.", {
     code: "findings",
     findings: options.ask ? [F1, ASK] : [F1],
   });
@@ -133,7 +133,7 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) 
     await tick();
   };
   const reverdict = async () => {
-    await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 still stands.", {
+    await reviewTurn({ tasks, specs }, env.conversationOf(reviewId), reviewId, "F1 still stands.", {
       code: "findings",
       findings: [F1],
     });
@@ -145,9 +145,13 @@ async function reviewedBuilder(options: { card?: boolean; ask?: boolean } = {}) 
     head,
     taskId,
     reviewId,
-    reviewer,
+    /** The reviewer conversation the review holds now: each round opens its own. */
+    get reviewer() {
+      return env.conversationOf(reviewId);
+    },
     builder,
-    rereads: () => handoffs(reviewer, REVIEW_HANDOFF_NEXT.reread),
+    rereads: () =>
+      env.conversationsOf(reviewId).flatMap((crew) => handoffs(crew, REVIEW_HANDOFF_NEXT.reread)),
     fixes: () => handoffs(builder, "Auto-fix findings"),
     builderReports,
     reverdict,

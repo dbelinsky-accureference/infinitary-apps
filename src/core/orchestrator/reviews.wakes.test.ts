@@ -39,8 +39,13 @@ vi.mock("../utilityQos", async (importOriginal) =>
 fakeCrewTimersEachTest();
 
 // Session audit finding E: the host delivers routine review work; only decisions wake the first mate.
-const received = (crew: ReturnType<typeof fakeCrewmate>) =>
-  [...crew.promptCalls, ...vi.mocked(crew.steer).mock.calls.map(([text]) => text)].join("\n");
+const received = (...crews: ReturnType<typeof fakeCrewmate>[]) =>
+  crews
+    .flatMap((crew) => [
+      ...crew.promptCalls,
+      ...vi.mocked(crew.steer).mock.calls.map(([text]) => text),
+    ])
+    .join("\n");
 
 describe("the reviewed tier (delivery rigor phase 2)", () => {
   const BUILDER_REPORT =
@@ -101,14 +106,14 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       await tick();
       await supervisor.steer.steerCrewmate(reviewId, "review again");
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The test is racy.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The test is racy.", {
         code: "findings",
         findings: [RACY],
         risk: { level: "medium", why: "one line moves." },
       });
       await supervisor.steer.steerCrewmate(reviewId, "review again");
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "no access to the branch", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "no access to the branch", {
         code: "blocked",
       });
       vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
@@ -126,7 +131,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         },
       });
       // Info findings ride a clear review and never block (the no-mistakes rule).
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "A note only.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "A note only.", {
         code: "clear",
         findings: [NOTE],
       });
@@ -161,7 +166,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           effects: [],
         },
       });
-      await reviewTurn({ tasks, specs }, reviewer2, 2, r2, "No findings.", {
+      await reviewTurn({ tasks, specs }, reviewer2, r2, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "small." },
       });
@@ -190,7 +195,8 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           routedModel: { provider: "openai-codex", id: "gpt-5.5" },
           crewmates: [reviewer],
         });
-        const { supervisor, tasks, repos, ops, workspace, specs } = env;
+        const { supervisor, tasks, repos, ops, workspace, specs, conversationOf, conversationsOf } =
+          env;
         const { repo: view } = await repos.setup({
           kind: "adopt",
           path: repo.dir,
@@ -219,12 +225,18 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         await tick();
         expect(tasks.get(reviewId)?.delivery?.validationAssignment?.revision).toBe(0);
         const before = ops.length;
-        await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The code is clean.", {
-          code: "clear",
-          coverageReason: "The scenario set covers the captain's words.",
-          verdict: "inconclusive",
-          reason: "Proof runs after the code passes.",
-        });
+        await reviewTurn(
+          { tasks, specs },
+          conversationOf(reviewId),
+          reviewId,
+          "The code is clean.",
+          {
+            code: "clear",
+            coverageReason: "The scenario set covers the captain's words.",
+            verdict: "inconclusive",
+            reason: "Proof runs after the code passes.",
+          },
+        );
         expect(ops.slice(before)).toEqual([]);
         expect(tasks.get(reviewId)?.status).toBe("active");
         expect(received(builder)).toContain("Run live proof once after this code review");
@@ -259,13 +271,19 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         await tick();
         const proofRead = reviewId;
         expect(tasks.get(proofRead)?.delivery?.passedHead).toBe(head);
-        expect(received(reviewer)).toContain(
+        expect(received(...conversationsOf(reviewId))).toContain(
           `An earlier review already passed the code at this exact version, ${head}. Do not review the code again: this turn is the proof read.`,
         );
         const b2 = ops.length;
-        await reviewTurn({ tasks, specs }, reviewer, 1, proofRead, "The proof holds.", {
-          code: "clear",
-        });
+        await reviewTurn(
+          { tasks, specs },
+          conversationOf(proofRead),
+          proofRead,
+          "The proof holds.",
+          {
+            code: "clear",
+          },
+        );
         expect(ops.slice(b2)).toEqual([]);
         expect(received(builder)).toContain("The review passed. Follow your brief's delivery");
       } finally {
@@ -285,7 +303,17 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           execFileSync("git", ["-C", repo.dir, ...args], { encoding: "utf8" }).trim();
         const builder = fakeCrewmate();
         const reviewer = fakeCrewmate();
-        const { supervisor, tasks, repos, ops, workspace, specs, sorts } = setup(builder, {
+        const {
+          supervisor,
+          tasks,
+          repos,
+          ops,
+          workspace,
+          specs,
+          sorts,
+          conversationOf,
+          conversationsOf,
+        } = setup(builder, {
           routedModel: { provider: "openai-codex", id: "gpt-5.5" },
           crewmates: [reviewer],
         });
@@ -313,8 +341,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         const before = ops.length;
         await reviewTurn(
           { tasks, specs },
-          reviewer,
-          1,
+          conversationOf(reviewId),
           reviewId,
           "The batch wait still wakes the first mate.",
           {
@@ -355,9 +382,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         await reportTurn(builder, taskId, "Committed the quiet wait for the saved merge.");
         await tick();
         expect(tasks.get(reviewId)?.delivery?.headSha).toBe(repaired);
-        expect(received(reviewer)).toContain("Committed the quiet wait for the saved merge.");
+        expect(received(...conversationsOf(reviewId))).toContain(
+          "Committed the quiet wait for the saved merge.",
+        );
         const returns = () =>
-          received(reviewer)
+          received(...conversationsOf(reviewId))
             .split("\n")
             .filter((line) => line.startsWith("Host handoff from"));
         expect(returns()).toHaveLength(1);
@@ -368,10 +397,16 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           expect(ops.slice(before)).toHaveLength(1);
           expect(ops.at(-1)).toContain(REVIEW_NEW_HEAD_NEXT.returned);
         } else expect(ops.slice(before)).toEqual([]);
-        await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 still needs a repair.", {
-          code: "findings",
-          findings: [RACY],
-        });
+        await reviewTurn(
+          { tasks, specs },
+          conversationOf(reviewId),
+          reviewId,
+          "F1 still needs a repair.",
+          {
+            code: "findings",
+            findings: [RACY],
+          },
+        );
         const beforeDispute = ops.length;
         const dispute = "I dispute F1: the committed repair is unchanged and needs a decision.";
         await reportTurn(builder, taskId, dispute);
@@ -380,7 +415,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         // returned to the reviewer once per verdict at the same version, and
         // with nothing else declared it wakes no first mate.
         expect(returns()).toHaveLength(2);
-        expect(received(reviewer)).toContain(dispute);
+        expect(received(...conversationsOf(reviewId))).toContain(dispute);
         expect(ops.slice(beforeDispute)).toEqual([]);
         // INF-8303 finding 1: a progress report naming a check-back while the
         // findings stand is the builder's own next look, so it wakes no one;
@@ -422,13 +457,16 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         // the reviewer answers the returned dispute in the turn it started.
         expect(returns()).toHaveLength(2);
         const beforeDecision = ops.length;
-        // The reviewer reports from the conversation its round opened.
         const reviewing = specs.findLast((spec) => spec.taskId === reviewId);
         await reviewing?.onReport?.("The review needs a decision before publishing.", undefined, {
           validation: typedReview(tasks, reviewId, { code: "clear" }),
           needsFirstmate: "Choose whether the new requirement belongs in this change",
         });
-        await reportTurn(reviewer, reviewId, "The review needs a decision before publishing.");
+        await reportTurn(
+          conversationOf(reviewId),
+          reviewId,
+          "The review needs a decision before publishing.",
+        );
         expect(ops.slice(beforeDecision)).toEqual([
           expect.stringContaining("Choose whether the new requirement belongs in this change"),
         ]);
@@ -495,7 +533,17 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       } as unknown as CrewMachines;
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, ops, workspace, specs, sessions } = setup(builder, {
+      const {
+        supervisor,
+        tasks,
+        repos,
+        ops,
+        workspace,
+        specs,
+        sessions,
+        conversationOf,
+        conversationsOf,
+      } = setup(builder, {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
         crewmates: [reviewer],
         machines,
@@ -517,7 +565,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 needs a repair.", {
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "F1 needs a repair.", {
         code: "findings",
         findings: [RACY],
       });
@@ -525,7 +573,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       tasks.placement.setDevice(builderId, MINI);
       tasks.placement.setDevice(reviewId, MINI);
       const returns = () =>
-        received(reviewer)
+        received(...conversationsOf(reviewId))
           .split("\n")
           .filter((line) => line.startsWith("Host handoff from"));
       const lostLines = () =>
@@ -553,15 +601,23 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       away.now = false;
       supervisor.placedCaughtUp([builderId, reviewId]);
       await vi.waitFor(() => expect(returns()).toHaveLength(1));
-      expect(received(reviewer)).toContain("Committed the flush repair for F1.");
+      expect(received(...conversationsOf(reviewId))).toContain(
+        "Committed the flush repair for F1.",
+      );
       expect(tasks.get(reviewId)?.delivery?.headSha).toBe(FIXED);
       expect(ops.slice(before)).toEqual([]);
 
       // Lost again on its retry: the first mate hears once, with the computer and the point.
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 still needs a repair.", {
-        code: "findings",
-        findings: [RACY],
-      });
+      await reviewTurn(
+        { tasks, specs },
+        conversationOf(reviewId),
+        reviewId,
+        "F1 still needs a repair.",
+        {
+          code: "findings",
+          findings: [RACY],
+        },
+      );
       const beforeTwice = ops.length;
       reading.drops = 2;
       reading.head = SECOND;
@@ -808,7 +864,7 @@ describe("a review of plan-built work", () => {
         text: "every Save keeps earlier checks",
         action: "ask-user" as const,
       };
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "Two findings.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "Two findings.", {
         code: "findings",
         findings: [zero, save],
         risk: { level: "medium", why: "Save changes." },
@@ -821,7 +877,7 @@ describe("a review of plan-built work", () => {
         "F1 error src/prices.ts:12 a catalog price of zero counts as free - auto-fix",
       );
       expect(received()).not.toContain("F2 warning");
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The plan settles F2.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The plan settles F2.", {
         code: "findings",
         findings: [
           zero,

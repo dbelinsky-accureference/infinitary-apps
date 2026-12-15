@@ -368,7 +368,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       ).rejects.toThrow(
         `version ${NEW.slice(0, 7)} at evidence revision ${stale.revision}; this record names ${OLD.slice(0, 7)}`,
       );
-      await reviewTurn(h, h.reviewer, 1, h.reviewId, "No findings.", { code: "clear" });
+      await reviewTurn(h, h.reviewer, h.reviewId, "No findings.", { code: "clear" });
       expect(h.tasks.get(h.builderId)?.delivery).toMatchObject({
         reviewVerdict: "pass",
         reviewSha: NEW,
@@ -668,7 +668,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       });
       await tick();
       expect(reviewer.promptCalls).toHaveLength(1);
-      await reviewTurn(env, reviewer, 1, reviewId, "F1: the flush is never awaited.", {
+      await reviewTurn(env, reviewer, reviewId, "F1: the flush is never awaited.", {
         code: "findings",
         findings: [
           {
@@ -690,6 +690,9 @@ describe("a review bound to the version it read (INF-3141)", () => {
       await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
       expect(reviewer.promptCalls).toHaveLength(1);
       expect(env.tasks.get(reviewId)?.sessionFile).toBe("/tmp/s2.jsonl");
+      const { shape } = env.sessionSpecs.findLast((spec) => spec.owner === reviewId)!;
+      expect(shape).toMatchObject({ turns: "rolling", record: { fresh: true } });
+      expect(shape.turns === "rolling" ? shape.record.resume : "one-shot").toBeUndefined();
       const round = fresh.promptCalls[0] ?? "";
       expect(round).toContain("a new review round opens a new conversation");
       expect(round).not.toContain("You are continuing your task");
@@ -774,7 +777,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
   it("says a pass covers only an earlier version on the crew list, the builder's report and the merge card", async () => {
     const h = await commissioned();
     try {
-      await reviewTurn(h, h.reviewer, 1, h.reviewId, "No findings.", {
+      await reviewTurn(h, h.reviewer, h.reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "one test file changed." },
       });

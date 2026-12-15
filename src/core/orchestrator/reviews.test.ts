@@ -293,7 +293,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         tasks.timeline(builderId).find((event) => event.text.includes("review opened"))?.text,
       ).toContain(`at ${repaired.slice(0, 7)}`);
 
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The flush races the read.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The flush races the read.", {
         code: "findings",
         findings: [RACE],
         risk: { level: "medium", why: "one line moves." },
@@ -309,7 +309,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(tasks.get(reviewId)?.delivery?.headSha).toBe(later);
       expect(reviewer.promptCalls.at(-1)).toContain(`at head ${later}`);
       expect(reviewer.promptCalls.at(-1)).not.toContain(recorded);
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "No findings.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "the repair is the committed head." },
       });
@@ -428,7 +428,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(firstReviewer.promptCalls[0]).not.toContain("An earlier review already passed");
       expect(tasks.get(firstId)?.delivery?.passedHead).toBeUndefined();
       seedDelivery(tasks, builderId, { liveValidation: noSurfaceProof(passed, firstId) });
-      await reviewTurn({ tasks, specs }, firstReviewer, 1, firstId, "No findings.", {
+      await reviewTurn({ tasks, specs }, firstReviewer, firstId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "small." },
       });
@@ -455,18 +455,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
 
       // A findings round keeps the scope at the fixed head, though the
       // builder's latest verdict is no longer that pass.
-      await reviewTurn(
-        { tasks, specs },
-        updateReviewer,
-        2,
-        updateId,
-        "The update drops the flush.",
-        {
-          code: "findings",
-          findings: [{ ...RACE, text: "the update drops the flush" }],
-          risk: { level: "medium", why: "one line moves." },
-        },
-      );
+      await reviewTurn({ tasks, specs }, updateReviewer, updateId, "The update drops the flush.", {
+        code: "findings",
+        findings: [{ ...RACE, text: "the update drops the flush" }],
+        risk: { level: "medium", why: "one line moves." },
+      });
       expect(tasks.get(builderId)?.delivery?.reviewVerdict).toBe("findings");
       vi.mocked(workspace.branchHead).mockResolvedValue(fixed);
       await supervisor.steer.steerCrewmate(updateId, `re-review at head ${fixed}`);
@@ -968,7 +961,6 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       await reviewTurn(
         { tasks, specs },
         reviewer,
-        1,
         reviewId,
         "Two findings: the flush is awaited after the read, and the copy says Later.",
         {
@@ -1110,7 +1102,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           effects: [],
         },
       });
-      await reviewTurn({ tasks, specs }, nextRound, 1, reviewId, "No findings.", {
+      await reviewTurn({ tasks, specs }, nextRound, reviewId, "No findings.", {
         code: "clear",
         risk: { level: "low", why: "one test file changed." },
       });
@@ -1207,7 +1199,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       });
       await tick();
       // One finding the builder fixes, one its reviewer asks the captain about.
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "Two findings.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "Two findings.", {
         code: "findings",
         findings: [
           RACY,
@@ -1418,7 +1410,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The flush races the read.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The flush races the read.", {
         code: "findings",
         findings: [RACE],
         risk: { level: "medium", why: "one line moves." },
@@ -1569,27 +1561,20 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           effects: [],
         },
       });
-      await reviewTurn(
-        { tasks, specs },
-        reviewer,
-        1,
-        reviewId,
-        "The doc still names the old flow.",
-        {
-          code: "clear",
-          findings: [
-            {
-              id: "F1",
-              severity: "info",
-              file: "docs/meter.md",
-              line: 3,
-              text: "the doc still names the old flow",
-              action: "no-op",
-            },
-          ],
-          risk: { level: "low", why: "notes only." },
-        },
-      );
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The doc still names the old flow.", {
+        code: "clear",
+        findings: [
+          {
+            id: "F1",
+            severity: "info",
+            file: "docs/meter.md",
+            line: 3,
+            text: "the doc still names the old flow",
+            action: "no-op",
+          },
+        ],
+        risk: { level: "low", why: "notes only." },
+      });
       expect(tasks.get(reviewId)).toMatchObject({ status: "done", closedReason: "finished" });
       expect(tasks.get(builderId)?.delivery).toMatchObject({
         reviewVerdict: "pass",
@@ -1761,7 +1746,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The test is racy.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The test is racy.", {
         code: "findings",
         findings: [RACY],
         risk: { level: "medium", why: "one line moves." },

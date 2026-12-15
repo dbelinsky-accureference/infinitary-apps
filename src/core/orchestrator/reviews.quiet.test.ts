@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
+  type FakeCrewmate,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -49,25 +50,37 @@ describe("a review quiet after its builder's repairs", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      // When each prompt reached the reviewer's conversation, as its session file stamps it, and
+      // The review's second round, in a conversation of its own.
+      const round = fakeCrewmate({
+        sessionId: "s2",
+        resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+        model: { provider: "openai-codex", id: "gpt-5.5" },
+      });
+      // When each prompt reached a reviewer conversation, as its session file stamps it, and
       // the session's word that it read it, naming the entry it saved it as within its session and
       // the order it was handed with, as a Pi session does.
-      const promptAt: number[] = [];
-      const prompt = reviewer.prompt;
-      reviewer.prompt = (text, images, order) => {
-        const index = promptAt.push(Date.now()) - 1;
-        const done = prompt(text, images, order);
-        reviewer.emit({
-          type: "input_read",
-          textSha256: createHash("sha256").update(text).digest("hex"),
-          entry: `id:review-session/u${index}`,
-          ...(order ? { order } : {}),
-        });
-        return done;
+      const promptAt = new Map<FakeCrewmate, number[]>();
+      const stamped = (crew: FakeCrewmate, session: string) => {
+        const at: number[] = [];
+        promptAt.set(crew, at);
+        const prompt = crew.prompt;
+        crew.prompt = (text, images, order) => {
+          const index = at.push(Date.now()) - 1;
+          const done = prompt(text, images, order);
+          crew.emit({
+            type: "input_read",
+            textSha256: createHash("sha256").update(text).digest("hex"),
+            entry: `id:${session}/u${index}`,
+            ...(order ? { order } : {}),
+          });
+          return done;
+        };
       };
+      stamped(reviewer, "review-session");
+      stamped(round, "round-session");
       const { supervisor, tasks, repos, ops, workspace, specs } = setup(builder, {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
-        crewmates: [reviewer],
+        crewmates: [reviewer, round],
       });
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
       repos.configure(view.id, { delivery: "direct-pr" });
@@ -86,7 +99,7 @@ describe("a review quiet after its builder's repairs", () => {
         shape: { review_of: builderId },
       });
       await tick();
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "The test is racy.", {
+      await reviewTurn({ tasks, specs }, reviewer, reviewId, "The test is racy.", {
         code: "findings",
         findings: [RACY],
         risk: { level: "medium", why: "one line moves." },
@@ -98,8 +111,10 @@ describe("a review quiet after its builder's repairs", () => {
       // The builder's repairs reach the review, whose model request sends nothing back.
       vi.mocked(workspace.branchHead).mockResolvedValue(FIXED);
       await reportTurn(builder, builderId, "Fixed F1: the test awaits the queue flush. Committed.");
-      expect(reviewer.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread);
-      reviewer.emit({ type: "request_started" });
+      await vi.waitFor(() =>
+        expect(round.promptCalls.at(-1)).toContain(REVIEW_HANDOFF_NEXT.reread),
+      );
+      round.emit({ type: "request_started" });
       const t0 = Date.now();
       const opsAtRepair = ops.length;
       const waiting = () => supervisor.facts.crewStatus(reviewId)[0]?.waiting;
@@ -131,7 +146,7 @@ describe("a review quiet after its builder's repairs", () => {
       // The inbox sweep leaves it on the lane while the review's turn runs.
       await supervisor.watch.sweepInbox(Date.now());
       await tick();
-      expect(reviewer.steer.mock.calls.some(([text]) => text.includes("Status check"))).toBe(false);
+      expect(round.steer.mock.calls.some(([text]) => text.includes("Status check"))).toBe(false);
       expect(statusRow()?.text).toBe(`Waiting to be delivered: ${STATUS}`);
       await at(46);
       expect(waiting()).toBe("model request open 46m; 1 message queued for its next turn 25m");
@@ -144,27 +159,27 @@ describe("a review quiet after its builder's repairs", () => {
 
       // An interrupt lets it in as the next turn, and its Activity line no longer waits.
       await supervisor.sessions.interruptCrewmate(reviewId, "interrupt");
-      reviewer.emit({ type: "turn_end", taskId: reviewId });
-      reviewer.finishPrompt();
+      round.emit({ type: "turn_end", taskId: reviewId });
+      round.finishPrompt();
       await tick();
-      expect(reviewer.promptCalls.at(-1)).toContain(STATUS);
+      expect(round.promptCalls.at(-1)).toContain(STATUS);
       expect(statusRow()?.text).toBe(STATUS);
       expect(statusRow()?.said).toBeUndefined();
 
       // C: that turn goes quiet too, and so does the one after a second interrupt.
-      reviewer.emit({ type: "request_started" });
+      round.emit({ type: "request_started" });
       const t1 = since();
       await at(t1 + 11);
       await at(t1 + 17);
       await supervisor.steer.steerCrewmate(reviewId, "Second status check: reply in one line.");
       await supervisor.steer.steerFromCrewmateTab(reviewId, "Are you still there?");
       await supervisor.sessions.interruptCrewmate(reviewId, "interrupt");
-      reviewer.emit({ type: "turn_end", taskId: reviewId });
-      reviewer.finishPrompt();
+      round.emit({ type: "turn_end", taskId: reviewId });
+      round.finishPrompt();
       await tick();
-      expect(reviewer.promptCalls.at(-1)).toContain("Second status check");
-      expect(reviewer.promptCalls.at(-1)).toContain("Are you still there?");
-      reviewer.emit({ type: "request_started" });
+      expect(round.promptCalls.at(-1)).toContain("Second status check");
+      expect(round.promptCalls.at(-1)).toContain("Are you still there?");
+      round.emit({ type: "request_started" });
       const t2 = since();
       await at(t2 + 11);
       // Queued before this stretch's quiet wake, which names it: no wake of its own.
@@ -191,8 +206,8 @@ describe("a review quiet after its builder's repairs", () => {
       // The cancel leaves a Crewmate tab line undelivered, and the builder's repairs without a verdict.
       await supervisor.steer.steerFromCrewmateTab(reviewId, "Please answer.");
       await supervisor.sessions.interruptCrewmate(reviewId, "cancel");
-      reviewer.emit({ type: "turn_end", taskId: reviewId });
-      reviewer.finishPrompt();
+      round.emit({ type: "turn_end", taskId: reviewId });
+      round.finishPrompt();
       await tick();
       expect(tasks.get(reviewId)?.status).toBe("dropped");
       expect(
@@ -205,23 +220,24 @@ describe("a review quiet after its builder's repairs", () => {
       expect(supervisor.facts.crewStatus(builderId)[0]?.review).toBe(
         "review: findings at 0123456; fedcba9 has no verdict",
       );
-      // The Crewmate tab's read of the conversation: every prompt the session took, as Pi writes it.
-      const entries = reviewer.promptCalls.map((text, index) => ({
-        type: "message",
-        id: `u${index}`,
-        parentId: index > 0 ? `u${index - 1}` : null,
-        timestamp: new Date(promptAt[index] ?? 0).toISOString(),
-        message: { role: "user", content: [{ type: "text", text }] },
-      }));
+      // The Crewmate tab's read of each conversation: every prompt its session took, as Pi writes it.
+      const file = (crew: FakeCrewmate, session: string) => ({
+        file: `${session}.jsonl`,
+        entries: [
+          { type: "session", id: session },
+          ...crew.promptCalls.map((text, index) => ({
+            type: "message",
+            id: `u${index}`,
+            parentId: index > 0 ? `u${index - 1}` : null,
+            timestamp: new Date(promptAt.get(crew)?.[index] ?? 0).toISOString(),
+            message: { role: "user", content: [{ type: "text", text }] },
+          })),
+        ],
+      });
       const timeline = tasks.timeline(reviewId);
       const line = (closed: boolean, words: string) =>
         transcriptLines(
-          [
-            {
-              file: "review.jsonl",
-              entries: [{ type: "session", id: "review-session" }, ...entries],
-            },
-          ],
+          [file(reviewer, "review-session"), file(round, "round-session")],
           repo.dir,
           timeline.filter((event) => event.kind === "steered"),
           timeline.filter(

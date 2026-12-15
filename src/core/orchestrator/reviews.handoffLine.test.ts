@@ -60,7 +60,7 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
         crewmates: [reviewer],
       });
-      const { supervisor, tasks, repos, workspace, specs } = env;
+      const { supervisor, tasks, repos, workspace, specs, conversationOf } = env;
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
       repos.configure(view.id, { delivery: "direct-pr" });
       const { taskId } = await supervisor.intake.commission({
@@ -93,10 +93,16 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
           .filter((event) => event.kind === "steered" && event.data?.handoff)
           .map((event) => event.text);
 
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 and F2 need fixes.", {
-        code: "findings",
-        findings: [F1, F2],
-      });
+      await reviewTurn(
+        { tasks, specs },
+        conversationOf(reviewId),
+        reviewId,
+        "F1 and F2 need fixes.",
+        {
+          code: "findings",
+          findings: [F1, F2],
+        },
+      );
       await tick();
       // The served handoff stays whole on the steer, which the Crewmate tab reads.
       expect(served(taskId)).toEqual([expect.stringContaining(F1.text)]);
@@ -120,7 +126,7 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
         `The app returned version ${second.slice(0, 7)} of ${builderKey} to the reviewer for review round 2.`,
       ]);
 
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 still stands.", {
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "F1 still stands.", {
         code: "findings",
         findings: [F1],
       });
@@ -152,7 +158,7 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, specs } = setup(builder, {
+      const { supervisor, tasks, repos, specs, conversationOf } = setup(builder, {
         realWorkspace: true,
         crewmates: [reviewer],
       });
@@ -205,7 +211,7 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
         `The host counted the whole change at ${first}: +4 −0 lines, and +2 −0 in generated files.`,
       );
 
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 needs a fix.", {
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "F1 needs a fix.", {
         code: "findings",
         findings: [F1],
       });
@@ -225,12 +231,12 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
       run("commit", "-am", "fix: the meter's b");
       const second = run("rev-parse", "HEAD");
       await reportTurn(builder, taskId, "Fixed F1. Committed.");
-      await vi.waitFor(() => expect(reviewer.promptCalls.at(-1)).toContain(second));
+      await vi.waitFor(() => expect(conversationOf(reviewId).promptCalls.at(-1)).toContain(second));
       expect(activity(reviewId)).toEqual([
         `The app returned version ${second.slice(0, 7)} of ${builderKey} to the reviewer for review round 2. The change at ${second.slice(0, 7)} counts +6 −0 lines, and +2 −0 in generated files.`,
       ]);
 
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F2 needs a fix.", {
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "F2 needs a fix.", {
         code: "findings",
         findings: [F2],
       });
@@ -267,7 +273,7 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, tasks, repos, specs } = setup(builder, {
+      const { supervisor, tasks, repos, specs, conversationOf } = setup(builder, {
         realWorkspace: true,
         crewmates: [reviewer],
       });
@@ -309,7 +315,7 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
       await vi.waitFor(() => expect(reviewer.promptCalls[0]).toContain(first));
       // Round 1 has no earlier round to have grown from.
       expect(reviewer.promptCalls[0]).not.toContain(outgrownPlanRules());
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F1 needs a fix.", {
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "F1 needs a fix.", {
         code: "findings",
         findings: [F1],
       });
@@ -325,9 +331,9 @@ describe("a review handoff on the record (#357, relay-lines)", () => {
         "fix: the meter's queue",
       );
       await reportTurn(builder, taskId, "Fixed F1. Committed.");
-      await vi.waitFor(() => expect(reviewer.promptCalls.at(-1)).toContain(second));
-      expect(reviewer.promptCalls.at(-1)).toContain(outgrownPlanRules());
-      await reviewTurn({ tasks, specs }, reviewer, 1, reviewId, "F2 needs a fix.", {
+      await vi.waitFor(() => expect(conversationOf(reviewId).promptCalls.at(-1)).toContain(second));
+      expect(conversationOf(reviewId).promptCalls.at(-1)).toContain(outgrownPlanRules());
+      await reviewTurn({ tasks, specs }, conversationOf(reviewId), reviewId, "F2 needs a fix.", {
         code: "findings",
         findings: [F2],
       });
