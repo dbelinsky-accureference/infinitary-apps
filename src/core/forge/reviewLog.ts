@@ -14,9 +14,8 @@ export type ReviewLogRound = {
   /** Which review the round is of, to number its rounds; never written. */
   review: string;
   verdict: string;
-  /** How many of the round's typed findings block (`findingsBlock`). */
-  blocking: number;
-  nits: number;
+  /** The round's typed findings that block (`findingsBlock`) and the rest; absent when the record kept none. */
+  counts?: { blocking: number; nits: number };
   /** The reviewer's account of the round's findings, written for the log. */
   findings?: string;
   /** The builder's answer the host returned to the reviewer; `published` is its words for the log. */
@@ -30,6 +29,8 @@ const NO_FINDINGS = "No findings.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const NO_ACCOUNT = "No public account of these findings.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NOT_RECORDED = "This round's findings were not recorded.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const NOTHING_TO_ANSWER = "Nothing to answer.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const NO_ANSWER = "No answer yet.";
@@ -38,7 +39,8 @@ const NO_PUBLIC_ANSWER = "No public answer.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const FOLDED = "Folded to fit the description: the full findings and answer are in the app.";
 /** A round's title as the app and forge-pr write it: its number, verdict and counts. */
-const ROUND_TITLE = /^(?:Round \d+|Review \d+, round \d+): [^\n]+ \(\d+ blocking, \d+ nits?\)$/;
+const ROUND_TITLE =
+  /^(?:Round \d+|Review \d+, round \d+): [^\n]+ \((?:\d+ blocking, \d+ nits?|counts not recorded)\)$/;
 const VERDICT_WORDS: Readonly<Record<string, string>> = {
   pass: "passed",
   // i18n-exempt: the Review log is read where the project lives, as a story's lines are
@@ -101,7 +103,6 @@ export function besideReviewLog(body: string, edit: (words: string) => string): 
   return placed(edit(placed(body, bounds, "")), undefined, body.slice(bounds.first, bounds.end));
 }
 
-/** Each round's summary line: its review's order when there were several, its number, verdict and counts. */
 function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKind): string[] {
   const text = format === "bitbucket" ? presentationMarkdownText : presentationHtmlText;
   const reviews = [...new Set(rounds.map((round) => round.review))];
@@ -115,24 +116,28 @@ function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKin
         ? `Review ${reviews.indexOf(round.review) + 1}, round ${number}`
         : `Round ${number}`;
     // i18n-exempt: the Review log is read where the project lives, as a story's lines are
-    return `${name}: ${VERDICT_WORDS[round.verdict] ?? text(round.verdict)} (${round.blocking} blocking, ${round.nits} ${round.nits === 1 ? "nit" : "nits"})`;
+    const counts = round.counts
+      ? `${round.counts.blocking} blocking, ${round.counts.nits} ${round.counts.nits === 1 ? "nit" : "nits"}`
+      : "counts not recorded";
+    // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+    return `${name}: ${VERDICT_WORDS[round.verdict] ?? text(round.verdict)} (${counts})`;
   });
 }
 
-/** A round's findings, then the builder's answer, as forge-pr's log-round writes them. */
 function roundBody(round: ReviewLogRound): string {
-  const found = round.blocking + round.nits > 0;
+  const found = round.counts && round.counts.blocking + round.counts.nits > 0;
+  const findings = round.counts ? (found ? NO_ACCOUNT : NO_FINDINGS) : NOT_RECORDED;
   return [
     "**Findings**",
-    round.findings ? publicWords(round.findings) : found ? NO_ACCOUNT : NO_FINDINGS,
+    round.findings ? publicWords(round.findings) : findings,
     "**Response**",
     round.answer?.published
       ? publicWords(round.answer.published)
       : round.answer
         ? NO_PUBLIC_ANSWER
-        : found
-          ? NO_ANSWER
-          : NOTHING_TO_ANSWER,
+        : round.verdict === "pass" || found === false
+          ? NOTHING_TO_ANSWER
+          : NO_ANSWER,
   ].join("\n\n");
 }
 

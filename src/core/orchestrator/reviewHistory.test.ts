@@ -349,9 +349,9 @@ describe("the review history the app writes (INF-993)", () => {
     if (!builder) throw new Error("the builder was not seeded");
     const review = tasks.get("review")?.key || "review";
     expect(reviewLogRounds(reviewHistory(tasks, builder))).toEqual([
-      { review, verdict: "findings", blocking: 2, nits: 0 },
-      { review, verdict: "findings", blocking: 1, nits: 0, answer: { published } },
-      { review, verdict: "pass", blocking: 0, nits: 1, findings: account },
+      { review, verdict: "findings", counts: { blocking: 2, nits: 0 } },
+      { review, verdict: "findings", counts: { blocking: 1, nits: 0 }, answer: { published } },
+      { review, verdict: "pass", counts: { blocking: 0, nits: 1 }, findings: account },
     ]);
   });
 

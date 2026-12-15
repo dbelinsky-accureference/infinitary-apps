@@ -6,13 +6,20 @@ import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLo
 const fix: ReviewLogRound = {
   review: "review",
   verdict: "findings",
-  blocking: 1,
-  nits: 1,
+  counts: { blocking: 1, nits: 1 },
   findings: "The flush was never awaited.\nA name reads oddly.",
   answer: { published: "Awaited the flush." },
 };
-const held: ReviewLogRound = { review: "review", verdict: "blocked", blocking: 1, nits: 0 };
-const passed: ReviewLogRound = { review: "review", verdict: "pass", blocking: 0, nits: 0 };
+const held: ReviewLogRound = {
+  review: "review",
+  verdict: "blocked",
+  counts: { blocking: 1, nits: 0 },
+};
+const passed: ReviewLogRound = {
+  review: "review",
+  verdict: "pass",
+  counts: { blocking: 0, nits: 0 },
+};
 
 const FIX_BLOCK = [
   "<details>",
@@ -71,6 +78,18 @@ describe("the Review log on a pull request", () => {
   it("says an answer came back without public words apart from one still to come", () => {
     const body = withReviewLog("", [{ ...held, answer: {} }], "github", Infinity);
     expect(body).toContain("**Response**\n\nNo public answer.\n\n</details>");
+  });
+
+  it("asks no answer of a passed round, whatever its nits", () => {
+    const body = withReviewLog(
+      "",
+      [{ ...passed, counts: { blocking: 0, nits: 1 } }],
+      "github",
+      Infinity,
+    );
+    expect(body).toContain(
+      "<summary>Round 1: passed (0 blocking, 1 nit)</summary>\n\n**Findings**\n\nNo public account of these findings.\n\n**Response**\n\nNothing to answer.\n\n</details>",
+    );
   });
 
   it("names each review by its order, never by its task, and numbers its own rounds", () => {

@@ -40,8 +40,8 @@ export type ReviewHistoryEntry =
       lines?: RoundLines;
       /** The round's typed findings, one line each. */
       findings: string[];
-      /** How many of `findings` block (`findingsBlock`); the rest are nits. */
-      blocking: number;
+      /** How many of `findings` block (`findingsBlock`), the rest being nits; absent when the record kept no typed findings for the round. */
+      blocking?: number;
       /** The reviewer's account of the findings written for the pull request's Review log. */
       published?: string;
     }
@@ -146,7 +146,7 @@ export function reviewHistory(
           item.at <= event.at,
       );
       const lines = roundLinesSchema.safeParse(event.data?.reviewLines);
-      const findings = record?.findings ?? [];
+      const findings = record?.findings;
       entries.push({
         kind: "round",
         at: event.at,
@@ -154,8 +154,10 @@ export function reviewHistory(
         verdict: event.data?.reviewVerdict as string,
         ...(typeof head === "string" ? { head } : {}),
         ...(lines.success ? { lines: lines.data } : {}),
-        findings: findings.map(renderFinding),
-        blocking: findings.filter((finding) => findingsBlock([finding])).length,
+        findings: findings?.map(renderFinding) ?? [],
+        ...(findings
+          ? { blocking: findings.filter((finding) => findingsBlock([finding])).length }
+          : {}),
         ...(record?.published ? { published: record.published } : {}),
       });
     }
@@ -327,8 +329,9 @@ export function reviewLogRounds(entries: readonly ReviewHistoryEntry[]): ReviewL
       const round: ReviewLogRound = {
         review: entry.review,
         verdict: entry.verdict,
-        blocking: entry.blocking,
-        nits: entry.findings.length - entry.blocking,
+        ...(entry.blocking !== undefined
+          ? { counts: { blocking: entry.blocking, nits: entry.findings.length - entry.blocking } }
+          : {}),
         ...(entry.published ? { findings: entry.published } : {}),
       };
       rounds.push(round);

@@ -439,8 +439,7 @@ describe("the Review log on the builder's pull request", () => {
       const round = {
         review: env.tasks.get(reviewId)?.key,
         verdict: "findings",
-        blocking: 1,
-        nits: 0,
+        counts: { blocking: 1, nits: 0 },
       };
       expect(logs).toEqual([[round]]);
       expect(reviewer.promptCalls[0]).toContain(

@@ -287,6 +287,39 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${byForge}`);
   });
 
+  it("keeps the verdict of a round recorded before findings were typed and says its counts were not recorded", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    seedDelivery(
+      at.tasks,
+      TASK,
+      { reviewVerdict: "findings", reviewSha: HEAD },
+      { kind: "review", text: "review findings", data: { reviewTaskId: "review" } },
+    );
+    await at.prepare();
+    await at.publish();
+    const unrecorded = [
+      "<details>",
+      "<summary>Round 1: changes requested (counts not recorded)</summary>",
+      "",
+      "**Findings**",
+      "",
+      "This round's findings were not recorded.",
+      "",
+      "**Response**",
+      "",
+      "No answer yet.",
+      "",
+      "</details>",
+    ].join("\n");
+    expect(body(at)).toBe(`Closes #24\n\n${story(at)}\n\n## Review log\n\n${unrecorded}`);
+    review.round("pass", []);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${unrecorded}\n\n${ROUND_TWO}`,
+    );
+  });
+
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
     reviewed(at).round("findings", [F1, F2], ACCOUNT);
