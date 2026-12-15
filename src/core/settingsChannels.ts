@@ -99,7 +99,7 @@ export function plainSettingsChannels(
     "inf:settings:crew-limit:get": () => services.settings.getCrewLimit(),
     "inf:settings:crew-limit:set": (change: CrewLimitChange) => {
       for (const [id, limit] of Object.entries(change.projects ?? {}))
-        if (limit !== null && !services.repos.isProject(id))
+        if (limit !== null && !services.repos.liveProject(id))
           // i18n-exempt: a refusal served to the first mate; a window names only projects it lists
           throw new Error(
             `Unknown project "${id}". Read each project's id in project-tags' current value (app_state area projects).`,

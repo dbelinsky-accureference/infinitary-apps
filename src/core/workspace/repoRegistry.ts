@@ -1294,10 +1294,12 @@ export class RepoRegistry {
     return { id, key, name, repositories: this.projects.repositoriesOf(id).length };
   }
 
-  /** Whether a project is here: Scratch, or one that holds a repository, never one archived. */
-  isProject(projectId: string): boolean {
+  /** A project that is here, by its id: Scratch, or one that holds a repository, never one archived. */
+  liveProject(projectId: string): { id: string; name: string } | undefined {
     const project = this.projects.get(projectId);
-    return project !== undefined && project.archivedAt === null;
+    return project && project.archivedAt === null
+      ? { id: project.id, name: project.name }
+      : undefined;
   }
 
   /**

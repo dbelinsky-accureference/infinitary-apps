@@ -68,8 +68,8 @@ export function crewLimitWait(
     return placementCrewLimitWait(review ? "reviews" : "builders", onComputer, name);
   }
   if (inProject !== undefined && project >= inProject) {
-    const name = record.repoId ? core.options.repos.projectOf(record.repoId)?.name : undefined;
-    return placementProjectCrewLimitWait(inProject, name ?? record.projectId);
+    const name = core.options.repos.liveProject(record.projectId)?.name ?? record.projectId;
+    return placementProjectCrewLimitWait(inProject, name);
   }
   return undefined;
 }

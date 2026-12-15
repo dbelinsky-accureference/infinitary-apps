@@ -274,6 +274,18 @@ describe("a limit on running crewmates", () => {
     });
   });
 
+  it("holds a Scratch task at Scratch's limit, naming Scratch", async () => {
+    const h = harness({});
+    h.crewLimit.projects = { scratch: 1 };
+    running(h.tasks, "scratch-running");
+    queued(h.tasks, "scratch-next");
+    await h.supervisor.starts.dispatchQueuedTask("scratch-next");
+    expect(h.tasks.get("scratch-next")).toMatchObject({ status: "open", projectId: "scratch" });
+    expect(h.tasks.get("scratch-next")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeProjectCrewLimitWait", a: { count: "1", project: "Scratch" } },
+    });
+  });
+
   it("does not count a crewmate on another computer against this computer's limit", async () => {
     const { supervisor, tasks } = harness({ builders: 1 });
     running(tasks, "elsewhere", { deviceId: "mini" });
