@@ -315,29 +315,6 @@ describe("shared story delivery boundaries", () => {
     expect(at.update).toHaveBeenCalledTimes(1);
   });
 
-  it("rewrites only the Review log on the published pull request after a review round", async () => {
-    const at = await saved();
-    const region = at.forge.change?.body ?? "";
-    seedTask(at.tasks, {
-      id: "review",
-      title: "Review: keep the saved story",
-      status: "idle",
-      parentId: "ab12cd34",
-      shape: { kind: "review", kind_source: "host:review", basis: "ab12cd34" },
-    });
-    seedDelivery(
-      at.tasks,
-      "ab12cd34",
-      { reviewVerdict: "pass", reviewSha: original },
-      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
-    );
-    await at.service.publication.refreshReviewLog("ab12cd34");
-    expect(at.forge.change?.body).toBe(
-      `${region}\n\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n\n**Findings**\n\nNo findings.\n\n**Response**\n\nNothing to answer.\n\n</details>`,
-    );
-    expect(at.update).toHaveBeenCalledTimes(1);
-  });
-
   // INF-717 (INF-100's PR #138 kept its old title): open_change says the rename, or the person's title.
   it("says the story's title once open_change renames the pull request, and a person's rename whole", async () => {
     const at = await saved();

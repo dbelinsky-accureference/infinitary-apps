@@ -947,14 +947,15 @@ export class ChangePresentations {
     for (const ledger of storyLedgers(record.delivery)) {
       const published = ledger.published;
       const story = ledger.revisions.find((saved) => saved.revision === published?.revision);
-      if (!published || !story || ledger.forkNumber !== undefined) continue;
-      if (!hostedPresentation(story.destination)) continue;
+      const destination = story?.destination;
+      if (!published || !destination || ledger.forkNumber !== undefined) continue;
+      if (!hostedPresentation(destination)) continue;
       const branch = ledger.branch ?? record.branch;
       await this.serial(taskId, async () => {
         const change = await forge.changeFor(branch);
         if (!change || change.number !== published.number) return;
         const now = presentationLines(change.body ?? "");
-        const body = withReviewRounds(this.options.tasks, taskId, now, story.destination);
+        const body = withReviewRounds(this.options.tasks, taskId, now, destination);
         if (body !== now) await update(change, body);
       });
     }
