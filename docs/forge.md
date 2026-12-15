@@ -2521,6 +2521,24 @@ Every merge offer, the crewmate's or the first mate's, names the change it was s
 The first mate's offer names no head, so its click approves nothing kept and is one attempt.
 Only a crewmate-authored merge card counts as a replacement for a kept merge approval, including at the final merge boundary; a first-mate card restored from an older run does not end that approval.
 
+### The Review log
+
+A reviewed task's pull request keeps a `## Review log` below its story, one block per review round, oldest first, in the format forge's `forge-pr log-round` writes (`src/core/forge/reviewLog.ts`).
+Each block's summary names the round, numbered per review and naming the review's key when the task had more than one, its verdict (passed, changes requested or blocked) and its typed findings counted as blocking, the ones `findingsBlock` holds the merge for, and nits, the rest.
+Inside are the round's findings, one line each, and the builder's answer the host returned to that reviewer after the round, or "No answer yet." while none came; a round with no findings and no answer has no answer line.
+Both come from the review history (`reviewLogRounds`, `src/core/orchestrator/reviewHistory.ts`; `docs/delivery-rigor.md`, "The review history"), read again from the task's record each time, so the app saves nothing new for it and a rewrite of the same rounds sends nothing.
+The words are escaped as a story's are and stay English, since they are read where the project lives.
+On GitHub and GitLab each round is a `<details>` fold; on Bitbucket, which shows no HTML, it is a `###` section of the same lines, as the story's own folds are (`presentationFold`).
+The log carries no hidden lines (INF-7476): the host finds it by its heading and the rounds right below it, a fold each, or on Bitbucket exactly the lines it writes, so a person's words after it stay theirs.
+A log the description already carries, such as one `forge-pr` wrote, is replaced by the app's rounds once the task has one; a description with no recorded round keeps it.
+Every publication of the story writes the log with it, the host's republication at a pushed version included, in place of the one there or else at the end of the description.
+After a round's verdict is recorded, and after the builder's answer returns to its reviewer, the host rewrites only the log on the change whose story was published (`ChangePresentations.refreshReviewLog`, from `Reviews` through `ChangePublication.refreshReviewLog`), in the same serial lane as the story's writes, and leaves the story and its publication record as they are.
+Nothing is written before the story is published there, on a fork review's story comment, or where the host cannot replace a description; a failed write is logged and never stops the review.
+A pull request without a saved story carries no log: its whole description is what its squash merge writes, and the log would go into the project's history.
+For the same reason the squash's words leave the log out: the words around the story that a captain's override squashes with, and the footers a saved story's squash carries from them.
+When the log would take the description past the host's limit, its oldest rounds fold to their summary line and a line that the full findings and answer are in the app; a log that cannot fit even so is left out rather than refusing the story.
+Evidence: `reviewLog.test.ts` (the format, Bitbucket's sections, a person's words, the fold), `changePresentations.reviewLog.test.ts` (publication, refresh, republication and the squash), `reviewHistory.test.ts` and `reviews.rounds.test.ts` ("the Review log on the builder's pull request").
+
 ### Description hosts, plain branches and local work
 
 `Forge.storyDestination` reads description identity independently of `Forge.attachments`; destination comparison preserves older public-host records without the optional explicit format.

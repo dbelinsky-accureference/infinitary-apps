@@ -477,6 +477,20 @@ export class ChangePublication {
   }
 
   /**
+   * Rewrite the Review log on the task's own pull request, the change on the
+   * branch `open_change` publishes (docs/forge.md, "The Review log").
+   */
+  async refreshReviewLog(taskId: string): Promise<void> {
+    const presentations = this.options.presentations;
+    if (!presentations) return;
+    const located = this.context.locate(taskId, "open", "own");
+    if ("said" in located) return;
+    const branch =
+      (await this.presentationBranch(taskId, "own").catch(() => undefined)) ?? located.branch;
+    await presentations.refreshReviewLog(taskId, located.forge, branch);
+  }
+
+  /**
    * The crewmate's open_change (git integration PR 1.2): offer the task's
    * branch as a proposed change where the project lives - a pull request
    * on GitHub (the crewmate has pushed the branch), the branch sent up on a

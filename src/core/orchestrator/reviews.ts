@@ -33,7 +33,9 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import { storyLedgerOf } from "../storage/changeProjection";
 import type { MergeRepairAssessment, MergeRepairStep, TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
+import type { ChangeEvidenceUpdate } from "../tasks/taskDeliveries";
 import { TaskService } from "../tasks/taskService";
+import type { DeliveryObservation } from "../tasks/taskWriter";
 import { approvedBaseCandidates, approvedChangeBase, followBase } from "./baseFollow";
 import type { CardService } from "./cardService";
 import {
@@ -937,7 +939,7 @@ export class Reviews {
     const needsFirstmate = this.options.tasks.lastReportEntries(task.id).at(-1)
       ?.declared.needsFirstmate;
     if (needsFirstmate) {
-      this.options.tasks.delivery.recordChangeEvidence(builder.id, facts, {
+      this.recordRound(builder.id, facts, {
         kind: "review",
         text: `review ${verdict} at ${shortSha}, ${riskText}`,
         feed: false,
@@ -964,7 +966,7 @@ export class Reviews {
       // INF-2672: whether the builder's live proof is accepted here decides
       // the next step the wake names - prove once, read it, or push.
       const validation = this.options.tasks.get(builder.id)?.delivery?.liveValidation;
-      this.options.tasks.delivery.recordChangeEvidence(builder.id, facts, {
+      this.recordRound(builder.id, facts, {
         kind: "review",
         text: `review passed at ${shortSha}, ${riskText}`,
         feed: true,
@@ -1030,7 +1032,7 @@ export class Reviews {
       return;
     }
     // The verdict is recorded without a host-owned review allowance.
-    this.options.tasks.delivery.recordChangeEvidence(builder.id, facts, {
+    this.recordRound(builder.id, facts, {
       kind: "review",
       text: `review ${verdict} at ${shortSha}, ${riskText}`,
       feed: false,
@@ -1375,7 +1377,25 @@ export class Reviews {
       },
       once,
     });
+    this.refreshReviewLog(builder.id);
     return "returned";
+  }
+
+  /** A review round's verdict on its builder, which its pull request's Review log then shows. */
+  private recordRound(
+    builderId: string,
+    facts: ChangeEvidenceUpdate,
+    event: DeliveryObservation,
+  ): void {
+    this.options.tasks.delivery.recordChangeEvidence(builderId, facts, event);
+    this.refreshReviewLog(builderId);
+  }
+
+  /** The builder's pull request rereads its review rounds; a failed write never stops the review. */
+  private refreshReviewLog(builderId: string): void {
+    this.options.refreshReviewLog?.(builderId).catch((caught) => {
+      console.warn("[crew] the pull request's Review log could not be written:", caught);
+    });
   }
 
   /**

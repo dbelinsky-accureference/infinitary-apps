@@ -64,6 +64,7 @@ import {
   storyAlone,
 } from "../forge";
 import { type RecordSectionLookup, recordFallbackWords } from "../forge/recordSections";
+import { withoutReviewLog } from "../forge/reviewLog";
 import { restoreKeptCopy } from "../pi/cardImages";
 import type { StagedChangePresentation } from "../pi/changePresentation";
 import { noteStep } from "../session/requestLimit";
@@ -73,16 +74,18 @@ import type { TaskService } from "../tasks/taskService";
 import { requireNamed } from "../workspace/naming";
 import { releaseClosedStoryPull } from "./closedStoryPull";
 import type { PublicationOpening } from "./publicationOpening";
+import { type ReviewHistoryReader, withReviewRounds } from "./reviewHistory";
 import { sameStoryWords, shownRevision } from "./storyRevisions";
 import { filledSections, type RankedCardSection, unansweredAsk } from "./storySections";
 import { StoryValidation, withKeptEvidence } from "./storyValidation";
 
-export type PresentationLedger = Pick<TaskService, "get"> & {
-  delivery: Pick<
-    TaskService["delivery"],
-    "changePresentation" | "updateChangePresentation" | "afterMergeRefusal" | "afterMergeShown"
-  >;
-};
+export type PresentationLedger = Pick<TaskService, "get"> &
+  ReviewHistoryReader & {
+    delivery: Pick<
+      TaskService["delivery"],
+      "changePresentation" | "updateChangePresentation" | "afterMergeRefusal" | "afterMergeShown"
+    >;
+  };
 const hash = (text: string | Uint8Array) => createHash("sha256").update(text).digest("hex");
 
 /**
@@ -609,9 +612,12 @@ export class ChangePresentations {
       const outside = region.includes(pipelineAttestationSection(story.head, story.liveValidation))
         ? presentationAround(changed, taskId, [region])
         : undefined;
-      const body = outside
+      const told = outside
         ? `${neutralizePipelineAttestation(outside.above)}${region}${neutralizePipelineAttestation(outside.below)}`
         : changed;
+      const body = forge.storyInComment
+        ? told
+        : withReviewRounds(this.options.tasks, taskId, told, destination);
       const limit = presentationBodyLimit(presentationFormat(destination));
       if (Array.from(body).length > limit)
         throw new Error(
@@ -928,6 +934,31 @@ export class ChangePresentations {
     });
   }
 
+  /**
+   * Rewrite only the Review log on the change whose story was published
+   * (docs/forge.md, "The Review log"); the story and its record stay as they are.
+   */
+  async refreshReviewLog(taskId: string, forge: Forge, branch: string): Promise<void> {
+    await this.serial(taskId, async () => {
+      const record = this.options.tasks.delivery.changePresentation(taskId, branch);
+      const published = record?.published;
+      const story = record?.revisions.find((saved) => saved.revision === published?.revision);
+      if (
+        !published ||
+        !story ||
+        !hostedPresentation(story.destination) ||
+        forge.storyInComment ||
+        !forge.updateChangeBody
+      )
+        return;
+      const change = await forge.changeFor(branch);
+      if (!change || change.number !== published.number) return;
+      const now = presentationLines(change.body ?? "");
+      const body = withReviewRounds(this.options.tasks, taskId, now, story.destination);
+      if (body !== now) await forge.updateChangeBody(change, body);
+    });
+  }
+
   /** Send each selected file once, by its receipt; a failed or uncertain upload stops before any write. */
   private async uploadAssets(
     story: ChangePresentation,
@@ -1135,12 +1166,12 @@ export class ChangePresentations {
     // their words stay on the host, and the squash carries the saved story
     // with the words around it.
     const written = [record.published.region];
-    const around = presentationAround(change.body ?? "", taskId, written);
+    const body = withoutReviewLog(change.body ?? "");
+    const around = presentationAround(body, taskId, written);
     // Where no story is found, the squash carries the words it was first sent with.
     const projectText =
-      readPresentationRegion(change.body ?? "", taskId, written) ===
-      presentationLines(record.published.region)
-        ? replacePresentationRegion(change.body ?? "", record.published.region, "", taskId, written)
+      readPresentationRegion(body, taskId, written) === presentationLines(record.published.region)
+        ? replacePresentationRegion(body, record.published.region, "", taskId, written)
         : around
           ? around.above + around.below
           : (story.projectText ?? "");

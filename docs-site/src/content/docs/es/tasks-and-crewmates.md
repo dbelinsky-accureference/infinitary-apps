@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "6a247cbcabfa7cff"
+    "a2efe48749f41e83"
   "#when-a-live-check-cannot-run":
     "9eacaca65498afce"
   "#which-model-reviews":
@@ -219,6 +219,7 @@ Después de que apruebes la fusión de ese cambio, el miembro de la tripulación
 Una reparación que modifica el trabajo aprobado termina esa aprobación; las comprobaciones obligatorias, las revisiones solicitadas y las reglas del proyecto siguen vigentes.
 Cada paso entre la revisión y el tripulante se lee en la **Actividad** de la tarea como una línea, como «La ronda de revisión 2 en 7551832 encontró 8 cosas que corregir; la app se las envió al tripulante.», y las palabras que recibió el tripulante quedan en su pestaña **Tripulante**.
 Una línea de una ronda de revisión también dice cuánto medía el cambio en esa versión, como «El cambio en 7551832 suma +4.621 −0 líneas.», contando aparte los archivos que el proyecto marca como generados, para que veas crecer un cambio de una ronda a la siguiente.
+La solicitud de incorporación de cambios del cambio guarda esas mismas rondas en un **Review log** al final de su descripción: una entrada plegada por cada ronda, con lo que encontró la revisión, cuántos de esos puntos detienen la fusión y la respuesta del tripulante.
 Cuando un cambio crece mucho más allá de su plan aprobado a lo largo de las rondas de revisión, el revisor, o el tripulante si no hay una revisión abierta, deja de añadir al mismo diseño y te pregunta en una tarjeta: un paso más pequeño que ya funcione, un diseño más simple que mantenga cada garantía, o seguir tal como está. Tu respuesta vale hasta que el cambio supere lo que aceptaste.
 
 ### Cuando una comprobación en vivo no puede ejecutarse {#when-a-live-check-cannot-run}

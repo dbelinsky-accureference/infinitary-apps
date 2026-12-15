@@ -34,6 +34,7 @@ import {
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeAuthorization } from "../storage/taskRecords";
+import { seedTask } from "../tasks/seedTask";
 
 // Integration cohort (docs/test-cohorts.md): real git at the run's own
 // priority, the slowest test (a stale story merged under an override) 0.63 s
@@ -311,6 +312,31 @@ describe("shared story delivery boundaries", () => {
     });
     expect(stale).toContain(`no longer hold around.from exactly`);
     expect(stale).toContain(corrected);
+    expect(at.update).toHaveBeenCalledTimes(1);
+  });
+
+  // forge issue #3, item 5: a recorded review round reaches the published pull request's
+  // Review log, on the change open_change published, with the story left as published.
+  it("rewrites only the Review log on the published pull request after a review round", async () => {
+    const at = await saved();
+    const region = at.forge.change?.body ?? "";
+    seedTask(at.tasks, {
+      id: "review",
+      title: "Review: keep the saved story",
+      status: "idle",
+      parentId: "ab12cd34",
+      shape: { kind: "review", kind_source: "host:review", basis: "ab12cd34" } as never,
+    });
+    seedDelivery(
+      at.tasks,
+      "ab12cd34",
+      { reviewVerdict: "pass", reviewSha: original },
+      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+    );
+    await at.service.publication.refreshReviewLog("ab12cd34");
+    expect(at.forge.change?.body).toBe(
+      `${region}\n\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n\n**Findings**\n\nNo findings.\n\n</details>`,
+    );
     expect(at.update).toHaveBeenCalledTimes(1);
   });
 

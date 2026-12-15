@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "6a247cbcabfa7cff"
+    "a2efe48749f41e83"
   "#when-a-live-check-cannot-run":
     "9eacaca65498afce"
   "#which-model-reviews":
@@ -219,6 +219,7 @@ Après votre approbation de la fusion de ce changement, le membre d’équipage 
 Une réparation qui modifie le travail approuvé met fin à cette approbation ; les contrôles obligatoires, les revues demandées et les règles du projet restent applicables.
 Chaque étape entre la revue et l’équipier se lit dans l’**Activité** de la tâche en une ligne, comme « Le tour de revue 2 sur 7551832 a trouvé 8 points à corriger ; l’app les a envoyés à l’équipier. », et les mots envoyés à l’équipier restent dans son onglet **Équipier**.
 Une ligne issue d’un tour de revue dit aussi la taille de la modification à cette version, comme « La modification à 7551832 compte +4 621 −0 lignes. », les fichiers que le projet marque comme générés étant comptés à part, pour que vous voyiez une modification grandir d’un tour à l’autre.
+La demande de tirage de la modification garde ces mêmes tours dans un **Review log** à la fin de sa description : une entrée repliée par tour, avec ce que la revue a trouvé, combien de ces points bloquent la fusion, et la réponse de l’équipier.
 Quand une modification dépasse largement son plan approuvé au fil des tours de revue, le relecteur, ou l’équipier si aucune revue n’est ouverte, cesse d’ajouter à la même conception et vous pose la question sur une carte : une étape plus petite qui fonctionne déjà, une conception plus simple qui garde chaque garantie, ou continuer tel quel. Votre réponse vaut jusqu’à ce que la modification dépasse ce que vous avez accepté.
 
 ### Quand une vérification en direct ne peut pas tourner {#when-a-live-check-cannot-run}

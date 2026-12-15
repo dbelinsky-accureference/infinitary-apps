@@ -12,7 +12,12 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { renderReviewBrief } from "./intentBrief";
-import { DECIDED_SO_FAR, renderReviewHistory, reviewHistory } from "./reviewHistory";
+import {
+  DECIDED_SO_FAR,
+  renderReviewHistory,
+  reviewHistory,
+  reviewLogRounds,
+} from "./reviewHistory";
 import { renderWake } from "./wakes";
 
 const FIRST = "d2be517a1c3f40b6a9e0d2be517a1c3f40b6a9e0";
@@ -200,7 +205,7 @@ function inf812(observedReason: string) {
   );
   const builder = tasks.get("builder");
   if (!builder) throw new Error("the builder was not seeded");
-  return { tasks, builder };
+  return { tasks, builder, tick };
 }
 
 /**
@@ -288,6 +293,65 @@ describe("the review history the app writes (INF-993)", () => {
     expect(text).toContain(F7);
     expect(text.indexOf(F7)).toBeLessThan(text.indexOf(answer));
     expect(text).not.toContain("Read the builder's changed head.");
+  });
+
+  // forge issue #3, item 5: the pull request's Review log shows each round with its blocking
+  // findings counted apart from its nits, and the builder's answer the host returned to it.
+  it("gives each round its blocking count and the builder's answer to it, for the Review log", () => {
+    const { tasks, tick } = inf812(approvedReason);
+    const reviewKey = tasks.get("review")?.key || "review";
+    const key = tasks.get("builder")?.key || "builder";
+    const answer = "F7: the replay now waits for the flush; committed as 1cca114.";
+    const lead = `Host handoff from ${key} at ${SECOND}: `;
+    tasks.turns.recordSteer("review", {
+      text: `${lead}${answer}\nRead the builder's changed head.`,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff: {
+        stage: "reread",
+        head: SECOND,
+        from: key,
+        answer: { from: lead.length, to: lead.length + answer.length },
+      },
+    });
+    tick();
+    const nit: ReviewFinding = {
+      id: "F8",
+      severity: "info",
+      file: "src/core/programs/journal.ts",
+      line: 7,
+      text: "The flush helper's name reads as a write.",
+      action: "auto-fix",
+    };
+    const validation = tasks.get("builder")?.delivery?.liveValidation;
+    if (!validation) throw new Error("the builder's proof was not seeded");
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    seedDelivery(tasks, "builder", {
+      liveValidation: {
+        ...validation,
+        reviews: [
+          ...validation.reviews,
+          { ...typedReview(THIRD, 3, [nit], 13_500), code: "clear" },
+        ],
+      },
+    });
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: THIRD },
+      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+    );
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    expect(reviewLogRounds(reviewHistory(tasks, builder))).toEqual([
+      { review: reviewKey, verdict: "findings", findings: [F5, F6], blocking: 2 },
+      { review: reviewKey, verdict: "findings", findings: [F7], blocking: 1, answer },
+      { review: reviewKey, verdict: "pass", findings: [renderFinding(nit)], blocking: 0 },
+    ]);
   });
 
   // A reread an earlier build steered kept no span of the answer it carried: the words were

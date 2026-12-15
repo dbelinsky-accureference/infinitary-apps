@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "review-log-on-pull-requests",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "A reviewed change's pull request keeps a log of its review rounds",
+      "body": "When an independent review reads a crewmate's change, the change's pull request on GitHub, GitLab or Bitbucket now ends with a Review log: one folded entry for each review round, with what the reviewer found, how many of those findings hold the merge, and the crewmate's answer. Infinitary rewrites the log after each round and after each answer, and leaves the rest of the description as it was.",
+      "noPicture": "The Review log appears in the pull request's description where the project lives; nothing in the app looks different.",
+      "docsSite": ["tasks-and-crewmates"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

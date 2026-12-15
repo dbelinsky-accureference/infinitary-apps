@@ -20,6 +20,7 @@ import { bindTool } from "../session/tools";
 import type { CrewmateSpec } from "./crewSession";
 import { REVIEW_BRIEF_OPENING } from "./intentBrief";
 import { REVIEW_HANDOFF_NEXT } from "./reportWakes";
+import { reviewHistory, reviewLogRounds } from "./reviewHistory";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -402,6 +403,46 @@ describe("a review round in a new reviewer conversation", () => {
       expect(round).toContain(steered);
       expect(round).toContain(`at head ${NEW}`);
       expect(round).not.toContain("Your review assignment changed since you last read it");
+    } finally {
+      repo.dispose();
+    }
+  });
+});
+
+// forge issue #3, item 5: the builder's pull request keeps a Review log of its rounds, so the
+// host rewrites it when a round's verdict is recorded and when the builder's answer returns.
+describe("the Review log on the builder's pull request", () => {
+  it("is rewritten with each recorded round and with the builder's answer to it", async () => {
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const fresh = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    // What the log would show at each rewrite, read from the record as the host reads it.
+    const logs: ReturnType<typeof reviewLogRounds>[] = [];
+    const env = setup(builder, {
+      crewmates: [reviewer, fresh],
+      refreshReviewLog: async (taskId) => {
+        const task = env.tasks.get(taskId);
+        if (task) logs.push(reviewLogRounds(reviewHistory(env.tasks, task)));
+      },
+    });
+    const repo = gitRepo();
+    try {
+      const { reviewId, answer } = await openReview(env, repo, { builder, reviewer });
+      const key = env.tasks.get(reviewId)?.key || reviewId;
+      const round = {
+        review: key,
+        verdict: "findings",
+        findings: ["F1 warning meter.test.ts:3 The flush is never awaited. - auto-fix"],
+        blocking: 1,
+      };
+      expect(logs).toEqual([[round]]);
+      const answered = "F1 is already awaited one line up; nothing to commit.";
+      await answer(answered);
+      await vi.waitFor(() => expect(logs).toHaveLength(2));
+      expect(logs[1]).toEqual([{ ...round, answer: answered }]);
     } finally {
       repo.dispose();
     }

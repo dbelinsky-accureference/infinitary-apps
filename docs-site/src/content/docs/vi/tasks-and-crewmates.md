@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "6a247cbcabfa7cff"
+    "a2efe48749f41e83"
   "#when-a-live-check-cannot-run":
     "9eacaca65498afce"
   "#which-model-reviews":
@@ -219,6 +219,7 @@ Sau khi bạn duyệt gộp thay đổi đó, thành viên phi hành đoàn ki�
 Bản sửa làm đổi phần việc đã duyệt sẽ chấm dứt phê duyệt gộp; các kiểm tra bắt buộc, lượt rà soát được yêu cầu và quy tắc dự án vẫn áp dụng.
 Mỗi bước giữa rà soát và thủy thủ hiện trong **Hoạt động** của tác vụ thành một dòng, chẳng hạn "Vòng rà soát 2 ở 7551832 tìm thấy 8 điểm cần sửa; ứng dụng đã gửi chúng cho thủy thủ.", còn những lời đã gửi cho thủy thủ vẫn nằm trong thẻ **Thủy thủ**.
 Dòng của một vòng rà soát cũng cho biết thay đổi lớn đến đâu ở phiên bản đó, chẳng hạn "Thay đổi ở 7551832 gồm +4.621 −0 dòng.", các tệp mà dự án đánh dấu là được tạo tự động được đếm riêng, để bạn thấy một thay đổi lớn dần qua từng vòng.
+Pull request của thay đổi giữ chính các vòng đó trong một **Review log** ở cuối phần mô tả: mỗi vòng một mục thu gọn, gồm những gì lượt rà soát tìm thấy, bao nhiêu điểm trong đó giữ lại việc gộp, và câu trả lời của thủy thủ.
 Khi một thay đổi lớn vượt xa kế hoạch đã duyệt qua các vòng rà soát, người rà soát, hoặc thủy thủ khi không có vòng rà soát nào đang mở, sẽ ngừng thêm vào cùng thiết kế đó và hỏi bạn trên một thẻ: một bước nhỏ hơn mà vẫn dùng được, một thiết kế đơn giản hơn giữ mọi bảo đảm, hoặc tiếp tục như đã xây. Câu trả lời của bạn giữ nguyên cho đến khi thay đổi vượt quá điều bạn đã chấp nhận.
 
 ### Khi một bước kiểm tra trực tiếp không chạy được {#when-a-live-check-cannot-run}
