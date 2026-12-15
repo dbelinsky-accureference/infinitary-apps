@@ -6,7 +6,11 @@
       "area": "updates",
       "title": "A copy built from this fork no longer offers to replace itself with Infinitary's own release",
       "body": "Ubuntu and Windows copies built from this fork now look for new versions only in the fork's own releases. Before, they offered Infinitary's newest release, and installing it removed the fork's changes. They also no longer tell Infinitary Labs when they are in use, and Settings, Sharing no longer says they do.",
-      "noPicture": "A picture would show a fork build with no offer of Infinitary's release: no update badge, and no offer or Install button in Settings, General, Version; after a failed check, Open the releases page opens the fork's releases. The pull request carries the before and after pictures.",
+      "picture": {
+        "dark": "fork-release-source-dark.webp",
+        "light": "fork-release-source-light.webp",
+        "alt": "The Version row in Settings, General on a copy built from this fork, after Check for updates: no release is available on this channel yet, and no Install button"
+      },
       "noDocsSite": "The docs site describes Infinitary's own builds; the fork's builds are described in docs/fork.md.",
       "provenance": { "origin": "change" }
     }
