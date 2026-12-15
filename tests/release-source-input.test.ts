@@ -2,22 +2,27 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { hostEnv } from "../src/core/hostEnv";
 import { loadYamlFile, workflowValue } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
 type Step = { if?: string; run?: string; env?: Record<string, string> };
 type Workflow = {
-  on: { workflow_call: { inputs: { release_source?: { default?: string } } } };
+  on: {
+    workflow_call: {
+      inputs: { release_source?: { required?: boolean; type?: string; default?: string } };
+    };
+  };
   jobs: Record<string, { steps?: Step[] }>;
 };
 
 const BUILD = /^pnpm build$/;
 const builds = ["linux-packages.yml", "windows.yml"].flatMap((file) => {
   const workflow = loadYamlFile(`.github/workflows/${file}`) as Workflow;
-  const omitted = workflow.on.workflow_call.inputs.release_source?.default;
+  const declared = workflow.on.workflow_call.inputs.release_source;
   return Object.entries(workflow.jobs)
     .filter(([, job]) => job.steps?.some((step) => BUILD.test(step.run?.trim() ?? "")))
-    .map(([id, job]) => ({ id: `${file} ${id}`, steps: job.steps ?? [], omitted }));
+    .map(([id, job]) => ({ id: `${file} ${id}`, steps: job.steps ?? [], declared }));
 });
 
 const FORK_SOURCE = '{"repository":"someone/fork","tap":null}';
@@ -36,16 +41,16 @@ function copyFor(step: Step, release_source: string) {
         String(workflowValue(value, contexts)),
       ]),
     );
-    execFileSync("bash", ["-c", step.run ?? ""], { cwd: dir, env: { ...process.env, ...env } });
+    execFileSync("bash", ["-c", step.run ?? ""], { cwd: dir, env: hostEnv(env) });
   }
   return readFileSync(join(dir, "packaging/release-source.json"), "utf8");
 }
 
 describe("a caller's release source", () => {
-  const copies = builds.map(({ id, steps, omitted }) => {
+  const copies = builds.map(({ id, steps, declared }) => {
     const writes = steps.findIndex((step) => step.env?.RELEASE_SOURCE);
     const built = steps.findIndex((step) => BUILD.test(step.run?.trim() ?? ""));
-    return { id, step: steps[writes] as Step, writes, built, omitted };
+    return { id, step: steps[writes] as Step, writes, built, declared };
   });
 
   it("is copied in by each package build before it builds", () => {
@@ -54,7 +59,8 @@ describe("a caller's release source", () => {
       "linux-packages.yml build-arm64",
       "windows.yml build",
     ]);
-    for (const { id, step, writes, built } of copies) {
+    for (const { id, step, writes, built, declared } of copies) {
+      expect(declared, id).toMatchObject({ required: false, type: "string" });
       expect(writes, id).toBeGreaterThanOrEqual(0);
       expect(writes, id).toBeLessThan(built);
       expect(copyFor(step, "fork.json"), id).toBe(FORK_SOURCE);
@@ -62,8 +68,8 @@ describe("a caller's release source", () => {
   });
 
   it("leaves each package build the source's own when the caller names none", () => {
-    for (const { id, step, omitted } of copies) {
-      expect(copyFor(step, omitted ?? ""), id).toBe(OWN_SOURCE);
+    for (const { id, step, declared } of copies) {
+      expect(copyFor(step, declared?.default ?? ""), id).toBe(OWN_SOURCE);
     }
   });
 });
