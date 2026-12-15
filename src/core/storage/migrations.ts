@@ -1705,4 +1705,9 @@ export const MIGRATIONS: readonly Migration[] = [
   addQuietLookFacts,
   // A finished task's time, kept; its own comment says what and how to undo it.
   addTaskTimeTotals,
+  // A project's limit on running crewmates (docs/saved-data-compatibility.md,
+  // "A project's limit on running crewmates"). Null on every existing
+  // project, which has no limit. RepoRegistry is the only writer; no
+  // published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "repos", "crew_limit", "INTEGER"),
 ];

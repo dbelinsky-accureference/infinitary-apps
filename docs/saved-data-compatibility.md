@@ -451,6 +451,15 @@ A working branch a repository's own settings file sets lays over the column and 
 Dropping the column reverses it.
 An older build refuses the profile on its migration history ("Before services start").
 
+## A project's limit on running crewmates
+
+`repos.crew_limit` stores the most of a project's crewmates that are not reviews running at once on every computer together (`docs/task-graph.md`, "A limit on running crewmates").
+Null on every existing project, which has no limit.
+`RepoRegistry` is the only writer; no published view reads the column.
+Dropping the column reverses it.
+An older build refuses the profile on its migration history ("Before services start").
+The app's own limit is the `crew-limit` settings row, which an older build never reads.
+
 ## A task's conversations
 
 `task_execution.conversations_json` keeps a task's conversations once its approved builder rested: the builder's and the newest repair's resume token, level and version, which one worked last and what the next open is for (`ConversationLane`, `docs/forge.md` "A repair of an approved change").

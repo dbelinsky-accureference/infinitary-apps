@@ -1,0 +1,87 @@
+import { NO_CREW_LIMIT } from "@shared/crewLimit";
+import {
+  type PlacementWait,
+  placementCrewLimitWait,
+  placementProjectCrewLimitWait,
+} from "@shared/placement";
+import { LOCAL_MACHINE_ID } from "../session/session";
+import type { TaskRecord } from "../storage/taskRecords";
+import type { CrewCore } from "./crewCore";
+import { holdStart } from "./sourceHomeHold";
+
+/** A review, repair assessments and plan critiques included, takes a seat in the reviews' own pool. */
+const reviews = (record: TaskRecord): boolean => record.shape?.kind === "review";
+
+/** Only a crewmate at work holds a seat: one idle at its prompt or interrupted holds none. */
+const runs = (record: TaskRecord): boolean =>
+  record.kind === "work" && (record.activity === "starting" || record.activity === "running");
+
+/**
+ * The wait a start takes while its pool is full (docs/task-graph.md, "A
+ * limit on running crewmates"): the crewmates of its pool already running on
+ * `computer` (null or `LOCAL_MACHINE_ID` for this one) reach the app's limit,
+ * or a builder's project already runs its own limit on every computer
+ * together. Reviews and builders are counted apart, and a project's limit
+ * counts only its builders.
+ */
+export function crewLimitWait(
+  core: CrewCore,
+  record: TaskRecord,
+  computer: string | null,
+): PlacementWait | undefined {
+  const review = reviews(record);
+  const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
+  const onComputer = review ? limit.reviews : limit.builders;
+  const repo = review || !record.repoId ? undefined : core.options.repos.get(record.repoId);
+  const inProject = repo?.crewLimit;
+  if (onComputer === null && inProject === undefined) return undefined;
+  const machine = computer ?? LOCAL_MACHINE_ID;
+  let here = 0;
+  let project = 0;
+  for (const other of core.options.tasks.listActive()) {
+    if (other.id === record.id || !runs(other) || reviews(other) !== review) continue;
+    if ((other.deviceId ?? LOCAL_MACHINE_ID) === machine) here += 1;
+    if (repo && other.repoId === repo.id) project += 1;
+  }
+  if (onComputer !== null && here >= onComputer) {
+    const name =
+      machine === LOCAL_MACHINE_ID ? null : (core.options.machines?.nameOf(machine) ?? machine);
+    return placementCrewLimitWait(review ? "reviews" : "builders", onComputer, name);
+  }
+  if (repo && inProject !== undefined && project >= inProject)
+    return placementProjectCrewLimitWait(inProject, repo.name);
+  return undefined;
+}
+
+/** A start stopped before anything began, while its pool is full. */
+export class CrewFull extends Error {
+  constructor(readonly wait: PlacementWait) {
+    super(wait.words);
+  }
+}
+
+/** Throws `CrewFull` when the task's pool on its computer, or its project, is full. */
+export function stopForCrewLimit(core: CrewCore, record: TaskRecord, computer: string): void {
+  const wait = crewLimitWait(core, record, computer);
+  if (wait) throw new CrewFull(wait);
+}
+
+/**
+ * A start whose pool is full goes back in line with a saved wait, never a
+ * failure, and the ready sweep starts it once a crewmate of that pool stops
+ * running. Start now does not pass it: the limit is the captain's own, not
+ * a model's ask. `stopped` is the wait a start already decided on.
+ */
+export function heldForCrewLimit(
+  core: CrewCore,
+  taskId: string,
+  before: TaskRecord,
+  ignoreAsk: boolean,
+  computer: string | null,
+  stopped?: PlacementWait,
+): boolean {
+  const wait = stopped ?? crewLimitWait(core, before, computer);
+  if (!wait) return false;
+  holdStart(core, taskId, before, ignoreAsk, wait);
+  return true;
+}

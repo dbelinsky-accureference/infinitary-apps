@@ -162,6 +162,7 @@ type Row = {
   file_settings_json?: string | null;
   review_gate_json?: string | null;
   working_branch?: string | null;
+  crew_limit?: number | null;
 };
 
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
@@ -171,7 +172,7 @@ type Into = { key?: string | undefined; project?: string | undefined };
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, crew_limit";
 
 function fromRow(
   row: Row,
@@ -213,6 +214,7 @@ function fromRow(
     ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
     decisionCards: decisionCardsOf(row.decision_cards),
     ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
+    ...(row.crew_limit ? { crewLimit: row.crew_limit } : {}),
   };
 }
 
@@ -936,6 +938,10 @@ export class RepoRegistry {
           this.db
             .prepare("UPDATE repos SET batch_gap_minutes = ? WHERE id = ?")
             .run(changes.batchGap, id);
+        if (changes.crewLimit !== undefined)
+          this.db
+            .prepare("UPDATE repos SET crew_limit = ? WHERE id = ?")
+            .run(changes.crewLimit, id);
         if (changes.contributorDisclosure !== undefined)
           this.db
             // i18n-exempt: SQL, never shown

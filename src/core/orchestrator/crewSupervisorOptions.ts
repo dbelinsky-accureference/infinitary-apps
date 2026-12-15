@@ -403,6 +403,12 @@ export type CrewSupervisorOptions = {
   /** Where long conversations summarize (Settings → Intelligence), read as each prompt goes. */
   summaryPoint?: () => import("@shared/summaryPoint").SummaryPoint;
   /**
+   * The app's limit on running crewmates, which each computer gets on its own
+   * (docs/task-graph.md, "A limit on running crewmates"), read at each start.
+   * Absent, no start waits for one.
+   */
+  crewLimit?: () => import("@shared/crewLimit").CrewLimit;
+  /**
    * The crew's approval mode and review rules on a computer, by its machine
    * id: the person's Crew actions pick within the strictest of the home's
    * and that computer's policy (docs/managed-policy.md, "Approval modes").

@@ -3621,11 +3621,16 @@
 "phoneWorkspaceShow" = "Mostrar";
 "phoneWorkspaceTabs" = "Pestañas";
 "placeAs" = "como %1$@";
+"placeCrewLimitWait" = "Esperando a que termine un tripulante: %1$@ ya ejecuta tantos tripulantes como permite su límite (%2$@). Empieza sola cuando termine uno.";
+"placeCrewLimitWaitHere" = "Esperando a que termine un tripulante: esta computadora ya ejecuta tantos tripulantes como permite su límite (%1$@). Empieza sola cuando termine uno.";
 "placeHere" = "aquí";
 "placeOn" = "en %1$@";
 "placeOnOther" = "en la otra computadora";
 "placeOther" = "La otra computadora";
 "placePremiumModelWait" = "Esperando: %1$@, el modelo indicado para esta tarea, ahora está en Premium, y no se pidió Premium. El trabajo existente se queda donde empezó.";
+"placeProjectCrewLimitWait" = "Esperando a que termine un tripulante: %2$@ ya tiene tantos tripulantes trabajando como permite su límite (%1$@). Empieza sola cuando termine uno.";
+"placeReviewLimitWait" = "Esperando a que termine una revisión: %1$@ ya ejecuta tantas revisiones como permite su límite (%2$@). Empieza sola cuando termine una.";
+"placeReviewLimitWaitHere" = "Esperando a que termine una revisión: esta computadora ya ejecuta tantas revisiones como permite su límite (%1$@). Empieza sola cuando termine una.";
 "placeRunningAs" = "Se ejecuta como %1$@";
 "placeSignInWait" = "Esperando el inicio de sesión de %1$@ en esta computadora, que ya no funciona. Empieza sola en cuanto vuelva a funcionar.";
 "placeSourceHomeWait" = "Esperando a que el trabajo de %2$@ vuelva desde %1$@. Empieza sola en cuanto ese trabajo quede guardado.";
@@ -4492,6 +4497,12 @@
 "settingsCrewActionsDescription" = "Cuánto hace tu tripulación sin tu sí. «Acceso total» ejecuta cada comando y cada edición. Con «Revisión automática», un revisor comprueba antes cada uno según las reglas de tu organización. «Preguntar antes» ejecuta un comando, o una edición fuera de la copia de trabajo, solo después de tu sí en una tarjeta.";
 "settingsCrewActionsFull" = "Acceso total";
 "settingsCrewActionsRunsAs" = "Tu tripulación trabaja en «%1$@», el modo más cercano que permite tu organización.";
+"settingsCrewLimitBuilders" = "Tripulantes";
+"settingsCrewLimitDescription" = "Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Uno nuevo espera en la cola hasta que termine otro.";
+"settingsCrewLimitNone" = "Sin límite";
+"settingsCrewLimitReviews" = "Revisiones";
+"settingsCrewLimitSaveFailed" = "No se pudo guardar el límite de tripulantes trabajando. Inténtalo de nuevo.";
+"settingsCrewLimitTitle" = "Tripulantes trabajando a la vez";
 "settingsDecisionUseActionReviewName" = "Revisar las acciones de la tripulación";
 "settingsDecisionUseActionReviewReads" = "Con Revisión automática, cada comando, solicitud web o edición fuera de la copia de trabajo que un tripulante va a hacer se comprueba antes de ejecutarse, y se detiene si es arriesgado. Lee la acción, el objetivo de la tarea, tus palabras, el trabajo reciente del tripulante y las reglas de revisión de tu organización.";
 "settingsDecisionUseCardReaderChoice" = "El tripulante ve qué lecturas no pasaron y decide si reescribe la tarjeta; nunca se retiene una tarjeta. Desactívalo cuando quieras.";
@@ -5386,6 +5397,7 @@
 "settingsPlacePath" = "Configuración › %1$@ › %2$@";
 "settingsPlaceSection" = "Configuración › %1$@";
 "settingsPlaceWordsCostLimit" = "gasto, presupuesto, dinero, coste, dólares";
+"settingsPlaceWordsCrewLimit" = "paralelo, simultáneo, a la vez, límite, trabajadores, revisiones";
 "settingsPlaceWordsDiagnostics" = "informes de fallos, registros, privacidad, compartir";
 "settingsPlaceWordsDictation" = "voz, habla, micrófono, hablar";
 "settingsPlaceWordsInbox" = "bandeja de entrada, notas, línea de comandos, terminal";
@@ -5568,6 +5580,8 @@
 "settingsProjectsCostNone" = "Sin límite";
 "settingsProjectsCostOwn" = "Importe propio";
 "settingsProjectsCostTitle" = "Límite de costo";
+"settingsProjectsCrewLimit" = "Tripulantes trabajando a la vez";
+"settingsProjectsCrewLimitDescription" = "Cuántos tripulantes de este proyecto trabajan como máximo a la vez, en todas las computadoras juntas. Las revisiones no cuentan. Uno nuevo espera en la cola hasta que termine otro.";
 "settingsProjectsDecisionCards" = "Tarjetas de decisión";
 "settingsProjectsDecisionCardsAsk" = "Preguntarme";
 "settingsProjectsDecisionCardsAskDescription" = "Cada decisión que pide un tripulante espera tu elección.";

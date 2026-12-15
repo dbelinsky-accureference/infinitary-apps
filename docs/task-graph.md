@@ -83,6 +83,22 @@ While the first mate's own open decision asks the captain about the task, or the
 A turn that read the wake and neither started nor held the task starts it as it is, and so does a first mate that cannot answer, a turn that failed or broke, or a lost row; the Activity note that stands in for the go says "started without applying your standing directions" and why, and shows in the record's Activity.
 Reviews and repair assessments follow their builder, a program's parts follow their program, and a task that already started, already had a go or saved a wait for room before goes were recorded asks nothing.
 
+## A limit on running crewmates
+
+A start waits in line while too many crewmates already run (`crewLimitHold.ts`).
+Settings → Intelligence's Crewmates running at once sets the app's limit, `{ builders, reviews }` (`SettingsStore.getCrewLimit`), and each computer gets it on its own: the crewmates that are not reviews running on the start's computer reach `builders`, or the reviews running there reach `reviews`.
+Reviews, repair assessments and plan critiques among them, take seats in their own pool and never count against the others.
+A project's Crewmates running at once on its page sets `crewLimit` on the project (`RepoView`): the most of its crewmates that are not reviews running at once on every computer together; it never holds a review.
+The first mate sets the app's limit with the `crew-limit` action and a project's with `project-settings`; null, the default for both, is no limit, and with none set no start waits for one.
+A crewmate holds a seat while its task is active and starting or running; one idle at its prompt or interrupted holds none.
+The start's computer is the one placement chose (`placementOf`, or Automatic's choice), so the limit is counted after placement and never moves work to another computer.
+A queued start is counted just before its claim (`CrewStarts.dispatchOnce`), with nothing awaited between, so two starts in one tick never both take the last seat.
+A start born active, such as a review the host opened, is counted as it starts (`CrewStarts.startTask`); two born in one tick each count the other, so both go back in line and the queue starts them apart.
+A held start goes back in line, set to start when ready, with a saved wait that names the full pool and its limit (`placementCrewLimitWait`, `placementProjectCrewLimitWait`), said once in Activity; any reservation Automatic made for it and never began is let go.
+The ready sweep starts it once a seat is free: the tick, a close and the launch each run one, so a seat a turn's end frees is taken by the next tick.
+Start now, `start_now` past a wait, does not pass the limit: it is the captain's own, not a model's ask.
+A running crewmate's later turns, such as a steer, a review round or a timed wait's end, are never held.
+
 ## A part that starts at approval
 
 On batched pull requests a part that waits on another part starts when that part is approved to merge, instead of when it merges.

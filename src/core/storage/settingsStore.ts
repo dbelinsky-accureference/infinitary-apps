@@ -7,6 +7,7 @@ import { ownStylesSchema } from "@shared/ambientOwn";
 import { type ApprovalMode, approvalModeSchema, DEFAULT_APPROVAL_MODE } from "@shared/approvalMode";
 import { colorThemeSchema } from "@shared/colorThemes";
 import { type CostLimit, costLimitSchema, DEFAULT_COST_LIMIT } from "@shared/costLimit";
+import { type CrewLimit, crewLimitSchema, NO_CREW_LIMIT } from "@shared/crewLimit";
 import {
   DEFAULT_DECISIONS,
   type DecisionModelId,
@@ -950,6 +951,20 @@ export class SettingsStore {
 
   setSummaryPoint(point: SummaryPoint): void {
     this.set("summary-point", summaryPointSchema.parse(point));
+  }
+
+  /**
+   * The app's limit on running crewmates on each computer (docs/task-graph.md,
+   * "A limit on running crewmates"): none until the captain sets one. A
+   * value this build cannot read is none.
+   */
+  getCrewLimit(): CrewLimit {
+    const parsed = crewLimitSchema.safeParse(this.get("crew-limit"));
+    return parsed.success ? parsed.data : NO_CREW_LIMIT;
+  }
+
+  setCrewLimit(limit: CrewLimit): void {
+    this.set("crew-limit", crewLimitSchema.parse(limit));
   }
 
   /**
