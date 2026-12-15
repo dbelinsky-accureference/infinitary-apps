@@ -296,8 +296,8 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
   expect(unopenable).toContain("could not be reopened");
 });
 
-// A review round is read by an independent reviewer, so the new
-// conversation it opens is told nothing that points back at the rounds before it.
+// A review round is read by an independent reviewer: its new conversation
+// names no earlier transcript, and only the review history carries earlier rounds.
 it("opens a new review round's conversation with no earlier transcript and no continuing task", () => {
   const round = crewmateRestartText({
     restart: { from: "round-1-conversation", changed: "round" },
@@ -309,6 +309,7 @@ it("opens a new review round's conversation with no earlier transcript and no co
   const [why] = round.split("\n\n");
   expect(why).toContain("a new review round opens a new conversation");
   expect(why).toContain("review the change afresh");
+  expect(why).toContain("the review history's findings and the answers to them");
   expect(round).not.toContain("/records/round-1-conversation.jsonl");
   expect(round).not.toContain("transcript of your earlier conversation");
   expect(round).not.toContain("You are continuing your task");

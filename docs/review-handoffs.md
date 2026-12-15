@@ -6,12 +6,13 @@ What the review judges, its verdict and its rounds are `docs/delivery-rigor.md` 
 
 ## A new round, a new conversation
 
-The reviewer is independent of the build: it reads the diff, the pull request when one is open, the evidence and what was decided in earlier rounds, never the builder's account of the change.
+The reviewer is independent of the build: it reads the diff, the change's offer as a pull request would carry it (the merge card the captain read and its risk rationale, and the pull request when one is open), the evidence and what was decided in earlier rounds.
+It never reads the builder's account of the change; of the builder's reports it reads only the answers to its findings, in the reread handoff and the review history.
 So each review round opens a new reviewer conversation, and no conversation carries one round's reading into the next.
 
 When the builder's report goes back to its reviewer (`Reviews.returnToReview`), the host first queues a `round` restart on the review's lane (`CrewSessions.queueRoundRestart`), then the reread handoff.
 The reviewer's next turn opens a new conversation, whether its crewmate is idle, mid-turn or closed: a live one is let go and reopened fresh (`CrewRenewals.renewConversation`), and one with no crewmate opens fresh (`CrewSessions.waitingRestart`).
-That turn serves the restart's words, which say a new round opened and name no earlier transcript, then the rest of the first brief, the whole assignment, and the handoff.
+That turn serves the restart's words, which say a new round opened and name no earlier transcript, and the rest of the first brief, then the handoff, then the whole assignment under "Current review assignment" (`composePrompt`, `src/core/orchestrator/promptContext.ts`).
 The handoff carries the builder's report as its answer only after a verdict that raised findings; after one with none, it says the change moved and carries none of the report.
 The review history in the assignment keeps each earlier round's findings and the builder's answer the host returned to them, so a later round reads every answer, not only the newest (`docs/delivery-rigor.md`, "The review history").
 Card and reply turns inside a round keep the round's conversation.

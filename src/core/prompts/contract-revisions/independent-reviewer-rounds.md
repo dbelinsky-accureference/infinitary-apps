@@ -10,6 +10,7 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
   Card and reply turns inside a round keep the round's conversation.
 - **No builder's report in the assignment.**
   The review brief's report part is gone, and a handoff inside a round no longer serves the builder's newest report.
+  The reviewer reads the change's offer as a pull request would carry it, the merge card and its risk rationale, and of the builder's reports only its answers to findings.
   The review instruction judges the change against the user's words alone, names the evidence folder and the live-validation record as the test record in place of the builder's Verified section, and drops "beside the builder's reasons for it".
   The steps part reads the saved offer only.
   The review basis counts the builder's reports and says the assignment serves none.
