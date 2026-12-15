@@ -1,5 +1,6 @@
 import { REPAIR_ASSESSMENT_SOURCE } from "@shared/checkRepair";
 import { type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
+import { AUTOMATIC_COMPUTER, placementSnapshotSchema } from "@shared/placement";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -61,6 +62,75 @@ describe("a limit on running crewmates", () => {
     await supervisor.watch.sweepGates(Date.now());
     await tick();
     expect(tasks.get("c")?.status).toBe("active");
+  });
+
+  it("keeps when an unchanged wait began through later sweeps", async () => {
+    let now = Date.parse("2026-12-15T09:00:00Z");
+    const { supervisor, tasks } = setup(fakeCrewmate(), {
+      now: () => now,
+      crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+    });
+    running(tasks, "a");
+    queued(tasks, "b");
+    await supervisor.starts.dispatchQueuedTask("b");
+    const since = tasks.get("b")?.shape?.placement_wait?.since;
+    expect(since).toBe(now);
+
+    now += 60_000;
+    await supervisor.watch.sweepGates(now);
+    await tick();
+    expect(tasks.get("b")?.status).toBe("open");
+    expect(tasks.get("b")?.shape?.placement_wait?.since).toBe(since);
+  });
+
+  it("says Automatic's choice once while its task waits for a seat through later sweeps", async () => {
+    let orders = 0;
+    const h = setup(fakeCrewmate(), {
+      crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+      automatic: {
+        // As AutomaticPlacement commits its choice: a reservation still pending is kept.
+        choose: async (record) => {
+          h.tasks.placement.commitPlacement(record.id, () =>
+            placementSnapshotSchema.parse({
+              version: 1,
+              at: Date.now(),
+              computerId: null,
+              computerName: "This computer",
+              physicalComputerId: "a".repeat(64),
+              orderId: `order-${++orders}`,
+              demand: { cpu: 0.5, memoryBytes: 2 * 1024 ** 3 },
+              model: { provider: "fm-mock", id: "mock-1" },
+              acceptedFallback: false,
+              requirements: { tools: [] },
+              candidateCount: 1,
+              candidates: [],
+            }),
+          );
+          return {
+            computerId: null,
+            routed: { choice: { provider: "fm-mock", id: "mock-1" }, bucket: "high", rule: "R8" },
+          };
+        },
+      },
+    });
+    const ledger = seedProject(h.db, {
+      id: "ledger",
+      name: "ledger",
+      path: scratchDir("infinitary-crew-limit-automatic-"),
+      origin: "https://github.com/o/ledger.git",
+      runsOn: AUTOMATIC_COMPUTER,
+    });
+    running(h.tasks, "a");
+    queued(h.tasks, "b", { repoId: ledger.id });
+    const news = () => h.tasks.timeline("b").filter((event) => event.data?.news === true);
+    await h.supervisor.starts.dispatchQueuedTask("b");
+    expect(h.tasks.get("b")?.status).toBe("open");
+    expect(news()).toHaveLength(1);
+
+    await h.supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(h.tasks.get("b")?.status).toBe("open");
+    expect(news()).toHaveLength(1);
   });
 
   it("counts reviews in their own pool", async () => {
