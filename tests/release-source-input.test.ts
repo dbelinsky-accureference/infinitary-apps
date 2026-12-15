@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { loadYamlFile, workflowValue } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
 
-type Step = { name?: string; if?: string; run?: string; env?: Record<string, string> };
-type Job = { steps?: Step[]; uses?: string; with?: Record<string, string> };
+type Step = { if?: string; run?: string; env?: Record<string, string> };
+type Job = { steps?: Step[] };
 const jobsOf = (file: string) =>
   (loadYamlFile(`.github/workflows/${file}`) as { jobs: Record<string, Job> }).jobs;
 
@@ -34,23 +34,25 @@ describe("a caller's release source", () => {
       expect(writes, id).toBeGreaterThanOrEqual(0);
       expect(writes, id).toBeLessThan(built);
       const step = steps[writes] as Step;
-      const runs = (release_source: string) =>
-        workflowValue(step.if ?? "true", {
-          inputs: { release_source },
-          steps: { reuse: { outputs: {} } },
-        });
-      expect(runs(""), id).toBeFalsy();
-      expect(runs("fork.json"), id).toBeTruthy();
+      const given = (release_source: string) => ({
+        inputs: { release_source },
+        steps: { reuse: { outputs: {} } },
+      });
+      expect(workflowValue(step.if ?? "true", given("")), id).toBeFalsy();
+      expect(workflowValue(step.if ?? "true", given("fork.json")), id).toBeTruthy();
+      const env = Object.fromEntries(
+        Object.entries(step.env ?? {}).map(([name, value]) => [
+          name,
+          String(workflowValue(value, given("fork.json"))),
+        ]),
+      );
 
       const dir = scratchDir("infinitary-release-source-input-");
       mkdirSync(join(dir, "packaging"));
-      const given = forkSource("someone/fork");
-      writeFileSync(join(dir, "fork.json"), given);
-      execFileSync("bash", ["-c", step.run ?? ""], {
-        cwd: dir,
-        env: { ...process.env, RELEASE_SOURCE: "fork.json" },
-      });
-      expect(readFileSync(join(dir, "packaging/release-source.json"), "utf8"), id).toBe(given);
+      const fork = forkSource("someone/fork");
+      writeFileSync(join(dir, "fork.json"), fork);
+      execFileSync("bash", ["-c", step.run ?? ""], { cwd: dir, env: { ...process.env, ...env } });
+      expect(readFileSync(join(dir, "packaging/release-source.json"), "utf8"), id).toBe(fork);
     }
   });
 });

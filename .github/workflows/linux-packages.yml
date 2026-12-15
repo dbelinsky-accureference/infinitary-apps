@@ -45,7 +45,7 @@ on:
         type: string
         default: ""
       release_source:
-        description: A file of the source the packages carry as packaging/release-source.json, such as a fork's own (docs/fork.md); empty keeps the source's
+        description: A file of the source the packages carry as packaging/release-source.json, such as a fork's own (docs/fork.md); empty keeps the checked-out packaging/release-source.json
         required: false
         type: string
         default: ''
