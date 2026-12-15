@@ -6,7 +6,7 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { type ForgeChange, readPresentationRegion } from "../forge";
 import { seedTask } from "../tasks/seedTask";
 
-// forge issue #3, item 5: a reviewed task's pull request keeps a Review log below its story,
+// A reviewed task's pull request keeps a Review log below its story,
 // one collapsed block per review round, written by the host from the task's record.
 const F1: ReviewFinding = {
   id: "F1",
@@ -57,7 +57,7 @@ function reviewed(at: At) {
     title: "Review: Show the change",
     status: "idle",
     parentId: TASK,
-    shape: { kind: "review", kind_source: "host:review", basis: TASK } as never,
+    shape: { kind: "review", kind_source: "host:review", basis: TASK },
   });
   const key = at.tasks.get("review")?.key || "review";
   const reviews: ReturnType<typeof noSurfaceProof>["reviews"] = [];

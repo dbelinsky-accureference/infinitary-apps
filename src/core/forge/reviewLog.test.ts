@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { messageWithoutPresentation } from "./presentation";
 import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
 
-// forge issue #3, item 5: a reviewed task's pull request keeps its review rounds as forge's
-// `forge-pr log-round` writes them, one collapsed block per round, oldest first.
+// The format is forge's `forge-pr log-round`: one collapsed block per round, oldest first.
 const fix: ReviewLogRound = {
   review: "INF-7",
   verdict: "findings",

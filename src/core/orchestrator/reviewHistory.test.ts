@@ -295,8 +295,6 @@ describe("the review history the app writes (INF-993)", () => {
     expect(text).not.toContain("Read the builder's changed head.");
   });
 
-  // forge issue #3, item 5: the pull request's Review log shows each round with its blocking
-  // findings counted apart from its nits, and the builder's answer the host returned to it.
   it("gives each round its blocking count and the builder's answer to it, for the Review log", () => {
     const { tasks, tick } = inf812(approvedReason);
     const reviewKey = tasks.get("review")?.key || "review";

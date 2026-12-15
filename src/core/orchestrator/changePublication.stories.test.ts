@@ -315,8 +315,7 @@ describe("shared story delivery boundaries", () => {
     expect(at.update).toHaveBeenCalledTimes(1);
   });
 
-  // forge issue #3, item 5: a recorded review round reaches the published pull request's
-  // Review log, on the change open_change published, with the story left as published.
+  // The Review log is written on the change open_change published, with the story left as published.
   it("rewrites only the Review log on the published pull request after a review round", async () => {
     const at = await saved();
     const region = at.forge.change?.body ?? "";
@@ -325,7 +324,7 @@ describe("shared story delivery boundaries", () => {
       title: "Review: keep the saved story",
       status: "idle",
       parentId: "ab12cd34",
-      shape: { kind: "review", kind_source: "host:review", basis: "ab12cd34" } as never,
+      shape: { kind: "review", kind_source: "host:review", basis: "ab12cd34" },
     });
     seedDelivery(
       at.tasks,

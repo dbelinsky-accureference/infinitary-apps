@@ -409,8 +409,6 @@ describe("a review round in a new reviewer conversation", () => {
   });
 });
 
-// forge issue #3, item 5: the builder's pull request keeps a Review log of its rounds, so the
-// host rewrites it when a round's verdict is recorded and when the builder's answer returns.
 describe("the Review log on the builder's pull request", () => {
   it("is rewritten with each recorded round and with the builder's answer to it", async () => {
     const builder = fakeCrewmate();
