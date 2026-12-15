@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "independent-reviewer-rounds",
+      "reason": "What an independent reviewer crewmate is told: each review round opens a new reviewer conversation, its assignment leaves out the builder's reports, and a behaviour finding names its reproduction path. The person sees the same review cards and verdicts."
+    }
+  ]
+}

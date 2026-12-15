@@ -1,0 +1,59 @@
+# Each review round is read by an independent reviewer
+
+Outside request: forge issue #3, item 1, "Independent reviewer".
+It asks for a fresh reviewer conversation each review round, with a brief that leaves out the builder's report, so the reviewer sees the diff, the pull request and the earlier rounds' findings and answers only, and for a reproduction-path rule for behaviour findings.
+
+- **A new conversation each round.**
+  When the host returns a builder's report to its reviewer (`Reviews.returnToReview`), it first queues a `round` restart, and the reviewer's next turn opens a new conversation (`CrewSessions.queueRoundRestart`, `CrewRenewals.renewConversation`).
+  Its restart words (`crewmateRestartText`, home: the restart wake) say a new review round opened a new conversation, read by an independent reviewer holding nothing of earlier rounds beyond what the assignment serves: the review history's findings and the captain's answers, and the builder's answer in the message that follows.
+  They name no earlier transcript and serve no "You are continuing your task" line.
+  Card and reply turns inside a round keep the round's conversation.
+- **No builder's report in the assignment.**
+  The review brief's report part is gone, and a handoff inside a round no longer serves the builder's newest report.
+  The review instruction judges the change against the user's words alone, names the evidence folder and the live-validation record as the test record in place of the builder's Verified section, and drops "beside the builder's reasons for it".
+  The steps part reads the saved offer only.
+  The review basis counts the builder's reports and says the review reads one only for the check result the push condition names.
+- **The push condition keeps its behaviour.**
+  Its lead now says the builder states the check's result in its report, which the assignment does not serve, and names the `tasks` query (key, field reports) that reads only that result.
+  Owed and confirm are unchanged.
+- **The reread handoff keeps the builder's report** as its answer to the earlier findings.
+  `REVIEW_HANDOFF_NEXT.reread` and the honor rule call it the builder's answer.
+- **The reproduction-path rule** (home: the review instruction part of the brief).
+  A finding that claims wrong behaviour names an entry point the running application has, under a real deployment's configuration and data, each hop as file:line and the observed outcome.
+  The reviewer shows each hop reachable from the code, drops a finding whose path needs inputs, states or configuration no deployment has, and keeps one it cannot path as info marked unproven.
+
+These are a crewmate's brief, a wake and a restart's words.
+The Firstmate's prompt and tools are unchanged, and no fixed context grows.
+
+The served-sentence list from `node scripts/served-sentences.ts`, run against the change's base, marks nothing, since it reads the fixed prompts and tools and every sentence this revision removes or alters is in a brief, a wake or a restart's words.
+
+- Crewmate: removed or altered sentences, 0.
+- First mate: removed or altered sentences, 0.
+
+The brief, wake and restart sentences it does alter, each marked:
+
+- "...against the user's words above and the builder's report below."
+  Altered to "...against the user's words above."
+  Dropped: the builder's report.
+- "Do not run tests: the builder's Verified section is the test record, together with the builder's evidence folder, which this brief names below when there is one (...)"
+  Altered: the evidence folder and the live-validation record are the test record.
+  Dropped: the builder's Verified section.
+- "Read each part of the change beside the builder's reasons for it, and ask whether the goal needs what that part leaves in the code."
+  Altered to "Ask of each part of the change whether the goal needs what that part leaves in the code."
+  Dropped: "beside the builder's reasons for it".
+- "A builder's report the host returns to you at the same version is its answer to your findings and takes a verdict."
+  Kept, reworded to "A builder's answer to your findings that the host returns to you at the same version takes a verdict."
+- "The builder's report:" and the report itself.
+  Dropped.
+- "Review any steps the builder hands to the captain, in the saved offer below or in the builder's report."
+  Altered to "...in the saved offer below."
+  Dropped: "or in the builder's report".
+- The push condition's lead, "...states its result at the exact head in its report."
+  Kept, with "which this assignment does not serve: read only that result there, with the tasks query, key <builder>, field reports." added.
+- The review basis, "...your review assignment carries the newest as the builder's report. Read earlier ones with the tasks query, key <builder>, field reports, only when a finding turns on them."
+  Altered to "Your review is independent of them: your assignment serves none, and you read one only for the check result your assignment's push condition names."
+  Moved: the query, to the push condition.
+- A handoff's "The builder's newest report:" and "The builder's newest report is the host handoff above."
+  Dropped, and its left-out line no longer names the builder's reports.
+- `REVIEW_HANDOFF_NEXT.reread`, "...that the builder's report disputes...".
+  Kept, reworded to "...that the builder's answer disputes...".
