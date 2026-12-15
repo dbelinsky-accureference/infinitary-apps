@@ -308,7 +308,7 @@ describe("renderReviewHandoff", () => {
     expect(unread).toContain(`git log --oneline ${HEAD}..${NEXT}`);
   });
 
-  // Forge issue #3, item 1: an independent review is served none of the builder's reports.
+  // An independent review is served none of the builder's reports.
   it("serves no builder's report, and points at the builder's record only for validation entries", () => {
     const text = handoff(readOf(facts()), facts({ headSha: NEXT })) ?? "";
     expect(text).not.toContain("The builder's newest report");

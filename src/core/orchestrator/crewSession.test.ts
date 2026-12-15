@@ -296,7 +296,7 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
   expect(unopenable).toContain("could not be reopened");
 });
 
-// Forge issue #3, item 1: a review round is read by an independent reviewer, so the new
+// A review round is read by an independent reviewer, so the new
 // conversation it opens is told nothing that points back at the rounds before it.
 it("opens a new review round's conversation with no earlier transcript and no continuing task", () => {
   const round = crewmateRestartText({

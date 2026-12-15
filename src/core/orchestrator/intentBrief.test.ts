@@ -451,7 +451,7 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(brief).not.toContain("ignored: the host names the goal");
   });
 
-  // Forge issue #3, item 1: the reviewer judges the change independently of the build, and a
+  // The reviewer judges the change independently of the build, and a
   // behaviour finding must show how the running application reaches it.
   it("serves no builder's report and asks a behaviour finding for its reproduction path", () => {
     const brief = renderReviewBrief(
@@ -1278,7 +1278,7 @@ describe("the basis section (Task B, captain F3 A)", () => {
     );
   });
 
-  // INF-11899's plan, part b, and forge issue #3, item 1: a review's basis copies none of the
+  // INF-11899's plan, part b: a review's basis copies none of the
   // builder's reports, which an independent review is not served.
   it("copies none of a reviewed builder's reports and names how many its record holds", () => {
     const reports = [

@@ -830,7 +830,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      // The review's next round, in a new conversation (forge issue #3, item 1).
+      // The review's next round, in a new conversation.
       const nextRound = fakeCrewmate({
         sessionId: "s2",
         resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },

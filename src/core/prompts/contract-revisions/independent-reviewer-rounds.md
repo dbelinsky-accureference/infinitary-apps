@@ -1,6 +1,6 @@
 # Each review round is read by an independent reviewer
 
-Outside request: forge issue #3, item 1, "Independent reviewer".
+Outside request: item 1, "Independent reviewer", of https://github.com/dbelinsky-accureference/forge/issues/3.
 It asks for a fresh reviewer conversation each review round, with a brief that leaves out the builder's report, so the reviewer sees the diff, the pull request and the earlier rounds' findings and answers only, and for a reproduction-path rule for behaviour findings.
 
 - **A new conversation each round.**

@@ -512,7 +512,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
 
   // INF-11899's plan, part b: a reviewer conversation that read its assignment is handed only
   // what changed since, and a conversation that starts over reads the whole assignment, with
-  // none of the builder's reports (forge issue #3, item 1).
+  // none of the builder's reports.
   it("hands a reviewer that read its assignment only the changed validation entries, and a restart the whole assignment without the builder's reports", async () => {
     const fresh = fakeCrewmate({
       sessionId: "s2",
@@ -633,7 +633,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
     }
   });
 
-  // Forge issue #3, item 1: each review round is read by an independent reviewer, so the
+  // Each review round is read by an independent reviewer, so the
   // builder's answer to a findings verdict opens a new reviewer conversation, served the whole
   // assignment and no builder's report, with the answer as the message that brought it back.
   it("opens a new reviewer conversation for the round a builder's answer returns, with no builder's report", async () => {
