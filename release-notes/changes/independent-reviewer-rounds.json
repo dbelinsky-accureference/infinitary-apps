@@ -5,7 +5,7 @@
       "kind": "improvement",
       "area": "crewmates",
       "title": "Each review round reads the change afresh",
-      "body": "When a crewmate sends its work back to review, the reviewer starts a new conversation that sees the change, what you were offered and what earlier rounds found and how the crewmate answered, but not how the crewmate says it built the change. The review task's Activity shows one line where each new round starts, and the earlier conversation is kept. A finding about wrong behavior now says how a real use of the app reaches it.",
+      "body": "Once a reviewer gives its verdict, the next time it reads a newer version of the change, or the crewmate's answer to what it found, it starts a new conversation that sees the change, what you were offered and what earlier rounds found and how the crewmate answered, but not how the crewmate says it built the change. The review task's Activity shows one line where each new round starts, and the earlier conversation is kept. A finding about wrong behavior now says how a real use of the app reaches it.",
       "noPicture": "Only one line in the review task's Activity is new on screen; the change is in what the reviewer reads.",
       "noDocsSite": "The tasks page already says each step between the review and the crewmate reads on the task's Activity as one line; the new round's line is one of those steps.",
       "provenance": { "origin": "change" }

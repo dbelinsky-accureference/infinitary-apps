@@ -4,10 +4,10 @@ Outside request: item 1, "Independent reviewer", of https://github.com/dbelinsky
 It asks for a fresh reviewer conversation each review round, with a brief that leaves out the builder's report, so the reviewer sees the diff, the pull request and the earlier rounds' findings and answers only, and for a reproduction-path rule for behaviour findings.
 
 - **A new conversation each round.**
-  When the host returns a builder's report to its reviewer (`Reviews.returnToReview`), it first queues a `round` restart, and the reviewer's next turn opens a new conversation (`CrewSessions.queueRoundRestart`, `CrewRenewals.renewConversation`).
+  A round ends with the reviewer's typed verdict, and the first review turn after it that carries the builder's returned report, or would assign a head, evidence revision or validation state other than the one the verdict read, opens a new conversation, whatever woke it (`Reviews.roundEndedBy`, `CrewSessions.queueRoundRestart`, `CrewRenewals.renewConversation`).
   Its restart words (`crewmateRestartText`, home: the restart wake) say a new review round opened a new conversation, read by an independent reviewer holding nothing of earlier rounds beyond what the assignment serves: the review history's findings and the answers to them, and the message that follows.
   They name no earlier transcript and serve no "You are continuing your task" line.
-  Card and reply turns inside a round keep the round's conversation.
+  Card and reply turns at the verdict's version keep the round's conversation.
 - **No builder's report in the assignment.**
   The review brief's report part is gone, and a handoff inside a round no longer serves the builder's newest report.
   The reviewer reads the change's offer as a pull request would carry it, the merge card and its risk rationale, and of the builder's reports only its answers to findings.
@@ -18,9 +18,9 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
   Its lead now says the builder saves the check's output at the exact head in its evidence folder, where the reviewer reads the result, never in the builder's reports.
   Owed reads "when the builder's evidence folder holds no passing result" and confirm reads "from its output in the builder's evidence folder"; what each holds or clears is unchanged.
   The careful-change skill tells the builder to save that output at each version in its evidence folder, where its reviewer reads it.
-- **The reread handoff keeps the builder's report** as its answer to the earlier findings, only after a verdict that raised findings.
+- **The reread handoff keeps the builder's report** as its answer to the earlier findings, only when the newest handoff the review sent the builder was a fix handoff.
   `REVIEW_HANDOFF_NEXT.reread` and the honor rule call it the builder's answer.
-  After a verdict with no findings, the handoff's words in place of the report say the last verdict raised no finding to answer and the change, its evidence or its validation state moved since.
+  After any other, such as a proof or ship handoff, the handoff's words in place of the report say the last verdict raised no finding to answer and the change, its evidence or its validation state moved since.
 - **The builder's answers stay in the review history** (home: the review history, `reviewHistory`).
   Each answer a reread returned is a history line, "The builder <key> answered: ...", under the round it answers, so a later round's new conversation reads every answer, not only the newest.
 - **The fix handoff asks for an answer, not a build account** (home: `REVIEW_HANDOFF_NEXT.fix`).
@@ -65,5 +65,11 @@ The brief, wake and restart sentences it does alter, each marked:
   Altered to "Your review is independent of them, and your assignment serves none."
 - A handoff's "The builder's newest report:" and "The builder's newest report is the host handoff above."
   Dropped, and its left-out line no longer names the builder's reports.
+- A handoff's left-out line, "The builder's record holds the validation entries named before: read them with tasks, key <builder>, only when a finding turns on them."
+  Altered to "...read them with tasks, key <builder>, field live_validation, only when a finding turns on them.": a read by key alone serves the builder's reports.
+- The brief's "The builder's task record, this review's parent, also holds <what was left out>, left out here; read them with tasks only when a finding turns on them."
+  Altered to "...read them with tasks, key <builder>, field live_validation, only when a finding turns on them."
+- The outgrown-plan rule's "Read that plan with tasks: the builder's task record, this review's parent, names the task it is built from as its basis."
+  Altered to "...names the task it is built from in its basis field, which field basis reads alone."
 - `REVIEW_HANDOFF_NEXT.reread`, "...that the builder's report disputes...".
   Kept, reworded to "...that the builder's answer disputes...".

@@ -10,12 +10,15 @@ The reviewer is independent of the build: it reads the diff, the change's offer 
 It never reads the builder's account of the change; of the builder's reports it reads only the answers to its findings, in the reread handoff and the review history.
 So each review round opens a new reviewer conversation, and no conversation carries one round's reading into the next.
 
-When the builder's report goes back to its reviewer (`Reviews.returnToReview`), the host first queues a `round` restart on the review's lane (`CrewSessions.queueRoundRestart`), then the reread handoff.
-The reviewer's next turn opens a new conversation, whether its crewmate is idle, mid-turn or closed: a live one is let go and reopened fresh (`CrewRenewals.renewConversation`), and one with no crewmate opens fresh (`CrewSessions.waitingRestart`).
-That turn serves the restart's words, which say a new round opened and name no earlier transcript, and the rest of the first brief, then the handoff, then the whole assignment under "Current review assignment" (`composePrompt`, `src/core/orchestrator/promptContext.ts`).
-The handoff carries the builder's report as its answer only after a verdict that raised findings; after one with none, it says the change moved and carries none of the report.
+A round ends with the reviewer's typed verdict.
+The first review turn after it that carries the builder's report returned to the reviewer (`Reviews.returnToReview`), or that would assign a head, evidence revision or validation state other than the one the verdict read, opens a new conversation, whatever woke it: the builder's report, the captain's or the first mate's words, or a card answer that comes with a newer commit (`Reviews.roundEndedBy`).
+The turn decides it where it reads its assignment (`ReviewReads.refreshReview`), before it moves anything, so no model takes its words in the conversation that judged the last round.
+The host queues a `round` restart on the review's lane (`CrewSessions.queueRoundRestart`), once per verdict, and the turn's words wait for the new conversation: a live crewmate is let go and reopened fresh (`CrewRenewals.renewConversation`), a closed one is reopened on its record and its turn renews it the same way, and a round restart still waiting opens fresh at the next open (`CrewSessions.waitingRestart`).
+The review's Activity line for the new round is written once that new conversation is accepted (`CrewSessions.openResumed`), never before an open that can still wait or fail.
+That conversation's first turn serves the restart's words, which say a new round opened and name no earlier transcript, and the rest of the first brief, then the turn's words, then the whole assignment under "Current review assignment" (`composePrompt`, `src/core/orchestrator/promptContext.ts`).
+The reread handoff carries the builder's report as its answer only when the newest handoff the review sent the builder was a fix handoff; after any other, such as a proof or ship handoff, it says the change moved and carries none of the report.
 The review history in the assignment keeps each earlier round's findings and the builder's answer the host returned to them, so a later round reads every answer, not only the newest (`docs/delivery-rigor.md`, "The review history").
-Card and reply turns inside a round keep the round's conversation.
+Card and reply turns at the verdict's version keep the round's conversation, and so does every turn of a round whose new conversation has not given its verdict yet.
 
 ## The whole assignment
 
@@ -24,7 +27,8 @@ It serves none of the builder's reports.
 The push condition sends the reviewer for the result of a check the project requires before a push to that check's output, which the builder saves at the exact head in its evidence folder, never to its reports.
 The review instructions ask each finding that claims wrong behaviour for its reproduction path: an entry point the running application has, under a real deployment's configuration and data, each hop as file and line, and the outcome someone observes; a finding with no such path is dropped, or kept as info marked unproven.
 
-The served live-validation record leaves out earlier scenario revisions and every review but the newest, and counts what it left out.
+The served live-validation record leaves out earlier scenario revisions and every review but the newest, and counts what it left out, naming the `tasks` read of the builder's key with field `live_validation` that serves them and none of the builder's reports.
+The rule for a change that outgrew its plan names the builder's `basis` field, read alone, for the plan it is built from.
 
 A review's basis section names the builder it reviews and copies none of the builder's reports.
 It says how many the builder's record holds and that the assignment serves none (`basisSectionParts`, `src/core/orchestrator/intentBrief.ts`).
@@ -36,7 +40,7 @@ A review started before this rule keeps the brief it was started with.
 The host keeps what a reviewer conversation last read of its assignment (`ReviewRead`, `src/core/orchestrator/reviewHandoff.ts`): a digest of each part, the checklist, a digest of each served validation entry and of each review history entry.
 It is held on the running task beside the conversation's id (`heldReview`), marked read the way the standing directions are (`crewDirections.ts`), and no longer counts once the conversation is summarized, renewed or reopened.
 
-A later turn whose assignment changed is served only the difference (`renderReviewHandoff`):
+A later turn of the same round whose assignment changed, before the round's verdict, is served only the difference (`renderReviewHandoff`):
 
 1. A lead line saying the assignment changed since this conversation read it, and the head it read when the head moved.
 2. The goal and the sentence naming the assigned commit.
@@ -45,7 +49,7 @@ A later turn whose assignment changed is served only the difference (`renderRevi
    Then the checklist's count at the new head and the paths that entered or left it.
 4. Each other part whose words changed, whole: the scope, the verdict line, the history entries decided since the read (the whole history again when an earlier entry changed), and so on.
 5. The live-validation entries changed since the read's state revision, by id: each new or reworded scenario, run, permission or newest review whole, and each one gone by name.
-6. What it left out as unchanged, and the `tasks` query on the builder's record that reads its earlier validation entries.
+6. What it left out as unchanged, and the `tasks` query on the builder's key with field `live_validation` that reads its earlier validation entries and none of its reports.
 
 A turn whose assignment did not change serves none.
 A handoff the conversation has not read yet is not counted as read: the next turn serves the whole assignment again.
@@ -59,9 +63,10 @@ A computer on an older build is not asked, and the handoff names the git command
 
 `reviewHandoff.test.ts` holds that a second handoff after a read carries only the changed validation entry; that it stays under an eighth of the whole assignment a recorded review re-served when only one permission's state moved (42,580 characters); and, as a bounded check over every pair of 81 records (one scenario, one run, one permission and the newest review, each absent or in one of two versions), that the entries a conversation read with the handoff's changes applied give back the current record, reading the entries from the record itself.
 `reviews.version.test.ts` lists the commits and paths since the read head after the builder commits again, through the host's own wiring, and runs a reviewer through a read, two validation changes and a restart: the handoffs carry only the changes, and the restart serves the whole assignment with none of the builder's reports.
-It also holds that a builder's answer to a findings verdict opens the next round in a new conversation, which its open asks for fresh, served the whole assignment and no builder's report, and that a third round's conversation reads each earlier finding and the builder's answer to it.
-`reviews.wakes.test.ts` holds that a reread after a verdict with no findings carries none of the builder's report.
-`crewSession.test.ts` holds that a new round's restart words name no earlier transcript and no task to continue, and `intentBrief.test.ts` that the brief serves no builder's report and asks a behaviour finding for its reproduction path.
+It also holds that a builder's answer to a findings verdict opens the next round in a new conversation, which its open asks for fresh, served the whole assignment and no builder's report, with one Activity line; that a third round's conversation reads each earlier finding and the builder's answer to it; that the captain's words at the verdict's version stay in its conversation while a turn that reads a newer commit opens a new one; that a round whose open fails writes its Activity line only when a later open is accepted; and that each served lookup of the builder's validation entries, run through the reviewer's own `tasks` tool, returns them and none of the builder's reports.
+`reviews.wakes.test.ts` holds that a proof read after a clear verdict, with no findings or with an informational note, carries none of the builder's proof report.
+`reviewHistory.test.ts` holds that a reread an earlier build recorded with no answer span still reads as the builder's answer after a fix handoff, and not after a proof handoff.
+`crewSession.test.ts` holds that a new round's restart words name no earlier transcript and no task to continue, and `intentBrief.test.ts` that the brief serves no builder's report, asks a behaviour finding for its reproduction path, and points at a plan through a read that returns none of the builder's reports.
 `settleOwners.keptMergeRepairs.test.ts` holds that a repair assessment's basis keeps the builder's report.
 `workspaceService.test.ts` and `workingCopies.test.ts` hold the commits and paths since a read, here and on another computer.
 `workingBranchPrepare.test.ts` holds that only a computer that lists the change is sent the read version.
