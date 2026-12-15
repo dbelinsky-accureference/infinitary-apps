@@ -19,7 +19,7 @@ source:
   "#rigor":
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
-    "a2efe48749f41e83"
+    "5d56be5008bb0656"
   "#when-a-live-check-cannot-run":
     "9eacaca65498afce"
   "#which-model-reviews":
@@ -219,7 +219,8 @@ Nachdem du den Merge dieser Änderung freigegeben hast, prüft das Crewmitglied 
 Eine Korrektur, die die freigegebene Arbeit ändert, beendet die Merge-Freigabe; erforderliche Prüfungen, angeforderte Reviews und Projektregeln gelten weiter.
 Jeder Schritt zwischen dem Review und dem Crewmitglied steht in der **Aktivität** der Aufgabe als eine Zeile, etwa „Review-Runde 2 bei 7551832 fand 8 Punkte zum Beheben; die App hat sie an das Crewmitglied geschickt.“, und die Worte, die das Crewmitglied bekam, bleiben im Tab **Crewmitglied**.
 Eine Zeile aus einer Review-Runde nennt auch, wie groß die Änderung bei dieser Version war, etwa „Die Änderung bei 7551832 umfasst +4.621 −0 Zeilen.“, wobei Dateien, die das Projekt als generiert markiert, getrennt gezählt werden; so siehst du, wie eine Änderung von Runde zu Runde wächst.
-Der Pull Request der Änderung führt dieselben Runden am Ende seiner Beschreibung in einem **Review log**: ein eingeklappter Eintrag pro Runde, mit dem, was das Review gefunden hat, wie viele dieser Punkte das Zusammenführen aufhalten, und der Antwort des Crewmitglieds.
+Sobald die Geschichte der Änderung in ihrem Pull Request veröffentlicht ist, endet dessen Beschreibung mit einem **Review log** derselben Runden: ein Eintrag pro Runde, auf GitHub und GitLab eingeklappt und auf Bitbucket unter einer eigenen Überschrift, mit der Zahl der Punkte, die das Review gefunden hat, wie viele davon das Zusammenführen aufhalten, und nur dem, was Reviewer und Crewmitglied zur Veröffentlichung dort darüber geschrieben haben.
+Würde die Beschreibung die Größe überschreiten, die ihr Host erlaubt, schrumpfen die ältesten Runden auf eine Zeile, und ein Log, das dann noch nicht passt, bleibt weg.
 Wächst eine Änderung über die Review-Runden weit über ihren genehmigten Plan hinaus, baut der Reviewer, oder das Crewmitglied, wenn kein Review offen ist, nicht weiter am selben Entwurf und fragt dich auf einer Karte: ein kleinerer Schritt, der schon funktioniert, ein einfacherer Entwurf, der jede Zusicherung hält, oder weiter wie gebaut. Deine Antwort gilt, bis die Änderung über das hinauswächst, was du angenommen hast.
 
 ### Wenn eine Live-Prüfung nicht laufen kann {#when-a-live-check-cannot-run}

@@ -2524,20 +2524,27 @@ Only a crewmate-authored merge card counts as a replacement for a kept merge app
 ### The Review log
 
 A reviewed task's pull request keeps a `## Review log` below its story, one block per review round, oldest first, in the format forge's `forge-pr log-round` writes (`src/core/forge/reviewLog.ts`).
-Each block's summary names the round, numbered per review and naming the review's key when the task had more than one, its verdict (passed, changes requested or blocked) and its typed findings counted as blocking, the ones `findingsBlock` holds the merge for, and nits, the rest.
-Inside are the round's findings, one line each, and the builder's answer the host returned to that reviewer after the round, or "No answer yet." while none came; a round with no findings and no answer has no answer line.
-Both come from the review history (`reviewLogRounds`, `src/core/orchestrator/reviewHistory.ts`; `docs/delivery-rigor.md`, "The review history"), read again from the task's record each time, so the app saves nothing new for it and a rewrite of the same rounds sends nothing.
-The words are escaped as a story's are and stay English, since they are read where the project lives.
+Each block's summary names the round, numbered per review, its verdict (passed, changes requested or blocked) and its typed findings counted as blocking, the ones `findingsBlock` holds the merge for, and nits, the rest.
+When the task had more than one review, the summary names the review by its order, such as "Review 2, round 1", never by its task.
+Inside are **Findings**, then **Response**, on every round.
+The log publishes only typed counts and words their author wrote for it, since the host redacts nothing an author sends where the project lives (`src/core/prompts/publicWriting.ts`): a finding's text, its file and line, the builder's report and the answer the reviewer read stay private.
+Findings holds the reviewer's account written for the log, the typed review's optional `published`; with none it says "No public account of these findings.", or "No findings." for a round that found none.
+Response holds the builder's answer written for the log, the report's `review_answer`, which the host keeps as `published` on the reread handoff that returned that report to the reviewer; it says "No answer yet." before an answer returns, "No public answer." after one returned without those words, and "Nothing to answer." on a round that found nothing.
+The reviewer's brief and the builder's fix handoff each name their field.
+Both come from the review history (`reviewLogRounds`, `src/core/orchestrator/reviewHistory.ts`; `docs/delivery-rigor.md`, "The review history"), read again from the task's record each time, so a rewrite of the same rounds sends nothing.
+The words are escaped as a story's are, each of their lines kept by a hard break, and the host's own words stay English, since they are read where the project lives.
 On GitHub and GitLab each round is a `<details>` fold; on Bitbucket, which shows no HTML, it is a `###` section of the same lines, as the story's own folds are (`presentationFold`).
-The log carries no hidden lines (INF-7476): the host finds it by its heading and the rounds right below it, a fold each, or on Bitbucket exactly the lines it writes, so a person's words after it stay theirs.
+The log carries no hidden lines (INF-7476): the host finds it by its heading and the rounds right below it, each a fold whose summary is a round's title or on Bitbucket exactly the lines it writes under one, so anything else after it, such as a person's own fold, stays theirs.
+A heading with nothing under it before the next section, such as the empty one forge puts on a new pull request, takes the rounds; the description never gains a second heading.
 A log the description already carries, such as one `forge-pr` wrote, is replaced by the app's rounds once the task has one; a description with no recorded round keeps it.
 Every publication of the story writes the log with it, the host's republication at a pushed version included, in place of the one there or else at the end of the description.
-After a round's verdict is recorded, and after the builder's answer returns to its reviewer, the host rewrites only the log on the change whose story was published (`ChangePresentations.refreshReviewLog`, from `Reviews` through `ChangePublication.refreshReviewLog`), in the same serial lane as the story's writes, and leaves the story and its publication record as they are.
+An `around` edit of the words around the story never reads the log as some of them: the log is set aside while the edit runs and goes back below the edited words.
+After a round's verdict is recorded, and after the builder's answer returns to its reviewer, the host rewrites only the log on each change whose story was published, found by the branch and number the story's publication record keeps rather than by the working copy's checkout (`ChangePresentations.refreshReviewLog`, from `Reviews` through `ChangePublication.refreshReviewLog`), in the same serial lane as the story's writes, and leaves the story and its publication record as they are.
 Nothing is written before the story is published there, on a fork review's story comment, or where the host cannot replace a description; a failed write is logged and never stops the review.
 A pull request without a saved story carries no log: its whole description is what its squash merge writes, and the log would go into the project's history.
 For the same reason the squash's words leave the log out: the words around the story that a captain's override squashes with, and the footers a saved story's squash carries from them.
 When the log would take the description past the host's limit, its oldest rounds fold to their summary line and a line that the full findings and answer are in the app; a log that cannot fit even so is left out rather than refusing the story.
-Evidence: `reviewLog.test.ts` (the format, Bitbucket's sections, a person's words, the fold), `changePresentations.reviewLog.test.ts` (publication, refresh, republication and the squash), `reviewHistory.test.ts` and `reviews.rounds.test.ts` ("the Review log on the builder's pull request").
+Evidence: `reviewLog.test.ts` (the format, the review order, Bitbucket's sections, a person's words and fold, the empty heading, the fold), `changePresentations.reviewLog.test.ts` (publication, the public words, refresh, an `around` edit, republication and the squash), `changePublication.stories.test.ts` (a story published on a named branch), `reviewHistory.test.ts` and `reviews.rounds.test.ts` ("the Review log on the builder's pull request").
 
 ### Description hosts, plain branches and local work
 

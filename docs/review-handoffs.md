@@ -20,7 +20,7 @@ The reread handoff carries the builder's report as its answer only when the revi
 After a proof or ship handoff, or a verdict that handed the builder nothing, it carries none of the report: it says the change moved, or, when nothing moved and it returns for the captain's answer on the reviewer's card since the verdict, that the captain answered and the change, its evidence and its validation state are as the verdict read them.
 A reread still on the lane is served by the same rule as of when it was queued (`CrewFacts.deliverableRows`), so one an earlier build queued with a proof report before an update reaches the reviewer without it.
 The review history in the assignment keeps each earlier round's findings and the builder's answer the host returned to them, so a later round reads every answer, not only the newest (`docs/delivery-rigor.md`, "The review history").
-The same rounds and answers are published as the pull request's Review log (`docs/forge.md`, "The Review log").
+The same rounds are published as the pull request's Review log with only the words the reviewer and the builder wrote for it (`docs/forge.md`, "The Review log").
 Card and reply turns at the verdict's version keep the round's conversation, and so does every turn of a round whose new conversation has not given its verdict yet.
 
 ## The whole assignment

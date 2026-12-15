@@ -719,7 +719,7 @@ export type CrewSupervisorOptions = {
   /**
    * Rewrite the Review log on the task's pull request after a review round
    * or the builder's answer to one (`ChangePublication.refreshReviewLog`).
-   * Absent, no log is kept.
+   * Absent, the log changes only when the story is published again.
    */
   refreshReviewLog?: (taskId: string) => Promise<void>;
   /**

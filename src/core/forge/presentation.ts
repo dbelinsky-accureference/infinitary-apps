@@ -438,8 +438,8 @@ export function storyAlone(text: string, taskId: string, written: WrittenStories
 /**
  * INF-1365: the squash summary when the captain's words pass the saved story - the description's
  * own words around this task's story, never the story itself, whose evidence may be older than
- * the version merging, nor its Review log. A description whose story cannot be found is kept as
- * it is.
+ * the version merging, nor its Review log. A description whose story cannot be found keeps all
+ * of its words but the Review log.
  */
 export function messageWithoutPresentation(
   body: string,
