@@ -53,7 +53,6 @@ const ROUND_TWO = [
 
 type At = Awaited<ReturnType<typeof arrange>>;
 
-/** The task's review, whose verdicts the host records on the task as review rounds. */
 function reviewed(at: At, id = "review") {
   seedTask(at.tasks, {
     id,
@@ -172,20 +171,26 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     const second = reviewed(at, "second-review");
     const keys = ["review", "second-review", TASK].map((id) => at.tasks.get(id)?.key ?? "");
     const local = "/home/example/private-work";
+    const PRIVATE = "PRIVATEREPORTSENTINEL";
     first.round("findings", [
-      { ...F1, text: `The flush is never awaited; see ${local}/flush.log` },
+      { ...F1, text: `The flush is never awaited; see ${local}/flush.log ${PRIVATE}` },
     ]);
-    first.answer(`F1: fixed, the log is at ${local}/after.log for ${keys[2]}.`, PUBLIC_ANSWER);
+    first.answer(
+      `F1: fixed ${PRIVATE}, the log is at ${local}/after.log for ${keys[2]}.`,
+      PUBLIC_ANSWER,
+    );
     second.round("findings", [{ ...F2, text: `Reads oddly beside ${keys[0]}` }], ACCOUNT);
     await at.prepare();
     await at.publish();
+    expect(body(at)).not.toContain(PRIVATE);
     expect(body(at)).not.toContain(local);
     for (const key of keys) {
       expect(key).toMatch(/\w/);
       expect(body(at)).not.toContain(key);
     }
-    expect(body(at)).toContain(
-      [
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${[
+        "<details>",
         "<summary>Review 1, round 1: changes requested (1 blocking, 0 nits)</summary>",
         "",
         "**Findings**",
@@ -195,10 +200,10 @@ describe("the Review log a reviewed task's pull request keeps", () => {
         "**Response**",
         "",
         "Awaited the flush\\.",
-      ].join("\n"),
-    );
-    expect(body(at)).toContain(
-      [
+        "",
+        "</details>",
+        "",
+        "<details>",
         "<summary>Review 2, round 1: changes requested (0 blocking, 1 nit)</summary>",
         "",
         "**Findings**",
@@ -208,7 +213,9 @@ describe("the Review log a reviewed task's pull request keeps", () => {
         "**Response**",
         "",
         "No answer yet.",
-      ].join("\n"),
+        "",
+        "</details>",
+      ].join("\n")}`,
     );
   });
 
