@@ -283,7 +283,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
 
   const linux = options.linux;
   const windows = linux ? undefined : options.windows;
-  // Both read the builds file of this build's own tap, never a cask's.
+  // Both read this build's own builds file, never a cask's.
   const readsBuilds = !!(linux || windows);
   const buildsUrl = options.buildsUrl ?? publicBuildsUrl;
   const tap = options.buildsUrl ? null : releaseSource.tapBuilds;
@@ -392,14 +392,18 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
       });
     }
     // Keep historical downloads reachable before the new host's first publication.
-    if (response.status === 404 && tap && !fromTap)
+    if (response.status === 404 && tap && !fromTap) {
+      fromTap = true;
       response = await fetchImpl(tap.url, {
         headers: { Accept: "application/json", ...REQUEST_HEADERS },
       });
+    }
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Update builds request failed: ${response.status}`);
     const data: unknown = await response.json();
-    const builds = parseBuilds(data, PUBLIC_RELEASE_NAMES) ?? parseBuilds(data);
+    const builds =
+      parseBuilds(data, PUBLIC_RELEASE_NAMES) ??
+      parseBuilds(data, fromTap && tap ? tap.names : TAP);
     if (!builds) throw new Error("Update builds are invalid");
     const offer = buildOfferFor(builds, channel, where);
     return offer
@@ -489,7 +493,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   async function getStatus(): Promise<UpdateStatus> {
     await options.policy?.ready;
     const channel = channelNow();
-    // Linux and Windows have no casks: an installation there always reads this build's own tap.
+    // Linux and Windows have no casks: an installation there reads this build's own builds file.
     const tap = readsBuilds ? TAP : tapNow();
     const fake = simulated(channel, tap);
     if (fake) return fake;

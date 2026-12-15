@@ -6,13 +6,14 @@ const REPOSITORY = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
 /**
  * Build-owned destination, never a runtime environment override in a distributed app.
  * `tap` names the Homebrew tap whose builds file a copy reads when the download
- * server has none; a null tap leaves the download server the only source (docs/alpha.md, "Download storage").
+ * server has none; a null tap leaves the download server the only source, and a
+ * file that predates the field keeps Infinitary's own (docs/alpha.md, "Download storage").
  */
 export function releaseSourceFor(
   repository: string,
   downloadBase: string,
   releasePage: string,
-  tap: string | null,
+  tap: string | null = INFINITARY_TAP.repo,
 ) {
   if (!REPOSITORY.test(repository) || (tap !== null && !REPOSITORY.test(tap))) {
     throw new Error("Invalid public release destination");
