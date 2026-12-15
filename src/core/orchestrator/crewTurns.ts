@@ -1505,20 +1505,11 @@ export class CrewTurns {
     inTaskWords(task, () => this.deliverPendingInWords(task, options));
   }
 
-  /** A new review round's restart on the lane for the conversation the record names (`CrewSessions.queueRoundRestart`). */
   private roundOpens(taskId: string): RoundRestart | undefined {
     const record = this.core.options.tasks.get(taskId);
-    if (record?.shape?.kind !== "review" || !record.sessionFile) return undefined;
-    for (const row of this.core.options.inbox.allFor(taskId)) {
-      const facts = row.facts;
-      if (
-        facts?.kind === "conversation-restart" &&
-        facts.restart.changed === "round" &&
-        facts.restart.from === record.sessionFile
-      )
-        return facts.restart;
-    }
-    return undefined;
+    if (record?.shape?.kind !== "review") return undefined;
+    const restart = this.core.sessions.waitingRestart(record, ["round"]);
+    return restart?.changed === "round" ? restart : undefined;
   }
 
   private deliverPendingInWords(task: TaskRuntime, options: { announce?: boolean }): void {
@@ -1537,10 +1528,6 @@ export class CrewTurns {
     if (pictures.blocked) return;
     const announce =
       options.announce === true && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""));
-    // Every turn sent into a conversation over the model's context limit
-    // fails the same way, and a new review round is read by an independent
-    // reviewer: what woke the task opens a new conversation and goes there
-    // as its first turn.
     const renewal = task.contextSpent ? "context" : this.roundOpens(task.id);
     if (renewal) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);

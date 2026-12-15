@@ -88,6 +88,10 @@ function distinctFrom(token: string | undefined, from: string): boolean {
   return token !== undefined && token !== from && basename(token) !== basename(from);
 }
 
+/** The restarts that replace, at its next open, the conversation their row names. */
+const WAITING_RESTARTS = ["context", "refused", "crashed", "round", "repair"] as const;
+type WaitingRestart = Extract<CrewmateRestart, { changed: (typeof WAITING_RESTARTS)[number] }>;
+
 /**
  * How long a Claude crewmate waits with nothing running before its client
  * process lets go (`letGoIdleClients`). Over 14 days of crewmate waits
@@ -544,10 +548,6 @@ export class CrewSessions {
     return folders ? named(folders.sessions) : undefined;
   }
 
-  /**
-   * A new round of a review, after the verdict recorded at `verdict`: the
-   * reviewer's next open starts a new conversation (`waitingRestart`).
-   */
   queueRoundRestart(taskId: string, verdict: number): void {
     const record = this.core.options.tasks.get(taskId);
     if (!record?.sessionFile) return;
@@ -566,22 +566,18 @@ export class CrewSessions {
    * opens it already claimed counts too, as no crewmate is held to hold it
    * otherwise.
    */
-  private waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
+  waitingRestart(
+    record: TaskRecord,
+    kinds: readonly WaitingRestart["changed"][] = WAITING_RESTARTS,
+  ): WaitingRestart | undefined {
     if (!record.sessionFile) return undefined;
     const inbox = this.core.options.inbox;
     for (const row of [...inbox.allFor(record.id), ...inbox.inFlight(record.id)]) {
       const facts = row.facts;
       if (facts?.kind !== "conversation-restart") continue;
       const restart = facts.restart;
-      if (
-        (restart.changed === "context" ||
-          restart.changed === "refused" ||
-          restart.changed === "crashed" ||
-          restart.changed === "round" ||
-          restart.changed === "repair") &&
-        restart.from === record.sessionFile
-      )
-        return restart;
+      if (kinds.some((kind) => kind === restart.changed) && restart.from === record.sessionFile)
+        return restart as WaitingRestart;
     }
     return undefined;
   }
