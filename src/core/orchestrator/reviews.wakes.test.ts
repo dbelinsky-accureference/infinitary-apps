@@ -274,6 +274,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         expect(received(...conversationsOf(reviewId))).toContain(
           `An earlier review already passed the code at this exact version, ${head}. Do not review the code again: this turn is the proof read.`,
         );
+        // A verdict with no findings leaves the builder no answer to give.
+        expect(received(conversationOf(proofRead))).toContain("Host handoff from");
+        expect(received(conversationOf(proofRead))).not.toContain(
+          "The planned no-surface proof is recorded at the reviewed commit.",
+        );
         const b2 = ops.length;
         await reviewTurn(
           { tasks, specs },

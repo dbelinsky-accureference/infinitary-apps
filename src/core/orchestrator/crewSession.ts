@@ -309,7 +309,7 @@ export function crewmateRestartText(input: {
           ? "the provider refused your earlier conversation's requests the same way several times in a row, so the first mate restarted you in a new one."
           : restart.changed === "round"
             ? // i18n-exempt: served to the crewmate, never shown to a person
-              "a new review round opens a new conversation, so you read it as an independent reviewer holding nothing of earlier rounds beyond what your assignment serves: the review history's findings and the captain's answers, and the builder's answer in the message that follows. So review the change afresh."
+              "a new review round opens a new conversation, so you read it as an independent reviewer holding nothing of earlier rounds beyond what your assignment serves: the review history's findings and the answers to them, and the message that follows. So review the change afresh."
             : restart.changed === "repair"
               ? // i18n-exempt: served to the crewmate, never shown to a person
                 `${mergeApprover(restart.issuer)} approved your change, and while it waited to merge your earlier conversation ended. Something now needs the approved change repaired, so you continue in a new conversation that repairs it.`

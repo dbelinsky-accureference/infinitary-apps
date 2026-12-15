@@ -795,7 +795,7 @@ export class TaskTurns {
           ? { pictures: input.pictures }
           : {}),
         ...(head !== undefined ? { filesAt: head.length } : {}),
-        ...(input.handoff ? { handoff: input.handoff } : {}),
+        ...(input.handoff ? { handoff: handoffIn(text, input.text, input.handoff) } : {}),
         ...(typeof input.inboxId === "number" ? { prompts: [] } : {}),
         ...(input.actor === "captain" && input.files?.length
           ? {
@@ -1011,6 +1011,18 @@ function holdRefusal(
  * their line still shows their words and the file's row, never the
  * preview. Without a place that fits, the steer keeps no span.
  */
+/** A review handoff's record, its answer's span moved to where redaction left it, or dropped. */
+function handoffIn(
+  kept: string,
+  original: string,
+  handoff: NonNullable<SteerEventData["handoff"]>,
+): NonNullable<SteerEventData["handoff"]> {
+  if (!handoff.answer) return handoff;
+  const { answer, ...rest } = handoff;
+  const moved = spanIn(kept, original, answer).words;
+  return moved ? { ...rest, answer: moved } : rest;
+}
+
 function spanIn(
   kept: string,
   original: string,

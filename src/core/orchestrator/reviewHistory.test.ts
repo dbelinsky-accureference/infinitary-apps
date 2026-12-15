@@ -220,6 +220,34 @@ describe("the review history the app writes (INF-993)", () => {
     );
   });
 
+  it("keeps the builder's answer returned to its reviewer under the round it answers", () => {
+    const { tasks } = inf812(approvedReason);
+    const answer = "F7: the replay now waits for the flush; committed as 1cca114.";
+    const key = tasks.get("builder")?.key ?? "builder";
+    const lead = `Host handoff from ${key} at ${SECOND}: `;
+    tasks.turns.recordSteer("review", {
+      text: `${lead}${answer}\nRead the builder's changed head.`,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff: {
+        stage: "reread",
+        head: SECOND,
+        from: key,
+        answer: { from: lead.length, to: lead.length + answer.length },
+      },
+    });
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    const text = renderReviewHistory(reviewHistory(tasks, builder));
+    expect(text).toContain(`- The builder ${key} answered: ${JSON.stringify(answer)}`);
+    expect(text.indexOf(F7)).toBeLessThan(text.indexOf(answer));
+    expect(text).not.toContain("Read the builder's changed head.");
+  });
+
   // INF-1824 (the captain's answer to its question 6): an accepted gap is
   // kept by the check's id, so INF-812's reworded reason no longer ends it.
   it("says an approved gap still covers the latest run after its reason is reworded, as INF-812's was", () => {

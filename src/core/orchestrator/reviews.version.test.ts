@@ -708,6 +708,69 @@ describe("a review bound to the version it read (INF-3141)", () => {
     }
   });
 
+  it("serves a third round's conversation each earlier finding and the builder's answer to it", async () => {
+    const builder = fakeCrewmate();
+    const env = setup(builder, { crewmates: [fakeCrewmate()] });
+    const repo = gitRepo();
+    try {
+      const { repo: view } = await env.repos.setup({
+        kind: "adopt",
+        path: repo.dir,
+        name: repo.name,
+      });
+      env.repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId: builderId } = await env.supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+      });
+      await tick();
+      await reportTurn(builder, builderId, "Intent: fix. Verified: ten runs on the final commit.");
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(OLD);
+      const { taskId: reviewId } = await env.supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: builderId },
+      });
+      await tick();
+      const finding = (id: string, text: string) => ({
+        id,
+        severity: "warning" as const,
+        file: "meter.test.ts",
+        line: 3,
+        text,
+        action: "auto-fix" as const,
+      });
+      const round = async (id: string, text: string, answer: string) => {
+        const fixes = builder.promptCalls.length;
+        await reviewTurn(env, env.conversationOf(reviewId), reviewId, text, {
+          code: "findings",
+          findings: [finding(id, text)],
+        });
+        await vi.waitFor(() => expect(builder.promptCalls.length).toBeGreaterThan(fixes));
+        const opened = env.conversationsOf(reviewId).length;
+        await env.specs[0]?.onReport?.(answer);
+        await reportTurn(builder, builderId, answer);
+        await vi.waitFor(() => expect(env.conversationsOf(reviewId)).toHaveLength(opened + 1));
+        await vi.waitFor(() => expect(env.conversationOf(reviewId).promptCalls).toHaveLength(1));
+      };
+      const disputed = "F1 is already awaited one line up; nothing to commit.";
+      await round("F1", "The flush is never awaited.", disputed);
+      const fixed = "F2: the comment now names the queue it flushes.";
+      await round("F2", "The comment names no queue.", fixed);
+
+      const third = env.conversationOf(reviewId).promptCalls[0] ?? "";
+      expect(third).toContain("The flush is never awaited.");
+      expect(third).toContain(disputed);
+      expect(third).toContain("The comment names no queue.");
+      expect(third).toContain(fixed);
+      expect(third.indexOf("The flush is never awaited.")).toBeLessThan(third.indexOf(disputed));
+      expect(third.indexOf(disputed)).toBeLessThan(third.indexOf("The comment names no queue."));
+    } finally {
+      repo.dispose();
+    }
+  });
+
   // INF-11899's plan, part b: a handoff after the builder's head moved lists the commits and
   // paths since the head the reviewer conversation read, read through the host's own wiring.
   it("lists the commits and paths since the head a reviewer conversation read when the builder commits again", async () => {

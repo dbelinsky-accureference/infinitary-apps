@@ -1328,6 +1328,11 @@ export class Reviews {
       // or ended its turn without a verdict.
       return "again";
     }
+    // The builder's report is its answer only to a verdict that raised findings.
+    const lastVerdict = validation?.reviews.findLast((entry) => entry.reviewer === review.id);
+    const answers = lastVerdict
+      ? (lastVerdict.findings?.length ?? 0) > 0
+      : builder.delivery?.reviewVerdict === "findings";
     this.host.newRound(review.id);
     await this.host.steer(review.id, {
       facts: {
@@ -1336,7 +1341,7 @@ export class Reviews {
         head: facts.headSha,
         stage: "reread",
         ...(facts.changeLines ? { lines: facts.changeLines } : {}),
-        excerpt,
+        ...(answers ? { excerpt } : {}),
         // The round this read makes: one past the verdicts already recorded.
         round: this.roundsOf(builder) + 1,
       },

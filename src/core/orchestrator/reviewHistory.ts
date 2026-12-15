@@ -2,7 +2,7 @@ import { cardAnswerLines } from "@shared/cardAnswerLines";
 import { type CardAnswer, choiceCarriedRecordSchema } from "@shared/cards";
 import { gapPermission, type LiveValidation } from "@shared/liveValidation";
 import { isHostAssessment } from "@shared/planCritique";
-import { type RoundLines, roundLinesSchema } from "@shared/provenance";
+import { type RoundLines, reviewHandoffDataSchema, roundLinesSchema } from "@shared/provenance";
 import { renderFinding } from "@shared/rigor";
 import { roundLinesWords } from "@shared/vocabulary";
 import { withoutFirstmateHint } from "../overflow";
@@ -42,6 +42,8 @@ export type ReviewHistoryEntry =
       basis?: string;
     }
   | { kind: "reply"; at: number; card: string; title?: string; words: string }
+  /** The builder's answer to a round's findings, as the host returned it to the reviewer. */
+  | { kind: "response"; at: number; builder: string; words: string }
   | {
       kind: "permission";
       at: number;
@@ -88,9 +90,9 @@ function answerCarried(event: TaskEvent): string[] {
 /**
  * The review history of a builder, oldest first: every review round the
  * host recorded from its reviews, with the typed findings each reported,
- * the captain's answers and replies on its cards word for word, the
- * captain's answers on the task it is built on, and each
- * live-validation answer.
+ * the builder's answers the host returned to them, the captain's answers
+ * and replies on its cards word for word, the captain's answers on the task
+ * it is built on, and each live-validation answer.
  */
 export function reviewHistory(
   reader: ReviewHistoryReader,
@@ -162,6 +164,8 @@ export function reviewHistory(
       const title = titles.get(card);
       entries.push({ kind: "reply", at: event.at, card, ...(title ? { title } : {}), words });
     }
+    const answer = builderAnswer(event);
+    if (answer) entries.push(answer);
   }
   entries.push(...basisAnswers(reader, builder));
   entries.push(...permissionEntries(builder.delivery?.liveValidation));
@@ -169,6 +173,16 @@ export function reviewHistory(
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => a.entry.at - b.entry.at || a.index - b.index)
     .map(({ entry }) => entry);
+}
+
+/** The builder's answer a reread handoff carried to its reviewer, where its steer's record spans it. */
+function builderAnswer(event: TaskEvent): ReviewHistoryEntry | undefined {
+  if (event.kind !== "steered") return undefined;
+  const handoff = reviewHandoffDataSchema.safeParse(event.data?.handoff);
+  const span = handoff.success && handoff.data.stage === "reread" && handoff.data.answer;
+  if (!handoff.success || !span) return undefined;
+  const words = event.text.slice(span.from, span.to).trim();
+  return words ? { kind: "response", at: event.at, builder: handoff.data.from, words } : undefined;
 }
 
 /**
@@ -338,6 +352,9 @@ function historyLine(entry: ReviewHistoryEntry): string {
       ].join("\n");
     case "reply":
       return `- The captain replied under card ${JSON.stringify(entry.title ?? entry.card)} (${entry.card}): ${JSON.stringify(entry.words)}`;
+    case "response":
+      // i18n-exempt: served to the reviewer and the first mate, stays English
+      return `- The builder ${entry.builder} answered: ${JSON.stringify(entry.words)}`;
     case "permission": {
       const answer = entry.answer ? ` (${JSON.stringify(entry.answer)})` : "";
       const covers =

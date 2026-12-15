@@ -5,7 +5,7 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
 
 - **A new conversation each round.**
   When the host returns a builder's report to its reviewer (`Reviews.returnToReview`), it first queues a `round` restart, and the reviewer's next turn opens a new conversation (`CrewSessions.queueRoundRestart`, `CrewRenewals.renewConversation`).
-  Its restart words (`crewmateRestartText`, home: the restart wake) say a new review round opened a new conversation, read by an independent reviewer holding nothing of earlier rounds beyond what the assignment serves: the review history's findings and the captain's answers, and the builder's answer in the message that follows.
+  Its restart words (`crewmateRestartText`, home: the restart wake) say a new review round opened a new conversation, read by an independent reviewer holding nothing of earlier rounds beyond what the assignment serves: the review history's findings and the answers to them, and the message that follows.
   They name no earlier transcript and serve no "You are continuing your task" line.
   Card and reply turns inside a round keep the round's conversation.
 - **No builder's report in the assignment.**
@@ -16,8 +16,13 @@ It asks for a fresh reviewer conversation each review round, with a brief that l
 - **The push condition keeps its behaviour.**
   Its lead now says the builder states the check's result in its report, which the assignment does not serve, and names the `tasks` query (key, field reports) that reads only that result.
   Owed and confirm are unchanged.
-- **The reread handoff keeps the builder's report** as its answer to the earlier findings.
+- **The reread handoff keeps the builder's report** as its answer to the earlier findings, only after a verdict that raised findings.
   `REVIEW_HANDOFF_NEXT.reread` and the honor rule call it the builder's answer.
+  After a verdict with no findings, the handoff's words in place of the report say the last verdict raised no finding to answer and the change, its evidence or its validation state moved since.
+- **The builder's answers stay in the review history** (home: the review history, `reviewHistory`).
+  Each answer a reread returned is a history line, "The builder <key> answered: ...", under the round it answers, so a later round's new conversation reads every answer, not only the newest.
+- **The fix handoff asks for an answer, not a build account** (home: `REVIEW_HANDOFF_NEXT.fix`).
+  It adds: "Your next report without a check-back is your answer to these findings, which a new reviewer conversation reads: for each finding, the fix and its commit, or why you dispute it or cannot make it, and no account of how you built the change."
 - **The reproduction-path rule** (home: the review instruction part of the brief).
   A finding that claims wrong behaviour names an entry point the running application has, under a real deployment's configuration and data, each hop as file:line and the observed outcome.
   The reviewer shows each hop reachable from the code, drops a finding whose path needs inputs, states or configuration no deployment has, and keeps one it cannot path as info marked unproven.

@@ -198,6 +198,12 @@ export const reviewHandoffDataSchema = z.object({
   round: z.number().optional(),
   /** The change's lines at `head`, when the host read them. */
   lines: roundLinesSchema.optional(),
+  /**
+   * Where the builder's answer to the review's findings sits in the event's
+   * text, on a reread that carries one: the review history reads it there.
+   * A span, never a copy of the words.
+   */
+  answer: z.object({ from: z.number(), to: z.number() }).optional(),
 });
 export type ReviewHandoffData = z.infer<typeof reviewHandoffDataSchema>;
 

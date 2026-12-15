@@ -605,6 +605,17 @@ describe("renderWake", () => {
     expect(REVIEW_HANDOFF_NEXT.fix).toContain(
       "Once the captain's merge click came after that verdict, it returns to no reviewer either.",
     );
+    expect(REVIEW_HANDOFF_NEXT.fix).toContain(
+      "Your next report without a check-back is your answer to these findings, which a new reviewer conversation reads: for each finding, the fix and its commit, or why you dispute it or cannot make it, and no account of how you built the change.",
+    );
+    // A reread after a verdict with no findings carries no words of the builder's.
+    expect(
+      renderWake({
+        facts: { kind: "review-handoff", from: "FI3-8", head: "0123456789ab", stage: "reread" },
+      }),
+    ).toBe(
+      `Host handoff from FI3-8 at 0123456789ab: your last verdict raised no finding to answer, and the change, its evidence or its validation state moved since.\n${REVIEW_HANDOFF_NEXT.reread}`,
+    );
   });
 
   /** A Firstmate lane holding one raw payload, as a build wrote it to the column. */
