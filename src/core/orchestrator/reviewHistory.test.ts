@@ -18,8 +18,8 @@ import {
   renderReviewHistory,
   reviewHistory,
   reviewLogRounds,
-  withReviewRounds,
 } from "./reviewHistory";
+import { withReviewRounds } from "./reviewLogRefresh";
 import { renderWake } from "./wakes";
 
 const FIRST = "d2be517a1c3f40b6a9e0d2be517a1c3f40b6a9e0";
