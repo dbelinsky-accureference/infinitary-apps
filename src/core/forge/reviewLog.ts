@@ -215,10 +215,11 @@ function logBounds(body: string): Bounds | undefined {
  * indented at most three spaces past its list item's words, or where its
  * list item or quote ends: a line indented less than the item's words, or
  * one no longer quoted. An item's words start where the text on its marker
- * line does, however far past them its fence is indented. A comment opens at a line that starts, past at most
- * three spaces, with `<!--` and closes at the first line holding `-->`, that
- * line included. CommonMark's fences within one list item or quote and its
- * comment blocks, not its whole reading.
+ * line does, however far past them its fence is indented. A comment opens at
+ * a line that starts, past at most three spaces, with `<!--` and closes at
+ * the first line holding `-->`, that line included. CommonMark's fences
+ * within one list item or quote and its comment blocks, not its whole
+ * reading.
  */
 function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: number } {
   let open:
