@@ -153,6 +153,10 @@ function publicWords(words: string): string {
 
 type Bounds = { first: number; end: number };
 
+/** Only whole blank lines part the log from a person's words, whose lines keep their spaces. */
+const BLANK_END = /(?:^|\n)\s*$/;
+const BLANK_START = /^\s*(?:\n|$)/;
+
 /**
  * `body` with `log` in place of the one `bounds` holds, else at its end, or
  * above the code block or HTML comment the body leaves open, whose lines stay
@@ -163,12 +167,15 @@ function placed(body: string, bounds: Bounds | undefined, log: string): string {
     if (!log) return body;
     const lines = body.split("\n");
     const open = opaqueLines(lines).open;
-    if (open === undefined) return [body.trimEnd(), log].filter(Boolean).join("\n\n");
-    const above = lines.slice(0, open).join("\n").replace(/\n*$/, "");
+    if (open === undefined) return [body.replace(BLANK_END, ""), log].filter(Boolean).join("\n\n");
+    const above = lines.slice(0, open).join("\n").replace(BLANK_END, "");
     return [above, log, lines.slice(open).join("\n")].filter(Boolean).join("\n\n");
   }
   if (log) return body.slice(0, bounds.first) + log + body.slice(bounds.end);
-  return [body.slice(0, bounds.first).trimEnd(), body.slice(bounds.end).trimStart()]
+  return [
+    body.slice(0, bounds.first).replace(BLANK_END, ""),
+    body.slice(bounds.end).replace(BLANK_START, ""),
+  ]
     .filter(Boolean)
     .join("\n\n");
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { messageWithoutPresentation } from "./presentation";
-import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
+import { besideReviewLog, type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
 
 const fix: ReviewLogRound = {
   review: "review",
@@ -154,6 +154,25 @@ describe("the Review log on a pull request", () => {
       `${withReviewLog("Closes #24", [answered, held], format, Infinity)}\n\n${checklist}`,
     );
     expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
+  });
+
+  it("keeps an indented code block right after the log byte for byte when the log is set aside", () => {
+    const code = "    Run with --dry-run\n    to see the plan.";
+    const logged = `Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${code}`;
+    expect(withoutReviewLog(logged)).toBe(`Closes #24\n\n${code}`);
+    expect(besideReviewLog(logged, (words) => words.replace("#24", "#12"))).toBe(
+      `Closes #12\n\n${code}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("keeps the trailing spaces of a code line right above the log", () => {
+    const code = "Closes #24\n\n    make plan  ";
+    expect(withReviewLog(code, [fix], "github", Infinity)).toBe(
+      `${code}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+    expect(withoutReviewLog(`${code}\n\n## Review log\n\n${FIX_BLOCK}\n\nA note.`)).toBe(
+      `${code}\n\nA note.`,
+    );
   });
 
   it("fills an empty Review log heading the description already carries, last or before another section", () => {

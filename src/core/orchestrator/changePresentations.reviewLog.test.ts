@@ -529,4 +529,17 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       squash,
     );
   });
+
+  it("keeps an indented code block after the log byte for byte through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const code = "    Run with --dry-run\n    to see the plan.";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${code}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${code}\n\n## Review log\n\n${ROUND_ONE}`);
+  });
 });
