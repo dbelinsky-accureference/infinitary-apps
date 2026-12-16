@@ -19,8 +19,7 @@ export const BUNDLED_PACKAGES = [
   "@earendil-works/pi-coding-agent",
   "@modelcontextprotocol/sdk",
   "@modelcontextprotocol/client",
-  "mdast-util-from-markdown",
-  "mdast-util-gfm",
+  "micromark",
   "micromark-extension-gfm",
   "typebox",
 ] as const;
