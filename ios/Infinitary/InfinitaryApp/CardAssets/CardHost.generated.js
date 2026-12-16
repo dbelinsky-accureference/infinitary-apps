@@ -242066,6 +242066,8 @@ ${startersHtml()}`;
     code: _enum(["clear", "findings", "blocked"]),
     /** The findings the code judgment rests on (INF-1875): the verdict is this record, never a line of the report. */
     findings: array(reviewFindingSchema).max(100).optional(),
+    /** The reviewer's account of `findings` for the pull request's Review log, written to be published. */
+    published: words$1.optional(),
     /** The reviewer's risk of merging the change as it stands, recorded beside the checks and never a hold. */
     risk: object({ level: reviewRiskSchema, why: words$1 }).optional(),
     coverage: _enum(["complete", "missing"]),

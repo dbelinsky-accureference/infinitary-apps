@@ -1,0 +1,307 @@
+import { describe, expect, it } from "vitest";
+import { messageWithoutPresentation } from "./presentation";
+import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
+
+const fix: ReviewLogRound = {
+  review: "review",
+  verdict: "findings",
+  counts: { blocking: 1, nits: 1 },
+  findings: "The flush was never awaited.\nA name reads oddly.",
+  answer: { published: "Awaited the flush." },
+};
+const held: ReviewLogRound = {
+  review: "review",
+  verdict: "blocked",
+  counts: { blocking: 1, nits: 0 },
+};
+const passed: ReviewLogRound = {
+  review: "review",
+  verdict: "pass",
+  counts: { blocking: 0, nits: 0 },
+};
+
+const FIX_BLOCK = [
+  "<details>",
+  "<summary>Round 1: changes requested (1 blocking, 1 nit)</summary>",
+  "",
+  "**Findings**",
+  "",
+  "The flush was never awaited\\.\\",
+  "A name reads oddly\\.",
+  "",
+  "**Response**",
+  "",
+  "Awaited the flush\\.",
+  "",
+  "</details>",
+].join("\n");
+const HELD_BLOCK = [
+  "<details>",
+  "<summary>Round 2: blocked (1 blocking, 0 nits)</summary>",
+  "",
+  "**Findings**",
+  "",
+  "No public account of these findings.",
+  "",
+  "**Response**",
+  "",
+  "No answer yet.",
+  "",
+  "</details>",
+].join("\n");
+const PASS_BLOCK = [
+  "<details>",
+  "<summary>Round 3: passed (0 blocking, 0 nits)</summary>",
+  "",
+  "**Findings**",
+  "",
+  "No findings.",
+  "",
+  "**Response**",
+  "",
+  "Nothing to answer.",
+  "",
+  "</details>",
+].join("\n");
+
+describe("the Review log on a pull request", () => {
+  it("writes one collapsed block per round, oldest first, below the description", () => {
+    expect(withReviewLog("Closes #24", [fix, held, passed], "github", Infinity)).toBe(
+      `Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${HELD_BLOCK}\n\n${PASS_BLOCK}`,
+    );
+    expect(withReviewLog("", [passed], "gitlab", Infinity)).toBe(
+      `## Review log\n\n${PASS_BLOCK.replace("Round 3", "Round 1")}`,
+    );
+  });
+
+  it("says an answer came back without public words apart from one still to come", () => {
+    const body = withReviewLog("", [{ ...held, answer: {} }], "github", Infinity);
+    expect(body).toContain("**Response**\n\nNo public answer.\n\n</details>");
+  });
+
+  it("asks no answer of a passed round, whatever its nits", () => {
+    const body = withReviewLog(
+      "",
+      [{ ...passed, counts: { blocking: 0, nits: 1 } }],
+      "github",
+      Infinity,
+    );
+    expect(body).toContain(
+      "<summary>Round 1: passed (0 blocking, 1 nit)</summary>\n\n**Findings**\n\nNo public account of these findings.\n\n**Response**\n\nNothing to answer.\n\n</details>",
+    );
+  });
+
+  it("names each review by its order, never by its task, and numbers its own rounds", () => {
+    const body = withReviewLog(
+      "",
+      [fix, { ...held, review: "second" }, { ...passed, review: "second" }],
+      "github",
+      Infinity,
+    );
+    expect(body).toContain(
+      "<summary>Review 1, round 1: changes requested (1 blocking, 1 nit)</summary>",
+    );
+    expect(body).toContain("<summary>Review 2, round 1: blocked (1 blocking, 0 nits)</summary>");
+    expect(body).toContain("<summary>Review 2, round 2: passed (0 blocking, 0 nits)</summary>");
+    expect(body).not.toContain("second");
+  });
+
+  it("writes each round as a plain section on Bitbucket, which shows no folds", () => {
+    expect(withReviewLog("Closes #24", [fix, passed], "bitbucket", Infinity)).toBe(
+      [
+        "Closes #24",
+        "## Review log",
+        "### Round 1: changes requested (1 blocking, 1 nit)",
+        "**Findings**",
+        "The flush was never awaited\\.\\\nA name reads oddly\\.",
+        "**Response**",
+        "Awaited the flush\\.",
+        "### Round 2: passed (0 blocking, 0 nits)",
+        "**Findings**",
+        "No findings.",
+        "**Response**",
+        "Nothing to answer.",
+      ].join("\n\n"),
+    );
+  });
+
+  it.each(["github", "bitbucket"] as const)(
+    "rewrites only its own log on %s, keeping a person's words above and below it",
+    (format) => {
+      const once = withReviewLog("Closes #24", [fix, held], format, Infinity);
+      const person = `${once}\n\nA person's closing note.\n\n- with a list`;
+      const answered = { ...held, answer: { published: "Bounded at three." } };
+      const again = withReviewLog(person, [fix, answered], format, Infinity);
+      expect(again).toBe(
+        `${withReviewLog("Closes #24", [fix, answered], format, Infinity)}\n\nA person's closing note.\n\n- with a list`,
+      );
+      expect(again.match(/## Review log/g)).toHaveLength(1);
+      expect(withReviewLog(again, [fix, answered], format, Infinity)).toBe(again);
+    },
+  );
+
+  it.each([
+    [
+      "github",
+      "<details>\n<summary>Deployment checklist</summary>\n\n- [ ] Run the migration\n\n</details>",
+    ],
+    ["bitbucket", "### Deployment checklist\n\n- [ ] Run the migration"],
+  ] as const)("keeps a person's own section right after the log on %s", (format, checklist) => {
+    const once = withReviewLog("Closes #24", [fix], format, Infinity);
+    const edited = `${once}\n\n${checklist}`;
+    const answered = { ...fix, answer: { published: "Bounded at three." } };
+    expect(withReviewLog(edited, [answered, held], format, Infinity)).toBe(
+      `${withReviewLog("Closes #24", [answered, held], format, Infinity)}\n\n${checklist}`,
+    );
+    expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
+  });
+
+  it("fills an empty Review log heading the description already carries, last or before another section", () => {
+    const sections = "## Why\n\nThe flush.\n\n## What changed\n\nIt waits.";
+    expect(withReviewLog(`${sections}\n\n## Review log\n`, [fix], "github", Infinity)).toBe(
+      `${sections}\n\n## Review log\n\n${FIX_BLOCK}\n`,
+    );
+    expect(
+      withReviewLog(
+        `${sections}\n\n## Review log\n\n## Notes\n\nA note.`,
+        [fix],
+        "github",
+        Infinity,
+      ),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes\n\nA note.`);
+    expect(withoutReviewLog(`${sections}\n\n## Review log\n\n## Notes\n\nA note.`)).toBe(
+      `${sections}\n\n## Notes\n\nA note.`,
+    );
+  });
+
+  it.each([
+    ["a longer fence than a line inside it", "````md\n```\n## Review log\n\n## Verification\n````"],
+    ["a tilde fence", "~~~\n## Review log\n\n## Verification\n~~~"],
+    ["a fence past a line indented as code", "```\n    ```\n## Review log\n\n## Verification\n```"],
+    [
+      "a fence below a list item's own code block",
+      "- ```md\n  An example.\n  ```\n\n```\n## Review log\n\n## Verification\n```",
+    ],
+  ])("keeps a heading inside %s out of the log", (_, example) => {
+    expect(withoutReviewLog(example)).toBe(example);
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it.each([
+    ["an HTML comment", "<!-- Fill in each section.\n## Review log\n\n## Verification\n-->"],
+    [
+      "an indented HTML comment",
+      "   <!--\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n</details>\n-->",
+    ],
+  ])("keeps a heading or a round inside %s out of the log", (_, comment) => {
+    expect(withoutReviewLog(comment)).toBe(comment);
+    expect(withReviewLog(comment, [fix], "github", Infinity)).toBe(
+      `${comment}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("ends an HTML comment on the line that closes it, its opening line included", () => {
+    const comment = "<!-- A note to the reviewer. -->";
+    expect(withReviewLog(`${comment}\n\n## Review log\n`, [fix], "github", Infinity)).toBe(
+      `${comment}\n\n## Review log\n\n${FIX_BLOCK}\n`,
+    );
+  });
+
+  it.each([
+    ["a fence", "```\n## Review log\n\nAn example left open."],
+    ["a list item's fence", "- ```md\n  ## Review log"],
+    ["an HTML comment", "<!--\n## Review log\n\n## Verification"],
+  ])(
+    "writes the log above %s the description leaves open, once however often it is written",
+    (_, open) => {
+      const once = withReviewLog(`Closes #24\n\n${open}`, [fix], "github", Infinity);
+      expect(once).toBe(`Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${open}`);
+      const twice = withReviewLog(once, [fix, held], "github", Infinity);
+      expect(twice).toBe(`Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${HELD_BLOCK}\n\n${open}`);
+      expect(withReviewLog(open, [fix], "github", Infinity)).toBe(
+        `## Review log\n\n${FIX_BLOCK}\n\n${open}`,
+      );
+      expect(withoutReviewLog(twice)).toBe(`Closes #24\n\n${open}`);
+    },
+  );
+
+  it("ends a list item's code block its fence leaves open where the item ends", () => {
+    const item = "- ```\n  An example left open.";
+    expect(withReviewLog(`${item}\n\n## Review log\n`, [fix], "github", Infinity)).toBe(
+      `${item}\n\n## Review log\n\n${FIX_BLOCK}\n`,
+    );
+  });
+
+  it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
+    const byForge = [
+      "## Review log",
+      "",
+      "<details>",
+      "<summary>Round 1: changes requested (1 blocking, 0 nits)</summary>",
+      "",
+      "**Findings**",
+      "",
+      "<details>",
+      "<summary>Build output</summary>",
+      "",
+      "```html",
+      "</details>",
+      "```",
+      "",
+      "</details>",
+      "",
+      "**Response**",
+      "",
+      "Closed the fold.",
+      "",
+      "</details>",
+    ].join("\n");
+    expect(withoutReviewLog(`Closes #24\n\n${byForge}\n\nA person's note.`)).toBe(
+      "Closes #24\n\nA person's note.",
+    );
+  });
+
+  it("replaces a log forge-pr wrote by hand with the rounds the app recorded", () => {
+    const byHand =
+      "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: changes requested (2 blocking, 0 nits)</summary>\n\n**Findings**\n\n1. **F1** - the flush\n\n**Response**\n\nFixed.\n\n</details>";
+    expect(withReviewLog(byHand, [fix], "github", Infinity)).toBe(
+      `Closes #24\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("writes no log on a change with no round of its own", () => {
+    const byHand =
+      "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: converged (0 blocking, 0 nits)</summary>\n\n</details>";
+    expect(withReviewLog(byHand, [], "github", Infinity)).toBe("Closes #24");
+    expect(withReviewLog("Closes #24", [], "github", Infinity)).toBe("Closes #24");
+  });
+
+  it("folds the oldest rounds to their summary line when the description would pass the host's limit", () => {
+    const whole = withReviewLog("Closes #24", [fix, held], "github", Infinity);
+    const folded = withReviewLog("Closes #24", [fix, held], "github", Array.from(whole).length - 1);
+    expect(folded).toBe(
+      `Closes #24\n\n## Review log\n\n${[
+        "<details>",
+        "<summary>Round 1: changes requested (1 blocking, 1 nit)</summary>",
+        "",
+        "Folded to fit the description: the full findings and answer are in the app.",
+        "",
+        "</details>",
+      ].join("\n")}\n\n${HELD_BLOCK}`,
+    );
+    expect(withReviewLog("Closes #24", [fix, held], "github", Array.from(whole).length)).toBe(
+      whole,
+    );
+    expect(withReviewLog("Closes #24", [fix, held], "github", 20)).toBe("Closes #24");
+  });
+
+  it("is left out of a squash's words, which carry only a person's", () => {
+    const body = withReviewLog("Closes #24\n\nThe story.", [fix], "github", Infinity);
+    expect(withoutReviewLog(`${body}\n\nA person's note.`)).toBe(
+      "Closes #24\n\nThe story.\n\nA person's note.",
+    );
+    expect(messageWithoutPresentation(body, "ab12cd34", ["The story."])).toBe("Closes #24");
+  });
+});

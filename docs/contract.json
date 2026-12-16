@@ -136576,6 +136576,11 @@
                               ]
                             }
                           },
+                          "published": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000
+                          },
                           "risk": {
                             "type": "object",
                             "properties": {
@@ -137079,6 +137084,9 @@
                     "type": "string"
                   },
                   "captainWordsFrom": {
+                    "type": "string"
+                  },
+                  "reviewAnswer": {
                     "type": "string"
                   },
                   "checkBack": {

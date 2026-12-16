@@ -3,6 +3,7 @@
 // mate's retyped list said "none", and read an approved gap as unanswered.
 // The app now writes every round, answer and gap answer into each reviewer
 // turn and the first mate's findings wake. The fixture is INF-812's record.
+import type { ChangeVersion } from "@shared/change";
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
 import type { ReviewHandoffData, RoundLines } from "@shared/provenance";
 import { type ReviewFinding, renderFinding } from "@shared/rigor";
@@ -12,7 +13,13 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { renderReviewBrief } from "./intentBrief";
-import { DECIDED_SO_FAR, renderReviewHistory, reviewHistory } from "./reviewHistory";
+import {
+  DECIDED_SO_FAR,
+  renderReviewHistory,
+  reviewHistory,
+  reviewLogRounds,
+} from "./reviewHistory";
+import { withReviewRounds } from "./reviewLogRefresh";
 import { renderWake } from "./wakes";
 
 const FIRST = "d2be517a1c3f40b6a9e0d2be517a1c3f40b6a9e0";
@@ -42,7 +49,22 @@ const f7: ReviewFinding = {
   action: "auto-fix",
 };
 const F5 = renderFinding(f5);
+const version = (head: string): ChangeVersion => ({
+  seq: 1,
+  head,
+  at: null,
+  checks: null,
+  review: null,
+  story: null,
+  consent: null,
+});
 const F6 = renderFinding(f6);
+const destination = {
+  host: "github.com",
+  projectId: 1,
+  fullName: "example-studio/evidence-sample",
+  visibility: "public",
+} as const;
 const F7 = renderFinding(f7);
 
 function typedReview(
@@ -200,7 +222,7 @@ function inf812(observedReason: string) {
   );
   const builder = tasks.get("builder");
   if (!builder) throw new Error("the builder was not seeded");
-  return { tasks, builder };
+  return { tasks, builder, tick };
 }
 
 /**
@@ -288,6 +310,119 @@ describe("the review history the app writes (INF-993)", () => {
     expect(text).toContain(F7);
     expect(text.indexOf(F7)).toBeLessThan(text.indexOf(answer));
     expect(text).not.toContain("Read the builder's changed head.");
+  });
+
+  it("gives the Review log each round's counts and only the words written for it, with the builder's answer", () => {
+    const { tasks, tick } = inf812(approvedReason);
+    const key = tasks.get("builder")?.key || "builder";
+    const answer = "F7: the replay now waits for the flush; committed as 1cca114.";
+    const published = "A replay now waits for the journal's last line.";
+    const lead = `Host handoff from ${key} at ${SECOND}: `;
+    tasks.turns.recordSteer("review", {
+      text: `${lead}${answer}\nRead the builder's changed head.`,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff: {
+        stage: "reread",
+        head: SECOND,
+        from: key,
+        answer: { from: lead.length, to: lead.length + answer.length },
+        published,
+      },
+    });
+    tick();
+    const nit: ReviewFinding = {
+      id: "F8",
+      severity: "info",
+      file: "src/core/programs/journal.ts",
+      line: 7,
+      text: "The flush helper's name reads as a write.",
+      action: "auto-fix",
+    };
+    const validation = tasks.get("builder")?.delivery?.liveValidation;
+    if (!validation) throw new Error("the builder's proof was not seeded");
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    const account = "One helper's name reads as a write.";
+    seedDelivery(tasks, "builder", {
+      liveValidation: {
+        ...validation,
+        reviews: [
+          ...validation.reviews,
+          { ...typedReview(THIRD, 3, [nit], 13_500), code: "clear", published: account },
+        ],
+      },
+    });
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: THIRD },
+      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+    );
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    const review = tasks.get("review")?.key || "review";
+    expect(reviewLogRounds(reviewHistory(tasks, builder))).toEqual([
+      { review, verdict: "findings", counts: { blocking: 2, nits: 0 } },
+      { review, verdict: "findings", counts: { blocking: 1, nits: 0 }, answer: { published } },
+      { review, verdict: "pass", counts: { blocking: 0, nits: 1 }, findings: account },
+    ]);
+  });
+
+  it("counts no findings on a clear review that reported none", () => {
+    const { tasks, tick } = inf812(approvedReason);
+    tick();
+    const validation = tasks.get("builder")?.delivery?.liveValidation;
+    if (!validation) throw new Error("the builder's proof was not seeded");
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    const { findings: _, ...clear } = {
+      ...typedReview(THIRD, 3, [], 13_500),
+      code: "clear" as const,
+    };
+    seedDelivery(tasks, "builder", {
+      liveValidation: { ...validation, reviews: [...validation.reviews, clear] },
+    });
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: THIRD },
+      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+    );
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    expect(reviewLogRounds(reviewHistory(tasks, builder)).at(-1)).toEqual({
+      review: tasks.get("review")?.key || "review",
+      verdict: "pass",
+      counts: { blocking: 0, nits: 0 },
+    });
+  });
+
+  it("tells the Review log an answer came back with no words written for it", () => {
+    const { tasks } = inf812(approvedReason);
+    const key = tasks.get("builder")?.key || "builder";
+    const answer = "F7: fixed beside /home/example/private-work.";
+    const lead = `Host handoff from ${key} at ${SECOND}: `;
+    tasks.turns.recordSteer("review", {
+      text: `${lead}${answer}\nRead the builder's changed head.`,
+      actor: "supervisor",
+      outcome: "delivered",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: null,
+      handoff: {
+        stage: "reread",
+        head: SECOND,
+        from: key,
+        answer: { from: lead.length, to: lead.length + answer.length },
+      },
+    });
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    expect(reviewLogRounds(reviewHistory(tasks, builder)).at(-1)?.answer).toEqual({});
   });
 
   // A reread an earlier build steered kept no span of the answer it carried: the words were
@@ -380,6 +515,167 @@ describe("the review history the app writes (INF-993)", () => {
     });
     expect(wake).toContain(renderReviewHistory(history));
     expect(wake).toContain("Leave them out, and correct the comments that claim them");
+  });
+
+  it("writes on each pull request only the rounds of its own change", () => {
+    const { tasks } = inf812(approvedReason);
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "findings", reviewSha: THIRD },
+      { kind: "review", text: "review findings", data: { reviewTaskId: "review" } },
+    );
+    const own = "fm/task-builder";
+    const phone = "fm/task-builder-phone";
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => {
+        const record = tasks.resolve(ref);
+        return record?.id === "builder" ? { ...record, branch: own } : record;
+      },
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: own }, versions: [version(FIRST)] },
+        { head: { branch: phone }, versions: [version(SECOND)] },
+      ],
+    };
+    const titles = (branch: string, head: string) =>
+      withReviewRounds(reader, "builder", "", destination, { branch, head }).match(
+        /(?<=<summary>).*(?=<\/summary>)/g,
+      );
+    expect(titles(own, FIRST)).toEqual([
+      "Round 1: changes requested (2 blocking, 0 nits)",
+      "Round 2: changes requested (counts not recorded)",
+    ]);
+    expect(titles(phone, SECOND)).toEqual(["Round 1: changes requested (1 blocking, 0 nits)"]);
+  });
+
+  it("gives a round at a version two changes hold to the change whose branch it read, and a saved one to the task's own", () => {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
+    const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });
+    seedTask(tasks, {
+      id: "review",
+      title: "Review: New work",
+      status: "idle",
+      parentId: "builder",
+      shape: { kind: "review", kind_source: "host:review", basis: "builder" },
+    });
+    const own = builder.branch ?? "";
+    const phone = `${own}-phone`;
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => tasks.resolve(ref),
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: own }, versions: [version(FIRST)] },
+        { head: { branch: phone }, versions: [version(FIRST)] },
+      ],
+    };
+    const round = (reviewVerdict: "pass" | "findings", reviewSha: string, reviewBranch?: string) =>
+      seedDelivery(
+        tasks,
+        "builder",
+        { reviewVerdict, reviewSha },
+        {
+          kind: "review",
+          text: `review ${reviewVerdict}`,
+          data: { reviewTaskId: "review", ...(reviewBranch ? { reviewBranch } : {}) },
+        },
+      );
+    round("findings", FIRST);
+    round("pass", FIRST, phone);
+    round("findings", SECOND, phone);
+    const titles = (branch: string) =>
+      withReviewRounds(reader, "builder", "", destination, { branch, head: FIRST }).match(
+        /(?<=<summary>).*(?=<\/summary>)/g,
+      );
+    expect(titles(own)).toEqual(["Round 1: changes requested (counts not recorded)"]);
+    expect(titles(phone)).toEqual([
+      "Round 1: passed (counts not recorded)",
+      "Round 2: changes requested (counts not recorded)",
+    ]);
+  });
+
+  /** A pass a review read on the task's own branch at SECOND, which only the phone branch's change holds. */
+  function readOnOwnBranch(told: boolean) {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
+    const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });
+    seedTask(tasks, {
+      id: "review",
+      title: "Review: New work",
+      status: "idle",
+      parentId: "builder",
+      shape: { kind: "review", kind_source: "host:review", basis: "builder" },
+    });
+    const own = builder.branch ?? "";
+    const phone = `${own}-phone`;
+    const story = {
+      revisions: [{ revision: 1, title: "feat: new work" }],
+      published: { revision: 1, state: "confirmed" as const, number: 23 },
+    };
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => tasks.resolve(ref),
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: own }, versions: [{ ...version(FIRST), story: told ? story : null }] },
+        { head: { branch: phone }, versions: [version(SECOND)] },
+      ],
+    };
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: SECOND },
+      { kind: "review", text: "review pass", data: { reviewTaskId: "review", reviewBranch: own } },
+    );
+    const logged = (branch: string, head: string) =>
+      withReviewRounds(reader, "builder", "", destination, { branch, head }).includes(
+        "<summary>Round 1: passed (counts not recorded)</summary>",
+      );
+    return { own, phone, logged };
+  }
+
+  it("keeps a round on the change of the branch its review read while that change's story is published", () => {
+    const { own, phone, logged } = readOnOwnBranch(true);
+    expect(logged(own, FIRST)).toBe(true);
+    expect(logged(phone, SECOND)).toBe(false);
+  });
+
+  it("gives a round whose branch's change has no published story to the change holding its version", () => {
+    const { phone, logged } = readOnOwnBranch(false);
+    expect(logged(phone, SECOND)).toBe(true);
+  });
+
+  it("keeps a log a person wrote until the task has a recorded round, then clears it from a change with none", () => {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
+    const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });
+    seedTask(tasks, {
+      id: "review",
+      title: "Review: New work",
+      status: "idle",
+      parentId: "builder",
+      shape: { kind: "review", kind_source: "host:review", basis: "builder" },
+    });
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => tasks.resolve(ref),
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: "fm/task-builder-phone" }, versions: [version(SECOND)] },
+      ],
+    };
+    const own = { branch: builder.branch ?? "", head: FIRST };
+    const byHand =
+      "Closes #24\n\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n\n</details>";
+    expect(withReviewRounds(reader, "builder", byHand, destination, own)).toBe(byHand);
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: SECOND },
+      { kind: "review", text: "review pass", data: { reviewTaskId: "review" } },
+    );
+    expect(withReviewRounds(reader, "builder", byHand, destination, own)).toBe("Closes #24");
   });
 
   it("keeps the rounds of a record written before reviews were typed, with no findings", () => {

@@ -104,7 +104,7 @@ export class ReportSorting {
     }
     if (builder && hands) {
       try {
-        returned = await this.core.reviews.returnToReview(builder, report);
+        returned = await this.core.reviews.returnToReview(builder, report, declared?.reviewAnswer);
         if (
           returned === "returned" &&
           !declared?.needsFirstmate &&

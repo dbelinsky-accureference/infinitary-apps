@@ -798,6 +798,7 @@ export class ReportIntake {
         this.checkResponseCard(request.card);
     }
     const stop = this.checkStop(declared);
+    const reviewAnswer = declared?.reviewAnswer?.trim();
     const needs = {
       ...(stop ? { stop } : {}),
       ...(responses?.length ? { responses } : {}),
@@ -808,6 +809,7 @@ export class ReportIntake {
       ...(captainWords ? { captainWordsFrom: captainWords.from, captainWords } : {}),
       ...(result ? { result } : {}),
       ...(checkBack ? { checkBack } : {}),
+      ...(reviewAnswer ? { reviewAnswer } : {}),
     };
     const withWhole = () => (Object.keys(whole).length ? { whole } : {});
     if (declared?.finished) return { finished: true, ...needs, ...withWhole() };

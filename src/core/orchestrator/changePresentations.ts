@@ -64,6 +64,7 @@ import {
   storyAlone,
 } from "../forge";
 import { type RecordSectionLookup, recordFallbackWords } from "../forge/recordSections";
+import { withoutReviewLog } from "../forge/reviewLog";
 import { restoreKeptCopy } from "../pi/cardImages";
 import type { StagedChangePresentation } from "../pi/changePresentation";
 import { noteStep } from "../session/requestLimit";
@@ -73,16 +74,19 @@ import type { TaskService } from "../tasks/taskService";
 import { requireNamed } from "../workspace/naming";
 import { releaseClosedStoryPull } from "./closedStoryPull";
 import type { PublicationOpening } from "./publicationOpening";
+import type { ReviewHistoryReader } from "./reviewHistory";
+import { ReviewLogRefresh, withReviewRounds } from "./reviewLogRefresh";
 import { sameStoryWords, shownRevision } from "./storyRevisions";
 import { filledSections, type RankedCardSection, unansweredAsk } from "./storySections";
 import { StoryValidation, withKeptEvidence } from "./storyValidation";
 
-export type PresentationLedger = Pick<TaskService, "get"> & {
-  delivery: Pick<
-    TaskService["delivery"],
-    "changePresentation" | "updateChangePresentation" | "afterMergeRefusal" | "afterMergeShown"
-  >;
-};
+export type PresentationLedger = Pick<TaskService, "get" | "changesFor"> &
+  ReviewHistoryReader & {
+    delivery: Pick<
+      TaskService["delivery"],
+      "changePresentation" | "updateChangePresentation" | "afterMergeRefusal" | "afterMergeShown"
+    >;
+  };
 const hash = (text: string | Uint8Array) => createHash("sha256").update(text).digest("hex");
 
 /**
@@ -145,7 +149,11 @@ export const parseStory = (input: unknown): ChangePresentation =>
 
 export class ChangePresentations {
   private readonly proof: StoryValidation;
-  private readonly active = new Map<string, ReadonlySet<string>>();
+  private readonly active = new Map<
+    string,
+    { staged: ReadonlySet<string>; ended: Promise<void>; logOnly: boolean }
+  >();
+  private readonly reviewLog: ReviewLogRefresh;
 
   constructor(
     private readonly options: {
@@ -186,6 +194,14 @@ export class ChangePresentations {
     },
   ) {
     this.proof = new StoryValidation((id) => options.tasks.get(id), options.mediaDir);
+    this.reviewLog = new ReviewLogRefresh({
+      tasks: options.tasks,
+      queued: async (taskId, write) => {
+        for (let held = this.active.get(taskId); held; held = this.active.get(taskId))
+          await held.ended;
+        await this.serial(taskId, write, [], true);
+      },
+    });
   }
 
   /**
@@ -609,9 +625,15 @@ export class ChangePresentations {
       const outside = region.includes(pipelineAttestationSection(story.head, story.liveValidation))
         ? presentationAround(changed, taskId, [region])
         : undefined;
-      const body = outside
+      const told = outside
         ? `${neutralizePipelineAttestation(outside.above)}${region}${neutralizePipelineAttestation(outside.below)}`
         : changed;
+      const body = forge.storyInComment
+        ? told
+        : withReviewRounds(this.options.tasks, taskId, told, destination, {
+            branch,
+            head: story.head,
+          });
       const limit = presentationBodyLimit(presentationFormat(destination));
       if (Array.from(body).length > limit)
         throw new Error(
@@ -928,6 +950,10 @@ export class ChangePresentations {
     });
   }
 
+  refreshReviewLog(taskId: string, forge: Forge): Promise<void> {
+    return this.reviewLog.refresh(taskId, forge);
+  }
+
   /** Send each selected file once, by its receipt; a failed or uncertain upload stops before any write. */
   private async uploadAssets(
     story: ChangePresentation,
@@ -1135,12 +1161,12 @@ export class ChangePresentations {
     // their words stay on the host, and the squash carries the saved story
     // with the words around it.
     const written = [record.published.region];
-    const around = presentationAround(change.body ?? "", taskId, written);
+    const body = withoutReviewLog(change.body ?? "");
+    const around = presentationAround(body, taskId, written);
     // Where no story is found, the squash carries the words it was first sent with.
     const projectText =
-      readPresentationRegion(change.body ?? "", taskId, written) ===
-      presentationLines(record.published.region)
-        ? replacePresentationRegion(change.body ?? "", record.published.region, "", taskId, written)
+      readPresentationRegion(body, taskId, written) === presentationLines(record.published.region)
+        ? replacePresentationRegion(body, record.published.region, "", taskId, written)
         : around
           ? around.above + around.below
           : (story.projectText ?? "");
@@ -1345,7 +1371,7 @@ export class ChangePresentations {
     for (const asset of assets) {
       if (
         kept.has(asset.file) ||
-        this.active.get(taskId)?.has(asset.file) ||
+        this.active.get(taskId)?.staged.has(asset.file) ||
         !asset.file.startsWith(`${taskId}-`) ||
         !/^[A-Za-z0-9_-]+\.(png|jpg|webp|mp4)$/.test(asset.file)
       )
@@ -1712,14 +1738,23 @@ export class ChangePresentations {
     taskId: string,
     run: () => Promise<T>,
     staged: PresentationAsset[] = [],
+    logOnly = false,
   ): Promise<T> {
+    // A Review log rewrite is the host's own and short, so a story operation waits it out.
+    for (let held = this.active.get(taskId); held?.logOnly; held = this.active.get(taskId))
+      await held.ended;
     if (this.active.has(taskId))
       throw new Error("A story operation is already in progress for this task.");
-    this.active.set(taskId, new Set(staged.map((asset) => asset.file)));
+    let end = () => {};
+    const ended = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    this.active.set(taskId, { staged: new Set(staged.map((asset) => asset.file)), ended, logOnly });
     try {
       return await run();
     } finally {
       this.active.delete(taskId);
+      end();
     }
   }
 }

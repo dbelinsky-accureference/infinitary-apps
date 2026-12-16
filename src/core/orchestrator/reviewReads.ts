@@ -200,6 +200,7 @@ export class ReviewReads {
         review.id,
         {
           headSha: facts.headSha,
+          reviewBranch: facts.headBranch ?? facts.branch,
           ...(facts.changeReading
             ? { reviewChange: facts.changeReading }
             : { reviewChange: undefined }),

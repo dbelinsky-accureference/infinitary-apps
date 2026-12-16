@@ -476,6 +476,12 @@ export class ChangePublication {
     return { ...completion, revision: shown };
   }
 
+  async refreshReviewLog(taskId: string): Promise<void> {
+    const located = this.context.locate(taskId, "open", "own");
+    if ("said" in located) return;
+    await this.options.presentations?.refreshReviewLog(taskId, located.forge);
+  }
+
   /**
    * The crewmate's open_change (git integration PR 1.2): offer the task's
    * branch as a proposed change where the project lives - a pull request

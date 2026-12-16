@@ -674,6 +674,12 @@ export type TaskDelivery = {
    */
   reviewLines?: RoundLines;
   /**
+   * On a REVIEW task: the branch the builder's working copy had checked out
+   * at `headSha` when it was assigned, whose change the review reads; its
+   * verdicts carry it to the builder's timeline. Not a published field.
+   */
+  reviewBranch?: string;
+  /**
    * On a REVIEW task: the version an earlier review of its builder passed,
    * when this review was commissioned for a later one (INF-401). Every
    * turn of this review reads only the difference since it. Not a

@@ -1,0 +1,303 @@
+import type { ChangeRequestKind } from "@shared/forgeKinds";
+import {
+  presentationFold,
+  presentationHtmlText,
+  presentationMarkdownText,
+} from "./presentationText";
+
+/**
+ * One review round as a pull request's Review log shows it (docs/forge.md,
+ * "The Review log"): typed counts, and only words their author wrote to be
+ * published there.
+ */
+export type ReviewLogRound = {
+  /** Which review the round is of, to number its rounds; never written. */
+  review: string;
+  verdict: string;
+  /** The round's typed findings that block (`findingsBlock`) and the rest; absent when the record kept none. */
+  counts?: { blocking: number; nits: number };
+  /** The reviewer's account of the round's findings, written for the log. */
+  findings?: string;
+  /** The builder's answer the host returned to the reviewer; `published` is its words for the log. */
+  answer?: { published?: string };
+};
+
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const HEADING = "## Review log";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NO_FINDINGS = "No findings.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NO_ACCOUNT = "No public account of these findings.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NOT_RECORDED = "This round's findings were not recorded.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NOTHING_TO_ANSWER = "Nothing to answer.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NO_ANSWER = "No answer yet.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const NO_PUBLIC_ANSWER = "No public answer.";
+// i18n-exempt: the Review log is read where the project lives, as a story's lines are
+const FOLDED = "Folded to fit the description: the full findings and answer are in the app.";
+/** A round's title as the app and forge-pr write it: its number, verdict and counts. */
+const ROUND_TITLE =
+  /^(?:Round \d+|Review \d+, round \d+): [^\n]+ \((?:\d+ blocking, \d+ nits?|counts not recorded)\)$/;
+const VERDICT_WORDS: Readonly<Record<string, string>> = {
+  pass: "passed",
+  // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+  findings: "changes requested",
+  blocked: "blocked",
+};
+
+/**
+ * `body` with its Review log written from `rounds`, in place of the one it
+ * carries, else below it. The oldest rounds fold to their summary line while
+ * the description would pass `limit` characters, and a log that cannot fit
+ * folded is left out, as it is when the change has no round.
+ */
+export function withReviewLog(
+  body: string,
+  rounds: readonly ReviewLogRound[],
+  format: ChangeRequestKind,
+  limit: number,
+): string {
+  body = body.replaceAll("\r\n", "\n");
+  if (rounds.length === 0) return withoutReviewLog(body);
+  const bounds = logBounds(body);
+  const titles = roundTitles(rounds, format);
+  const full = rounds.map((round, index) =>
+    presentationFold(format, titles[index] ?? "", roundBody(round)),
+  );
+  const folded = titles.map((title) => presentationFold(format, title, FOLDED));
+  const size = (text: string) => Array.from(text).length;
+  // Each block adds its own characters and the blank line before it.
+  let total =
+    size(placed(body, bounds, HEADING)) + full.reduce((sum, block) => sum + size(block) + 2, 0);
+  for (let cut = 0; cut <= rounds.length; cut += 1) {
+    if (total <= limit)
+      return placed(
+        body,
+        bounds,
+        [HEADING, ...folded.slice(0, cut), ...full.slice(cut)].join("\n\n"),
+      );
+    total += size(folded[cut] ?? "") - size(full[cut] ?? "");
+  }
+  return placed(body, bounds, "");
+}
+
+/** `body` without its Review log: the words a squash may carry. */
+export function withoutReviewLog(body: string): string {
+  body = body.replaceAll("\r\n", "\n");
+  return placed(body, logBounds(body), "");
+}
+
+/**
+ * `edit` applied to `body` without its Review log, which then goes back
+ * below the edited words: an edit of the words around a story never reads
+ * the log as some of them.
+ */
+export function besideReviewLog(body: string, edit: (words: string) => string): string {
+  body = body.replaceAll("\r\n", "\n");
+  const bounds = logBounds(body);
+  if (!bounds) return edit(body);
+  return placed(edit(placed(body, bounds, "")), undefined, body.slice(bounds.first, bounds.end));
+}
+
+function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKind): string[] {
+  const text = format === "bitbucket" ? presentationMarkdownText : presentationHtmlText;
+  const reviews = [...new Set(rounds.map((round) => round.review))];
+  const numbers = new Map<string, number>();
+  return rounds.map((round) => {
+    const number = (numbers.get(round.review) ?? 0) + 1;
+    numbers.set(round.review, number);
+    // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+    const name =
+      reviews.length > 1
+        ? `Review ${reviews.indexOf(round.review) + 1}, round ${number}`
+        : `Round ${number}`;
+    // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+    const counts = round.counts
+      ? `${round.counts.blocking} blocking, ${round.counts.nits} ${round.counts.nits === 1 ? "nit" : "nits"}`
+      : "counts not recorded";
+    // i18n-exempt: the Review log is read where the project lives, as a story's lines are
+    return `${name}: ${VERDICT_WORDS[round.verdict] ?? text(round.verdict)} (${counts})`;
+  });
+}
+
+function roundBody(round: ReviewLogRound): string {
+  const found = round.counts && round.counts.blocking + round.counts.nits > 0;
+  const findings = round.counts ? (found ? NO_ACCOUNT : NO_FINDINGS) : NOT_RECORDED;
+  return [
+    "**Findings**",
+    round.findings ? publicWords(round.findings) : findings,
+    "**Response**",
+    response(round, found),
+  ].join("\n\n");
+}
+
+function response(round: ReviewLogRound, found: boolean | undefined): string {
+  if (round.answer?.published) return publicWords(round.answer.published);
+  if (round.answer) return NO_PUBLIC_ANSWER;
+  if (round.verdict === "pass" || found === false) return NOTHING_TO_ANSWER;
+  return NO_ANSWER;
+}
+
+/** An author's words as inert Markdown, each line kept by a hard break and blank lines dropped. */
+function publicWords(words: string): string {
+  return words
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map(presentationMarkdownText)
+    .join("\\\n");
+}
+
+type Bounds = { first: number; end: number };
+
+/**
+ * `body` with `log` in place of the one `bounds` holds, else at its end, or
+ * above the code block or HTML comment the body leaves open, whose lines stay
+ * as they are.
+ */
+function placed(body: string, bounds: Bounds | undefined, log: string): string {
+  if (!bounds) {
+    if (!log) return body;
+    const lines = body.split("\n");
+    const open = opaqueLines(lines).open;
+    if (open === undefined) return [body.trimEnd(), log].filter(Boolean).join("\n\n");
+    const above = lines.slice(0, open).join("\n").replace(/\n*$/, "");
+    return [above, log, lines.slice(open).join("\n")].filter(Boolean).join("\n\n");
+  }
+  if (log) return body.slice(0, bounds.first) + log + body.slice(bounds.end);
+  return [body.slice(0, bounds.first).trimEnd(), body.slice(bounds.end).trimStart()]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
+ * Where the Review log sits: its heading and the rounds right below it, each
+ * a fold whose summary is a round's title, or on Bitbucket a section of
+ * exactly the lines the app writes under one; or the heading alone, when
+ * nothing stands under it before the next section. The log carries no
+ * hidden lines (INF-7476) and every word in it is escaped, so anything else
+ * after it, such as a person's own fold, ends it.
+ */
+function logBounds(body: string): Bounds | undefined {
+  const lines = body.split("\n");
+  const starts: number[] = [];
+  let offset = 0;
+  for (const line of lines) {
+    starts.push(offset);
+    offset += line.length + 1;
+  }
+  const code = opaqueLines(lines).opaque;
+  let found: Bounds | undefined;
+  lines.forEach((line, index) => {
+    if (line !== HEADING || code[index]) return;
+    let last = index;
+    for (let at = index + 1; at < lines.length; ) {
+      while (lines[at] === "") at += 1;
+      const end = foldEnd(lines, code, at) ?? sectionEnd(lines, at);
+      if (end === undefined) break;
+      last = end;
+      at = end + 1;
+    }
+    if (last > index || nothingUnder(lines, index + 1))
+      found = { first: starts[index] ?? 0, end: (starts[last] ?? 0) + (lines[last]?.length ?? 0) };
+  });
+  return found;
+}
+
+/**
+ * Which lines are opaque to the log, a fenced code block's or an HTML
+ * comment's, and the line that opens one the body leaves open. A fence opens
+ * at the start of a line, after indentation or a list item's or quote's
+ * marker, and closes at a line of its own character at least as long,
+ * indented at most three spaces past its list item's words, or where its
+ * list item or quote ends: a line indented less than the item's words, or
+ * one no longer quoted. A comment opens at a line that starts, past at most
+ * three spaces, with `<!--` and closes at the first line holding `-->`, that
+ * line included. CommonMark's fences within one list item or quote and its
+ * comment blocks, not its whole reading.
+ */
+function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: number } {
+  let open:
+    | ({ at: number } & ({ comment: true } | { marks: string; quoted: boolean; indent: number }))
+    | undefined;
+  const opaque = lines.map((line, at) => {
+    if (open && "comment" in open) {
+      if (line.includes("-->")) open = undefined;
+      return true;
+    }
+    const lead = (open?.quoted ? /^[\s>]*/ : /^\s*/).exec(line)?.[0].length ?? 0;
+    if (open && line.trim() && (open.quoted ? !/^\s*>/.test(line) : lead < open.indent))
+      open = undefined;
+    if (open) {
+      const close = /^(`{3,}|~{3,})\s*$/.exec(line.slice(lead))?.[1];
+      if (close?.startsWith(open.marks) && (open.quoted || lead <= open.indent + 3))
+        open = undefined;
+      return true;
+    }
+    if (/^ {0,3}<!--/.test(line)) {
+      if (!line.includes("-->")) open = { at, comment: true };
+      return true;
+    }
+    const fence = /^((?:\s*(?:>|(?:[-+*]|\d{1,9}[.)])\s))*\s*)(`{3,}|~{3,})(.*)$/.exec(line);
+    const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
+    if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
+    const quoted = prefix.includes(">");
+    const inItem = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
+    open = { at, marks, quoted, indent: inItem && !quoted ? prefix.length : 0 };
+    return true;
+  });
+  return { opaque, ...(open ? { open: open.at } : {}) };
+}
+
+function nothingUnder(lines: readonly string[], at: number): boolean {
+  for (let line = at; line < lines.length && !/^#{1,2} /.test(lines[line] ?? ""); line += 1)
+    if (lines[line]?.trim()) return false;
+  return true;
+}
+
+/**
+ * The line that closes the round's fold at `at`, past the folds and code
+ * blocks inside it. A fold's tag counts only on a line an HTML block can
+ * start, so one a sentence quotes is words.
+ */
+function foldEnd(
+  lines: readonly string[],
+  code: readonly boolean[],
+  at: number,
+): number | undefined {
+  const summary = /^<summary>(.*)<\/summary>$/.exec(lines[at + 1] ?? "")?.[1];
+  if (lines[at] !== "<details>" || !summary || !ROUND_TITLE.test(summary)) return undefined;
+  let depth = 1;
+  for (let end = at + 2; end < lines.length; end += 1) {
+    const line = lines[end] ?? "";
+    if (code[end] || !/^ {0,3}<\/?details(?:[\s>]|$)/.test(line)) continue;
+    depth +=
+      (line.match(/<details[\s>]/g)?.length ?? 0) - (line.match(/<\/details>/g)?.length ?? 0);
+    if (depth === 0) return end;
+  }
+  return undefined;
+}
+
+function sectionEnd(lines: readonly string[], at: number): number | undefined {
+  const heading = lines[at];
+  if (!heading?.startsWith("### ") || !ROUND_TITLE.test(heading.slice(4))) return undefined;
+  if (lines[at + 1] !== "") return undefined;
+  if (lines[at + 2] === FOLDED) return at + 2;
+  if (lines[at + 2] !== "**Findings**" || lines[at + 3] !== "") return undefined;
+  const findings = wordsEnd(lines, at + 4);
+  if (findings === undefined) return undefined;
+  if (lines[findings + 1] !== "" || lines[findings + 2] !== "**Response**") return undefined;
+  if (lines[findings + 3] !== "") return undefined;
+  return wordsEnd(lines, findings + 4);
+}
+
+/** The last line of the words at `at`, whose lines but the last end in a hard break. */
+function wordsEnd(lines: readonly string[], at: number): number | undefined {
+  if (!lines[at]) return undefined;
+  let end = at;
+  while (/(^|[^\\])(\\\\)*\\$/.test(lines[end] ?? "") && lines[end + 1]) end += 1;
+  return end;
+}

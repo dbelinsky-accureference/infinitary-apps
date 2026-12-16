@@ -204,6 +204,11 @@ export const reviewHandoffDataSchema = z.object({
    * A span, never a copy of the words.
    */
   answer: z.object({ from: z.number(), to: z.number() }).optional(),
+  /**
+   * The builder's answer as it wrote it for the pull request's Review log,
+   * which is published there; the answer the reviewer read stays private.
+   */
+  published: z.string().optional(),
 });
 export type ReviewHandoffData = z.infer<typeof reviewHandoffDataSchema>;
 

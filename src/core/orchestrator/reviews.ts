@@ -33,7 +33,9 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import { storyLedgerOf } from "../storage/changeProjection";
 import type { MergeRepairAssessment, MergeRepairStep, TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
+import type { ChangeEvidenceUpdate } from "../tasks/taskDeliveries";
 import { TaskService } from "../tasks/taskService";
+import type { DeliveryObservation } from "../tasks/taskWriter";
 import { approvedBaseCandidates, approvedChangeBase, followBase } from "./baseFollow";
 import type { CardService } from "./cardService";
 import {
@@ -43,7 +45,7 @@ import {
   recordCarefulRepair,
   routineRepairReviewDeferred,
 } from "./carefulRepair";
-import { checkedOutHead } from "./checkedOutHead";
+import { checkedOutHead, otherCheckedOutBranch } from "./checkedOutHead";
 import { briefCarriesPictures } from "./crewBrief";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
@@ -250,6 +252,7 @@ export class Reviews {
       throw new Error(
         `${builder.key || builder.id} has no commits on its branch to review yet. Steer the crewmate to commit its work and report first.`,
       );
+    const headBranch = await otherCheckedOutBranch(this.options, builder);
     const captainCard = this.captainCardFacts(builder);
     const story = storyLedgerOf(builder.delivery, builder.branch, builder.branch)?.revisions.at(-1);
     const offer = builder.delivery?.requiredActionOffer;
@@ -293,6 +296,7 @@ export class Reviews {
       builderGoal: builder.goal?.trim() || builder.title,
       branch: builder.branch,
       headSha,
+      ...(headBranch ? { headBranch } : {}),
       ...(base ? { base } : {}),
       ...(builtOnHead && builtOn
         ? { builtOn: { task: builtOn.task.key || builtOn.task.id, head: builtOn.head } }
@@ -934,14 +938,16 @@ export class Reviews {
       ...(riskNote ? { reviewRiskNote: riskNote } : {}),
       reviewedAt: at,
     };
+    const branch = review.delivery?.reviewBranch;
+    const round = { reviewTaskId: task.id, ...(branch ? { reviewBranch: branch } : {}) };
     const needsFirstmate = this.options.tasks.lastReportEntries(task.id).at(-1)
       ?.declared.needsFirstmate;
     if (needsFirstmate) {
-      this.options.tasks.delivery.recordChangeEvidence(builder.id, facts, {
+      this.recordRound(builder.id, facts, {
         kind: "review",
         text: `review ${verdict} at ${shortSha}, ${riskText}`,
         feed: false,
-        data: { reviewTaskId: task.id },
+        data: round,
       });
       this.host.notifyOp(
         {
@@ -964,11 +970,11 @@ export class Reviews {
       // INF-2672: whether the builder's live proof is accepted here decides
       // the next step the wake names - prove once, read it, or push.
       const validation = this.options.tasks.get(builder.id)?.delivery?.liveValidation;
-      this.options.tasks.delivery.recordChangeEvidence(builder.id, facts, {
+      this.recordRound(builder.id, facts, {
         kind: "review",
         text: `review passed at ${shortSha}, ${riskText}`,
         feed: true,
-        data: { reviewTaskId: task.id },
+        data: round,
       });
       // Keep this independent reader for the proof read after the code pass.
       // The assignment records the pass so that turn reads only proof or the repair's difference.
@@ -1030,11 +1036,11 @@ export class Reviews {
       return;
     }
     // The verdict is recorded without a host-owned review allowance.
-    this.options.tasks.delivery.recordChangeEvidence(builder.id, facts, {
+    this.recordRound(builder.id, facts, {
       kind: "review",
       text: `review ${verdict} at ${shortSha}, ${riskText}`,
       feed: false,
-      data: { reviewTaskId: task.id },
+      data: round,
     });
     const history = earlierHistory(
       reviewHistory(this.options.tasks, this.options.tasks.get(builder.id) ?? builder),
@@ -1295,9 +1301,15 @@ export class Reviews {
    * Dec 6 a builder's no-commit answer to a finding waited on a reviewer
    * that never heard it). `spent` says an answer against this verdict
    * already went and nothing changed since; `again` says this version
-   * already went to the reviewer since its verdict.
+   * already went to the reviewer since its verdict. `published` is the
+   * builder's answer written for the pull request's Review log, kept with
+   * the report it answers.
    */
-  async returnToReview(builder: TaskRecord, excerpt: string): Promise<ReviewReturn> {
+  async returnToReview(
+    builder: TaskRecord,
+    excerpt: string,
+    published?: string,
+  ): Promise<ReviewReturn> {
     const review = this.openReviewOf(builder.id);
     if (!review || !builder.delivery?.reviewedAt) return "none";
     if (builder.status === "active" && builder.backlogSince != null) return "backlog";
@@ -1366,7 +1378,7 @@ export class Reviews {
         stage: "reread",
         ...(facts.changeLines ? { lines: facts.changeLines } : {}),
         ...(answers
-          ? { excerpt }
+          ? { excerpt, ...(published ? { published } : {}) }
           : answered && unchanged
             ? { returns: "captain-answer" as const }
             : {}),
@@ -1375,7 +1387,24 @@ export class Reviews {
       },
       once,
     });
+    this.refreshReviewLog(builder.id);
     return "returned";
+  }
+
+  private recordRound(
+    builderId: string,
+    facts: ChangeEvidenceUpdate,
+    event: DeliveryObservation,
+  ): void {
+    this.options.tasks.delivery.recordChangeEvidence(builderId, facts, event);
+    this.refreshReviewLog(builderId);
+  }
+
+  /** The builder's pull request rereads its review rounds; a failed write never stops the review. */
+  private refreshReviewLog(builderId: string): void {
+    this.options.refreshReviewLog?.(builderId).catch((caught) => {
+      console.warn("[crew] the pull request's Review log could not be written:", caught);
+    });
   }
 
   /**
