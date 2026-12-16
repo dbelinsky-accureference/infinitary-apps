@@ -245,7 +245,8 @@ describe("the Review log on a pull request", () => {
   });
 
   it("keeps a person's Review log section whose quote holds a heading", () => {
-    const section = "Closes #24\n\n## Review log\n\n> ## QA handoff\n> Reviewed on a fresh install.";
+    const section =
+      "Closes #24\n\n## Review log\n\n> ## QA handoff\n> Reviewed on a fresh install.";
     expect(withoutReviewLog(section)).toBe(section);
     expect(withReviewLog(section, [fix], "github", Infinity)).toBe(
       `${section}\n\n## Review log\n\n${FIX_BLOCK}`,

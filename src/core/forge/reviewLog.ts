@@ -220,7 +220,6 @@ function tokens(body: string): Events {
   );
 }
 
-/** The description's top-level blocks. */
 function blocks(body: string, events: Events = tokens(body)): Block[] {
   const found: Block[] = [];
   const open: string[] = [];
@@ -355,7 +354,10 @@ function foldTags(body: string, events: Events): ReadonlyMap<number, number> {
     const line = html.slice(0, start).match(/\n/g)?.length ?? 0;
     net.set(line, (net.get(line) ?? 0) + by);
   };
-  const tokenizer = new Tokenizer({}, { ...HTML_EVENTS, onopentagname: count(1), onclosetag: count(-1) });
+  const tokenizer = new Tokenizer(
+    {},
+    { ...HTML_EVENTS, onopentagname: count(1), onclosetag: count(-1) },
+  );
   tokenizer.write(html);
   tokenizer.end();
   return net;
