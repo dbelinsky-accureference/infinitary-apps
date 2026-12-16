@@ -153,18 +153,20 @@ function publicWords(words: string): string {
     .join("\\\n");
 }
 
-/**
- * Where the log goes: in place of the characters from `first` to `end` that
- * hold the one the description carries (`found`), else at `first`.
- */
+/** `first` to `end` holds the found log; an unfound one goes at `first`. */
 type Spot = { first: number; end: number; found: boolean };
 
 /** Only whole blank lines part the log from a person's words, whose lines keep their spaces. */
 const BLANK_END = /(?:^|\n)\s*$/;
 const BLANK_START = /^\s*(?:\n|$)/;
+/** Words that end the description or start with a blank line, which keeps a line below from joining the log's last block. */
+const BLANK_BELOW = /^(?:$|\n[ \t]*(?:\n|$))/;
 
 function placed(body: string, spot: Spot, log: string): string {
-  if (spot.found && log) return body.slice(0, spot.first) + log + body.slice(spot.end);
+  if (spot.found && log) {
+    const after = body.slice(spot.end);
+    return body.slice(0, spot.first) + log + (BLANK_BELOW.test(after) ? "" : "\n") + after;
+  }
   if (!spot.found && !log) return body;
   return [
     body.slice(0, spot.first).replace(BLANK_END, ""),
@@ -179,15 +181,10 @@ function spotOf(body: string): Spot {
   const events = tokens(body);
   const tops = blocks(body, events);
   const html = readHtml(body, events);
-  return logBounds(body, tops, html.folds) ?? below(body, tops, html.unclosed);
+  return logBounds(body, tops, html) ?? below(body, tops, html.unclosed);
 }
 
-/**
- * A top-level block of the description, by its first line and its
- * characters: a heading's level, and the leaf block it ends with, itself or
- * the last one of its list, quote or footnote, with the fences of that leaf
- * when it is a fenced code block.
- */
+/** `first` is a line, `start` and `end` offsets; `leaf` is the block itself or its container's last leaf. */
 type Block = {
   type: string;
   first: number;
@@ -217,7 +214,6 @@ const LEAVES: ReadonlySet<string> = new Set([
 
 type Events = ReturnType<typeof postprocess>;
 
-/** `body` as GitHub's CommonMark tokenizer reads it, tables and footnotes included. */
 function tokens(body: string): Events {
   return postprocess(
     parse({ extensions: [gfm()] })
@@ -289,15 +285,15 @@ function below(body: string, tops: readonly Block[], unclosed: number | undefine
  * a fold whose summary is a round's title, or on Bitbucket a section of
  * exactly the lines the app writes under one; or the heading alone, when
  * nothing stands under it before the next section. Its heading is a
- * top-level block, so one in a person's code block, HTML comment, list or
- * quote stays theirs. The log carries no hidden lines (INF-7476) and every
+ * top-level block no HTML comment hides, so one in a person's code block,
+ * comment, list or quote stays theirs. The log carries no hidden lines (INF-7476) and every
  * word in it is escaped, so anything else after it, such as a person's own
  * fold, ends it.
  */
 function logBounds(
   body: string,
   tops: readonly Block[],
-  folds: ReadonlyMap<number, number>,
+  { folds, comments }: Html,
 ): Spot | undefined {
   const lines = body.split("\n");
   const offsets: number[] = [];
@@ -309,6 +305,7 @@ function logBounds(
   let found: Spot | undefined;
   tops.forEach((block, index) => {
     if (lines[block.first] !== HEADING) return;
+    if (comments.some(([start, end]) => start <= block.start && block.start <= end)) return;
     let last = block.first;
     for (let at = last + 1; at < lines.length; ) {
       while (lines[at] === "") at += 1;
@@ -352,14 +349,18 @@ const HTML_EVENTS: TokenizerCallbacks = {
  * renders: one HTML tokenizer takes it all in order, blocks and inline HTML
  * at any depth, so a comment one block opens hides the tags past a blank
  * line or a list's end until a later `-->` closes it, and a tag in code
- * counts for nothing. `folds` holds by line how many `<details>` tags it
- * opens less those it closes; `unclosed` is the offset just past the
- * opening of a comment that nothing closes.
+ * counts for nothing.
  */
-function readHtml(
-  body: string,
-  events: Events,
-): { folds: ReadonlyMap<number, number>; unclosed?: number } {
+type Html = {
+  /** By line, how many `<details>` tags open less those that close. */
+  folds: ReadonlyMap<number, number>;
+  /** Each comment's text, from just past its opening to its close or the end. */
+  comments: readonly (readonly [number, number])[];
+  /** Just past the opening of a comment that nothing closes. */
+  unclosed?: number;
+};
+
+function readHtml(body: string, events: Events): Html {
   // Everything but the raw HTML reads as spaces, which open and close no
   // comment or tag, and keeps its line breaks, so offsets and lines stay the body's.
   let html = "";
@@ -375,6 +376,7 @@ function readHtml(
     net.set(line, (net.get(line) ?? 0) + by);
   };
   let unclosed: number | undefined;
+  const comments: [number, number][] = [];
   const tokenizer = new Tokenizer(
     {},
     {
@@ -383,13 +385,14 @@ function readHtml(
       onclosetag: count(-1),
       // Only a comment the input ends inside reaches the input's end; a closed one ends at its `>`.
       oncomment: (start, end) => {
+        comments.push([start, end]);
         if (end === html.length) unclosed = start;
       },
     },
   );
   tokenizer.write(html);
   tokenizer.end();
-  return { folds: net, unclosed };
+  return { folds: net, comments, unclosed };
 }
 
 /** The line that closes the round's fold at `at`, past the folds and code blocks inside it. */

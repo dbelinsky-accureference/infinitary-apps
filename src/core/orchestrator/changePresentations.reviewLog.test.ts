@@ -375,6 +375,45 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     );
   });
 
+  it("keeps a template whose closed HTML comment hides a Review log heading and writes the first log after it", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const template = [
+      "<div>",
+      "<!--",
+      "",
+      "## Review log",
+      "",
+      "## QA notes",
+      "",
+      "<p>Draft verification steps</p>",
+      "-->",
+      "</div>",
+    ].join("\n");
+    at.change = { ...opened(at), body: `${body(at)}\n\n${template}` };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n${template}\n\n## Review log\n\n${ROUND_ONE}`,
+    );
+  });
+
+  it("fills an empty Review log heading a setext heading follows on the next line, keeping that heading", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const notes = "Release notes\n-------------\n\nThe new build is ready.";
+    at.change = { ...opened(at), body: `${body(at)}\n\n## Review log\n${notes}` };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${notes}`,
+    );
+  });
+
   it("writes one log above a code block the description leaves open, however often it is written", async () => {
     const at = await arrange();
     const review = reviewed(at);

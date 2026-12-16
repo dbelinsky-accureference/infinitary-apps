@@ -239,8 +239,33 @@ describe("the Review log on a pull request", () => {
       withReviewLog(`${sections}\n\n## Review log\n\nNotes\n-----`, [fix], "github", Infinity),
     ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\nNotes\n-----`);
     expect(
+      withReviewLog(`${sections}\n\n## Review log\nNotes\n-----`, [fix], "github", Infinity),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\nNotes\n-----`);
+    expect(withReviewLog(`${sections}\n\n## Review log\n## Notes`, [fix], "github", Infinity)).toBe(
+      `${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes`,
+    );
+    expect(
       withReviewLog(`${sections}\n\n## Review log\n\n## Notes ###`, [fix], "github", Infinity),
     ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes ###`);
+  });
+
+  it("writes the log after a template whose closed HTML comment a blank line runs through hides a Review log heading", () => {
+    const template = [
+      "<div>",
+      "<!--",
+      "",
+      "## Review log",
+      "",
+      "## QA notes",
+      "",
+      "<p>Draft verification steps</p>",
+      "-->",
+      "</div>",
+    ].join("\n");
+    expect(withReviewLog(`Closes #24\n\n${template}`, [fix], "github", Infinity)).toBe(
+      `Closes #24\n\n${template}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+    expect(withoutReviewLog(`Closes #24\n\n${template}`)).toBe(`Closes #24\n\n${template}`);
   });
 
   it("keeps a person's Review log section whose quote holds a heading", () => {
