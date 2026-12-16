@@ -342,6 +342,25 @@ describe("the Review log on a pull request", () => {
     },
   );
 
+  it.each(["* * *", "- - -", " _ _ _"])(
+    "writes the log after a code block indented under the divider %s, which starts no list item",
+    (divider) => {
+      const example = `${divider}\n\n  \`\`\`sh\nnpm test\n  \`\`\``;
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
+  it.each([
+    ["at the top", "An example:\n\n    ```sh\nnpm test\n    ```"],
+    ["past a list item's words", "- Run it:\n\n  ```sh\nnpm test\n    ```"],
+  ])("writes the log after a fence indented as code %s, which opens no code block", (_, example) => {
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
   it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
     const byForge = [
       "## Review log",

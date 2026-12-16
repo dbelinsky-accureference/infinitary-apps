@@ -541,4 +541,19 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
     expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${code}\n\n## Review log\n\n${ROUND_ONE}`);
   });
+
+  it("keeps a code block under a divider whole through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const example = "* * *\n\n  ```sh\nnpm test\n  ```";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${example}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(
+      `Closes #12\n\n${story(at)}\n\n${example}\n\n## Review log\n\n${ROUND_ONE}`,
+    );
+  });
 });

@@ -207,19 +207,21 @@ function logBounds(body: string): Bounds | undefined {
   return found;
 }
 
+/** A divider such as `* * *` or `- - -`, which CommonMark reads before a list item. */
+const THEMATIC_BREAK = /^\s*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+
 /**
  * Which lines are opaque to the log, a fenced code block's or an HTML
  * comment's, and the line that opens one the body leaves open. A fence opens
- * at the start of a line, after indentation or a list item's or quote's
- * marker, and closes at a line of its own character at least as long,
- * indented at most three spaces past its list item's words, or where its
- * list item or quote ends: a line indented less than the item's words, or
- * one no longer quoted. An item's words start where the text on its marker
- * line does, however far past them its fence is indented. A comment opens at
- * a line that starts, past at most three spaces, with `<!--` and closes at
- * the first line holding `-->`, that line included. CommonMark's fences
- * within one list item or quote and its comment blocks, not its whole
- * reading.
+ * after a list item's or quote's marker or at most three spaces past its list
+ * item's words, and closes at a line of its own character at least as long,
+ * indented at most three spaces past those words, or where its list item or
+ * quote ends: a line indented less than the item's words, or one no longer
+ * quoted. An item's words start where the text on its marker line does,
+ * however far past them its fence is indented. A comment opens at a line that
+ * starts, past at most three spaces, with `<!--` and closes at the first line
+ * holding `-->`, that line included. CommonMark's fences within one list item
+ * or quote and its comment blocks, not its whole reading.
  */
 function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: number } {
   let open:
@@ -242,7 +244,7 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
     }
     if (line.trim()) while ((items.at(-1) ?? 0) > lead) items.pop();
     const item = /^\s*(?:[-+*]|\d{1,9}[.)]) {1,4}(?=\S)/.exec(line)?.[0];
-    if (item) items.push(item.length);
+    if (item && !THEMATIC_BREAK.test(line)) items.push(item.length);
     if (/^ {0,3}<!--/.test(line)) {
       if (!line.includes("-->")) open = { at, comment: true };
       return true;
@@ -252,8 +254,8 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
     if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
     const quoted = prefix.includes(">");
     const words = /[-+*.)]\s/.test(prefix) ? prefix.length : (items.at(-1) ?? 0);
-    const indent = quoted ? 0 : prefix.length - words > 3 ? prefix.length : words;
-    open = { at, marks, quoted, indent };
+    if (!quoted && prefix.length - words > 3) return false;
+    open = { at, marks, quoted, indent: quoted ? 0 : words };
     return true;
   });
   return { opaque, ...(open ? { open: open.at } : {}) };
