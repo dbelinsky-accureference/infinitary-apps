@@ -264,8 +264,8 @@ function blocks(body: string, events: Events = tokens(body)): Block[] {
  * block, its whole list, quote or footnote included, when that block ends in
  * a code block or HTML block left open to the end of the description: one
  * the log would land inside, or that a line a person adds at the end still
- * continues. Above that, it goes above the top-level block holding the
- * offset `unclosed`, just past the opening of a comment that nothing closes,
+ * continues. A comment that nothing closes comes first: the log goes above
+ * the top-level block holding `unclosed`, the offset just past its opening,
  * since the page GitHub renders hides everything after it.
  */
 function below(body: string, tops: readonly Block[], unclosed: number | undefined): Spot {
