@@ -128,11 +128,7 @@ describe("the Review log on a pull request", () => {
   it.each([
     [
       "github",
-      [
-        "## Review log",
-        FIX_BLOCK,
-        HELD_BLOCK.replace("No answer yet.", "Bounded at three\\."),
-      ],
+      ["## Review log", FIX_BLOCK, HELD_BLOCK.replace("No answer yet.", "Bounded at three\\.")],
     ],
     [
       "bitbucket",
@@ -328,11 +324,14 @@ describe("the Review log on a pull request", () => {
   it.each([
     ["at the top", "An example:\n\n    ```sh\nnpm test\n    ```"],
     ["past a list item's words", "- Run it:\n\n  ```sh\nnpm test\n    ```"],
-  ])("writes the log after a fence indented as code %s, which opens no code block", (_, example) => {
-    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
-      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
-    );
-  });
+  ])(
+    "writes the log after a fence indented as code %s, which opens no code block",
+    (_, example) => {
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
 
   it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
     const byForge = [
