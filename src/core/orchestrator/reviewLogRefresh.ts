@@ -73,7 +73,7 @@ export class ReviewLogRefresh {
   }
 }
 
-export type ReviewLogChange = { branch: string; head: string };
+type ReviewLogChange = { branch: string; head: string };
 
 /**
  * `body` with the review rounds of the task `taskId` on `change` as its pull
