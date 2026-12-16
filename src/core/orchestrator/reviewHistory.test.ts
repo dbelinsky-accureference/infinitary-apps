@@ -372,6 +372,31 @@ describe("the review history the app writes (INF-993)", () => {
     ]);
   });
 
+  it("counts no findings on a clear review that reported none", () => {
+    const { tasks, tick } = inf812(approvedReason);
+    tick();
+    const validation = tasks.get("builder")?.delivery?.liveValidation;
+    if (!validation) throw new Error("the builder's proof was not seeded");
+    const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
+    const { findings: _, ...clear } = { ...typedReview(THIRD, 3, [], 13_500), code: "clear" };
+    seedDelivery(tasks, "builder", {
+      liveValidation: { ...validation, reviews: [...validation.reviews, clear] },
+    });
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: THIRD },
+      { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+    );
+    const builder = tasks.get("builder");
+    if (!builder) throw new Error("the builder was not seeded");
+    expect(reviewLogRounds(reviewHistory(tasks, builder)).at(-1)).toEqual({
+      review: tasks.get("review")?.key || "review",
+      verdict: "pass",
+      counts: { blocking: 0, nits: 0 },
+    });
+  });
+
   it("tells the Review log an answer came back with no words written for it", () => {
     const { tasks } = inf812(approvedReason);
     const key = tasks.get("builder")?.key || "builder";

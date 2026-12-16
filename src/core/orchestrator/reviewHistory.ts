@@ -150,7 +150,7 @@ export function reviewHistory(
           item.at <= event.at,
       );
       const lines = roundLinesSchema.safeParse(event.data?.reviewLines);
-      const findings = record?.findings;
+      const findings = record && (record.findings ?? []);
       entries.push({
         kind: "round",
         at: event.at,
