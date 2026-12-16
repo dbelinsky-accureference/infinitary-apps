@@ -197,7 +197,8 @@ describe("the Review log on a task's other pull request", () => {
 
   it("moves a pass to the pull request open_change opens for its branch", async () => {
     const { at, story, checkedOut, own, ownStory, changes } = await besideOwnPullRequest();
-    const dir = at.repos.get(at.tasks.get("ab12cd34")?.repoId ?? "")?.path ?? "";
+    const dir = at.tasks.get("ab12cd34")?.repoDir;
+    if (!dir) throw new Error("The fixture's task has no working copy.");
     const git = (...args: string[]) =>
       execFileSync("git", [
         "-C",
