@@ -45,7 +45,7 @@ import {
   recordCarefulRepair,
   routineRepairReviewDeferred,
 } from "./carefulRepair";
-import { checkedOutHead } from "./checkedOutHead";
+import { checkedOutHead, otherCheckedOutBranch } from "./checkedOutHead";
 import { briefCarriesPictures } from "./crewBrief";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
@@ -252,6 +252,7 @@ export class Reviews {
       throw new Error(
         `${builder.key || builder.id} has no commits on its branch to review yet. Steer the crewmate to commit its work and report first.`,
       );
+    const headBranch = await otherCheckedOutBranch(this.options, builder);
     const captainCard = this.captainCardFacts(builder);
     const story = storyLedgerOf(builder.delivery, builder.branch, builder.branch)?.revisions.at(-1);
     const offer = builder.delivery?.requiredActionOffer;
@@ -295,6 +296,7 @@ export class Reviews {
       builderGoal: builder.goal?.trim() || builder.title,
       branch: builder.branch,
       headSha,
+      ...(headBranch ? { headBranch } : {}),
       ...(base ? { base } : {}),
       ...(builtOnHead && builtOn
         ? { builtOn: { task: builtOn.task.key || builtOn.task.id, head: builtOn.head } }
@@ -936,6 +938,8 @@ export class Reviews {
       ...(riskNote ? { reviewRiskNote: riskNote } : {}),
       reviewedAt: at,
     };
+    const branch = review.delivery?.reviewBranch;
+    const round = { reviewTaskId: task.id, ...(branch ? { reviewBranch: branch } : {}) };
     const needsFirstmate = this.options.tasks.lastReportEntries(task.id).at(-1)
       ?.declared.needsFirstmate;
     if (needsFirstmate) {
@@ -943,7 +947,7 @@ export class Reviews {
         kind: "review",
         text: `review ${verdict} at ${shortSha}, ${riskText}`,
         feed: false,
-        data: { reviewTaskId: task.id },
+        data: round,
       });
       this.host.notifyOp(
         {
@@ -970,7 +974,7 @@ export class Reviews {
         kind: "review",
         text: `review passed at ${shortSha}, ${riskText}`,
         feed: true,
-        data: { reviewTaskId: task.id },
+        data: round,
       });
       // Keep this independent reader for the proof read after the code pass.
       // The assignment records the pass so that turn reads only proof or the repair's difference.
@@ -1036,7 +1040,7 @@ export class Reviews {
       kind: "review",
       text: `review ${verdict} at ${shortSha}, ${riskText}`,
       feed: false,
-      data: { reviewTaskId: task.id },
+      data: round,
     });
     const history = earlierHistory(
       reviewHistory(this.options.tasks, this.options.tasks.get(builder.id) ?? builder),

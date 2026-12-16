@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { inLanguage } from "@shared/i18n/current";
 import { type Said, wordedLine } from "@shared/i18n/said";
 import { describe, expect, it, vi } from "vitest";
@@ -451,6 +453,46 @@ describe("the Review log on the builder's pull request", () => {
       await answer("F1 is already awaited one line up in /home/example/private-work.", published);
       await vi.waitFor(() => expect(logs).toHaveLength(2));
       expect(logs[1]).toEqual([{ ...round, answer: { published } }]);
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  it("binds each round to the branch whose checkout its review read", async () => {
+    const builder = fakeCrewmate();
+    const reviewer = fakeCrewmate();
+    const fresh = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    const env = setup(builder, { crewmates: [reviewer, fresh] });
+    const repo = gitRepo();
+    try {
+      const { builderId, reviewId, answer } = await openReview(env, repo, { builder, reviewer });
+      const task = env.tasks.get(builderId);
+      if (!task?.worktreeDir) throw new Error("the builder has no working copy");
+      const phone = `${task.branch}-phone`;
+      mkdirSync(task.worktreeDir, { recursive: true });
+      execFileSync("git", ["-C", task.worktreeDir, "init", `--initial-branch=${phone}`]);
+      vi.mocked(env.workspace.branchHead).mockResolvedValue(NEW);
+      await answer("F1 is awaited now.");
+      await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+      await env.specs
+        .findLast((entry) => entry.taskId === reviewId)
+        ?.onReport?.("The flush is awaited.", undefined, {
+          validation: typedReview(env.tasks, reviewId, { code: "clear", findings: [] }),
+        });
+      await reportTurn(fresh, reviewId, "The flush is awaited.");
+      await vi.waitFor(() =>
+        expect(
+          reviewHistory(env.tasks, env.tasks.get(builderId) ?? task).flatMap((entry) =>
+            entry.kind === "round" ? [[entry.head, entry.branch]] : [],
+          ),
+        ).toEqual([
+          [OLD, task.branch],
+          [NEW, phone],
+        ]),
+      );
     } finally {
       repo.dispose();
     }

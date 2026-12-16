@@ -523,6 +523,102 @@ describe("the review history the app writes (INF-993)", () => {
     expect(titles(phone, SECOND)).toEqual(["Round 1: changes requested (1 blocking, 0 nits)"]);
   });
 
+  it("gives a round at a version two changes hold to the change whose branch it read, and a saved one to the task's own", () => {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
+    const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });
+    seedTask(tasks, {
+      id: "review",
+      title: "Review: New work",
+      status: "idle",
+      parentId: "builder",
+      shape: { kind: "review", kind_source: "host:review", basis: "builder" },
+    });
+    const own = builder.branch ?? "";
+    const phone = `${own}-phone`;
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => tasks.resolve(ref),
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: own }, versions: [version(FIRST)] },
+        { head: { branch: phone }, versions: [version(FIRST)] },
+      ],
+    };
+    const round = (reviewVerdict: "pass" | "findings", reviewSha: string, reviewBranch?: string) =>
+      seedDelivery(
+        tasks,
+        "builder",
+        { reviewVerdict, reviewSha },
+        {
+          kind: "review",
+          text: `review ${reviewVerdict}`,
+          data: { reviewTaskId: "review", ...(reviewBranch ? { reviewBranch } : {}) },
+        },
+      );
+    round("findings", FIRST);
+    round("pass", FIRST, phone);
+    round("findings", SECOND, phone);
+    const titles = (branch: string) =>
+      withReviewRounds(reader, "builder", "", destination, { branch, head: FIRST }).match(
+        /(?<=<summary>).*(?=<\/summary>)/g,
+      );
+    expect(titles(own)).toEqual(["Round 1: changes requested (counts not recorded)"]);
+    expect(titles(phone)).toEqual([
+      "Round 1: passed (counts not recorded)",
+      "Round 2: changes requested (counts not recorded)",
+    ]);
+  });
+
+  /** A pass a review read on the task's own branch at SECOND, which only the phone branch's change holds. */
+  function readOnOwnBranch(told: boolean) {
+    const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
+    const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });
+    seedTask(tasks, {
+      id: "review",
+      title: "Review: New work",
+      status: "idle",
+      parentId: "builder",
+      shape: { kind: "review", kind_source: "host:review", basis: "builder" },
+    });
+    const own = builder.branch ?? "";
+    const phone = `${own}-phone`;
+    const story = {
+      revisions: [{ revision: 1, title: "feat: new work" }],
+      published: { revision: 1, state: "confirmed" as const, number: 23 },
+    };
+    const reader = {
+      timeline: (id: string) => tasks.timeline(id),
+      resolve: (ref: string) => tasks.resolve(ref),
+      graph: tasks.graph,
+      changesFor: () => [
+        { head: { branch: own }, versions: [{ ...version(FIRST), story: told ? story : null }] },
+        { head: { branch: phone }, versions: [version(SECOND)] },
+      ],
+    };
+    seedDelivery(
+      tasks,
+      "builder",
+      { reviewVerdict: "pass", reviewSha: SECOND },
+      { kind: "review", text: "review pass", data: { reviewTaskId: "review", reviewBranch: own } },
+    );
+    const logged = (branch: string, head: string) =>
+      withReviewRounds(reader, "builder", "", destination, { branch, head }).includes(
+        "<summary>Round 1: passed (counts not recorded)</summary>",
+      );
+    return { own, phone, logged };
+  }
+
+  it("keeps a round on the change of the branch its review read while that change's story is published", () => {
+    const { own, phone, logged } = readOnOwnBranch(true);
+    expect(logged(own, FIRST)).toBe(true);
+    expect(logged(phone, SECOND)).toBe(false);
+  });
+
+  it("gives a round whose branch's change has no published story to the change holding its version", () => {
+    const { phone, logged } = readOnOwnBranch(false);
+    expect(logged(phone, SECOND)).toBe(true);
+  });
+
   it("keeps a log a person wrote until the task has a recorded round, then clears it from a change with none", () => {
     const tasks = new TaskService({ db: freshDatabase(), now: () => 1, strict: true });
     const builder = seedTask(tasks, { id: "builder", title: "New work", status: "idle" });

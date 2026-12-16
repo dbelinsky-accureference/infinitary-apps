@@ -74,6 +74,8 @@ export type ReviewBriefFacts = {
   /** The builder's branch; the review reads it before any PR exists. */
   branch: string;
   headSha: string;
+  /** The branch the builder's working copy has checked out at `headSha`, when it is not `branch`. */
+  headBranch?: string;
   /**
    * The branch the change was read against, as a full ref, when it is not
    * the default branch the clone's `origin` names: the project's working

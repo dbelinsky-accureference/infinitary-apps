@@ -37,6 +37,8 @@ export type ReviewHistoryEntry =
       review: string;
       verdict: string;
       head?: string;
+      /** The branch whose checkout the round read; absent from a verdict saved before rounds named it. */
+      branch?: string;
       /** The change's lines at `head`, read with the review's assignment; absent when unread. */
       lines?: RoundLines;
       /** The round's typed findings, one line each. */
@@ -140,6 +142,7 @@ export function reviewHistory(
     for (const event of verdicts) {
       if (event.data?.reviewTaskId !== review.id) continue;
       const head = event.data?.reviewSha;
+      const branch = event.data?.reviewBranch;
       const record = typed.findLast(
         (item) =>
           item.reviewer === review.id &&
@@ -154,6 +157,7 @@ export function reviewHistory(
         review: review.key || review.id,
         verdict: event.data?.reviewVerdict as string,
         ...(typeof head === "string" ? { head } : {}),
+        ...(typeof branch === "string" ? { branch } : {}),
         ...(lines.success ? { lines: lines.data } : {}),
         findings: findings?.map(renderFinding) ?? [],
         ...(findings
@@ -327,41 +331,52 @@ export function withReviewRounds(
 }
 
 /**
- * Whether a round that read `head` is one of `change`'s, as the change record
- * binds a review verdict to the version it read (primitives/changes.md): a
- * round at a version of that change, or at the one its story was published
- * at, is; one at another change's version is not; and one at a head no
- * change holds, read in the builder's working copy before a push, is the
- * task's own change's.
+ * Whether a round is one of `change`'s (primitives/changes.md). A round is
+ * the change's of the branch its review read, kept on its verdict, while
+ * that change carries a published story. Otherwise, as for a round saved
+ * before verdicts kept that branch, it goes by the version it read: to the
+ * one change holding that version, counting the version `change`'s story was
+ * published at; and where several hold it, or none yet, as when it was read
+ * in the builder's working copy before a push, to the branch it read, else
+ * to the task's own change.
  */
 function roundOf(
   builder: Pick<TaskRecord, "branch">,
   changes: readonly Pick<ChangeRecord, "head" | "versions">[],
   change: ReviewLogChange,
-): (head: string | undefined) => boolean {
-  const heads = (here: boolean) =>
-    new Set(
-      changes
-        .filter((each) => (each.head.branch === change.branch) === here)
-        .flatMap((each) => each.versions.map((version) => version.head)),
-    );
-  const here = heads(true).add(change.head);
-  const elsewhere = heads(false);
-  const own = change.branch === builder.branch;
-  return (head) => (head !== undefined ? here.has(head) || (own && !elsewhere.has(head)) : own);
+): (round: { head?: string; branch?: string }) => boolean {
+  const holders = new Map<string, Set<string>>();
+  const hold = (head: string, branch: string) =>
+    holders.set(head, (holders.get(head) ?? new Set()).add(branch));
+  for (const each of changes)
+    for (const version of each.versions) hold(version.head, each.head.branch);
+  hold(change.head, change.branch);
+  const told = new Set(
+    changes
+      .filter((each) => each.versions.some((version) => version.story?.published))
+      .map((each) => each.head.branch),
+  ).add(change.branch);
+  return ({ head, branch }) => {
+    const read = (branch ?? builder.branch) === change.branch;
+    if (branch !== undefined && told.has(branch)) return read;
+    const held = head === undefined ? undefined : holders.get(head);
+    if (!held) return read;
+    return held.has(change.branch) && (held.size === 1 || read);
+  };
 }
 
 /**
  * The rounds a pull request's Review log shows, oldest first, those `shown`
- * takes by the version each read: each round's counts and the reviewer's
- * words written for the log, with the builder's newest answer the host
- * returned to its review after it. No other word of the history is published.
+ * takes by the version and branch each read: each round's counts and the
+ * reviewer's words written for the log, with the builder's newest answer the
+ * host returned to its review after it. No other word of the history is
+ * published.
  */
 export function reviewLogRounds(
   entries: readonly ReviewHistoryEntry[],
-  shown: (head: string | undefined) => boolean = () => true,
+  shown: (round: { head?: string; branch?: string }) => boolean = () => true,
 ): ReviewLogRound[] {
-  const rounds: { round: ReviewLogRound; head: string | undefined }[] = [];
+  const rounds: { round: ReviewLogRound; read: { head?: string; branch?: string } }[] = [];
   const newest = new Map<string, ReviewLogRound>();
   for (const entry of entries) {
     if (entry.kind === "round") {
@@ -373,14 +388,14 @@ export function reviewLogRounds(
           : {}),
         ...(entry.published ? { findings: entry.published } : {}),
       };
-      rounds.push({ round, head: entry.head });
+      rounds.push({ round, read: entry });
       newest.set(entry.review, round);
     } else if (entry.kind === "response") {
       const answered = newest.get(entry.review);
       if (answered) answered.answer = entry.published ? { published: entry.published } : {};
     }
   }
-  return rounds.filter(({ head }) => shown(head)).map(({ round }) => round);
+  return rounds.filter(({ read }) => shown(read)).map(({ round }) => round);
 }
 
 /**

@@ -1100,6 +1100,8 @@ A reread whose report gave `review_answer` also keeps that answer as the handoff
 A handoff or review saved before them has neither, and its round shows the log's fixed words for a missing account or answer.
 A verdict saved before reviews kept typed findings shows in the log with its verdict and "counts not recorded", never as a round that found nothing.
 An older build's schemas strip both on read, as they strip the span; no migration or format revision change is needed.
+A review's assignment keeps the branch the builder's working copy had checked out (`reviewBranch`), and each verdict carries it on its timeline event, so the Review log shows the round on that branch's change (`docs/forge.md`, "The Review log").
+A review assigned, or a verdict recorded, before then has none: its round goes by the version it read, and one at a version more than one change holds goes to the task's own change; no migration is needed.
 
 An earlier build queued every reread with the builder's report as its `excerpt`, a proof report included.
 A reread row still on a review's lane at the update keeps its payload, and is served by the rule the current build writes with: its report goes as an answer only when the review's newest verdict before the row was queued handed the builder fixes (`CrewFacts.deliverableRows`); otherwise it goes without it, as the current build would have queued it.
