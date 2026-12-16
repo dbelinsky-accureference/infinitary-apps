@@ -551,6 +551,10 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     ["a list item, indented with a tab", "- Run tests:\n\n  ```sh\n\tnpm test\n  ```"],
     ["a list item, indented past a tab", "- Run tests:\n\n   \t```sh\n  npm test\n  ```"],
     ["a list item inside another", "- - Run tests:\n\n    ```sh\n    npm test\n      ```"],
+    [
+      "a heading, with a list item and a fence inside it,",
+      "### Markdown example\n\n    Copy this:\n    - Run tests\n\n       ```sh\n      npm test",
+    ],
   ])("keeps a code block under %s whole through a footer edit", async (_, example) => {
     const at = await arrange();
     const review = reviewed(at);
@@ -563,5 +567,19 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toBe(
       `Closes #12\n\n${story(at)}\n\n${example}\n\n## Review log\n\n${ROUND_ONE}`,
     );
+  });
+
+  it("writes the log above a numbered list whose last item leaves a code block open through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const list =
+      "1. Windows:\n\n   ```ps1\n   winget install\n   ```\n\n1. Linux:\n\n   ```sh\n   apt install";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${list}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${list}`);
   });
 });

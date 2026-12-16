@@ -278,6 +278,10 @@ describe("the Review log on a pull request", () => {
     ["a list item's fence", "- ```md\n  ## Review log"],
     ["a list item's indented fence", "- Run tests:\n\n    ```sh\n  npm test"],
     ["an HTML comment", "<!--\n## Review log\n\n## Verification"],
+    [
+      "a later numbered item's fence",
+      "1. Windows:\n\n   ```ps1\n   winget install\n   ```\n\n1. Linux:\n\n   ```sh\n   apt install",
+    ],
   ])(
     "writes the log above %s the description leaves open, once however often it is written",
     (_, open) => {
@@ -333,6 +337,19 @@ describe("the Review log on a pull request", () => {
       );
     },
   );
+
+  it("writes the log after a block indented as code that quotes a list item and a fence", () => {
+    const example =
+      "### Markdown example\n\n    Copy this:\n    - Run tests\n\n       ```sh\n      npm test";
+    expect(withReviewLog(`Closes #24\n\n${example}`, [fix], "github", Infinity)).toBe(
+      `Closes #24\n\n${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+    expect(
+      besideReviewLog(`Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${example}`, (words) =>
+        words.replace("#24", "#12"),
+      ),
+    ).toBe(`Closes #12\n\n${example}\n\n## Review log\n\n${FIX_BLOCK}`);
+  });
 
   it("writes the log after a code block below a paragraph's line numbered past one, which starts no list item", () => {
     const example = "Continue with step\n2. Run tests.\n\n   ```sh\nnpm test\n   ```";
