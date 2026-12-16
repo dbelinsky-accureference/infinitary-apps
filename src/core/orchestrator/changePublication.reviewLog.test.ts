@@ -39,7 +39,6 @@ describe("the Review log on a task's other pull request", () => {
         { reviewVerdict, reviewSha },
         { kind: "review", text: `review ${reviewVerdict}`, data: { reviewTaskId: "review" } },
       );
-    // The own pull request's review: a pass at a version pushed there, after a round never pushed.
     seedDelivery(at.tasks, "ab12cd34", {
       checks: { headSha: repaired, prNumber: 23, items: [], absenceDeclared: false },
     });
@@ -52,7 +51,6 @@ describe("the Review log on a task's other pull request", () => {
     expect(await at.service.publication.preparePresentation("ab12cd34", story)).toContain(
       "Prepared presentation 1 ",
     );
-    // The phone branch's pull request, opened where the project lives once its story was saved.
     at.forge.change = {
       ...at.forge.opened,
       number: 1413,

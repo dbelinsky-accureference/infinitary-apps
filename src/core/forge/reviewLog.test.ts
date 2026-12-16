@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { messageWithoutPresentation } from "./presentation";
 import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
 
-// The format is forge's `forge-pr log-round`: one collapsed block per round, oldest first.
 const fix: ReviewLogRound = {
   review: "review",
   verdict: "findings",

@@ -117,7 +117,11 @@ function reviewed(at: At, id = "review") {
 }
 
 const story = (at: At) => at.tasks.delivery.changePresentation(TASK)?.published?.region ?? "";
-const body = (at: At) => (at.change as ForgeChange).body ?? "";
+const opened = (at: At): ForgeChange => {
+  if (!at.change) throw new Error("the publication opened no change");
+  return at.change;
+};
+const body = (at: At) => opened(at).body ?? "";
 
 describe("the Review log a reviewed task's pull request keeps", () => {
   it("ends a story's first publication with the rounds recorded before it", async () => {
@@ -135,7 +139,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     await at.prepare();
     await at.publish();
     const published = at.tasks.delivery.changePresentation(TASK)?.published;
-    at.change = { ...(at.change as ForgeChange), body: `${body(at)}\n\nA person's closing note.` };
+    at.change = { ...opened(at), body: `${body(at)}\n\nA person's closing note.` };
     review.answer(ANSWER, PUBLIC_ANSWER);
     review.round("pass", []);
     await at.service.refreshReviewLog(TASK, at.forge);
@@ -224,7 +228,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     const review = reviewed(at);
     await at.prepare();
     await at.publish();
-    at.change = { ...(at.change as ForgeChange), body: story(at) };
+    at.change = { ...opened(at), body: story(at) };
     review.round("findings", [F1, F2], ACCOUNT);
     await at.service.refreshReviewLog(TASK, at.forge);
     expect(body(at)).toBe(`${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
@@ -249,7 +253,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       "~~~",
     ].join("\n");
     at.change = {
-      ...(at.change as ForgeChange),
+      ...opened(at),
       body: `Our template:\n\n${template}\n\n${story(at)}`,
     };
     await at.publish(1, undefined, { from: "Our template:", to: "The template we use:" });
@@ -299,7 +303,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
         "",
         "</details>",
       ].join("\n");
-      at.change = { ...(at.change as ForgeChange), body: `${story(at)}\n\n${byForge}` };
+      at.change = { ...opened(at), body: `${story(at)}\n\n${byForge}` };
       await at.publish(1, undefined, { from: "", to: "Closes #12" });
       expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${byForge}`);
     },
@@ -319,7 +323,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       "  </details>",
       "  ```",
     ].join("\n");
-    at.change = { ...(at.change as ForgeChange), body: `${item}\n\n${body(at)}` };
+    at.change = { ...opened(at), body: `${item}\n\n${body(at)}` };
     const once = `${item}\n\nCloses #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`;
     await at.publish();
     expect(body(at)).toBe(once);
@@ -391,7 +395,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     await at.service.refreshReviewLog(TASK, at.forge);
     expect(body(at)).toContain("BREAKING CHANGE: the old reader is gone\\.");
     expect(
-      (await at.service.assertPublished(TASK, at.change as ForgeChange, at.forge, 1)).squashMessage,
+      (await at.service.assertPublished(TASK, opened(at), at.forge, 1)).squashMessage,
     ).toBe(squash);
   });
 });
