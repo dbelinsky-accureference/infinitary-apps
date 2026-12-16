@@ -416,6 +416,14 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       "a closing fold tag inside an HTML comment",
       ["<div>", "<!--", "</details>", "-->", "Build finished.", "</div>"],
     ],
+    [
+      "a closing fold tag inside an HTML comment a blank line runs through",
+      ["<div>", "<!--", "", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+    [
+      "a closing fold tag inside an HTML comment a list item opens",
+      ["- <!--", "", "</details>", "-->", "Build finished."],
+    ],
   ])(
     "keeps a forge round whose findings hold %s together through an around edit",
     async (_, findings) => {
@@ -443,6 +451,16 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${byForge}`);
     },
   );
+
+  it("renames a person's Review log section whose quote holds a heading through an around edit", async () => {
+    const at = await arrange();
+    await at.prepare();
+    await at.publish();
+    const quote = "> ## QA handoff\n> Reviewed on a fresh install.";
+    at.change = { ...opened(at), body: `${story(at)}\n\n## Review log\n\n${quote}` };
+    await at.publish(1, undefined, { from: "## Review log", to: "## Manual review notes" });
+    expect(body(at)).toBe(`${story(at)}\n\n## Manual review notes\n\n${quote}`);
+  });
 
   it("keeps one log below a list item that opens with a code block, published again and again", async () => {
     const at = await arrange();

@@ -158,7 +158,6 @@ type Spot = { first: number; end: number; found: boolean };
 const BLANK_END = /(?:^|\n)\s*$/;
 const BLANK_START = /^\s*(?:\n|$)/;
 
-/** `body` with `log` at `spot`, an empty `log` taking a found one out. */
 function placed(body: string, spot: Spot, log: string): string {
   if (spot.found && log) return body.slice(0, spot.first) + log + body.slice(spot.end);
   if (!spot.found && !log) return body;
@@ -172,8 +171,9 @@ function placed(body: string, spot: Spot, log: string): string {
 }
 
 function spotOf(body: string): Spot {
-  const tops = blocks(body);
-  return logBounds(body, tops) ?? below(body, tops);
+  const events = tokens(body);
+  const tops = blocks(body, events);
+  return logBounds(body, tops, events) ?? below(body, tops);
 }
 
 /**
@@ -209,13 +209,19 @@ const LEAVES: ReadonlySet<string> = new Set([
   "gfmTable",
 ]);
 
-/** The description's top-level blocks as GitHub's CommonMark tokenizer reads them, tables and footnotes included. */
-function blocks(body: string): Block[] {
-  const events = postprocess(
+type Events = ReturnType<typeof postprocess>;
+
+/** `body` as GitHub's CommonMark tokenizer reads it, tables and footnotes included. */
+function tokens(body: string): Events {
+  return postprocess(
     parse({ extensions: [gfm()] })
       .document()
       .write(preprocess()(body, undefined, true)),
   );
+}
+
+/** The description's top-level blocks. */
+function blocks(body: string, events: Events = tokens(body)): Block[] {
   const found: Block[] = [];
   const open: string[] = [];
   let top: Block | undefined;
@@ -237,9 +243,9 @@ function blocks(body: string): Block[] {
           start: token.start.offset,
           end: 0,
         };
-    } else if (top && token.type === "atxHeadingSequence" && parent === "atxHeading")
+    } else if (top?.type === "atxHeading" && token.type === "atxHeadingSequence")
       top.level ??= token.end.offset - token.start.offset;
-    else if (top && token.type === "setextHeadingLineSequence")
+    else if (top?.type === "setextHeading" && token.type === "setextHeadingLineSequence")
       top.level = body[token.start.offset] === "=" ? 1 : 2;
     if (top && token.type === "codeFencedFence" && top.leaf) top.leaf.fences += 1;
     if (top && LEAVES.has(token.type) && (!parent || CONTAINERS.has(parent)))
@@ -276,7 +282,7 @@ function below(body: string, tops: readonly Block[]): Spot {
  * word in it is escaped, so anything else after it, such as a person's own
  * fold, ends it.
  */
-function logBounds(body: string, tops: readonly Block[]): Spot | undefined {
+function logBounds(body: string, tops: readonly Block[], events: Events): Spot | undefined {
   const lines = body.split("\n");
   const offsets: number[] = [];
   let offset = 0;
@@ -284,7 +290,7 @@ function logBounds(body: string, tops: readonly Block[]): Spot | undefined {
     offsets.push(offset);
     offset += line.length + 1;
   }
-  const folds = foldTags(body, tops);
+  const folds = foldTags(body, events);
   let found: Spot | undefined;
   tops.forEach((block, index) => {
     if (lines[block.first] !== HEADING) return;
@@ -327,27 +333,31 @@ const HTML_EVENTS: TokenizerCallbacks = {
 };
 
 /**
- * By line, how many `<details>` tags the top-level HTML blocks open less
- * those they close, read as an HTML tokenizer reads them, so a tag in a
- * comment or a sentence counts for nothing.
+ * By line, how many `<details>` tags the description opens less those it
+ * closes, read as a browser reads the page GitHub renders: one HTML
+ * tokenizer takes all its raw HTML in order, blocks and inline HTML at any
+ * depth, so a comment one block opens hides the tags past a blank line or a
+ * list's end until a later `-->` closes it, and a tag in code counts for
+ * nothing.
  */
-function foldTags(body: string, tops: readonly Block[]): ReadonlyMap<number, number> {
+function foldTags(body: string, events: Events): ReadonlyMap<number, number> {
+  // Everything but the raw HTML reads as spaces, which open and close no
+  // comment or tag, and keeps its line breaks, so offsets and lines stay the body's.
+  let html = "";
+  for (const [kind, token] of events)
+    if (kind === "enter" && (token.type === "htmlFlowData" || token.type === "htmlText"))
+      html +=
+        body.slice(html.length, token.start.offset).replace(/[^\n]/g, " ") +
+        body.slice(token.start.offset, token.end.offset);
   const net = new Map<number, number>();
-  for (const block of tops) {
-    if (block.type !== "htmlFlow") continue;
-    const html = body.slice(block.start, block.end);
-    const count = (by: number) => (start: number, end: number) => {
-      if (html.slice(start, end).toLowerCase() !== "details") return;
-      const line = block.first + (html.slice(0, start).match(/\n/g)?.length ?? 0);
-      net.set(line, (net.get(line) ?? 0) + by);
-    };
-    const tokenizer = new Tokenizer(
-      {},
-      { ...HTML_EVENTS, onopentagname: count(1), onclosetag: count(-1) },
-    );
-    tokenizer.write(html);
-    tokenizer.end();
-  }
+  const count = (by: number) => (start: number, end: number) => {
+    if (html.slice(start, end).toLowerCase() !== "details") return;
+    const line = html.slice(0, start).match(/\n/g)?.length ?? 0;
+    net.set(line, (net.get(line) ?? 0) + by);
+  };
+  const tokenizer = new Tokenizer({}, { ...HTML_EVENTS, onopentagname: count(1), onclosetag: count(-1) });
+  tokenizer.write(html);
+  tokenizer.end();
   return net;
 }
 

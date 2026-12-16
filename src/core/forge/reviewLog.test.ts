@@ -244,6 +244,14 @@ describe("the Review log on a pull request", () => {
     ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes ###`);
   });
 
+  it("keeps a person's Review log section whose quote holds a heading", () => {
+    const section = "Closes #24\n\n## Review log\n\n> ## QA handoff\n> Reviewed on a fresh install.";
+    expect(withoutReviewLog(section)).toBe(section);
+    expect(withReviewLog(section, [fix], "github", Infinity)).toBe(
+      `${section}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
   it.each([
     ["a longer fence than a line inside it", "````md\n```\n## Review log\n\n## Verification\n````"],
     ["a tilde fence", "~~~\n## Review log\n\n## Verification\n~~~"],
@@ -405,6 +413,14 @@ describe("the Review log on a pull request", () => {
       "a closing fold tag inside an HTML comment",
       ["<div>", "<!--", "</details>", "-->", "Build finished.", "</div>"],
     ],
+    [
+      "a closing fold tag inside an HTML comment a blank line runs through",
+      ["<div>", "<!--", "", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+    [
+      "a closing fold tag inside an HTML comment a list item opens",
+      ["- <!--", "", "</details>", "-->", "Build finished."],
+    ],
   ])("ends a forge round at its own closing fold, past %s in its findings", (_, findings) => {
     const byForge = [
       "## Review log",
@@ -424,6 +440,29 @@ describe("the Review log on a pull request", () => {
     ].join("\n");
     expect(withoutReviewLog(`Closes #24\n\n${byForge}\n\nA person's note.`)).toBe(
       "Closes #24\n\nA person's note.",
+    );
+  });
+
+  it("ends a forge round where GitHub does, at a closing fold tag a sentence's comment uncovers", () => {
+    const byForge = [
+      "## Review log",
+      "",
+      "<details>",
+      "<summary>Round 1: changes requested (1 blocking, 0 nits)</summary>",
+      "",
+      "<div>",
+      "<!--",
+      "",
+      "See <!-- the log --> below.",
+      "",
+      "</details>",
+      "",
+      "**Response**",
+      "",
+      "</details>",
+    ].join("\n");
+    expect(withoutReviewLog(`Closes #24\n\n${byForge}`)).toBe(
+      "Closes #24\n\n**Response**\n\n</details>",
     );
   });
 

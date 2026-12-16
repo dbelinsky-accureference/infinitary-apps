@@ -913,7 +913,8 @@ export class ChangePublication {
         });
       else if (!own) await this.selectOpened(record, forge, change, base);
       this.checks.noteChange(record.id, { change, forge });
-      // The published story's change now holds its rounds, which may leave the task's other pull requests.
+      // After the publication record names this change: the refresh finds each pull request by
+      // its record's branch and number, so the rounds move here from the task's other ones.
       if (usesStory)
         await presentations.refreshReviewLog(taskId, forge).catch((caught) => {
           console.warn("[crew] the pull requests' Review logs could not be written:", caught);
