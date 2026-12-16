@@ -11,11 +11,6 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { ForgeChange } from "../forge";
 import { seedTask } from "../tasks/seedTask";
 
-// Integration cohort (docs/test-cohorts.md): real git at the run's own
-// priority, as changePublication.stories.test.ts, whose fixture it shares;
-// each test, the first loading the file's modules, takes about 3 s here, so
-// vitest's 5 s default holds and the file sets no budget.
-
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -39,7 +34,6 @@ const PASSED = [
   "</details>",
 ].join("\n");
 
-/** The phone branch checked out beside the task's own pull request #23, which carries its published story, and a review of the task. */
 async function besideOwnPullRequest() {
   const delivering = await deliveringFromAnotherBranch();
   const { at, checkedOut } = delivering;
@@ -154,7 +148,52 @@ describe("the Review log on a task's other pull request", () => {
     );
   });
 
-  it("moves a pass recorded before its branch was pushed to that branch's pull request once it is published", async () => {
+  it.each([
+    ["recorded before its branch was pushed", repaired, undefined],
+    ["read on its branch at the task's own pull request's commit", original, phone],
+  ])(
+    "moves a pass %s to that branch's pull request as its story is published",
+    async (_, head, reviewBranch) => {
+      const { at, story, checkedOut, own, ownStory, changes } = await besideOwnPullRequest();
+      seedDelivery(
+        at.tasks,
+        "ab12cd34",
+        { reviewVerdict: "pass", reviewSha: head },
+        {
+          kind: "review",
+          text: "review pass",
+          data: { reviewTaskId: "review", ...(reviewBranch ? { reviewBranch } : {}) },
+        },
+      );
+      await at.service.publication.refreshReviewLog("ab12cd34");
+      expect(changes.get(own)?.body).toBe(`${ownStory}\n\n${PASSED}`);
+
+      checkedOut.head = head;
+      at.readHead.mockResolvedValue(head);
+      expect(
+        await at.service.publication.preparePresentation("ab12cd34", { ...story, head }),
+      ).toContain("Prepared presentation 1 ");
+      changes.set(phone, {
+        number: 1413,
+        url: "https://github.com/x/y/pull/1413",
+        branch: phone,
+        title: "feat: share the story",
+        body: "",
+        headSha: head,
+      });
+      expect(
+        await at.service.publication.open("ab12cd34", {
+          title: "feat: share the story",
+          presentation: 1,
+        }),
+      ).toContain(`A pull request for ${phone} is already open: pull request #1413`);
+      expect(changes.get(own)?.body).toBe(ownStory);
+      const body = changes.get(phone)?.body ?? "";
+      expect(body.slice(body.indexOf("## Review log"))).toBe(PASSED);
+    },
+  );
+
+  it("publishes a branch's story when the task's own pull request refuses its Review log's rewrite", async () => {
     const { at, story, checkedOut, own, ownStory, changes } = await besideOwnPullRequest();
     seedDelivery(
       at.tasks,
@@ -163,8 +202,14 @@ describe("the Review log on a task's other pull request", () => {
       { kind: "review", text: "review pass", data: { reviewTaskId: "review" } },
     );
     await at.service.publication.refreshReviewLog("ab12cd34");
-    expect(changes.get(own)?.body).toBe(`${ownStory}\n\n${PASSED}`);
-
+    const write = at.forge.updateChangeBody;
+    Object.assign(at.forge, {
+      updateChangeBody: async (change: ForgeChange, body: string) => {
+        if (change.branch === own) throw new Error("GitHub refused the write.");
+        await write?.(change, body);
+      },
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     checkedOut.head = repaired;
     at.readHead.mockResolvedValue(repaired);
     expect(
@@ -184,10 +229,15 @@ describe("the Review log on a task's other pull request", () => {
         presentation: 1,
       }),
     ).toContain(`A pull request for ${phone} is already open: pull request #1413`);
-    await at.service.publication.refreshReviewLog("ab12cd34");
-    expect(changes.get(own)?.body).toBe(ownStory);
-    const body = changes.get(phone)?.body ?? "";
-    expect(body.slice(body.indexOf("## Review log"))).toBe(PASSED);
+    expect(at.tasks.delivery.changePresentation("ab12cd34", phone)?.published).toMatchObject({
+      number: 1413,
+    });
+    expect(changes.get(own)?.body).toBe(`${ownStory}\n\n${PASSED}`);
+    expect(warn).toHaveBeenCalledWith(
+      "[crew] the pull requests' Review logs could not be written:",
+      new Error("GitHub refused the write."),
+    );
+    warn.mockRestore();
   });
 
   it.each([

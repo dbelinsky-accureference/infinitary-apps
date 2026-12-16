@@ -913,6 +913,11 @@ export class ChangePublication {
         });
       else if (!own) await this.selectOpened(record, forge, change, base);
       this.checks.noteChange(record.id, { change, forge });
+      // The published story's change now holds its rounds, which may leave the task's other pull requests.
+      if (usesStory)
+        await presentations?.refreshReviewLog(taskId, forge).catch((caught) => {
+          console.warn("[crew] the pull requests' Review logs could not be written:", caught);
+        });
       const next = [
         contributesUpstream(current.delivery?.contribution)
           ? CONTRIBUTION_DELIVERY_WORDS
