@@ -5,13 +5,8 @@ import {
   presentationMarkdownText,
 } from "./presentationText";
 
-/**
- * One review round as a pull request's Review log shows it (docs/forge.md,
- * "The Review log"): typed counts, and only words their author wrote to be
- * published there.
- */
 export type ReviewLogRound = {
-  /** Which review the round is of, to number its rounds; never written. */
+  /** Only numbers the rounds; never written. */
   review: string;
   verdict: string;
   /** The round's typed findings that block (`findingsBlock`) and the rest; absent when the record kept none. */
@@ -38,7 +33,6 @@ const NO_ANSWER = "No answer yet.";
 const NO_PUBLIC_ANSWER = "No public answer.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const FOLDED = "Folded to fit the description: the full findings and answer are in the app.";
-/** A round's title as the app and forge-pr write it: its number, verdict and counts. */
 const ROUND_TITLE =
   /^(?:Round \d+|Review \d+, round \d+): [^\n]+ \((?:\d+ blocking, \d+ nits?|counts not recorded)\)$/;
 const VERDICT_WORDS: Readonly<Record<string, string>> = {
@@ -84,7 +78,6 @@ export function withReviewLog(
   return placed(body, bounds, "");
 }
 
-/** `body` without its Review log: the words a squash may carry. */
 export function withoutReviewLog(body: string): string {
   body = body.replaceAll("\r\n", "\n");
   return placed(body, logBounds(body), "");
