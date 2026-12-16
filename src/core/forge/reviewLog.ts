@@ -221,7 +221,8 @@ function logBounds(body: string): Bounds | undefined {
  * marker, and closes at a line of its own character at least as long,
  * indented at most three spaces past its list item's words, or where its
  * list item or quote ends: a line indented less than the item's words, or
- * one no longer quoted. A comment opens at a line that starts, past at most
+ * one no longer quoted. An item's words start where the text on its marker
+ * line does, however far past them its fence is indented. A comment opens at a line that starts, past at most
  * three spaces, with `<!--` and closes at the first line holding `-->`, that
  * line included. CommonMark's fences within one list item or quote and its
  * comment blocks, not its whole reading.
@@ -230,6 +231,7 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
   let open:
     | ({ at: number } & ({ comment: true } | { marks: string; quoted: boolean; indent: number }))
     | undefined;
+  const items: number[] = [];
   const opaque = lines.map((line, at) => {
     if (open && "comment" in open) {
       if (line.includes("-->")) open = undefined;
@@ -244,6 +246,9 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
         open = undefined;
       return true;
     }
+    if (line.trim()) while ((items.at(-1) ?? 0) > lead) items.pop();
+    const item = /^\s*(?:[-+*]|\d{1,9}[.)]) {1,4}(?=\S)/.exec(line)?.[0];
+    if (item) items.push(item.length);
     if (/^ {0,3}<!--/.test(line)) {
       if (!line.includes("-->")) open = { at, comment: true };
       return true;
@@ -252,8 +257,9 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
     const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
     if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
     const quoted = prefix.includes(">");
-    const inItem = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
-    open = { at, marks, quoted, indent: inItem && !quoted ? prefix.length : 0 };
+    const words = /[-+*.)]\s/.test(prefix) ? prefix.length : (items.at(-1) ?? 0);
+    const indent = quoted ? 0 : prefix.length - words > 3 ? prefix.length : words;
+    open = { at, marks, quoted, indent };
     return true;
   });
   return { opaque, ...(open ? { open: open.at } : {}) };

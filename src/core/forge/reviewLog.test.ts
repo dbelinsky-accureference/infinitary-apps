@@ -253,6 +253,19 @@ describe("the Review log on a pull request", () => {
     );
   });
 
+  it.each([
+    ["an ordered", "1. Run it:"],
+    ["a bulleted", "- Run it:"],
+  ])(
+    "writes the log after %s list item's code block whose opening fence is indented past its closing fence",
+    (_, item) => {
+      const example = `${item}\n\n    \`\`\`md\n   npm run plan\n   \`\`\``;
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
   it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
     const byForge = [
       "## Review log",
