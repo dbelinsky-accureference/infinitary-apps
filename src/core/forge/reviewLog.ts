@@ -218,7 +218,10 @@ const THEMATIC_BREAK = /^\s*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
  * indented at most three spaces past those words, or where its list item or
  * quote ends: a line indented less than the item's words, or one no longer
  * quoted. An item's words start where the text on its marker line does,
- * however far past them its fence is indented. A comment opens at a line that
+ * however far past them its fence is indented, and a line numbered past 1
+ * right under a paragraph's line continues that paragraph, as CommonMark
+ * starts a list inside one only at item 1. Indentation counts in columns, a
+ * tab reaching the next multiple of four. A comment opens at a line that
  * starts, past at most three spaces, with `<!--` and closes at the first line
  * holding `-->`, that line included. CommonMark's fences within one list item
  * or quote and its comment blocks, not its whole reading.
@@ -228,7 +231,10 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
     | ({ at: number } & ({ comment: true } | { marks: string; quoted: boolean; indent: number }))
     | undefined;
   const items: number[] = [];
-  const opaque = lines.map((line, at) => {
+  // Where the words of the item holding the paragraph the previous line is in start.
+  let paragraph: number | undefined;
+  const opaque = lines.map((tabbed, at) => {
+    const line = inColumns(tabbed);
     if (open && "comment" in open) {
       if (line.includes("-->")) open = undefined;
       return true;
@@ -240,25 +246,49 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
       const close = /^(`{3,}|~{3,})\s*$/.exec(line.slice(lead))?.[1];
       if (close?.startsWith(open.marks) && (open.quoted || lead <= open.indent + 3))
         open = undefined;
+      paragraph = undefined;
       return true;
     }
     if (line.trim()) while ((items.at(-1) ?? 0) > lead) items.pop();
-    const item = /^\s*(?:[-+*]|\d{1,9}[.)]) {1,4}(?=\S)/.exec(line)?.[0];
-    if (item && !THEMATIC_BREAK.test(line)) items.push(item.length);
+    const item = /^\s*(?:[-+*]|(\d{1,9})[.)]) {1,4}(?=\S)/.exec(line);
+    const continues = paragraph !== undefined && lead >= paragraph && Number(item?.[1] ?? 1) !== 1;
+    const starts = item !== null && !continues && !THEMATIC_BREAK.test(line);
+    if (starts) items.push(item[0].length);
     if (/^ {0,3}<!--/.test(line)) {
       if (!line.includes("-->")) open = { at, comment: true };
+      paragraph = undefined;
       return true;
     }
+    const container = items.at(-1) ?? 0;
     const fence = /^((?:\s*(?:>|(?:[-+*]|\d{1,9}[.)])\s))*\s*)(`{3,}|~{3,})(.*)$/.exec(line);
     const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
-    if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
     const quoted = prefix.includes(">");
-    const words = /[-+*.)]\s/.test(prefix) ? prefix.length : (items.at(-1) ?? 0);
-    if (!quoted && prefix.length - words > 3) return false;
+    const words = /[-+*.)]\s/.test(prefix) ? prefix.length : container;
+    if (
+      !fence ||
+      (marks[0] === "`" && rest.includes("`")) ||
+      (!quoted && prefix.length - words > 3)
+    ) {
+      paragraph =
+        !line.trim() || THEMATIC_BREAK.test(line) || /^\s*#{1,6}(?:\s|$)/.test(line)
+          ? undefined
+          : starts
+            ? container
+            : (paragraph ?? (lead - container > 3 ? undefined : container));
+      return false;
+    }
     open = { at, marks, quoted, indent: quoted ? 0 : words };
+    paragraph = undefined;
     return true;
   });
   return { opaque, ...(open ? { open: open.at } : {}) };
+}
+
+/** `line` with each tab widened to the next multiple of four columns, as CommonMark reads indentation. */
+function inColumns(line: string): string {
+  let columns = "";
+  for (const char of line) columns += char === "\t" ? " ".repeat(4 - (columns.length % 4)) : char;
+  return columns;
 }
 
 function nothingUnder(lines: readonly string[], at: number): boolean {

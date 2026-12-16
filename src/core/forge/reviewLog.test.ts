@@ -323,7 +323,7 @@ describe("the Review log on a pull request", () => {
 
   it.each([
     ["at the top", "An example:\n\n    ```sh\nnpm test\n    ```"],
-    ["past a list item's words", "- Run it:\n\n  ```sh\nnpm test\n    ```"],
+    ["past a list item's words", "- Run it:\n\n      ```sh\n      npm test\n      ```"],
   ])(
     "writes the log after a fence indented as code %s, which opens no code block",
     (_, example) => {
@@ -332,6 +332,20 @@ describe("the Review log on a pull request", () => {
       );
     },
   );
+
+  it("writes the log after a code block below a paragraph's line numbered past one, which starts no list item", () => {
+    const example = "Continue with step\n2. Run tests.\n\n   ```sh\nnpm test\n   ```";
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("reads a tab in a list item's code block as indentation to the next four columns", () => {
+    const example = "- Run tests:\n\n  ```sh\n\tnpm test\n  ```";
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
 
   it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
     const byForge = [
