@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import {
   deliveringFromAnotherBranch,
@@ -10,6 +11,7 @@ import {
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { ForgeChange } from "../forge";
 import { seedTask } from "../tasks/seedTask";
+import { checkedOutRefFor } from "../workspace/workspaceService";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -192,6 +194,67 @@ describe("the Review log on a task's other pull request", () => {
       expect(body.slice(body.indexOf("## Review log"))).toBe(PASSED);
     },
   );
+
+  it("moves a pass to the pull request open_change opens for its branch", async () => {
+    const { at, story, checkedOut, own, ownStory, changes } = await besideOwnPullRequest();
+    const dir = at.repos.get(at.tasks.get("ab12cd34")?.repoId ?? "")?.path ?? "";
+    const git = (...args: string[]) =>
+      execFileSync("git", [
+        "-C",
+        dir,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@localhost",
+        ...args,
+      ])
+        .toString()
+        .trim();
+    // The pushed phone branch, which the host brings home to the task's own ref for it.
+    const base = git("rev-parse", "HEAD");
+    const head = git("commit-tree", "HEAD^{tree}", "-p", base, "-m", "feat: share the story");
+    at.bringBranchHome.mockImplementation(async () => {
+      git("update-ref", checkedOutRefFor("ab12cd34"), head);
+      return "";
+    });
+    seedDelivery(
+      at.tasks,
+      "ab12cd34",
+      { reviewVerdict: "pass", reviewSha: head },
+      { kind: "review", text: "review pass", data: { reviewTaskId: "review" } },
+    );
+    await at.service.publication.refreshReviewLog("ab12cd34");
+    expect(changes.get(own)?.body).toBe(`${ownStory}\n\n${PASSED}`);
+
+    checkedOut.head = head;
+    at.readHead.mockResolvedValue(head);
+    expect(
+      await at.service.publication.preparePresentation("ab12cd34", { ...story, base, head }),
+    ).toContain("Prepared presentation 1 ");
+    Object.assign(at.forge, {
+      openChange: async (input: { branch: string; title: string; body: string }) => {
+        const opened = {
+          number: 1413,
+          url: "https://github.com/x/y/pull/1413",
+          branch: input.branch,
+          title: input.title,
+          body: input.body,
+          headSha: head,
+        };
+        changes.set(input.branch, opened);
+        return { ...opened };
+      },
+    });
+    expect(
+      await at.service.publication.open("ab12cd34", {
+        title: "feat: share the story",
+        presentation: 1,
+      }),
+    ).toContain("Opened pull request #1413");
+    expect(changes.get(own)?.body).toBe(ownStory);
+    const body = changes.get(phone)?.body ?? "";
+    expect(body.slice(body.indexOf("## Review log"))).toBe(PASSED);
+  });
 
   it("publishes a branch's story when the task's own pull request refuses its Review log's rewrite", async () => {
     const { at, story, checkedOut, own, ownStory, changes } = await besideOwnPullRequest();
