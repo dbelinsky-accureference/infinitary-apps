@@ -1,5 +1,5 @@
 import type { ReviewFinding } from "@shared/rigor";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { arrange, BRANCH, HEAD, TASK } from "../../../tests/helpers/changePresentationsHarness";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
@@ -116,6 +116,20 @@ function reviewed(at: At, id = "review") {
   };
 }
 
+/** Holds the forge's next description write until the returned call releases it. */
+function holdNextWrite(at: At): () => void {
+  const write = at.update.getMockImplementation();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  at.update.mockImplementationOnce(async (...args) => {
+    await held;
+    await write?.(...args);
+  });
+  return release;
+}
+
 const story = (at: At) => at.tasks.delivery.changePresentation(TASK)?.published?.region ?? "";
 const opened = (at: At): ForgeChange => {
   if (!at.change) throw new Error("the publication opened no change");
@@ -221,6 +235,69 @@ describe("the Review log a reviewed task's pull request keeps", () => {
         "</details>",
       ].join("\n")}`,
     );
+  });
+
+  it("writes the builder's answer returned while the round's write was still on its way", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const sent = at.update.mock.calls.length;
+    const release = holdNextWrite(at);
+    review.round("findings", [F1, F2], ACCOUNT);
+    const round = at.service.refreshReviewLog(TASK, at.forge);
+    await vi.waitFor(() => expect(at.update).toHaveBeenCalledTimes(sent + 1));
+    review.answer(ANSWER, PUBLIC_ANSWER);
+    const answer = at.service.refreshReviewLog(TASK, at.forge);
+    release();
+    await Promise.all([round, answer]);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE.replace("No answer yet.", "Awaited the flush\\.")}`,
+    );
+    expect(at.update).toHaveBeenCalledTimes(sent + 2);
+  });
+
+  it("writes once more for every rewrite asked for while one is on its way", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const sent = at.update.mock.calls.length;
+    const release = holdNextWrite(at);
+    const reads = vi.spyOn(at.forge, "changeFor");
+    review.round("findings", [F1, F2], ACCOUNT);
+    const first = at.service.refreshReviewLog(TASK, at.forge);
+    await vi.waitFor(() => expect(at.update).toHaveBeenCalledTimes(sent + 1));
+    review.answer(ANSWER, PUBLIC_ANSWER);
+    const later = [at.service.refreshReviewLog(TASK, at.forge)];
+    review.round("pass", []);
+    later.push(
+      at.service.refreshReviewLog(TASK, at.forge),
+      at.service.refreshReviewLog(TASK, at.forge),
+    );
+    release();
+    await Promise.all([first, ...later]);
+    expect(reads).toHaveBeenCalledTimes(2);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE.replace("No answer yet.", "Awaited the flush\\.")}\n\n${ROUND_TWO}`,
+    );
+    expect(at.update).toHaveBeenCalledTimes(sent + 2);
+  });
+
+  it("waits for a story's publication on its way and then writes the round recorded meanwhile", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const release = holdNextWrite(at);
+    const sent = at.update.mock.calls.length;
+    const publication = at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    await vi.waitFor(() => expect(at.update).toHaveBeenCalledTimes(sent + 1));
+    review.round("findings", [F1, F2], ACCOUNT);
+    const round = at.service.refreshReviewLog(TASK, at.forge);
+    release();
+    await Promise.all([publication, round]);
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
   });
 
   it("adds the first words around a story that gained a log, which an around edit never reads", async () => {

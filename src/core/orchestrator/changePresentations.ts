@@ -75,6 +75,7 @@ import { requireNamed } from "../workspace/naming";
 import { releaseClosedStoryPull } from "./closedStoryPull";
 import type { PublicationOpening } from "./publicationOpening";
 import { type ReviewHistoryReader, withReviewRounds } from "./reviewHistory";
+import { ReviewLogRefresh } from "./reviewLogRefresh";
 import { sameStoryWords, shownRevision } from "./storyRevisions";
 import { filledSections, type RankedCardSection, unansweredAsk } from "./storySections";
 import { StoryValidation, withKeptEvidence } from "./storyValidation";
@@ -148,7 +149,11 @@ export const parseStory = (input: unknown): ChangePresentation =>
 
 export class ChangePresentations {
   private readonly proof: StoryValidation;
-  private readonly active = new Map<string, ReadonlySet<string>>();
+  private readonly active = new Map<
+    string,
+    { staged: ReadonlySet<string>; ended: Promise<void> }
+  >();
+  private readonly reviewLog: ReviewLogRefresh;
 
   constructor(
     private readonly options: {
@@ -189,6 +194,14 @@ export class ChangePresentations {
     },
   ) {
     this.proof = new StoryValidation((id) => options.tasks.get(id), options.mediaDir);
+    this.reviewLog = new ReviewLogRefresh({
+      tasks: options.tasks,
+      queued: async (taskId, write) => {
+        for (let held = this.active.get(taskId); held; held = this.active.get(taskId))
+          await held.ended;
+        await this.serial(taskId, write);
+      },
+    });
   }
 
   /**
@@ -937,29 +950,8 @@ export class ChangePresentations {
     });
   }
 
-  /** Rewrite only the Review log on each change whose story was published (docs/forge.md). */
-  async refreshReviewLog(taskId: string, forge: Forge): Promise<void> {
-    if (forge.storyInComment || !forge.updateChangeBody) return;
-    const record = this.options.tasks.get(taskId);
-    if (!record) return;
-    for (const ledger of storyLedgers(record.delivery)) {
-      const published = ledger.published;
-      const story = ledger.revisions.find((saved) => saved.revision === published?.revision);
-      const destination = story?.destination;
-      if (!published || !destination || ledger.forkNumber !== undefined) continue;
-      if (!hostedPresentation(destination)) continue;
-      const branch = ledger.branch ?? record.branch;
-      await this.serial(taskId, async () => {
-        const change = await forge.changeFor(branch);
-        if (!change || change.number !== published.number) return;
-        const now = presentationLines(change.body ?? "");
-        const body = withReviewRounds(this.options.tasks, taskId, now, destination, {
-          branch,
-          head: published.head,
-        });
-        if (body !== now) await forge.updateChangeBody?.(change, body);
-      });
-    }
+  refreshReviewLog(taskId: string, forge: Forge): Promise<void> {
+    return this.reviewLog.refresh(taskId, forge);
   }
 
   /** Send each selected file once, by its receipt; a failed or uncertain upload stops before any write. */
@@ -1379,7 +1371,7 @@ export class ChangePresentations {
     for (const asset of assets) {
       if (
         kept.has(asset.file) ||
-        this.active.get(taskId)?.has(asset.file) ||
+        this.active.get(taskId)?.staged.has(asset.file) ||
         !asset.file.startsWith(`${taskId}-`) ||
         !/^[A-Za-z0-9_-]+\.(png|jpg|webp|mp4)$/.test(asset.file)
       )
@@ -1749,11 +1741,16 @@ export class ChangePresentations {
   ): Promise<T> {
     if (this.active.has(taskId))
       throw new Error("A story operation is already in progress for this task.");
-    this.active.set(taskId, new Set(staged.map((asset) => asset.file)));
+    let end = () => {};
+    const ended = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    this.active.set(taskId, { staged: new Set(staged.map((asset) => asset.file)), ended });
     try {
       return await run();
     } finally {
       this.active.delete(taskId);
+      end();
     }
   }
 }
