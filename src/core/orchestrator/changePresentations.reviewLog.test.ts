@@ -549,6 +549,8 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       "Continue with step\n2. Run tests.\n\n   ```sh\nnpm test\n   ```",
     ],
     ["a list item, indented with a tab", "- Run tests:\n\n  ```sh\n\tnpm test\n  ```"],
+    ["a list item, indented past a tab", "- Run tests:\n\n   \t```sh\n  npm test\n  ```"],
+    ["a list item inside another", "- - Run tests:\n\n    ```sh\n    npm test\n      ```"],
   ])("keeps a code block under %s whole through a footer edit", async (_, example) => {
     const at = await arrange();
     const review = reviewed(at);

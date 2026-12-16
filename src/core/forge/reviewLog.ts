@@ -212,12 +212,14 @@ const THEMATIC_BREAK = /^\s*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 
 /**
  * Which lines are opaque to the log, a fenced code block's or an HTML
- * comment's, and the line that opens one the body leaves open. A fence opens
+ * comment's, and the line that opens one the body leaves open, or for a
+ * fence in a list item the line that list starts at, so the log above it
+ * leaves the item and its block together. A fence opens
  * after a list item's or quote's marker or at most three spaces past its list
  * item's words, and closes at a line of its own character at least as long,
  * indented at most three spaces past those words, or where its list item or
  * quote ends: a line indented less than the item's words, or one no longer
- * quoted. An item's words start where the text on its marker line does,
+ * quoted. Each marker on a line starts an item, whose words start past it,
  * however far past them its fence is indented, and a line numbered past 1
  * right under a paragraph's line continues that paragraph, as CommonMark
  * starts a list inside one only at item 1. Indentation counts in columns, a
@@ -231,6 +233,8 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
     | ({ at: number } & ({ comment: true } | { marks: string; quoted: boolean; indent: number }))
     | undefined;
   const items: number[] = [];
+  // The line the outermost list item the scan is inside starts at.
+  let list = 0;
   // Where the words of the item holding the paragraph the previous line is in start.
   let paragraph: number | undefined;
   const opaque = lines.map((tabbed, at) => {
@@ -250,10 +254,14 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
       return true;
     }
     if (line.trim()) while ((items.at(-1) ?? 0) > lead) items.pop();
-    const item = /^\s*(?:[-+*]|(\d{1,9})[.)]) {1,4}(?=\S)/.exec(line);
-    const continues = paragraph !== undefined && lead >= paragraph && Number(item?.[1] ?? 1) !== 1;
-    const starts = item !== null && !continues && !THEMATIC_BREAK.test(line);
-    if (starts) items.push(item[0].length);
+    const markers = /^\s*(?:(?:[-+*]|\d{1,9}[.)]) {1,4})+(?=\S)/.exec(line)?.[0];
+    const number = /^\s*(\d{1,9})[.)]/.exec(line)?.[1];
+    const continues = paragraph !== undefined && lead >= paragraph && Number(number ?? 1) !== 1;
+    const starts = markers !== undefined && !continues && !THEMATIC_BREAK.test(line);
+    if (starts && items.length === 0) list = at;
+    if (starts)
+      for (const marker of markers.slice(lead).matchAll(/(?:[-+*]|\d{1,9}[.)]) {1,4}/g))
+        items.push(lead + marker.index + marker[0].length);
     if (/^ {0,3}<!--/.test(line)) {
       if (!line.includes("-->")) open = { at, comment: true };
       paragraph = undefined;
@@ -275,7 +283,12 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
       else paragraph ??= lead - container > 3 ? undefined : container;
       return false;
     }
-    open = { at, marks, quoted, indent: quoted ? 0 : words };
+    open = {
+      at: !quoted && items.length > 0 ? list : at,
+      marks,
+      quoted,
+      indent: quoted ? 0 : words,
+    };
     paragraph = undefined;
     return true;
   });

@@ -276,6 +276,7 @@ describe("the Review log on a pull request", () => {
   it.each([
     ["a fence", "```\n## Review log\n\nAn example left open."],
     ["a list item's fence", "- ```md\n  ## Review log"],
+    ["a list item's indented fence", "- Run tests:\n\n    ```sh\n  npm test"],
     ["an HTML comment", "<!--\n## Review log\n\n## Verification"],
   ])(
     "writes the log above %s the description leaves open, once however often it is written",
@@ -340,8 +341,20 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it("reads a tab in a list item's code block as indentation to the next four columns", () => {
-    const example = "- Run tests:\n\n  ```sh\n\tnpm test\n  ```";
+  it.each([
+    ["at the start of a line", "- Run tests:\n\n  ```sh\n\tnpm test\n  ```"],
+    ["one column short of a stop", "- Run tests:\n\n   \t```sh\n  npm test\n  ```"],
+  ])(
+    "reads a tab %s in a list item's code block as indentation to the next four columns",
+    (_, example) => {
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
+  it("writes the log after a code block in a list item opened inside another on the same line", () => {
+    const example = "- - Run tests:\n\n    ```sh\n    npm test\n      ```";
     expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
       `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
     );
