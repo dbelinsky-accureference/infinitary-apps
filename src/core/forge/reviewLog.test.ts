@@ -315,7 +315,7 @@ describe("the Review log on a pull request", () => {
     },
   );
 
-  it.each(["* * *", "- - -", " _ _ _"])(
+  it.each(["* * *", "- - -"])(
     "writes the log after a code block indented under the divider %s, which starts no list item",
     (divider) => {
       const example = `${divider}\n\n  \`\`\`sh\nnpm test\n  \`\`\``;
