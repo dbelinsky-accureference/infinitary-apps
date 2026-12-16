@@ -151,7 +151,7 @@ export class ChangePresentations {
   private readonly proof: StoryValidation;
   private readonly active = new Map<
     string,
-    { staged: ReadonlySet<string>; ended: Promise<void> }
+    { staged: ReadonlySet<string>; ended: Promise<void>; logOnly: boolean }
   >();
   private readonly reviewLog: ReviewLogRefresh;
 
@@ -199,7 +199,7 @@ export class ChangePresentations {
       queued: async (taskId, write) => {
         for (let held = this.active.get(taskId); held; held = this.active.get(taskId))
           await held.ended;
-        await this.serial(taskId, write);
+        await this.serial(taskId, write, [], true);
       },
     });
   }
@@ -1738,14 +1738,18 @@ export class ChangePresentations {
     taskId: string,
     run: () => Promise<T>,
     staged: PresentationAsset[] = [],
+    logOnly = false,
   ): Promise<T> {
+    // A Review log rewrite is the host's own and short, so a story operation waits it out.
+    for (let held = this.active.get(taskId); held?.logOnly; held = this.active.get(taskId))
+      await held.ended;
     if (this.active.has(taskId))
       throw new Error("A story operation is already in progress for this task.");
     let end = () => {};
     const ended = new Promise<void>((resolve) => {
       end = resolve;
     });
-    this.active.set(taskId, { staged: new Set(staged.map((asset) => asset.file)), ended });
+    this.active.set(taskId, { staged: new Set(staged.map((asset) => asset.file)), ended, logOnly });
     try {
       return await run();
     } finally {

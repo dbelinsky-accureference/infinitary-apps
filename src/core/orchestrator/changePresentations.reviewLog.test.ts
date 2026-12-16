@@ -300,6 +300,22 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
   });
 
+  it("publishes a story asked for while a round's write is on its way once that write ends", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const sent = at.update.mock.calls.length;
+    const release = holdNextWrite(at);
+    review.round("findings", [F1, F2], ACCOUNT);
+    const round = at.service.refreshReviewLog(TASK, at.forge);
+    await vi.waitFor(() => expect(at.update).toHaveBeenCalledTimes(sent + 1));
+    const publication = at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    release();
+    await Promise.all([round, publication]);
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`);
+  });
+
   it("adds the first words around a story that gained a log, which an around edit never reads", async () => {
     const at = await arrange();
     const review = reviewed(at);
