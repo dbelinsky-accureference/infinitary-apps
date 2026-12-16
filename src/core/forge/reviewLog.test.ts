@@ -177,7 +177,6 @@ describe("the Review log on a pull request", () => {
   it.each([
     ["a longer fence than a line inside it", "````md\n```\n## Review log\n\n## Verification\n````"],
     ["a tilde fence", "~~~\n## Review log\n\n## Verification\n~~~"],
-    ["a fence its example never closes", "Template:\n\n```\n## Review log"],
     ["a fence past a line indented as code", "```\n    ```\n## Review log\n\n## Verification\n```"],
     [
       "a fence below a list item's own code block",
@@ -189,6 +188,44 @@ describe("the Review log on a pull request", () => {
       `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
     );
   });
+
+  it.each([
+    ["an HTML comment", "<!-- Fill in each section.\n## Review log\n\n## Verification\n-->"],
+    [
+      "an indented HTML comment",
+      "   <!--\n## Review log\n\n<details>\n<summary>Round 1: passed (0 blocking, 0 nits)</summary>\n</details>\n-->",
+    ],
+  ])("keeps a heading or a round inside %s out of the log", (_, comment) => {
+    expect(withoutReviewLog(comment)).toBe(comment);
+    expect(withReviewLog(comment, [fix], "github", Infinity)).toBe(
+      `${comment}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it("ends an HTML comment on the line that closes it, its opening line included", () => {
+    const comment = "<!-- A note to the reviewer. -->";
+    expect(withReviewLog(`${comment}\n\n## Review log\n`, [fix], "github", Infinity)).toBe(
+      `${comment}\n\n## Review log\n\n${FIX_BLOCK}\n`,
+    );
+  });
+
+  it.each([
+    ["a fence", "```\n## Review log\n\nAn example left open."],
+    ["a list item's fence", "- ```md\n  ## Review log"],
+    ["an HTML comment", "<!--\n## Review log\n\n## Verification"],
+  ])(
+    "writes the log above %s the description leaves open, once however often it is written",
+    (_, open) => {
+      const once = withReviewLog(`Closes #24\n\n${open}`, [fix], "github", Infinity);
+      expect(once).toBe(`Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${open}`);
+      const twice = withReviewLog(once, [fix, held], "github", Infinity);
+      expect(twice).toBe(`Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${HELD_BLOCK}\n\n${open}`);
+      expect(withReviewLog(open, [fix], "github", Infinity)).toBe(
+        `## Review log\n\n${FIX_BLOCK}\n\n${open}`,
+      );
+      expect(withoutReviewLog(twice)).toBe(`Closes #24\n\n${open}`);
+    },
+  );
 
   it("ends a list item's code block its fence leaves open where the item ends", () => {
     const item = "- ```\n  An example left open.";

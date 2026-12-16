@@ -153,8 +153,20 @@ function publicWords(words: string): string {
 
 type Bounds = { first: number; end: number };
 
+/**
+ * `body` with `log` in place of the one `bounds` holds, else at its end, or
+ * above the code block or HTML comment the body leaves open, whose lines stay
+ * as they are.
+ */
 function placed(body: string, bounds: Bounds | undefined, log: string): string {
-  if (!bounds) return log ? [body.trimEnd(), log].filter(Boolean).join("\n\n") : body;
+  if (!bounds) {
+    if (!log) return body;
+    const lines = body.split("\n");
+    const open = opaqueLines(lines).open;
+    if (open === undefined) return [body.trimEnd(), log].filter(Boolean).join("\n\n");
+    const above = lines.slice(0, open).join("\n").replace(/\n*$/, "");
+    return [above, log, lines.slice(open).join("\n")].filter(Boolean).join("\n\n");
+  }
   if (log) return body.slice(0, bounds.first) + log + body.slice(bounds.end);
   return [body.slice(0, bounds.first).trimEnd(), body.slice(bounds.end).trimStart()]
     .filter(Boolean)
@@ -177,7 +189,7 @@ function logBounds(body: string): Bounds | undefined {
     starts.push(offset);
     offset += line.length + 1;
   }
-  const code = inCode(lines);
+  const code = opaqueLines(lines).opaque;
   let found: Bounds | undefined;
   lines.forEach((line, index) => {
     if (line !== HEADING || code[index]) return;
@@ -196,17 +208,26 @@ function logBounds(body: string): Bounds | undefined {
 }
 
 /**
- * Which lines are a fenced code block's, its fences included. A fence opens
+ * Which lines are opaque to the log, a fenced code block's or an HTML
+ * comment's, and the line that opens one the body leaves open. A fence opens
  * at the start of a line, after indentation or a list item's or quote's
  * marker, and closes at a line of its own character at least as long,
  * indented at most three spaces past its list item's words, or where its
  * list item or quote ends: a line indented less than the item's words, or
- * one no longer quoted. CommonMark's fences within one list item or quote,
- * not its whole reading.
+ * one no longer quoted. A comment opens at a line that starts, past at most
+ * three spaces, with `<!--` and closes at the first line holding `-->`, that
+ * line included. CommonMark's fences within one list item or quote and its
+ * comment blocks, not its whole reading.
  */
-function inCode(lines: readonly string[]): boolean[] {
-  let open: { marks: string; quoted: boolean; indent: number } | undefined;
-  return lines.map((line) => {
+function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: number } {
+  let open:
+    | ({ at: number } & ({ comment: true } | { marks: string; quoted: boolean; indent: number }))
+    | undefined;
+  const opaque = lines.map((line, at) => {
+    if (open && "comment" in open) {
+      if (line.includes("-->")) open = undefined;
+      return true;
+    }
     const lead = (open?.quoted ? /^[\s>]*/ : /^\s*/).exec(line)?.[0].length ?? 0;
     if (open && line.trim() && (open.quoted ? !/^\s*>/.test(line) : lead < open.indent))
       open = undefined;
@@ -216,14 +237,19 @@ function inCode(lines: readonly string[]): boolean[] {
         open = undefined;
       return true;
     }
+    if (/^ {0,3}<!--/.test(line)) {
+      if (!line.includes("-->")) open = { at, comment: true };
+      return true;
+    }
     const fence = /^((?:\s*(?:>|(?:[-+*]|\d{1,9}[.)])\s))*\s*)(`{3,}|~{3,})(.*)$/.exec(line);
     const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
     if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
     const quoted = prefix.includes(">");
     const inItem = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
-    open = { marks, quoted, indent: inItem && !quoted ? prefix.length : 0 };
+    open = { at, marks, quoted, indent: inItem && !quoted ? prefix.length : 0 };
     return true;
   });
+  return { opaque, ...(open ? { open: open.at } : {}) };
 }
 
 function nothingUnder(lines: readonly string[], at: number): boolean {

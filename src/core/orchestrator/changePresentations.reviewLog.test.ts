@@ -265,6 +265,44 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     );
   });
 
+  it("keeps a template's HTML comment byte for byte and writes a visible log after it", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const comment = "<!-- Our template:\n## Review log\n\n## Verification\n-->";
+    at.change = { ...opened(at), body: `${comment}\n\n${body(at)}` };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `${comment}\n\nCloses #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`,
+    );
+    expect(body(at).indexOf("\n## Review log\n\n<details>")).toBeGreaterThan(
+      body(at).indexOf("-->"),
+    );
+  });
+
+  it("writes one log above a code block the description leaves open, however often it is written", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const open = "```markdown\n## Review log\n\nAn example left open.";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${open}` };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const once = `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}`;
+    expect(body(at)).toBe(`${once}\n\n${open}`);
+    review.round("pass", []);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(`${once}\n\n${ROUND_TWO}\n\n${open}`);
+    expect(
+      body(at)
+        .slice(0, -open.length)
+        .match(/^## Review log$/gm),
+    ).toHaveLength(1);
+  });
+
   it.each([
     [
       "a fold of their own",
@@ -394,8 +432,8 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     review.round("pass", []);
     await at.service.refreshReviewLog(TASK, at.forge);
     expect(body(at)).toContain("BREAKING CHANGE: the old reader is gone\\.");
-    expect(
-      (await at.service.assertPublished(TASK, opened(at), at.forge, 1)).squashMessage,
-    ).toBe(squash);
+    expect((await at.service.assertPublished(TASK, opened(at), at.forge, 1)).squashMessage).toBe(
+      squash,
+    );
   });
 });
