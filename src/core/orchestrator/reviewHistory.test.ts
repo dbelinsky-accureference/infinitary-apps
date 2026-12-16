@@ -378,7 +378,10 @@ describe("the review history the app writes (INF-993)", () => {
     const validation = tasks.get("builder")?.delivery?.liveValidation;
     if (!validation) throw new Error("the builder's proof was not seeded");
     const THIRD = "9f0e8d7c6b5a49382716059f0e8d7c6b5a493827";
-    const { findings: _, ...clear } = { ...typedReview(THIRD, 3, [], 13_500), code: "clear" };
+    const { findings: _, ...clear } = {
+      ...typedReview(THIRD, 3, [], 13_500),
+      code: "clear" as const,
+    };
     seedDelivery(tasks, "builder", {
       liveValidation: { ...validation, reviews: [...validation.reviews, clear] },
     });
