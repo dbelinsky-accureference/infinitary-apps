@@ -269,12 +269,10 @@ function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: numb
       (marks[0] === "`" && rest.includes("`")) ||
       (!quoted && prefix.length - words > 3)
     ) {
-      paragraph =
-        !line.trim() || THEMATIC_BREAK.test(line) || /^\s*#{1,6}(?:\s|$)/.test(line)
-          ? undefined
-          : starts
-            ? container
-            : (paragraph ?? (lead - container > 3 ? undefined : container));
+      const text = line.trim() && !THEMATIC_BREAK.test(line) && !/^\s*#{1,6}(?:\s|$)/.test(line);
+      if (!text) paragraph = undefined;
+      else if (starts) paragraph = container;
+      else paragraph ??= lead - container > 3 ? undefined : container;
       return false;
     }
     open = { at, marks, quoted, indent: quoted ? 0 : words };
