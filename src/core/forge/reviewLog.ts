@@ -1,6 +1,6 @@
 import type { ChangeRequestKind } from "@shared/forgeKinds";
-import { fromMarkdown } from "mdast-util-from-markdown";
-import { gfmFromMarkdown } from "mdast-util-gfm";
+import { Tokenizer, type TokenizerCallbacks } from "htmlparser2";
+import { parse, postprocess, preprocess } from "micromark";
 import { gfm } from "micromark-extension-gfm";
 import {
   presentationFold,
@@ -59,7 +59,7 @@ export function withReviewLog(
 ): string {
   body = body.replaceAll("\r\n", "\n");
   if (rounds.length === 0) return withoutReviewLog(body);
-  const bounds = logBounds(body);
+  const spot = spotOf(body);
   const titles = roundTitles(rounds, format);
   const full = rounds.map((round, index) =>
     presentationFold(format, titles[index] ?? "", roundBody(round)),
@@ -68,22 +68,22 @@ export function withReviewLog(
   const size = (text: string) => Array.from(text).length;
   // Each block adds its own characters and the blank line before it.
   let total =
-    size(placed(body, bounds, HEADING)) + full.reduce((sum, block) => sum + size(block) + 2, 0);
+    size(placed(body, spot, HEADING)) + full.reduce((sum, block) => sum + size(block) + 2, 0);
   for (let cut = 0; cut <= rounds.length; cut += 1) {
     if (total <= limit)
       return placed(
         body,
-        bounds,
+        spot,
         [HEADING, ...folded.slice(0, cut), ...full.slice(cut)].join("\n\n"),
       );
     total += size(folded[cut] ?? "") - size(full[cut] ?? "");
   }
-  return placed(body, bounds, "");
+  return placed(body, spot, "");
 }
 
 export function withoutReviewLog(body: string): string {
   body = body.replaceAll("\r\n", "\n");
-  return placed(body, logBounds(body), "");
+  return placed(body, spotOf(body), "");
 }
 
 /**
@@ -93,9 +93,10 @@ export function withoutReviewLog(body: string): string {
  */
 export function besideReviewLog(body: string, edit: (words: string) => string): string {
   body = body.replaceAll("\r\n", "\n");
-  const bounds = logBounds(body);
-  if (!bounds) return edit(body);
-  return placed(edit(placed(body, bounds, "")), undefined, body.slice(bounds.first, bounds.end));
+  const spot = spotOf(body);
+  if (!spot.found) return edit(body);
+  const words = edit(placed(body, spot, ""));
+  return placed(words, below(words, blocks(words)), body.slice(spot.first, spot.end));
 }
 
 function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKind): string[] {
@@ -147,98 +148,135 @@ function publicWords(words: string): string {
     .join("\\\n");
 }
 
-type Bounds = { first: number; end: number };
+/**
+ * Where the log goes: in place of the characters from `first` to `end` that
+ * hold the one the description carries (`found`), else at `first`.
+ */
+type Spot = { first: number; end: number; found: boolean };
 
 /** Only whole blank lines part the log from a person's words, whose lines keep their spaces. */
 const BLANK_END = /(?:^|\n)\s*$/;
 const BLANK_START = /^\s*(?:\n|$)/;
 
-/**
- * `body` with `log` in place of the one `bounds` holds, else at its end, or
- * above its last block when that block leaves a code block open, whose lines
- * stay as they are.
- */
-function placed(body: string, bounds: Bounds | undefined, log: string): string {
-  if (!bounds) {
-    if (!log) return body;
-    const last = blocks(body).at(-1);
-    if (!last || !leftOpen(last, body))
-      return [body.replace(BLANK_END, ""), log].filter(Boolean).join("\n\n");
-    const lines = body.split("\n");
-    const above = lines.slice(0, lineOf(last)).join("\n").replace(BLANK_END, "");
-    return [above, log, lines.slice(lineOf(last)).join("\n")].filter(Boolean).join("\n\n");
-  }
-  if (log) return body.slice(0, bounds.first) + log + body.slice(bounds.end);
+/** `body` with `log` at `spot`, an empty `log` taking a found one out. */
+function placed(body: string, spot: Spot, log: string): string {
+  if (spot.found && log) return body.slice(0, spot.first) + log + body.slice(spot.end);
+  if (!spot.found && !log) return body;
   return [
-    body.slice(0, bounds.first).replace(BLANK_END, ""),
-    body.slice(bounds.end).replace(BLANK_START, ""),
+    body.slice(0, spot.first).replace(BLANK_END, ""),
+    log,
+    body.slice(spot.end).replace(BLANK_START, ""),
   ]
     .filter(Boolean)
     .join("\n\n");
 }
 
-type Block = ReturnType<typeof fromMarkdown>["children"][number];
-type Node = Block | Extract<Block, { type: "list" }>["children"][number];
-
-/** The description's top-level blocks as GitHub's CommonMark reads them, tables and footnotes included. */
-function blocks(body: string): Block[] {
-  return fromMarkdown(body, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }).children;
+function spotOf(body: string): Spot {
+  const tops = blocks(body);
+  return logBounds(body, tops) ?? below(body, tops);
 }
-
-function lineOf(node: Node, edge: "start" | "end" = "start"): number {
-  return (node.position?.[edge].line ?? 1) - 1;
-}
-
-const CONTAINERS: ReadonlySet<string> = new Set([
-  "list",
-  "listItem",
-  "blockquote",
-  "footnoteDefinition",
-]);
 
 /**
- * Whether `block`, the description's last, ends in a code block or HTML block
- * left open to the end of the description, itself or as the last block of a
- * list, quote or footnote: one the log would land inside, or that a line a
- * person adds at the end still continues.
+ * A top-level block of the description, by its first line and its
+ * characters: a heading's level, and the leaf block it ends with, itself or
+ * the last one of its list, quote or footnote, with the fences of that leaf
+ * when it is a fenced code block.
  */
-function leftOpen(block: Block, body: string): boolean {
-  let node: Node = block;
-  let quoted = false;
-  while (CONTAINERS.has(node.type) && "children" in node) {
-    const last = node.children.at(-1);
-    if (!last) return false;
-    quoted ||= node.type === "blockquote";
-    node = last;
+type Block = {
+  type: string;
+  first: number;
+  start: number;
+  end: number;
+  level?: number;
+  leaf?: { type: string; start: number; end: number; fences: number };
+};
+
+const CONTAINERS: ReadonlySet<string> = new Set([
+  "blockQuote",
+  "listOrdered",
+  "listUnordered",
+  "gfmFootnoteDefinition",
+]);
+const SPACING: ReadonlySet<string> = new Set(["lineEnding", "lineEndingBlank", "linePrefix"]);
+const LEAVES: ReadonlySet<string> = new Set([
+  "atxHeading",
+  "setextHeading",
+  "thematicBreak",
+  "codeIndented",
+  "codeFenced",
+  "htmlFlow",
+  "content",
+  "gfmTable",
+]);
+
+/** The description's top-level blocks as GitHub's CommonMark tokenizer reads them, tables and footnotes included. */
+function blocks(body: string): Block[] {
+  const events = postprocess(
+    parse({ extensions: [gfm()] })
+      .document()
+      .write(preprocess()(body, undefined, true)),
+  );
+  const found: Block[] = [];
+  const open: string[] = [];
+  let top: Block | undefined;
+  for (const [kind, token] of events) {
+    if (kind === "exit") {
+      open.pop();
+      if (open.length > 0) continue;
+      if (top) found.push({ ...top, end: token.end.offset });
+      top = undefined;
+      continue;
+    }
+    const parent = open.at(-1);
+    open.push(token.type);
+    if (!parent) {
+      if (!SPACING.has(token.type))
+        top = {
+          type: token.type,
+          first: token.start.line - 1,
+          start: token.start.offset,
+          end: 0,
+        };
+    } else if (top && token.type === "atxHeadingSequence" && parent === "atxHeading")
+      top.level ??= token.end.offset - token.start.offset;
+    else if (top && token.type === "setextHeadingLineSequence")
+      top.level = body[token.start.offset] === "=" ? 1 : 2;
+    if (top && token.type === "codeFencedFence" && top.leaf) top.leaf.fences += 1;
+    if (top && LEAVES.has(token.type) && (!parent || CONTAINERS.has(parent)))
+      top.leaf = { type: token.type, start: token.start.offset, end: token.end.offset, fences: 0 };
   }
-  const source = body.slice(node.position?.start.offset, node.position?.end.offset);
-  if (node.type === "html")
-    return (blocks(`${source}\n\nx`)[0]?.position?.end.offset ?? 0) > source.length;
-  if (node.type !== "code") return false;
-  const lines = source.split("\n");
-  const fence = /^\s*(`{3,}|~{3,})/.exec(lines[0] ?? "")?.[1];
-  if (!fence) return false;
-  const close = (lines.at(-1) ?? "").replace(quoted ? /^[\s>]*/ : /^\s*/, "");
-  return lines.length === 1 || !/^(`{3,}|~{3,})[ \t]*$/.test(close) || !close.startsWith(fence);
+  return found;
 }
 
-/** The description's lines, the lines its top-level blocks start on, and which lines lie in a top-level block of HTML tags. */
-type Reading = {
-  lines: readonly string[];
-  starts: ReadonlySet<number>;
-  tags: readonly boolean[];
-};
+/**
+ * Where a log the description lacks goes: at its end, or above its last
+ * block, its whole list, quote or footnote included, when that block ends in
+ * a code block or HTML block left open to the end of the description: one
+ * the log would land inside, or that a line a person adds at the end still
+ * continues.
+ */
+function below(body: string, tops: readonly Block[]): Spot {
+  const last = tops.at(-1);
+  const leaf = last?.leaf;
+  const source = leaf ? body.slice(leaf.start, leaf.end) : "";
+  const open =
+    (leaf?.type === "codeFenced" && leaf.fences < 2) ||
+    (leaf?.type === "htmlFlow" && (blocks(`${source}\n\nx`)[0]?.end ?? 0) > source.length);
+  const first = last && open ? body.lastIndexOf("\n", last.start - 1) + 1 : body.length;
+  return { first, end: first, found: false };
+}
 
 /**
  * Where the Review log sits: its heading and the rounds right below it, each
  * a fold whose summary is a round's title, or on Bitbucket a section of
  * exactly the lines the app writes under one; or the heading alone, when
- * nothing stands under it before the next section. Each is a top-level
- * block, so none is read inside a person's code block, HTML comment, list or
- * quote. The log carries no hidden lines (INF-7476) and every word in it is
- * escaped, so anything else after it, such as a person's own fold, ends it.
+ * nothing stands under it before the next section. Its heading is a
+ * top-level block, so one in a person's code block, HTML comment, list or
+ * quote stays theirs. The log carries no hidden lines (INF-7476) and every
+ * word in it is escaped, so anything else after it, such as a person's own
+ * fold, ends it.
  */
-function logBounds(body: string): Bounds | undefined {
+function logBounds(body: string, tops: readonly Block[]): Spot | undefined {
   const lines = body.split("\n");
   const offsets: number[] = [];
   let offset = 0;
@@ -246,55 +284,92 @@ function logBounds(body: string): Bounds | undefined {
     offsets.push(offset);
     offset += line.length + 1;
   }
-  const tops = blocks(body);
-  const tags = lines.map(() => false);
-  for (const node of tops)
-    if (node.type === "html" && /^ {0,3}<\/?[A-Za-z]/.test(node.value))
-      tags.fill(true, lineOf(node), lineOf(node, "end") + 1);
-  const reading = { lines, starts: new Set(tops.map((node) => lineOf(node))), tags };
-  let found: Bounds | undefined;
-  tops.forEach((node, index) => {
-    const line = lineOf(node);
-    if (lines[line] !== HEADING) return;
-    let last = line;
-    for (let at = line + 1; at < lines.length; ) {
+  const folds = foldTags(body, tops);
+  let found: Spot | undefined;
+  tops.forEach((block, index) => {
+    if (lines[block.first] !== HEADING) return;
+    let last = block.first;
+    for (let at = last + 1; at < lines.length; ) {
       while (lines[at] === "") at += 1;
-      const end = foldEnd(reading, at) ?? sectionEnd(reading, at);
+      const end = foldEnd(lines, folds, at) ?? sectionEnd(lines, at);
       if (end === undefined) break;
       last = end;
       at = end + 1;
     }
     const under = tops[index + 1];
-    if (last > line || !under || (under.type === "heading" && under.depth <= 2))
-      found = { first: offsets[line] ?? 0, end: (offsets[last] ?? 0) + (lines[last]?.length ?? 0) };
+    if (last > block.first || !under || (under.level ?? 3) <= 2)
+      found = {
+        first: offsets[block.first] ?? 0,
+        end: (offsets[last] ?? 0) + (lines[last]?.length ?? 0),
+        found: true,
+      };
   });
   return found;
 }
 
+const NO_HTML_EVENT = () => {};
+const HTML_EVENTS: TokenizerCallbacks = {
+  onattribdata: NO_HTML_EVENT,
+  onattribentity: NO_HTML_EVENT,
+  onattribend: NO_HTML_EVENT,
+  onattribname: NO_HTML_EVENT,
+  oncdata: NO_HTML_EVENT,
+  onclosetag: NO_HTML_EVENT,
+  oncomment: NO_HTML_EVENT,
+  ondeclaration: NO_HTML_EVENT,
+  onend: NO_HTML_EVENT,
+  onopentagend: NO_HTML_EVENT,
+  onopentagname: NO_HTML_EVENT,
+  onprocessinginstruction: NO_HTML_EVENT,
+  onselfclosingtag: NO_HTML_EVENT,
+  ontext: NO_HTML_EVENT,
+  ontextentity: NO_HTML_EVENT,
+};
+
 /**
- * The line that closes the round's fold at `at`, past the folds and code
- * blocks inside it. A fold's tag counts only on a line of a block of HTML
- * tags, so one a sentence quotes is words.
+ * By line, how many `<details>` tags the top-level HTML blocks open less
+ * those they close, read as an HTML tokenizer reads them, so a tag in a
+ * comment or a sentence counts for nothing.
  */
-function foldEnd({ lines, starts, tags }: Reading, at: number): number | undefined {
+function foldTags(body: string, tops: readonly Block[]): ReadonlyMap<number, number> {
+  const net = new Map<number, number>();
+  for (const block of tops) {
+    if (block.type !== "htmlFlow") continue;
+    const html = body.slice(block.start, block.end);
+    const count = (by: number) => (start: number, end: number) => {
+      if (html.slice(start, end).toLowerCase() !== "details") return;
+      const line = block.first + (html.slice(0, start).match(/\n/g)?.length ?? 0);
+      net.set(line, (net.get(line) ?? 0) + by);
+    };
+    const tokenizer = new Tokenizer(
+      {},
+      { ...HTML_EVENTS, onopentagname: count(1), onclosetag: count(-1) },
+    );
+    tokenizer.write(html);
+    tokenizer.end();
+  }
+  return net;
+}
+
+/** The line that closes the round's fold at `at`, past the folds and code blocks inside it. */
+function foldEnd(
+  lines: readonly string[],
+  folds: ReadonlyMap<number, number>,
+  at: number,
+): number | undefined {
   const summary = /^<summary>(.*)<\/summary>$/.exec(lines[at + 1] ?? "")?.[1];
-  if (!starts.has(at) || lines[at] !== "<details>") return undefined;
-  if (!summary || !ROUND_TITLE.test(summary)) return undefined;
+  if (lines[at] !== "<details>" || !summary || !ROUND_TITLE.test(summary)) return undefined;
   let depth = 1;
   for (let end = at + 2; end < lines.length; end += 1) {
-    const line = lines[end] ?? "";
-    if (!tags[end] || !/^ {0,3}<\/?details(?:[\s>]|$)/.test(line)) continue;
-    depth +=
-      (line.match(/<details[\s>]/g)?.length ?? 0) - (line.match(/<\/details>/g)?.length ?? 0);
+    depth += folds.get(end) ?? 0;
     if (depth === 0) return end;
   }
   return undefined;
 }
 
-function sectionEnd({ lines, starts }: Reading, at: number): number | undefined {
+function sectionEnd(lines: readonly string[], at: number): number | undefined {
   const heading = lines[at];
-  if (!starts.has(at) || !heading?.startsWith("### ") || !ROUND_TITLE.test(heading.slice(4)))
-    return undefined;
+  if (!heading?.startsWith("### ") || !ROUND_TITLE.test(heading.slice(4))) return undefined;
   if (lines[at + 1] !== "") return undefined;
   if (lines[at + 2] === FOLDED) return at + 2;
   if (lines[at + 2] !== "**Findings**" || lines[at + 3] !== "") return undefined;

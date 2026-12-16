@@ -412,6 +412,10 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       ],
     ],
     ["a closing fold tag quoted in a sentence", ["The template lacks a closing `</details>` tag."]],
+    [
+      "a closing fold tag inside an HTML comment",
+      ["<div>", "<!--", "</details>", "-->", "Build finished.", "</div>"],
+    ],
   ])(
     "keeps a forge round whose findings hold %s together through an around edit",
     async (_, findings) => {
@@ -581,5 +585,21 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     at.change = { ...opened(at), body: `${body(at)}\n\n${list}` };
     await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
     expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${list}`);
+  });
+
+  it("writes one log above a code block whose last line, indented as code, leaves it open through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const example = "```markdown\nExample from the README:\n    ```";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${example}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(
+      `Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${example}`,
+    );
+    expect(body(at).match(/^## Review log$/gm)).toHaveLength(1);
   });
 });

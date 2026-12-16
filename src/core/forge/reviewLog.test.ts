@@ -236,6 +236,12 @@ describe("the Review log on a pull request", () => {
     expect(withoutReviewLog(`${sections}\n\n## Review log\n\n## Notes\n\nA note.`)).toBe(
       `${sections}\n\n## Notes\n\nA note.`,
     );
+    expect(
+      withReviewLog(`${sections}\n\n## Review log\n\nNotes\n-----`, [fix], "github", Infinity),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\nNotes\n-----`);
+    expect(
+      withReviewLog(`${sections}\n\n## Review log\n\n## Notes ###`, [fix], "github", Infinity),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes ###`);
   });
 
   it.each([
@@ -281,6 +287,10 @@ describe("the Review log on a pull request", () => {
     [
       "a later numbered item's fence",
       "1. Windows:\n\n   ```ps1\n   winget install\n   ```\n\n1. Linux:\n\n   ```sh\n   apt install",
+    ],
+    [
+      "a fence whose last line is a fence indented as code",
+      "```markdown\nExample from the README:\n    ```",
     ],
   ])(
     "writes the log above %s the description leaves open, once however often it is written",
@@ -377,7 +387,25 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
+  it.each([
+    [
+      "a fold and a code block",
+      [
+        "<details>",
+        "<summary>Build output</summary>",
+        "",
+        "```html",
+        "</details>",
+        "```",
+        "",
+        "</details>",
+      ],
+    ],
+    [
+      "a closing fold tag inside an HTML comment",
+      ["<div>", "<!--", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+  ])("ends a forge round at its own closing fold, past %s in its findings", (_, findings) => {
     const byForge = [
       "## Review log",
       "",
@@ -386,14 +414,7 @@ describe("the Review log on a pull request", () => {
       "",
       "**Findings**",
       "",
-      "<details>",
-      "<summary>Build output</summary>",
-      "",
-      "```html",
-      "</details>",
-      "```",
-      "",
-      "</details>",
+      ...findings,
       "",
       "**Response**",
       "",
