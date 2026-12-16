@@ -618,6 +618,21 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toBe(
       `Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${example}`,
     );
-    expect(body(at).match(/^## Review log$/gm)).toHaveLength(1);
+  });
+
+  it("writes one visible log above a block whose HTML comment is left open through a footer edit and a refresh", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const notes = "<div>\n<!--\n\nNotes on install";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${notes}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${notes}`,
+    );
   });
 });

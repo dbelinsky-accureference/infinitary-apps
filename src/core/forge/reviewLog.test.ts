@@ -156,7 +156,6 @@ describe("the Review log on a pull request", () => {
       expect(again).toBe(
         `Closes #24\n\n${log.join("\n\n")}\n\nA person's closing note.\n\n- with a list`,
       );
-      expect(again.match(/## Review log/g)).toHaveLength(1);
       expect(withReviewLog(again, [fix, answered], format, Infinity)).toBe(again);
     },
   );
@@ -300,6 +299,11 @@ describe("the Review log on a pull request", () => {
     [
       "a fence whose last line is a fence indented as code",
       "```markdown\nExample from the README:\n    ```",
+    ],
+    ["an HTML comment a blank line runs through", "<div>\n<!--\n\nNotes on install"],
+    [
+      "an HTML comment that blocks below it still run through",
+      "<div>\n<!--\n\nNotes on install\n\n```sh\nnpm test\n```",
     ],
   ])(
     "writes the log above %s the description leaves open, once however often it is written",

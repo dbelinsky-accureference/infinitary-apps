@@ -96,7 +96,12 @@ export function besideReviewLog(body: string, edit: (words: string) => string): 
   const spot = spotOf(body);
   if (!spot.found) return edit(body);
   const words = edit(placed(body, spot, ""));
-  return placed(words, below(words, blocks(words)), body.slice(spot.first, spot.end));
+  const events = tokens(words);
+  return placed(
+    words,
+    below(words, blocks(words, events), readHtml(words, events).unclosed),
+    body.slice(spot.first, spot.end),
+  );
 }
 
 function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKind): string[] {
@@ -173,7 +178,8 @@ function placed(body: string, spot: Spot, log: string): string {
 function spotOf(body: string): Spot {
   const events = tokens(body);
   const tops = blocks(body, events);
-  return logBounds(body, tops, events) ?? below(body, tops);
+  const html = readHtml(body, events);
+  return logBounds(body, tops, html.folds) ?? below(body, tops, html.unclosed);
 }
 
 /**
@@ -258,16 +264,23 @@ function blocks(body: string, events: Events = tokens(body)): Block[] {
  * block, its whole list, quote or footnote included, when that block ends in
  * a code block or HTML block left open to the end of the description: one
  * the log would land inside, or that a line a person adds at the end still
- * continues.
+ * continues. Above that, it goes above the top-level block holding the
+ * offset `unclosed`, just past the opening of a comment that nothing closes,
+ * since the page GitHub renders hides everything after it.
  */
-function below(body: string, tops: readonly Block[]): Spot {
+function below(body: string, tops: readonly Block[], unclosed: number | undefined): Spot {
   const last = tops.at(-1);
   const leaf = last?.leaf;
   const source = leaf ? body.slice(leaf.start, leaf.end) : "";
   const open =
     (leaf?.type === "codeFenced" && leaf.fences < 2) ||
     (leaf?.type === "htmlFlow" && (blocks(`${source}\n\nx`)[0]?.end ?? 0) > source.length);
-  const first = last && open ? body.lastIndexOf("\n", last.start - 1) + 1 : body.length;
+  const hidden =
+    unclosed === undefined
+      ? undefined
+      : tops.find((block) => block.start < unclosed && unclosed <= block.end);
+  const from = hidden ?? (open ? last : undefined);
+  const first = from ? body.lastIndexOf("\n", from.start - 1) + 1 : body.length;
   return { first, end: first, found: false };
 }
 
@@ -281,7 +294,11 @@ function below(body: string, tops: readonly Block[]): Spot {
  * word in it is escaped, so anything else after it, such as a person's own
  * fold, ends it.
  */
-function logBounds(body: string, tops: readonly Block[], events: Events): Spot | undefined {
+function logBounds(
+  body: string,
+  tops: readonly Block[],
+  folds: ReadonlyMap<number, number>,
+): Spot | undefined {
   const lines = body.split("\n");
   const offsets: number[] = [];
   let offset = 0;
@@ -289,7 +306,6 @@ function logBounds(body: string, tops: readonly Block[], events: Events): Spot |
     offsets.push(offset);
     offset += line.length + 1;
   }
-  const folds = foldTags(body, events);
   let found: Spot | undefined;
   tops.forEach((block, index) => {
     if (lines[block.first] !== HEADING) return;
@@ -332,14 +348,18 @@ const HTML_EVENTS: TokenizerCallbacks = {
 };
 
 /**
- * By line, how many `<details>` tags the description opens less those it
- * closes, read as a browser reads the page GitHub renders: one HTML
- * tokenizer takes all its raw HTML in order, blocks and inline HTML at any
- * depth, so a comment one block opens hides the tags past a blank line or a
- * list's end until a later `-->` closes it, and a tag in code counts for
- * nothing.
+ * The description's raw HTML read as a browser reads the page GitHub
+ * renders: one HTML tokenizer takes it all in order, blocks and inline HTML
+ * at any depth, so a comment one block opens hides the tags past a blank
+ * line or a list's end until a later `-->` closes it, and a tag in code
+ * counts for nothing. `folds` holds by line how many `<details>` tags it
+ * opens less those it closes; `unclosed` is the offset just past the
+ * opening of a comment that nothing closes.
  */
-function foldTags(body: string, events: Events): ReadonlyMap<number, number> {
+function readHtml(
+  body: string,
+  events: Events,
+): { folds: ReadonlyMap<number, number>; unclosed?: number } {
   // Everything but the raw HTML reads as spaces, which open and close no
   // comment or tag, and keeps its line breaks, so offsets and lines stay the body's.
   let html = "";
@@ -354,13 +374,22 @@ function foldTags(body: string, events: Events): ReadonlyMap<number, number> {
     const line = html.slice(0, start).match(/\n/g)?.length ?? 0;
     net.set(line, (net.get(line) ?? 0) + by);
   };
+  let unclosed: number | undefined;
   const tokenizer = new Tokenizer(
     {},
-    { ...HTML_EVENTS, onopentagname: count(1), onclosetag: count(-1) },
+    {
+      ...HTML_EVENTS,
+      onopentagname: count(1),
+      onclosetag: count(-1),
+      // Only a comment the input ends inside reaches the input's end; a closed one ends at its `>`.
+      oncomment: (start, end) => {
+        if (end === html.length) unclosed = start;
+      },
+    },
   );
   tokenizer.write(html);
   tokenizer.end();
-  return net;
+  return { folds: net, unclosed };
 }
 
 /** The line that closes the round's fold at `at`, past the folds and code blocks inside it. */
