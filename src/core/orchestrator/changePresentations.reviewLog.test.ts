@@ -257,7 +257,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(at.update).toHaveBeenCalledTimes(sent + 2);
   });
 
-  it("writes once more for every rewrite asked for while one is on its way", async () => {
+  it("writes once more for all the rewrites asked for while one is on its way", async () => {
     const at = await arrange();
     const review = reviewed(at);
     await at.prepare();
@@ -498,7 +498,6 @@ describe("the Review log a reviewed task's pull request keeps", () => {
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
     reviewed(at).round("findings", [F1, F2], ACCOUNT);
-    // Opened where the project lives, outside the app, before the story's publication.
     at.change = {
       branch: BRANCH,
       title: "Show the change",
