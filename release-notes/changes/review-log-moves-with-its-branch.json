@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "review-log-moves-with-its-branch",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A review round's log stays on the pull request of the branch it read",
+      "body": "When a review reads a branch whose pull request is opened later, its round now moves into that pull request's Review log as the pull request opens, and leaves the log of the task's first pull request. Code examples you write beside the Review log, such as a block indented as code, one under a divider, or one inside a list, keep their layout when Infinitary rewrites the description.",
+      "noPicture": "The Review log appears in the pull request's description where the project lives; nothing in the app looks different.",
+      "noDocsSite": "The Tasks and crewmates page already says each pull request's Review log holds that change's rounds and keeps the rest of its description; this fix makes both hold.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
