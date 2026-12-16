@@ -125,15 +125,53 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it.each(["github", "bitbucket"] as const)(
+  it.each([
+    [
+      "github",
+      [
+        "## Review log",
+        FIX_BLOCK,
+        [
+          "<details>",
+          "<summary>Round 2: blocked (1 blocking, 0 nits)</summary>",
+          "",
+          "**Findings**",
+          "",
+          "No public account of these findings.",
+          "",
+          "**Response**",
+          "",
+          "Bounded at three\\.",
+          "",
+          "</details>",
+        ].join("\n"),
+      ],
+    ],
+    [
+      "bitbucket",
+      [
+        "## Review log",
+        "### Round 1: changes requested (1 blocking, 1 nit)",
+        "**Findings**",
+        "The flush was never awaited\\.\\\nA name reads oddly\\.",
+        "**Response**",
+        "Awaited the flush\\.",
+        "### Round 2: blocked (1 blocking, 0 nits)",
+        "**Findings**",
+        "No public account of these findings.",
+        "**Response**",
+        "Bounded at three\\.",
+      ],
+    ],
+  ] as const)(
     "rewrites only its own log on %s, keeping a person's words above and below it",
-    (format) => {
+    (format, log) => {
       const once = withReviewLog("Closes #24", [fix, held], format, Infinity);
       const person = `${once}\n\nA person's closing note.\n\n- with a list`;
       const answered = { ...held, answer: { published: "Bounded at three." } };
       const again = withReviewLog(person, [fix, answered], format, Infinity);
       expect(again).toBe(
-        `${withReviewLog("Closes #24", [fix, answered], format, Infinity)}\n\nA person's closing note.\n\n- with a list`,
+        `Closes #24\n\n${log.join("\n\n")}\n\nA person's closing note.\n\n- with a list`,
       );
       expect(again.match(/## Review log/g)).toHaveLength(1);
       expect(withReviewLog(again, [fix, answered], format, Infinity)).toBe(again);
@@ -144,17 +182,55 @@ describe("the Review log on a pull request", () => {
     [
       "github",
       "<details>\n<summary>Deployment checklist</summary>\n\n- [ ] Run the migration\n\n</details>",
+      [
+        "## Review log",
+        [
+          "<details>",
+          "<summary>Round 1: changes requested (1 blocking, 1 nit)</summary>",
+          "",
+          "**Findings**",
+          "",
+          "The flush was never awaited\\.\\",
+          "A name reads oddly\\.",
+          "",
+          "**Response**",
+          "",
+          "Bounded at three\\.",
+          "",
+          "</details>",
+        ].join("\n"),
+        HELD_BLOCK,
+      ],
     ],
-    ["bitbucket", "### Deployment checklist\n\n- [ ] Run the migration"],
-  ] as const)("keeps a person's own section right after the log on %s", (format, checklist) => {
-    const once = withReviewLog("Closes #24", [fix], format, Infinity);
-    const edited = `${once}\n\n${checklist}`;
-    const answered = { ...fix, answer: { published: "Bounded at three." } };
-    expect(withReviewLog(edited, [answered, held], format, Infinity)).toBe(
-      `${withReviewLog("Closes #24", [answered, held], format, Infinity)}\n\n${checklist}`,
-    );
-    expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
-  });
+    [
+      "bitbucket",
+      "### Deployment checklist\n\n- [ ] Run the migration",
+      [
+        "## Review log",
+        "### Round 1: changes requested (1 blocking, 1 nit)",
+        "**Findings**",
+        "The flush was never awaited\\.\\\nA name reads oddly\\.",
+        "**Response**",
+        "Bounded at three\\.",
+        "### Round 2: blocked (1 blocking, 0 nits)",
+        "**Findings**",
+        "No public account of these findings.",
+        "**Response**",
+        "No answer yet.",
+      ],
+    ],
+  ] as const)(
+    "keeps a person's own section right after the log on %s",
+    (format, checklist, log) => {
+      const once = withReviewLog("Closes #24", [fix], format, Infinity);
+      const edited = `${once}\n\n${checklist}`;
+      const answered = { ...fix, answer: { published: "Bounded at three." } };
+      expect(withReviewLog(edited, [answered, held], format, Infinity)).toBe(
+        `Closes #24\n\n${log.join("\n\n")}\n\n${checklist}`,
+      );
+      expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
+    },
+  );
 
   it("keeps an indented code block right after the log byte for byte when the log is set aside", () => {
     const code = "    Run with --dry-run\n    to see the plan.";
