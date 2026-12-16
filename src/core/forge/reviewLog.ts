@@ -159,7 +159,7 @@ type Spot = { first: number; end: number; found: boolean };
 /** Only whole blank lines part the log from a person's words, whose lines keep their spaces. */
 const BLANK_END = /(?:^|\n)\s*$/;
 const BLANK_START = /^\s*(?:\n|$)/;
-/** Words that end the description or start with a blank line, which keeps a line below from joining the log's last block. */
+/** What follows the log ends or starts with a blank line, so no line joins its last block. */
 const BLANK_BELOW = /^(?:$|\n[ \t]*(?:\n|$))/;
 
 function placed(body: string, spot: Spot, log: string): string {
@@ -286,9 +286,9 @@ function below(body: string, tops: readonly Block[], unclosed: number | undefine
  * exactly the lines the app writes under one; or the heading alone, when
  * nothing stands under it before the next section. Its heading is a
  * top-level block no HTML comment hides, so one in a person's code block,
- * comment, list or quote stays theirs. The log carries no hidden lines (INF-7476) and every
- * word in it is escaped, so anything else after it, such as a person's own
- * fold, ends it.
+ * comment, list or quote stays theirs. The log carries no hidden lines
+ * (INF-7476) and every word in it is escaped, so anything else after it,
+ * such as a person's own fold, ends it.
  */
 function logBounds(
   body: string,
