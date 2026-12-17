@@ -186,7 +186,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | quota, rate limit (never said) | رصيد باقتك | "حصة" appears only as an extra search word. |
 | rail | شريط | Only in search words ("أشرطة"), for the side column of panels. |
 | Reasoning | الاستدلال | As the task facts already say it. |
-| rebase merges, merge commits (the host's settings) | الدمج بإعادة التأسيس (rebase)، إيداعات الدمج | Named only as the settings where the project lives, with "rebase" beside it because that settings page is in English; the app's own action stays "تحديثه بآخر التغييرات". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | الدمج بإعادة التأسيس (rebase)، إيداعات الدمج | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, with "rebase" beside it because that settings page is in English; the app's own action stays "تحديثه بآخر التغييرات". |
 | record (a Usage record) | سجل | Plural "سجلات". |
 | relay (Infinitary's push relay) | مرحّل Infinitary | It passes sealed notifications and notes it cannot read; a sealed note is "رسالة مختومة". |
 | release | إصدار | "أُصدرت" for "Released"; "نسخة" is a version of the work. |
@@ -216,6 +216,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Settings | الإعدادات | |
 | sign-in / sign in | تسجيل الدخول / سجّل الدخول | The usual Arabic interface words. |
 | spending budget (a pay-per-use account's own amount per day, week or month) | ميزانية الإنفاق | "الميزانية" alone on the button, the row and the task's facts; the crew "يوزّع عمله" (paces) on it. |
+| squash merges (the host's settings) | الدمج بالضغط (squash) | Named only as the setting where the project lives and the app's Merge method choice, with "squash" beside it because that settings page is in English. |
 | standing direction | توجيه دائم | Plural "توجيهات دائمة". |
 | standing reply (your words kept on a task, which pass its holds) | الرد القائم | |
 | start | بدء | "بدأت" in the feed. |

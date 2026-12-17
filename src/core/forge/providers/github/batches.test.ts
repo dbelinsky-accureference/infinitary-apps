@@ -78,6 +78,95 @@ describe("the merges a GitHub project allows", () => {
     expect(calls.map((call) => call.path)).toContain("/repos/acme/meter/rules/branches/main");
   });
 
+  it("reads the repository's own merge buttons apart from any branch rule", async () => {
+    const { forge, calls } = projectWith({ allow_merge_commit: false }, [
+      { type: "pull_request", ruleset_id: 4410, parameters: { allowed_merge_methods: ["merge"] } },
+    ]);
+    expect(await forge.mergeButtons()).toEqual({ squash: true, rebase: true, merge: false });
+    expect(calls.map((call) => call.path)).toEqual(["/repos/acme/meter"]);
+  });
+
+  it("reads no merge commit under the branch's classic linear-history protection", async () => {
+    const { forge } = forgeAnswering(({ method, path }) => {
+      if (method !== "GET") return notFound();
+      if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
+      if (path === "/repos/acme/meter/rules/branches/main") return Response.json([]);
+      if (path === "/repos/acme/meter/branches/main/protection")
+        return Response.json({ required_linear_history: { enabled: true } });
+      return notFound();
+    });
+    expect(await forge.mergeWays()).toEqual({ squash: true, rebase: true, merge: false });
+  });
+
+  it("reads the classic linear history of the branch it is asked about", async () => {
+    const { forge, calls } = forgeAnswering(({ method, path }) => {
+      if (method === "GET" && path === "/repos/acme/meter/branches/release/2/protection")
+        return Response.json({ required_linear_history: { enabled: true } });
+      if (method === "GET" && path === "/repos/acme/meter/branches/main/protection")
+        return Response.json({ required_linear_history: { enabled: false } });
+      return notFound();
+    });
+    expect(await forge.linearHistory("release/2")).toBe(true);
+    expect(await forge.linearHistory("main")).toBe(false);
+    expect(await forge.linearHistory("unprotected")).toBe(false);
+    expect(calls.map((call) => call.path)).toEqual([
+      "/repos/acme/meter/branches/release/2/protection",
+      "/repos/acme/meter/branches/main/protection",
+      "/repos/acme/meter/branches/unprotected/protection",
+    ]);
+  });
+
+  it("reads no protection a sign-in may not read, and stops on a spent allowance instead of reading none", async () => {
+    let protection = () =>
+      Response.json({ message: "Resource not accessible by integration" }, { status: 403 });
+    const { forge } = forgeAnswering(({ method, path }) => {
+      if (method !== "GET") return notFound();
+      if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
+      if (path === "/repos/acme/meter/rules/branches/main") return Response.json([]);
+      if (path === "/repos/acme/meter/branches/main/protection") return protection();
+      return notFound();
+    });
+    expect(await forge.mergeWays()).toEqual({ squash: true, rebase: true, merge: true });
+    protection = () =>
+      Response.json(
+        { message: "API rate limit exceeded" },
+        {
+          status: 403,
+          headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1893456000" },
+        },
+      );
+    await expect(forge.mergeWays()).rejects.toMatchObject({
+      name: "ForgeAllowanceSpent",
+      resetAt: 1893456000_000,
+    });
+  });
+
+  it("narrows them by the rules of the branch the merge lands on when it is not the default", async () => {
+    const { forge, calls } = forgeAnswering(({ method, path }) => {
+      if (method !== "GET") return notFound();
+      if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
+      if (path === "/repos/acme/meter/rules/branches/main")
+        return Response.json([{ type: "required_linear_history", ruleset_id: 4410 }]);
+      if (path === "/repos/acme/meter/rules/branches/release")
+        return Response.json([
+          {
+            type: "pull_request",
+            ruleset_id: 4410,
+            parameters: { allowed_merge_methods: ["merge"] },
+          },
+        ]);
+      if (path === "/repos/acme/meter/rulesets/4410")
+        return Response.json({
+          id: 4410,
+          name: "Protect release",
+          current_user_can_bypass: "never",
+        });
+      return notFound();
+    });
+    expect(await forge.mergeWays("release")).toEqual({ squash: false, rebase: false, merge: true });
+    expect(calls.map((call) => call.path)).not.toContain("/repos/acme/meter/rules/branches/main");
+  });
+
   // Intent: a batch of several keeps one commit for each change (the approved
   // plan's piece 1), and a merge queue merges its own one way whatever the
   // request names (piece 5), so a queue that squashes allows no such merge.

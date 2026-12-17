@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "c5407f7e771166e3"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "b425bbbcb5d5f7b2"
   "#settings-from-a-projects-files":
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
@@ -85,7 +85,7 @@ Un serveur Data Center ne conserve ni journaux de vérification, ni exécutions,
 Vos projets Bitbucket sont listés à partir des espaces de travail dont vous faites partie ; s’il y en a beaucoup, certains peuvent ne pas avoir été vérifiés, et la liste le signale.
 Les changements d’un projet Bitbucket sont proposés en demandes de tirage, comme sur GitHub et GitLab ; un projet ajouté avant cela fonctionne de la même façon dès sa prochaine tâche.
 La description d’une demande de tirage Bitbucket porte le récit sous forme de texte, et ses images restent sur la carte.
-Un projet Bitbucket peut aussi choisir les demandes de tirage groupées, et ses fusions suivent les stratégies et la file de fusion de sa branche principale sur bitbucket.org.
+Un projet Bitbucket peut aussi choisir les demandes de tirage groupées, et ses fusions suivent les stratégies et la file de fusion de la branche dans laquelle elles fusionnent sur bitbucket.org.
 Sur un projet Bitbucket, votre équipage peut aussi lire les pipelines du projet et le journal d’une étape, déposer un fichier de version dans ses Downloads et se réveiller à chaque nouveau commentaire sur sa demande de tirage, comme sur GitHub et GitLab ; Bitbucket ne propose pas de télécharger les artefacts d’un pipeline.
 Votre connexion reste sur cet ordinateur.
 
@@ -236,6 +236,12 @@ Désactivez-le, et le travail qui réussit les vérifications peut fusionner san
 **Les fusions demandent une revue** s’active d’elle-même quand les règles du projet, ou sa première demande de tirage, montrent qu’une fusion attend la revue d’une personne, et vous pouvez aussi l’activer ou la désactiver vous-même.
 Tant qu’elle est activée, chaque demande de tirage s’ouvre en brouillon, et **Envoyer en revue** sur sa carte la marque comme prête pour la revue.
 Si l’hébergeur du projet refuse les brouillons, la demande de tirage ne s’ouvre pas tant que vous ne désactivez pas cette option.
+
+**Méthode de fusion** décide quelle fusion les demandes de tirage d'un projet prennent sur GitHub, GitLab ou Bitbucket.
+**Fusion écrasée (squash)**, le choix par défaut, fusionne une demande de tirage en un seul commit écrasé là où le projet l'autorise, et sinon par une fusion par rebasage (rebase) ou un commit de fusion.
+**Commit de fusion** fusionne une demande de tirage avec un commit de fusion, qui garde chacun de ses commits, là où le projet en autorise un ; sinon elle est fusionnée par écrasement (squash) ou par rebasage (rebase), et l'équipage est informé de laquelle.
+Un lot garde dans les deux cas le commit de chaque changement : il est fusionné par rebasage (rebase) ou avec un commit de fusion, d'abord avec un commit de fusion sous **Commit de fusion**, et un lot d'un seul changement peut être fusionné par écrasement (squash) ; là où le projet n'autorise aucune de ces fusions, le lot attend.
+Une fusion qui passe outre les règles de la branche d'un projet GitHub envoie exactement la méthode choisie, et est refusée là où le dépôt ou ses règles n'autorisent aucune fusion de ce type.
 
 **Cartes de décision** décide qui répond aux cartes de décision d’un équipier dans ce dépôt.
 **Me demander**, le réglage par défaut, vous attend sur chaque carte.

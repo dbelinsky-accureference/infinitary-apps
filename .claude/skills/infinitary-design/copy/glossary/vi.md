@@ -185,7 +185,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | reach (another computer) | liên lạc | "Không thể liên lạc với {host}", matching "ngoài tầm với". |
 | reading (of the allowance) | lần đọc | "lần đọc gần nhất đã cũ", "chưa có lần đọc hạn mức". |
 | Reasoning | Suy luận | None / Minimal / Low / Medium / High / Extra high: Không / Tối thiểu / Thấp / Trung bình / Cao / Rất cao. |
-| rebase merges, merge commits (the host's settings) | gộp kiểu rebase, commit gộp | Named only as the settings where the project lives; the app's own action stays "cập nhật". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | gộp kiểu rebase, commit gộp | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice; the app's own action stays "cập nhật". |
 | rebase, conflict (never said) | cập nhật, không khớp với | "không khớp với công việc mới hơn trong dự án". |
 | Recommended (an option's tag on a card question) | Đề xuất | |
 | relay (Infinitary's push relay) | trạm chuyển tiếp của Infinitary | Passes sealed notifications and notes it cannot read; a sealed note is "ghi chú niêm phong". |
@@ -218,6 +218,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | sign in / sign in again | đăng nhập / đăng nhập lại | |
 | sign-in | đăng nhập | "tài khoản đăng nhập GitHub của bạn", "đăng nhập {place} của ứng dụng". |
 | Something else (a card question's last option) | Điều khác | |
+| squash merges (the host's settings) | gộp kiểu squash | Named only as the setting where the project lives and the app's Merge method choice. |
 | standing direction | chỉ dẫn cố định | As the card's "Có, và đặt làm chỉ dẫn cố định". |
 | standing reply (your words kept on a task, which pass its holds) | phản hồi cố định | |
 | start | bắt đầu / khởi chạy | "Đã khởi chạy", "Bắt đầu dự án mới". |

@@ -159214,6 +159214,161 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Projects`;
   }
+  function settingsProjectsMergeMethod() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طريقة الدمج`;
+      case "de":
+        return `Zusammenführungsmethode`;
+      case "es":
+        return `Método de fusión`;
+      case "fr":
+        return `Méthode de fusion`;
+      case "ja":
+        return `マージ方法`;
+      case "ko":
+        return `병합 방법`;
+      case "pt-BR":
+        return `Método de mesclagem`;
+      case "ru":
+        return `Способ слияния`;
+      case "vi":
+        return `Cách gộp`;
+      case "zh-Hans":
+        return `合并方式`;
+      case "zh-Hant":
+        return `合併方式`;
+      case "en-XA":
+        return `[Ṁéŕĝé ɱéţĥöð ~~~~]`;
+      case "ar-XB":
+        return `‮Merge method‬`;
+    }
+    return `Merge method`;
+  }
+  function settingsProjectsMergeMethodMerge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إيداع دمج`;
+      case "de":
+        return `Merge-Commit`;
+      case "es":
+        return `Confirmación de fusión`;
+      case "fr":
+        return `Commit de fusion`;
+      case "ja":
+        return `マージコミット`;
+      case "ko":
+        return `병합 커밋`;
+      case "pt-BR":
+        return `Commit de mesclagem`;
+      case "ru":
+        return `Коммит слияния`;
+      case "vi":
+        return `Commit gộp`;
+      case "zh-Hans":
+        return `合并提交`;
+      case "zh-Hant":
+        return `合併提交`;
+      case "en-XA":
+        return `[Ṁéŕĝé çöɱɱîţ ~~~~]`;
+      case "ar-XB":
+        return `‮Merge commit‬`;
+    }
+    return `Merge commit`;
+  }
+  function settingsProjectsMergeMethodMergeDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُدمج طلبات السحب والدفعات بإيداع دمج يحفظ كل إيداع، حيث يسمح المشروع بذلك.`;
+      case "de":
+        return `Pull Requests und Bündel werden mit einem Merge-Commit zusammengeführt, der jeden Commit behält, wo das Projekt es erlaubt.`;
+      case "es":
+        return `Las solicitudes de incorporación de cambios y los lotes se fusionan con una confirmación de fusión que conserva cada confirmación, donde el proyecto lo permite.`;
+      case "fr":
+        return `Les demandes de tirage et les lots sont fusionnés avec un commit de fusion qui garde chaque commit, là où le projet le permet.`;
+      case "ja":
+        return `プロジェクトが許可している場合、プルリクエストと一括プルリクエストはマージコミットでマージされ、各コミットが残ります。`;
+      case "ko":
+        return `프로젝트가 허용하면 끌어오기 요청과 일괄 끌어오기 요청은 병합 커밋으로 병합되고, 각 커밋이 그대로 남아요.`;
+      case "pt-BR":
+        return `Solicitações de pull e lotes são mesclados com um commit de mesclagem que mantém cada commit, onde o projeto permite.`;
+      case "ru":
+        return `Пул-реквесты и пакеты сливаются коммитом слияния, который сохраняет каждый коммит, где проект это разрешает.`;
+      case "vi":
+        return `Pull request và lô được gộp bằng một commit gộp, giữ nguyên từng commit, khi dự án cho phép.`;
+      case "zh-Hans":
+        return `在项目允许时，拉取请求和批量拉取请求都以合并提交合并，保留其中每个提交。`;
+      case "zh-Hant":
+        return `在專案允許時，pull request 與批次 pull request 都以合併提交合併，保留其中每個提交。`;
+      case "en-XA":
+        return `[Þûļļ ŕéǫûéšţš áñð ƀáţçĥéš ɱéŕĝé ŵîţĥ á ɱéŕĝé çöɱɱîţ, ķééþîñĝ éáçĥ çöɱɱîţ, ŵĥéŕé ţĥé þŕöĵéçţ áļļöŵš öñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Pull requests and batches merge with a merge commit, keeping each commit, where the project allows one.‬`;
+    }
+    return `Pull requests and batches merge with a merge commit, keeping each commit, where the project allows one.`;
+  }
+  function settingsProjectsMergeMethodSquash() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج بالضغط (squash)`;
+      case "de":
+        return `Squash-Merge`;
+      case "es":
+        return `Combinar (squash)`;
+      case "fr":
+        return `Fusion écrasée (squash)`;
+      case "ja":
+        return `スカッシュマージ`;
+      case "ko":
+        return `스쿼시 병합`;
+      case "pt-BR":
+        return `Mesclagem por squash`;
+      case "ru":
+        return `Слияние со сжатием`;
+      case "vi":
+        return `Gộp kiểu squash`;
+      case "zh-Hans":
+        return `压缩合并`;
+      case "zh-Hant":
+        return `壓縮合併`;
+      case "en-XA":
+        return `[Šǫûášĥ ~~]`;
+      case "ar-XB":
+        return `‮Squash‬`;
+    }
+    return `Squash`;
+  }
+  function settingsProjectsMergeMethodSquashDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُدمج طلب السحب كإيداع واحد مضغوط حيث يسمح المشروع بذلك.`;
+      case "de":
+        return `Ein Pull Request wird als ein einziger zusammengefasster Commit zusammengeführt, wo das Projekt es erlaubt.`;
+      case "es":
+        return `Una solicitud de incorporación de cambios se fusiona como una sola confirmación combinada donde el proyecto lo permite.`;
+      case "fr":
+        return `Une demande de tirage est fusionnée en un seul commit écrasé là où le projet le permet.`;
+      case "ja":
+        return `プロジェクトが許可している場合、プルリクエストは 1 つのスカッシュされたコミットとしてマージされます。`;
+      case "ko":
+        return `프로젝트가 허용하면 끌어오기 요청은 스쿼시된 커밋 하나로 병합돼요.`;
+      case "pt-BR":
+        return `Uma solicitação de pull é mesclada como um único commit combinado onde o projeto permite.`;
+      case "ru":
+        return `Пул-реквест сливается одним сжатым коммитом, где проект это разрешает.`;
+      case "vi":
+        return `Pull request được gộp thành một commit duy nhất kiểu squash khi dự án cho phép.`;
+      case "zh-Hans":
+        return `在项目允许时，拉取请求以一个压缩后的提交合并。`;
+      case "zh-Hant":
+        return `在專案允許時，pull request 以一個壓縮後的提交合併。`;
+      case "en-XA":
+        return `[Å þûļļ ŕéǫûéšţ ɱéŕĝéš áš öñé šǫûášĥéð çöɱɱîţ ŵĥéŕé ţĥé þŕöĵéçţ áļļöŵš îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A pull request merges as one squashed commit where the project allows it.‬`;
+    }
+    return `A pull request merges as one squashed commit where the project allows it.`;
+  }
   function settingsProjectsMoveChoose() {
     switch (currentLanguage()) {
       case "ar":
@@ -214634,6 +214789,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsGroupNameDescription,
     settingsProjectsIntro,
     settingsProjectsLabel,
+    settingsProjectsMergeMethod,
+    settingsProjectsMergeMethodMerge,
+    settingsProjectsMergeMethodMergeDescription,
+    settingsProjectsMergeMethodSquash,
+    settingsProjectsMergeMethodSquashDescription,
     settingsProjectsMoveChoose,
     settingsProjectsMoveConfirm,
     settingsProjectsMoveFailed,
@@ -220679,6 +220839,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsGroupNameDescription": ["key"],
     "settingsProjectsIntro": [],
     "settingsProjectsLabel": [],
+    "settingsProjectsMergeMethod": [],
+    "settingsProjectsMergeMethodMerge": [],
+    "settingsProjectsMergeMethodMergeDescription": [],
+    "settingsProjectsMergeMethodSquash": [],
+    "settingsProjectsMergeMethodSquashDescription": [],
     "settingsProjectsMoveChoose": [],
     "settingsProjectsMoveConfirm": [],
     "settingsProjectsMoveFailed": [],
@@ -233266,6 +233431,12 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     queued: string().optional(),
     /**
+     * The version whose merge commit the host refused by a rule the sign-in could not read.
+     * Nothing merged, so the next pass that finds the batch ready, checks included, sends its
+     * next way instead; a combine at a new version sends a merge commit again.
+     */
+    mergeCommitRefused: string().optional(),
+    /**
      * A sent merge awaiting its outcome, delivered-source verification or receipt
      * preparation (docs/forge.md, "Batches of your own"): failed reads keep its
      * delivery facts available without another send.
@@ -233748,6 +233919,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     limit: costLimitSchema,
     source: _enum(["task", "project", "app"])
   });
+  const MERGE_METHODS = ["squash", "merge"];
   const bytes$1 = number().int().nonnegative();
   const growth = number().int().positive();
   const taskId = string().min(1).max(128);
@@ -235989,6 +236161,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     kind: _enum(["github", "gitlab", "bitbucket", "git"]),
     name: string().nullable()
   }).nullable();
+  const mergeMethodSchema = _enum(MERGE_METHODS);
   const batchGapSchema = number().int().positive();
   object({
     contributionDestination: contributionDestinationSchema.optional(),
@@ -236002,6 +236175,11 @@ ${FRAME_KEYBOARD_SCRIPT}
      * a repository's own settings file never does (`PROJECT_FILE_GRANTS`).
      */
     decisionCards: decisionCardsSchema.optional(),
+    /**
+     * Settings → Projects' Merge method (docs/forge.md, "A project's merge
+     * method"): the merge the project prefers, a squash or a merge commit.
+     */
+    mergeMethod: mergeMethodSchema.optional(),
     rigor: rigorSchema.nullable().optional(),
     costLimit: costLimitSchema.nullable().optional(),
     scope: string().nullable().optional(),
@@ -236042,7 +236220,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     workingBranch: workingBranchSchema.nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+    message: "pass delivery, autonomy, decisionCards, mergeMethod, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -236089,6 +236267,14 @@ ${FRAME_KEYBOARD_SCRIPT}
      * window sends it a patch it would refuse.
      */
     decisionCards: decisionCardsSchema.optional(),
+    /**
+     * The merge the project prefers (docs/forge.md, "A project's merge
+     * method"): `squash` unless the captain chose merge commits. A home with
+     * the setting always sends it; its absence means an older home, which
+     * squashes and gets no Merge method row, so no window sends it a patch it
+     * would refuse.
+     */
+    mergeMethod: mergeMethodSchema.optional(),
     /**
      * The repository's standing delivery rigor (delivery rigor phase 3), set
      * by talking or Settings → Projects; null = the host derives it per task

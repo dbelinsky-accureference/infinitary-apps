@@ -178,7 +178,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | rail | 側欄 | Used in command search words. |
 | reading (of the allowance) | 讀數 / 讀取 | The noun is 讀數 and the verb 讀取, as in 尚未讀取. |
 | Reasoning | 推理 | The fact strip's label. |
-| rebase merges, merge commits (the host's settings) | rebase 合併、合併提交 | Named only as the settings where the project lives, where rebase stays in English; the app's own action stays 更新到最新. |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | rebase 合併、合併提交 | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, where rebase stays in English; the app's own action stays 更新到最新. |
 | rebase, conflict (never said alone) | 更新到最新 | Never 重定基底 or 變基. |
 | recording, demo | 錄製內容, 示範 | Never 影片 or 動畫 for the file. |
 | recovery key | 復原金鑰 | Taiwan writes 復原, not 恢復. |
@@ -212,6 +212,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | shortcut | 快速鍵 | Taiwan's word; 快捷鍵 is mainland. |
 | sign in again | 重新登入 | Standard. |
 | sign-in / sign in | 登入 | Taiwan's word; 登錄 is mainland. |
+| squash merges (the host's settings) | 壓縮合併 | Named only as the setting where the project lives and the app's Merge method choice. |
 | standing direction | 長期指引 | A direction meant to last; 指引 alone where the context is clear. |
 | standing reply (your words kept on a task, which pass its holds) | 有效回覆 | |
 | start | 開始 | Standard. |

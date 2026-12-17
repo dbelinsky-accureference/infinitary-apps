@@ -1,5 +1,13 @@
 import { cutText } from "@shared/textCut";
-import { ForgeAllowanceSpent, ForgeBaseMoved, ForgeError } from "../../forge";
+import {
+  ForgeAllowanceSpent,
+  ForgeBaseMoved,
+  ForgeError,
+  ForgeMergeCommitRefused,
+} from "../../forge";
+
+/** GitHub's words when the branch or the repository allows no merge commit. */
+export const MERGE_COMMIT_REFUSED = /^Merge commits are not allowed\b/i;
 
 export function failureOf(
   response: Response,
@@ -34,10 +42,11 @@ export function failureOf(
   if (
     response.status === 405 &&
     method === "PUT" &&
-    /\/pulls\/\d+\/merge(?:-async)?(\?|$)/.test(path) &&
-    /^Base branch was modified\b/i.test(said)
-  )
-    return new ForgeBaseMoved(what);
+    /\/pulls\/\d+\/merge(?:-async)?(\?|$)/.test(path)
+  ) {
+    if (/^Base branch was modified\b/i.test(said)) return new ForgeBaseMoved(what);
+    if (MERGE_COMMIT_REFUSED.test(said)) return new ForgeMergeCommitRefused(what);
+  }
   // Any 5xx is the host's own failure, not a verdict on what was asked: a
   // read retries it quietly, and a write's outcome stays unknown (INF-2675
   // finding 7: a 500 on a commit's statuses ended two check watches).

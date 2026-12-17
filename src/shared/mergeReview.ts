@@ -6,8 +6,16 @@ import type { ChangeRequestKind } from "./forgeKinds";
  * target on the click. Preparing one grants no approval and merges nothing.
  */
 
-export const MERGE_REVIEW_METHODS = ["squash"] as const;
-export type MergeReviewMethod = (typeof MERGE_REVIEW_METHODS)[number];
+/**
+ * The merge a project prefers (docs/forge.md, "A project's merge method"):
+ * a squash, the default, or a merge commit. A merge card's click takes it
+ * first where the project allows it, and otherwise another allowed merge; a
+ * batch takes a merge commit first under `merge` and keeps its own order,
+ * a rebase merge first, under `squash` (`mergeWayFor`); a merge past the
+ * branch rules sends exactly it or is refused.
+ */
+export const MERGE_METHODS = ["squash", "merge"] as const;
+export type MergeMethod = (typeof MERGE_METHODS)[number];
 
 /**
  * The crew's declaration that this exact head intentionally has no checks.
@@ -60,7 +68,13 @@ export type MergeReview = {
   headRepoId?: number;
   base: string;
   branch: string;
-  method: MergeReviewMethod;
+  /**
+   * The merge method of the project the pull request is in when it was
+   * reviewed. A review that skips the rules sends exactly it; an ordinary
+   * review's click reads the project's method and the merges it allows
+   * again (`wayToSend`). A review saved before the setting holds `squash`.
+   */
+  method: MergeMethod;
   title: string;
   absentChecks?: AbsentChecksDeclaration;
   /**
@@ -78,9 +92,9 @@ export type MergeReview = {
    */
   approval?: { head: string; at: number; outcome?: "sent" | "failed" | "unknown" };
   /**
-   * A merge past the branch rules (FI3-1571 piece 2): GitHub only, squash
-   * only. The card names every rule it may skip and every failed check;
-   * only the captain's click on that card sends it.
+   * A merge past the branch rules (FI3-1571 piece 2): GitHub only, with the
+   * project's merge method (`method`). The card names every rule it may skip
+   * and every failed check; only the captain's click on that card sends it.
    */
   skips?: MergeSkips;
   /**

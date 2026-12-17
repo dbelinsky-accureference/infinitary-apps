@@ -3,6 +3,7 @@ import type { ForgeCheckState } from "@shared/checkSnapshot";
 import type { ForgeKind } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
 import type { ForgeProject } from "@shared/forges";
+import type { MergeMethod } from "@shared/mergeReview";
 import type { PresentationDestination } from "@shared/presentationDestination";
 import type { ForgeApi } from "./api";
 import type { ForgeAttachments } from "./attachments";
@@ -364,6 +365,19 @@ export class ForgeBaseMoved extends ForgeError {
 }
 
 /**
+ * The host refused the merge commit itself (GitHub's "Merge commits are not
+ * allowed on this branch"): a rule the app could not read beforehand, such
+ * as classic protection a sign-in without admin may not read. Nothing
+ * merged, so another merge the project allows may go out (`sendMerge`).
+ */
+export class ForgeMergeCommitRefused extends ForgeError {
+  constructor(message: string) {
+    super("refused", message);
+    this.name = "ForgeMergeCommitRefused";
+  }
+}
+
+/**
  * A merge the host took and has not confirmed, on a host whose merge names
  * no version: an outcome not yet known, never sent again. `mergeTask` is
  * the host's own reference to that merge, when it gave one, which a later
@@ -556,10 +570,22 @@ export interface Forge {
    */
   inHostQueue?(number: number): Promise<boolean>;
   /**
-   * The merges the project allows, from its own settings and its default
-   * branch's rules, as the host answers them now.
+   * The merges the project allows, from its own settings and the rules of
+   * `into`, the branch the merge lands on (the default branch when absent),
+   * as the host answers them now.
    */
-  mergeWays?(): Promise<MergeWays>;
+  mergeWays?(into?: string): Promise<MergeWays>;
+  /**
+   * The repository's own merge buttons, before any branch rule narrows
+   * them: a merge past the rules skips the rules, never these.
+   */
+  mergeButtons?(): Promise<MergeWays>;
+  /**
+   * Whether the classic protection of `branch` requires a linear history,
+   * which refuses a merge commit and which no merge past the rules skips;
+   * false when the sign-in may not read it.
+   */
+  linearHistory?(branch: string): Promise<boolean>;
   /**
    * What the project still carries of the team queue the app once shipped,
    * read on its default branch (docs/forge.md, "A project that still
@@ -640,11 +666,16 @@ export interface Forge {
    */
   reviewRequired?(branch: string): Promise<boolean>;
   /**
-   * Merge the change with squash past the rules this sign-in may skip, only
-   * while its head is still `headSha`, and read the result. Sent once and
-   * never retried; only the captain's click on its card calls it.
+   * Merge the change past the rules this sign-in may skip with `method`,
+   * the project's merge method its review recorded, only while its head is
+   * still `headSha`, and read the result. Sent once and never retried; only
+   * the captain's click on its card calls it.
    */
-  putInSkippingRules?(change: ForgeChange, headSha: string): Promise<ForgeSkipMerge>;
+  putInSkippingRules?(
+    change: ForgeChange,
+    headSha: string,
+    method: MergeMethod,
+  ): Promise<ForgeSkipMerge>;
   close(change: ForgeChange): Promise<void>;
   /** How the change is named on a surface: `#N`, `!N`, or the branch where it has no number. */
   label(change: ForgeChange): string;

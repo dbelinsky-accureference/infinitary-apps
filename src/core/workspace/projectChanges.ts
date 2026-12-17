@@ -9,10 +9,11 @@ import { type CostLimit, formatUsd } from "@shared/costLimit";
 import { DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import type { DeviceView } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
-import { cardWordsMark, englishOf, said, saidMark } from "@shared/i18n/said";
+import { cardWordsMark, englishOf, type Said, said, saidMark } from "@shared/i18n/said";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD, type PlacementRequirements } from "@shared/placement";
 import {
+  mergeMethodOf,
   opensPullRequest,
   type RepoMoveTarget,
   type RepoPolicyPatch,
@@ -403,7 +404,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     previous.kind === "project"
   )
     changes.runsOn = AUTOMATIC_COMPUTER;
-  const labels: Record<string, string> = {
+  const labels: Record<string, string | Said> = {
     name: "Name",
     scope: "Scope",
     path: "Folder",
@@ -411,6 +412,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     delivery: "Where changes go",
     autonomy: "Ask before merging",
     decisionCards: DECISION_CARDS_WORDS.title,
+    mergeMethod: said("settingsProjectsMergeMethod"),
     rigor: "Rigor",
     costLimit: "Cost limit",
     runsOn: "Runs on",
@@ -429,7 +431,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
       : key === "reviewGate"
         ? reviewGateOn(previous)
         : previous[key as keyof typeof previous];
-  const words = (key: string, value: unknown): string => {
+  const words = (key: string, value: unknown): string | Said => {
     if (key === "costLimit") {
       const limit = value as CostLimit | null | undefined;
       return !limit ? "Follow the app" : "usd" in limit ? formatUsd(limit.usd) : "No limit";
@@ -438,6 +440,12 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "delivery") return PROJECT_DELIVERY_WORDS[value as RepoView["delivery"]];
     if (key === "autonomy") return value ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst;
     if (key === "decisionCards") return DECISION_CARDS_WORDS.label(decisionCardsOf(value));
+    if (key === "mergeMethod")
+      return said(
+        mergeMethodOf(value) === "merge"
+          ? "settingsProjectsMergeMethodMerge"
+          : "settingsProjectsMergeMethodSquash",
+      );
     if (key === "rigor")
       return RIGOR_WORDS[(value ?? "standard") as NonNullable<RepoView["rigor"]>];
     if (key === "origin" && value === null) return "Kept on this computer";
@@ -477,12 +485,14 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     }
     return String(value);
   };
+  const cell = (text: string | Said) =>
+    typeof text === "string" ? escapeCardText(text) : saidMark(text);
   return `<table><thead><tr><th>Detail</th><th>Now</th><th>After your click</th></tr></thead><tbody>${Object.entries(
     changes,
   )
     .map(
       ([key, value]) =>
-        `<tr><th>${escapeCardText(labels[key] ?? key)}</th><td class="inf-mono">${escapeCardText(words(key, now(key)))}</td><td class="inf-mono">${escapeCardText(words(key, value))}</td></tr>`,
+        `<tr><th>${cell(labels[key] ?? key)}</th><td class="inf-mono">${cell(words(key, now(key)))}</td><td class="inf-mono">${cell(words(key, value))}</td></tr>`,
     )
     .join("")}</tbody></table>`;
 }

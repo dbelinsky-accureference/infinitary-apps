@@ -86,6 +86,33 @@ describe("an outside pull request a batched project's click puts in line", () =>
     expect(at.forge.calls.some((call) => call.startsWith("putIn"))).toBe(false);
   });
 
+  // The merge commit a batch needs is read on the branch the pull request merges into, not on the
+  // default branch, both when the review is stored and when its click goes out.
+  it("puts a pull request into the working branch in line when only the default branch allows no merge commit", async () => {
+    const { at, enqueue, guard } = await batched();
+    at.repos.configure(at.task.repoId as string, { workingBranch: "release" });
+    Object.assign(at.forge, {
+      mergeWays: async (into?: string) => ({
+        squash: true,
+        rebase: true,
+        merge: into === "release",
+      }),
+    });
+    at.host.pull = openPull({
+      title: "feat(report): add a total row",
+      headRepo: CONTRIBUTOR,
+      headRepoId: 912,
+      base: "release",
+    });
+    await at.service.checkTool.checkForCrew(at.task.id, { pull: 23 });
+    const review = at.reviews().find((item) => !item.skips) as MergeReview;
+    expect(review.batch).toBe(true);
+    const clicked = await at.service.reviews.mergeReview(at.task.id, review.id, guard);
+    expect(clicked, clicked.text).toMatchObject({ ok: false, stop: "queue" });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(at.forge.calls.some((call) => call.startsWith("putIn"))).toBe(false);
+  });
+
   it("puts it in line from its saved-story card's merge, under the crew's story title", async () => {
     const enqueue = vi.fn(
       async (_repoId: string, _change: Parameters<Batches["enqueue"]>[1]) => {},

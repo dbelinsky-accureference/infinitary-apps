@@ -233,6 +233,18 @@ describe("CrewSupervisor", () => {
       return h;
     }
 
+    // docs/forge.md, "A project's merge method".
+    it("keeps the project's merge method on the approval the click keeps", async () => {
+      const h = await approved({ referenced: true });
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
+      h.repos.configure(repoId, { mergeMethod: "merge" });
+      h.forge.readiness = "conflict";
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("conflict"));
+      expect(h.authorization()?.target.method).toBe("merge");
+    });
+
     it("INF-1246 follows a continued PR's current checks and merges its accepted repair once without closing the task", async () => {
       const h = await continued();
       h.forge.headSha = REPAIRED;
@@ -468,10 +480,10 @@ describe("CrewSupervisor", () => {
 
     it("INF-1246 a project change during the last check cannot redirect the approved merge", async () => {
       const h = await continued();
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
       h.forge.duringChecks = () =>
-        h.repos.configure(h.tasks.get(h.taskId)!.repoId!, {
-          origin: "https://github.com/o/another.git",
-        });
+        h.repos.configure(repoId, { origin: "https://github.com/o/another.git" });
       h.crewmate.finishPrompt();
       await vi.waitFor(() => expect(h.authorization()?.status).toBe("invalidated"));
       expect(h.forge.merges).toEqual([]);
@@ -656,12 +668,15 @@ describe("CrewSupervisor", () => {
         });
         const revised = story(h.taskId, 2, ["The meter keeps every reading across a restart."]);
         const shown = published(revised);
-        h.tasks.delivery.updateChangePresentation(h.taskId, (record) => ({
-          ...record!,
-          revisions: [...record!.revisions, revised],
-          publication: shown,
-          published: shown,
-        }));
+        h.tasks.delivery.updateChangePresentation(h.taskId, (record) => {
+          if (!record) throw new Error("the change has no story to revise");
+          return {
+            ...record,
+            revisions: [...record.revisions, revised],
+            publication: shown,
+            published: shown,
+          };
+        });
         h.forge.body = shown.region;
         h.supervisor.cardActions.act(h.card.id, "merge");
         await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));

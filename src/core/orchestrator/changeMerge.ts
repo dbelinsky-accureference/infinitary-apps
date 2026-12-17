@@ -1,3 +1,4 @@
+import type { MergeWay } from "@shared/batches";
 import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { contributorDisclosureLine } from "@shared/contributorDisclosure";
 import { forgeOf, hasChangeRequests } from "@shared/forge";
@@ -5,6 +6,7 @@ import { fixedHoldWords, overridePasses, softHoldWords } from "@shared/holds";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import {
   isForkReview,
+  type MergeMethod,
   type MergeReview,
   mergeRuleWords,
   type SkippedRule,
@@ -16,7 +18,7 @@ import {
   samePresentationDestination,
 } from "@shared/presentationDestination";
 import { type KeptPullReview, type PullReview, reviewHolds, reviewWho } from "@shared/pullReview";
-import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import { deliveryForRecord, mergeMethodOf, opensPullRequest, type RepoView } from "@shared/repos";
 import { branchWorkGoesInto, resolvedWorkBranch } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
 import { loopNotePlain } from "../batches/line";
@@ -37,7 +39,7 @@ import {
   isTransientForgeFailure,
   messageWithoutPresentation,
 } from "../forge";
-import { wayToSend } from "../forge/mergeWays";
+import { preferredMethodWords, sendMerge, skipLimits, skipMethodRefusal } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
@@ -192,8 +194,10 @@ export class ChangeMerge {
   /**
    * Put the task's change in where the project lives. Re-check the complete
    * head check suite at the moment of the click, then ask the forge to put
-   * in that exact change at that exact head: an explicit squash with the
-   * checked title on GitHub, a fast-forward on a plain Git host.
+   * in that exact change at that exact head: on a host with merges of its
+   * own, the way the project's merge method picks among those its branch
+   * allows (`wayToSend`), with the checked title; a fast-forward on a plain
+   * Git host.
    *
    * A network/host hiccup on either the recheck or the put-in itself is not
    * a verdict about the change - it is retried a couple of times with a
@@ -250,15 +254,16 @@ export class ChangeMerge {
   }
 
   /**
-   * One try. `settle` follows a refusal because the main branch moved: the
-   * pull request is read until the host decides, and only a change it says
-   * may merge is sent, the captain's own click included.
+   * One try. `settle` follows a refusal because the main branch moved: the pull request is read
+   * until the host decides, and only a change it says may merge is sent, the captain's own click
+   * included. `refused` follows the host's own refusal of a merge commit (`sendMerge`).
    */
   private async mergeOnce(
     taskId: string,
     guard?: MergeGuard,
     boundary?: MergeBoundary,
     settle = false,
+    refused = false,
   ): Promise<MergeAttempt> {
     const batched = await this.mergeInBatch(taskId, guard, boundary);
     if (batched) return batched;
@@ -499,28 +504,36 @@ export class ChangeMerge {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, publishedChange);
-      const held = guard?.held?.();
-      if (held) return { ok: false, text: `Cannot merge yet: ${held}.`, stop: "guidance" };
-      const leaving = atDispatch(
-        forge,
-        guard,
-        () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
-        () => {
-          dispatched = true;
-        },
-      );
-      const receipt = leaving
-        ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
-        : await forge.putIn(publishedChange, publishedChange.headSha, way);
+      const method = mergeMethodOf(repo?.mergeMethod);
+      const send = async (way: MergeWay | undefined) => {
+        const held = guard?.held?.();
+        if (held) throw new MergeWithdrawn(held, "guidance");
+        const leaving = atDispatch(
+          forge,
+          guard,
+          () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
+          () => {
+            dispatched = true;
+          },
+        );
+        return leaving
+          ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
+          : await forge.putIn(publishedChange, publishedChange.headSha, way);
+      };
+      const sending = await sendMerge(forge, publishedChange, method, send, refused);
+      if (!sending) return this.mergeOnce(taskId, guard, boundary, settle, true);
+      const { way, sent: receipt } = sending;
       if (receipt?.queued) return hostQueued(forge, change);
       // A host whose merge names no version says which one it merged: a
       // push between the app's read and the merge went in too, is told, and
       // the receipt names the version that merged.
       const newer = otherMerged(change.headSha, receipt?.mergedHead);
+      const done = this.putInText(taskId, forge, change, newer, skippedReview);
+      const told = preferredMethodWords(method, way);
       return {
         ok: true,
-        ...this.putInText(taskId, forge, change, newer, skippedReview),
+        ...done,
+        ...(told ? { text: `${done.text} ${told}` } : {}),
         ...(guard
           ? {
               receipt: {
@@ -906,7 +919,8 @@ export class ChangeMerge {
   ): Promise<MergeAttempt | undefined> {
     const repo = this.context.ownBatch(taskId, "own");
     const batches = this.context.batches;
-    if (!repo || !batches || !forge.mergeWays || !(await forge.mergeWays()).merge) return undefined;
+    if (!repo || !batches || !forge.mergeWays || !(await forge.mergeWays(review.base)).merge)
+      return undefined;
     const story = this.options.tasks.delivery
       .changePresentation(taskId, change.branch, change.number)
       ?.revisions.at(-1);
@@ -1291,14 +1305,15 @@ export class ChangeMerge {
    * What a merge past the rules would skip, read fresh: the pull request
    * must be able to merge but for its rules and checks, every check must
    * have finished, and GitHub must say this sign-in may skip every rule set
-   * holding the default branch, with squash allowed. Undefined text when it
-   * may; otherwise why not, in the host's words.
+   * holding the branch it merges into, each allowing `method`, the project's
+   * merge method. Undefined text when it may; otherwise why not, in the host's words.
    */
   async skipState(
     taskId: string,
     forge: Forge,
     pull: ForgePull,
     project: { project?: string },
+    method: MergeMethod,
   ): Promise<
     | { ok: true; rules: SkippedRule[]; failedChecks: string[] }
     | { ok: false; text: string; stop?: MergeStop }
@@ -1338,9 +1353,11 @@ export class ChangeMerge {
     };
     let checks: Awaited<ReturnType<Forge["checks"]>>;
     let sets: ForgeRuleset[];
+    let limits: Awaited<ReturnType<typeof skipLimits>>;
     try {
       checks = await forge.checks(change);
       sets = forge.branchRules ? await forge.branchRules(pull.base) : [];
+      limits = await skipLimits(forge, pull.base);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       return {
@@ -1378,16 +1395,8 @@ export class ChangeMerge {
         stop: "protected",
       };
     }
-    const noSquash = holding.find(
-      (set) => set.mergeMethods && !set.mergeMethods.includes("squash"),
-    );
-    if (noSquash) {
-      return {
-        ok: false,
-        text: `the rule set ${noSquash.name} allows no squash merge, the one method the app sends.`,
-        stop: "protected",
-      };
-    }
+    const refusal = skipMethodRefusal(method, place, limits, holding);
+    if (refusal) return { ok: false, text: refusal, stop: "protected" };
     if ((pull.readiness === "blocked" || pull.readiness === "behind") && holding.length === 0) {
       return {
         ok: false,
@@ -1456,8 +1465,10 @@ export class ChangeMerge {
       const pull = await forge.pull(number);
       if (pull.state !== "open" || pull.merged || pull.headSha !== head) return undefined;
       if (!branchInProject(pull, `${origin.owner}/${origin.name}`)) return undefined;
-      const state = await this.skipState(taskId, forge, pull, projectOf(located));
-      if (state.ok) return state.rules.length ? { may: true, rules: state.rules } : undefined;
+      const method = mergeMethodOf(located.repo?.mergeMethod);
+      const state = await this.skipState(taskId, forge, pull, projectOf(located), method);
+      if (state.ok)
+        return state.rules.length ? { may: true, rules: state.rules, method } : undefined;
       return state.stop === "protected" ? { may: false, why: state.text } : undefined;
     } catch {
       return undefined;
@@ -1588,7 +1599,6 @@ export class ChangeMerge {
   }
 }
 
-/** The merge already made: the outcome a put-in answers when nothing is left to send. */
 /** What a merge handed to the host's own merge queue says while the host holds it there. */
 export const HOST_QUEUE_WAITING_WORDS = "waiting for the merge queue";
 

@@ -5,7 +5,7 @@ import { sameRequestLink } from "@shared/forge";
 import { changeRequestKind } from "@shared/forgeKinds";
 import { notSignedInText } from "@shared/forges";
 import { acceptedValidation } from "@shared/liveValidation";
-import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
+import { MERGE_REVIEW_CAP, type MergeMethod, type MergeReview } from "@shared/mergeReview";
 import type { PullReview } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
@@ -629,12 +629,14 @@ export class ChangeContext {
 
 /**
  * A new merge review of an open pull request at the version it was read,
- * under a fresh id. `more` carries what this kind of review adds, such as
- * its absence declaration or the rules it skips.
+ * under a fresh id, with `method`, the merge method of the project the pull
+ * request is in. `more` carries what this kind of review adds, such as its
+ * absence declaration or the rules it skips.
  */
 export function reviewOf(
   forge: Forge,
   origin: { host: string; owner: string; name: string },
+  method: MergeMethod,
   pull: {
     number: number;
     headSha: string;
@@ -661,7 +663,7 @@ export function reviewOf(
     ...(pull.headRepoId !== undefined ? { headRepoId: pull.headRepoId } : {}),
     base: pull.base,
     branch: pull.branch,
-    method: "squash",
+    method,
     title: pull.title ?? "",
     ...added,
     at,

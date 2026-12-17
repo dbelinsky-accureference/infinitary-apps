@@ -1,5 +1,6 @@
 import type { AppDatabase } from "@core/storage/db";
-import { DATABASE_VERSION } from "@core/storage/db";
+import { DATABASE_VERSION, FORK_VERSIONS } from "@core/storage/db";
+import { PROJECT_MERGE_METHOD_VERSION } from "@core/storage/forkMigrations";
 import { PERMISSION_COLUMNS } from "@core/storage/taskDeliveryFields";
 import { scratchDir } from "./scratchDirs";
 import { taskRecordRetirementReverseSql } from "./taskRecordRetirement";
@@ -12,7 +13,9 @@ import { taskRecordRetirementReverseSql } from "./taskRecordRetirement";
  * columns first, so each chain names the newer one it starts from.
  */
 
-export const ALL_VERSIONS = Array.from({ length: DATABASE_VERSION }, (_, index) => index + 1);
+export const UPSTREAM_VERSIONS = Array.from({ length: DATABASE_VERSION }, (_, index) => index + 1);
+/** What a full open records: upstream's numbers, then the fork's own. */
+export const ALL_VERSIONS = [...UPSTREAM_VERSIONS, ...FORK_VERSIONS];
 /**
  * INF-1610 piece 2's ending of each captain message, undone, with the
  * optional query indexes over its columns (INF-2061's statement check).
@@ -204,8 +207,10 @@ export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
 `;
 /** Migration 65's live attachment, undone: the `cards` column. */
 export const REVERSE_MIGRATION_65 = "ALTER TABLE cards DROP COLUMN attachment_json;\n";
-/** A project's working branch, the newest project column, undone first. */
-export const REVERSE_PROJECT_WORKING_BRANCH = "ALTER TABLE repos DROP COLUMN working_branch;\n";
+/** A project's merge method, the fork's migration (docs/saved-data-compatibility.md), undone first. */
+export const REVERSE_PROJECT_MERGE_METHOD = `ALTER TABLE repos DROP COLUMN merge_method;\nDELETE FROM schema_migrations WHERE version = ${PROJECT_MERGE_METHOD_VERSION};\n`;
+/** A project's working branch, the newest project migration's column, undone after the merge method. */
+export const REVERSE_PROJECT_WORKING_BRANCH = `${REVERSE_PROJECT_MERGE_METHOD}ALTER TABLE repos DROP COLUMN working_branch;\n`;
 /** Who answers a repository's decision cards (docs/fleet.md, "Decision cards"), undone after the later working branch. */
 export const REVERSE_PROJECT_DECISION_CARDS = `${REVERSE_PROJECT_WORKING_BRANCH}ALTER TABLE repos DROP COLUMN decision_cards;\n`;
 /** Whether a project's merges need a review (docs/forge.md, "A project whose merges need a review"), undone after the later decision cards. */

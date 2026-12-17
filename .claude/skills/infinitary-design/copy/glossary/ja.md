@@ -181,7 +181,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | rail | パネル列 | The column of panels; レール would be opaque. |
 | reading (of the allowance) | 読み取り | As in 「読み取り中…」 and 「利用枠の読み取りなし」. |
 | Reasoning | 推論 | The fact strip's label. |
-| rebase merges, merge commits (the host's settings) | リベースマージ、マージコミット | Named only as the settings where the project lives, as GitHub's Japanese docs say them; the app's own action stays 最新の状態に更新. |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | リベースマージ、マージコミット | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, as GitHub's Japanese docs say them; the app's own action stays 最新の状態に更新. |
 | recording (the file) | 録画 | A demo's recording; a voice recording in progress is 録音中. |
 | redacted (decision records) | 個人情報を伏せた | Plain phrase; 墨消し and リダクト read as jargon. |
 | Reduce motion (macOS) | 視差効果を減らす | macOS's own Japanese setting name, used only in the path to it. |
@@ -208,6 +208,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Settings | 設定 | macOS Japanese. |
 | sign-in / sign in | サインイン / サインインする | Apple and GitHub Japanese use サインイン; never トークン or 認証情報. |
 | spending budget (a pay-per-use account's own amount per day, week or month) | 支出予算 | 「予算」 alone on the button, the row and the task's facts; the crew paces its work to it (作業ペースを配分). |
+| squash merges (the host's settings) | スカッシュマージ | Named only as the setting where the project lives and the app's Merge method choice, as GitHub's Japanese docs say it. |
 | standing reply (your words kept on a task, which pass its holds) | 有効な返信 | |
 | start | 開始 | Standard. |
 | starter | 書き出し | The welcome's sentence starters. |

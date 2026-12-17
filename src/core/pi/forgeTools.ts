@@ -12,6 +12,7 @@ import {
   MERGE_GUIDANCE_IMPACTS,
   MERGE_REPAIR_IMPACTS,
 } from "@shared/checkRepair";
+import { MERGE_METHODS } from "@shared/mergeReview";
 import { Type } from "typebox";
 import { type AppToolWordsMode, appTool, appToolWordsMode } from "../axi/appToolWords";
 import { githubRead } from "../session/githubRead";
@@ -114,7 +115,7 @@ export const CAPTAIN_GUIDANCE_DESCRIPTION = [
 
 /** The skipRules parameter's own words: the rule a Claude crewmate must see is here (FI3-1571 piece 2). */
 export const SKIP_RULES_DESCRIPTION = [
-  "With pull, prepare a GitHub merge past branch rules your sign-in may skip, failed checks included: headSha is the version read; method squash.",
+  "With pull, prepare a GitHub merge past branch rules your sign-in may skip, failed checks included: headSha is the version read; method is the project's merge method, squash unless the project merges with merge commits (a refusal names it).",
   "It needs your exact-version judgment; the host verifies what it would skip.",
   "The review and merge card name each rule and failed check; only the captain's click sends it, once, at that version.",
 ].join(" ");
@@ -492,7 +493,7 @@ export const CHECK_CHANGE_TOOL = crewmateTool({
     ),
     skipRules: Type.Optional(
       Type.Object(
-        { headSha: Type.String(), method: stringEnum(["squash"]) },
+        { headSha: Type.String(), method: stringEnum(MERGE_METHODS) },
         { description: SKIP_RULES_DESCRIPTION },
       ),
     ),

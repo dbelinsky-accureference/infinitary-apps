@@ -12,6 +12,7 @@ import {
   clearInterimAnswers,
 } from "./cardMigrations";
 import { addOriginalCaptainText } from "./correctionMigrations";
+import { FORK_MIGRATION_BASE, FORK_MIGRATIONS } from "./forkMigrations";
 import { addCrewResponses } from "./inboxMigrations";
 import { migrateChanges } from "./migrateChanges";
 import {
@@ -71,6 +72,8 @@ export const INTERIM_ANSWERS_VERSION = MIGRATIONS.indexOf(clearInterimAnswers) +
 
 /** The current database format, derived from the embedded migration ledger. */
 export const DATABASE_VERSION = MIGRATIONS.length;
+/** The fork's migrations' versions (`forkMigrations.ts`), recorded after upstream's. */
+export const FORK_VERSIONS = FORK_MIGRATIONS.map((_, index) => FORK_MIGRATION_BASE + index + 1);
 /** The entry an older build lacks, so it refuses saved write asks it would mishandle. */
 export const STABLE_WRITE_ASKS_VERSION = MIGRATIONS.indexOf(guardStableWriteAsks) + 1;
 
@@ -149,10 +152,14 @@ export function readDatabaseSnapshot<T>(path: string, read: (db: AppDatabase) =>
 /**
  * Whether a database's recorded schema history is one this build knows:
  * no history with no tables is a fresh file; tables without history, or any
- * recorded version outside 1..known, is not. Every recorded migration must
- * be known, not just the newest row.
+ * recorded version outside 1..known and `forkKnown`, is not. Every recorded
+ * migration must be known, not just the newest row.
  */
-export function schemaHistoryKnown(db: AppDatabase, known: number): boolean {
+export function schemaHistoryKnown(
+  db: AppDatabase,
+  known: number,
+  forkKnown: readonly number[] = [],
+): boolean {
   const hasHistory = db
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'")
     .get();
@@ -161,7 +168,9 @@ export function schemaHistoryKnown(db: AppDatabase, known: number): boolean {
     version: number;
   }[];
   return rows.every(
-    (row) => Number.isInteger(row.version) && row.version >= 1 && row.version <= known,
+    (row) =>
+      (Number.isInteger(row.version) && row.version >= 1 && row.version <= known) ||
+      forkKnown.includes(row.version),
   );
 }
 
@@ -173,7 +182,9 @@ export function assertSavedDataCompatible(userDataDir: string): void {
   // Startup owns the app's single-instance lock; no normal service writer is running.
   let known: boolean;
   try {
-    known = readDatabaseSnapshot(path, (db) => schemaHistoryKnown(db, DATABASE_VERSION));
+    known = readDatabaseSnapshot(path, (db) =>
+      schemaHistoryKnown(db, DATABASE_VERSION, FORK_VERSIONS),
+    );
   } catch {
     // Unreadable/corrupt or unrecognized history is not permission to migrate.
     throw new UnsupportedSavedDataError("database");
@@ -257,6 +268,21 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
     });
     run();
   });
+  // An explicit `throughVersion` asks for upstream's database at that number,
+  // which holds no fork migration.
+  if (throughVersion === undefined) {
+    FORK_MIGRATIONS.forEach((migration, index) => {
+      const version = FORK_MIGRATION_BASE + index + 1;
+      if (applied.has(version)) return;
+      db.transaction(() => {
+        dropViews(db);
+        db.exec(migration);
+        createViews(db);
+        // i18n-exempt: SQL, never shown to a person
+        db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(version);
+      })();
+    });
+  }
   if (through === DATABASE_VERSION) {
     if (deferQueryIndexes && !fresh) markDeferredQueryIndexes(db);
     else createQueryIndexes(db);

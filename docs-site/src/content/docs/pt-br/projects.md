@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "c5407f7e771166e3"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "b425bbbcb5d5f7b2"
   "#settings-from-a-projects-files":
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
@@ -85,7 +85,7 @@ Um servidor Data Center não guarda registros de verificação, execuções nem 
 Seus projetos do Bitbucket são listados a partir dos espaços de trabalho de que você faz parte; com muitos, alguns podem não ter sido verificados, e a lista avisa.
 As mudanças de um projeto do Bitbucket são oferecidas como solicitações de pull, como no GitHub e no GitLab; um projeto que você adicionou antes disso funciona do mesmo jeito a partir da próxima tarefa.
 A descrição de uma solicitação de pull do Bitbucket traz a história como texto, e as imagens dela ficam no cartão.
-Um projeto do Bitbucket também pode escolher solicitações de pull em lote, e as mesclagens dele seguem as estratégias e a fila de mesclagem que o branch principal dele tem no bitbucket.org.
+Um projeto do Bitbucket também pode escolher solicitações de pull em lote, e as mesclagens dele seguem as estratégias e a fila de mesclagem que o branch de destino da mesclagem tem no bitbucket.org.
 Em um projeto do Bitbucket, sua tripulação também pode ler os pipelines do projeto e o log de uma etapa, colocar um arquivo de versão em Downloads e acordar com novos comentários na solicitação de pull dele, como no GitHub e no GitLab; o Bitbucket não oferece download dos artefatos de um pipeline.
 Seu login fica neste computador.
 
@@ -236,6 +236,12 @@ Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perg
 **Mesclagens precisam de revisão** liga sozinho quando as regras do projeto, ou a primeira solicitação de pull dele, mostram que uma mesclagem espera a revisão de uma pessoa, e você também pode ligar ou desligar.
 Enquanto está ligado, cada solicitação de pull abre como rascunho, e **Enviar para revisão** no cartão dela a marca como pronta para revisão.
 Se o serviço do projeto recusa rascunhos, a solicitação de pull não abre até você desligar esta opção.
+
+**Método de mesclagem** decide qual mesclagem as solicitações de pull de um projeto usam no GitHub, GitLab ou Bitbucket.
+**Mesclagem por squash**, o padrão, mescla uma solicitação de pull como um único commit combinado onde o projeto permite, e, caso contrário, como mesclagem com rebase ou commit de mesclagem.
+**Commit de mesclagem** mescla uma solicitação de pull com um commit de mesclagem, que mantém cada um dos seus commits, onde o projeto permite; caso contrário, mescla por squash ou com rebase, e a tripulação fica sabendo qual.
+Um lote mantém o commit de cada mudança nos dois casos: é mesclado com rebase ou com um commit de mesclagem, primeiro com um commit de mesclagem em **Commit de mesclagem**, e um lote de uma única mudança pode ser mesclado por squash; onde o projeto não permite nenhuma dessas, o lote espera.
+Uma mesclagem que ignora as regras do branch de um projeto do GitHub envia exatamente o método escolhido e é recusada onde o repositório ou suas regras não permitem essa mesclagem.
 
 **Cartões de decisão** decide quem responde aos cartões de decisão de um tripulante neste repositório.
 **Me perguntar**, o padrão, espera por você em cada cartão.

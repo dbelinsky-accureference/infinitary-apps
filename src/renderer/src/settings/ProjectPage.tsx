@@ -13,6 +13,7 @@ import {
 import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import { hasChangeRequests } from "@shared/forge";
 import * as m from "@shared/i18n/messages.generated";
+import { MERGE_METHODS } from "@shared/mergeReview";
 import {
   hostTakesBatches,
   ownsBatches,
@@ -701,6 +702,25 @@ function RepositorySettings({
               checked={reviewGateOn(repo)}
               aria-label={PROJECT_POLICY_WORDS.reviewGateTitle}
               onChange={(reviewGate) => onPatch({ reviewGate })}
+            />
+          }
+        />
+      )}
+      {readsPullRequestChecks(repo) && repo.mergeMethod !== undefined && (
+        <PolicyRow
+          title={PROJECT_POLICY_WORDS.mergeMethodTitle}
+          description={PROJECT_POLICY_WORDS.mergeMethod(repo.mergeMethod)}
+          wrapsBesideControl
+          control={
+            <GroupedPills
+              name={PROJECT_POLICY_WORDS.mergeMethodTitle}
+              htmlName={`merge-method-${repo.id}`}
+              value={repo.mergeMethod}
+              options={MERGE_METHODS.map((value) => ({
+                value,
+                label: PROJECT_POLICY_WORDS.mergeMethodLabel(value),
+              }))}
+              onChange={(mergeMethod) => onPatch({ mergeMethod })}
             />
           }
         />

@@ -1,5 +1,6 @@
 import type { ChangeRequestKind } from "@shared/forgeKinds";
 import * as m from "@shared/i18n/messages.generated";
+import { said, saidMark } from "@shared/i18n/said";
 import type { MergeReview } from "@shared/mergeReview";
 import type { FeedbackAskFacts, ForgeWriteAsk, IntegrationAsk, WriteAsk } from "@shared/writeAsk";
 import { gitlabReleaseFileCalls } from "../forge";
@@ -79,7 +80,7 @@ export function skipRulesStrip(review: MergeReview, place: string): string {
   return [
     '<div class="inf-call" data-inf-call="merge">',
     `<div class="inf-call-k">Your click merges this on ${escapeCardText(place)}, once</div>`,
-    `<div class="inf-call-line" data-inf-call-line>#${review.number} at ${escapeCardText(review.headSha.slice(0, 7))} · squash · skipping</div>`,
+    `<div class="inf-call-line" data-inf-call-line>#${review.number} at ${escapeCardText(review.headSha.slice(0, 7))} · ${saidMark(said(review.method === "merge" ? "settingsProjectsMergeMethodMerge" : "settingsProjectsMergeMethodSquash"))} · skipping</div>`,
     rows.length ? `<ul>${rows.join("")}</ul>` : "",
     `<p class="inf-muted">${escapeCardText(place)} says your sign-in may skip each rule. Nothing merges before your click, and a changed pull request merges nothing.</p>`,
     "</div>",

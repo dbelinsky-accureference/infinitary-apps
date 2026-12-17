@@ -170,7 +170,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | reach (another computer) | alcançar | "Não foi possível alcançar o {host}", matching "fora de alcance". |
 | reading (of the allowance) | leitura, ler | "a última leitura está desatualizada", "lendo…". |
 | Reasoning | Raciocínio | |
-| rebase merges, merge commits (the host's settings) | mesclagens com rebase, commits de mesclagem | Named only as the settings where the project lives, as GitHub's Portuguese docs say them; the app's own action stays "atualizar". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | mesclagens com rebase, commits de mesclagem | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, as GitHub's Portuguese docs say them; the app's own action stays "atualizar". |
 | relay (Infinitary's push relay) | retransmissor do Infinitary | It passes sealed notifications and notes it cannot read; a sealed note is "bilhete lacrado". |
 | released (a task's close) | publicada | Closed through an outside release process. |
 | remote access | acesso remoto | What `disableRemoteAccess` turns off: every connection from or to another device. |
@@ -198,6 +198,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | session (avoided in sentences) | conversa | "sessão" survives only as the crewmate's log name and a search word. |
 | Settings | Ajustes | Follows Apple's Brazilian Portuguese; macOS's own is "Ajustes do Sistema". |
 | sign-in / sign in | login, fazer login | "seu login do GitHub", "faça login de novo". |
+| squash merges (the host's settings) | mesclagens por squash | Named only as the setting where the project lives and the app's Merge method choice, as GitHub's Portuguese docs say them. |
 | standing reply (your words kept on a task, which pass its holds) | resposta permanente | Feminine. |
 | start | iniciar, começar | |
 | starter | ponto de partida | |

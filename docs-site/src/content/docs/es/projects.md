@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "c5407f7e771166e3"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "b425bbbcb5d5f7b2"
   "#settings-from-a-projects-files":
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
@@ -85,7 +85,7 @@ Un servidor de Data Center no guarda registros de comprobaciones, ejecuciones ni
 Tus proyectos de Bitbucket se enumeran a partir de los espacios de trabajo a los que perteneces; con muchos, puede que algunos no se hayan revisado, y la lista lo dice.
 Los cambios de un proyecto de Bitbucket se ofrecen como solicitudes de incorporación de cambios, igual que en GitHub y GitLab; un proyecto que agregaste antes de esto funciona igual a partir de su próxima tarea.
 La descripción de una solicitud de incorporación de cambios de Bitbucket lleva la historia como texto, y sus imágenes se quedan en la tarjeta.
-Un proyecto de Bitbucket también puede elegir solicitudes de incorporación de cambios por lotes, y sus fusiones siguen las estrategias y la cola de fusión que su rama principal tiene en bitbucket.org.
+Un proyecto de Bitbucket también puede elegir solicitudes de incorporación de cambios por lotes, y sus fusiones siguen las estrategias y la cola de fusión que tiene en bitbucket.org la rama en la que se fusionan.
 En un proyecto de Bitbucket, tu tripulación también puede leer las canalizaciones del proyecto y el registro de un paso, poner un archivo de una versión en sus Descargas y despertarse con los comentarios nuevos en su solicitud de incorporación de cambios, igual que en GitHub y GitLab; Bitbucket no ofrece la descarga de los artefactos de una canalización.
 Tu inicio de sesión se queda en esta computadora.
 
@@ -236,6 +236,12 @@ Desactívalo, y el trabajo que supera las comprobaciones puede fusionarse sin pr
 **Las fusiones necesitan revisión** se activa sola cuando las reglas del proyecto, o su primera solicitud de incorporación de cambios, muestran que una fusión espera la revisión de una persona, y también puedes activarla o desactivarla tú.
 Mientras está activada, cada solicitud de incorporación de cambios se abre como borrador, y **Enviar a revisión** en su tarjeta la marca como lista para revisión.
 Si el servicio del proyecto rechaza los borradores, la solicitud no se abre hasta que desactives esta opción.
+
+**Método de fusión** decide qué tipo de fusión aplican las solicitudes de incorporación de cambios de un proyecto en GitHub, GitLab o Bitbucket.
+**Combinar (squash)**, la opción predeterminada, fusiona una solicitud de incorporación de cambios como una sola confirmación combinada donde el proyecto lo permite, y si no como una fusión con cambio de base (rebase) o una confirmación de fusión.
+**Confirmación de fusión** fusiona una solicitud de incorporación de cambios con una confirmación de fusión, que conserva cada una de sus confirmaciones, donde el proyecto la permite; si no, se fusiona como combinación (squash) o como fusión con cambio de base (rebase), y la tripulación sabe cuál.
+Un lote conserva en ambos casos la confirmación de cada cambio: se fusiona con cambio de base (rebase) o con una confirmación de fusión, primero con una confirmación de fusión bajo **Confirmación de fusión**, y un lote de un solo cambio puede fusionarse como combinación (squash); donde el proyecto no permite ninguna de estas, el lote espera.
+Una fusión que se salta las reglas de la rama de un proyecto de GitHub envía exactamente el método elegido, y se rechaza donde el repositorio o sus reglas no permiten tal fusión.
 
 **Tarjetas de decisión** decide quién responde las tarjetas de decisión de un tripulante en este repositorio.
 **Preguntarme**, la opción predeterminada, te espera en cada tarjeta.

@@ -236,6 +236,7 @@ describe("shared story delivery boundaries", () => {
                 "Keeps the merge moving.\n\nBREAKING CHANGE: The story hold reads the override.",
             }),
             repaired,
+            "squash",
           );
           return;
         }

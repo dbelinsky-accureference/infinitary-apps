@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type BatchDeclaration, batchDeclarationSchema } from "./batches";
+import { MERGE_METHODS, type MergeMethod } from "./mergeReview";
 
 /** Agent-declared diagnosis; the host never infers ownership from report prose. */
 export type CheckDiagnosis = {
@@ -201,10 +202,10 @@ export type CheckChangeInput = {
   absentChecks?: { headSha: string; evidence: string; localGate: string; project?: boolean };
   /**
    * Prepare `pull` as a merge past the branch rules (FI3-1571 piece 2): the
-   * version the crewmate read and the method. GitHub only; only the
-   * captain's click on its card sends it.
+   * version the crewmate read and the method, which must be the project's
+   * merge method. GitHub only; only the captain's click on its card sends it.
    */
-  skipRules?: { headSha: string; method: "squash" };
+  skipRules?: { headSha: string; method: MergeMethod };
   /**
    * An answer to the held batch of approved changes in the task's project
    * (docs/forge.md, "Batches of your own"), from the task repairing it:
@@ -331,7 +332,7 @@ export const checkChangeInputSchema = z.object({
       project: z.boolean().optional(),
     })
     .optional(),
-  skipRules: z.object({ headSha: z.string(), method: z.literal("squash") }).optional(),
+  skipRules: z.object({ headSha: z.string(), method: z.enum(MERGE_METHODS) }).optional(),
   batch: batchDeclarationSchema.optional(),
   rebuild: z.object({ branch: z.string().min(1).max(255), evidence: z.string() }).optional(),
   diagnosis: z

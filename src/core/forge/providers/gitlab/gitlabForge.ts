@@ -33,7 +33,8 @@ import { GitLabWorkflows } from "./workflows";
  * gitlab.com and on the person's own server, with the key the person made
  * there (`./signIn.ts`). A proposed change is a merge request onto the
  * default branch, named `!N`; its checks are the pipelines GitLab ran for
- * the change's head; putting it in is GitLab's squash merge, only while the
+ * the change's head; putting it in is GitLab's squash merge, or its merge
+ * without squash as the project's merges allow (`mergeWays`), only while the
  * merge request is still at the checked head (`sha`).
  *
  * The checks are read for one head, never for an earlier one, and never
@@ -636,14 +637,25 @@ export class GitLabForge implements Forge {
   }
 
   /**
-   * GitLab's squash setting decides: "Require" allows only a squash, "Do not
-   * allow" none. Its merge without squash keeps every commit under each of
-   * its merge methods, so it is the one way a batch of several merges.
+   * GitLab's squash setting decides whether a squash is allowed: "Require"
+   * allows only a squash, "Do not allow" none. Its merge without squash keeps
+   * every commit under each of its merge methods, so it is the one way a
+   * batch of several merges; under a fast-forward merge it writes no merge
+   * commit, so it reads as a rebase merge.
    */
   async mergeWays(): Promise<MergeWays> {
-    const project = (await this.read(this.projectPath())) as { squash_option?: string } | null;
+    const project = (await this.read(this.projectPath())) as {
+      squash_option?: string;
+      merge_method?: string;
+    } | null;
     const option = project?.squash_option ?? "default_off";
-    return { squash: option !== "never", rebase: false, merge: option !== "always" };
+    const unsquashed = option !== "always";
+    const fastForward = project?.merge_method === "ff";
+    return {
+      squash: option !== "never",
+      rebase: unsquashed && fastForward,
+      merge: unsquashed && !fastForward,
+    };
   }
 
   async teamQueueLeftovers(): Promise<TeamQueueLeftovers> {

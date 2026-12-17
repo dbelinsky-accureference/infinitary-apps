@@ -5599,6 +5599,11 @@
 "settingsProjectsGroupNameDescription" = "Tu proyecto mantiene su clave %1$@ y su historial. Cada repositorio mantiene su propio nombre.";
 "settingsProjectsIntro" = "Agrega un proyecto aquí o pídeselo a tu primer oficial, y abre uno para cambiar cómo funciona. Una fila solo indica lo que difiere de un proyecto nuevo, que se ofrece como solicitudes de incorporación de cambios donde se aloja, espera tu palabra antes de fusionar, usa el cuidado Predeterminado y se ejecuta en una computadora elegida automáticamente.";
 "settingsProjectsLabel" = "Proyectos";
+"settingsProjectsMergeMethod" = "Método de fusión";
+"settingsProjectsMergeMethodMerge" = "Confirmación de fusión";
+"settingsProjectsMergeMethodMergeDescription" = "Las solicitudes de incorporación de cambios y los lotes se fusionan con una confirmación de fusión que conserva cada confirmación, donde el proyecto lo permite.";
+"settingsProjectsMergeMethodSquash" = "Combinar (squash)";
+"settingsProjectsMergeMethodSquashDescription" = "Una solicitud de incorporación de cambios se fusiona como una sola confirmación combinada donde el proyecto lo permite.";
 "settingsProjectsMoveChoose" = "Elige un proyecto";
 "settingsProjectsMoveConfirm" = "Mover";
 "settingsProjectsMoveFailed" = "No se pudo mover este repositorio.";

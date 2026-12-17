@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "c5407f7e771166e3"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "b425bbbcb5d5f7b2"
   "#settings-from-a-projects-files":
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
@@ -85,7 +85,7 @@ Ein Data-Center-Server hat keine eigenen Prüfprotokolle, Läufe oder Release-Da
 Deine Bitbucket-Projekte werden aus den Arbeitsbereichen aufgelistet, zu denen du gehörst; bei vielen sind vielleicht nicht alle geprüft, und die Liste sagt das.
 Die Änderungen eines Bitbucket-Projekts werden als Pull Requests angeboten, wie bei GitHub und GitLab; ein Projekt, das du vorher hinzugefügt hast, funktioniert ab seiner nächsten Aufgabe genauso.
 Die Beschreibung eines Bitbucket-Pull-Requests enthält die Geschichte als Text, und ihre Bilder bleiben auf der Karte.
-Ein Bitbucket-Projekt kann auch gebündelte Pull Requests wählen, und sein Zusammenführen folgt den Strategien und der Merge-Warteschlange, die sein Hauptbranch auf bitbucket.org hat.
+Ein Bitbucket-Projekt kann auch gebündelte Pull Requests wählen, und sein Zusammenführen folgt den Strategien und der Merge-Warteschlange, die der Branch, in den zusammengeführt wird, auf bitbucket.org hat.
 Bei einem Bitbucket-Projekt kann deine Crew außerdem die Pipelines des Projekts und das Log eines Schritts lesen, eine Release-Datei in seine Downloads legen und bei neuen Kommentaren zu seinem Pull Request aufwachen, wie bei GitHub und GitLab; Bitbucket bietet keinen Download der Artefakte einer Pipeline.
 Deine Anmeldung bleibt auf diesem Computer.
 
@@ -236,6 +236,12 @@ Schalte es aus, und Arbeit, die die Überprüfungen besteht, darf ohne Rückfrag
 **Zusammenführen braucht ein Review** schaltet sich von selbst ein, wenn die Regeln des Projekts oder sein erster Pull Request zeigen, dass ein Zusammenführen auf das Review einer Person wartet, und du kannst es auch selbst ein- oder ausschalten.
 Solange es an ist, öffnet sich jeder Pull Request als Entwurf, und **Zum Review senden** auf seiner Karte markiert ihn als bereit zum Review.
 Wo der Host des Projekts Entwürfe ablehnt, öffnet sich der Pull Request erst, wenn du dies ausschaltest.
+
+**Zusammenführungsmethode** legt fest, welche Art der Zusammenführung die Pull Requests eines Projekts auf GitHub, GitLab oder Bitbucket nehmen.
+**Squash-Merge**, die Voreinstellung, führt einen Pull Request als einen einzigen zusammengefassten Commit zusammen, wo das Projekt es erlaubt, und sonst als Rebase-Merge oder Merge-Commit.
+**Merge-Commit** führt einen Pull Request mit einem Merge-Commit zusammen, der jeden seiner Commits behält, wo das Projekt einen erlaubt; sonst wird als Squash-Merge oder Rebase-Merge zusammengeführt, und die Crew erfährt, welche Art es war.
+Ein Bündel behält in beiden Fällen den Commit jeder Änderung: Es wird als Rebase-Merge oder mit einem Merge-Commit zusammengeführt, unter **Merge-Commit** zuerst mit einem Merge-Commit, und ein Bündel aus einer einzigen Änderung darf als Squash-Merge zusammengeführt werden; wo das Projekt keine dieser Arten erlaubt, wartet das Bündel.
+Eine Zusammenführung, die die Branch-Regeln eines GitHub-Projekts übergeht, sendet genau die gewählte Methode und wird abgelehnt, wo das Repository oder seine Regeln keine solche Zusammenführung erlauben.
 
 **Entscheidungskarten** legt fest, wer in diesem Repository die Entscheidungskarten eines Crewmitglieds beantwortet.
 **Mich fragen**, die Voreinstellung, wartet bei jeder Karte auf dich.
