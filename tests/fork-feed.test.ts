@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostEnv } from "../src/core/hostEnv";
@@ -16,21 +23,31 @@ async function forkNames() {
   return (await import("../src/core/update/releaseSource")).PUBLIC_RELEASE_NAMES;
 }
 
-// gh's release list, view, download, create and upload, as gh 2.102 behaves,
-// over releases kept as $GH_RELEASES/<tag>/, each holding its files and a
-// line of its target commit, state and whether it may be the latest. list
-// shows drafts unless told --exclude-drafts; list and view answer --json with
-// only the fields it names, then apply --jq. A download from a release with
-// no asset at all says so apart from one whose assets all miss the pattern,
-// and writes the asset to --output, or into the working folder without one.
-// An upload refuses a name the release holds unless told to --clobber it,
-// which deletes that asset first; GH_STOP=upload stops there, as a cancelled
-// run does, and GH_FAIL="download <tag>" fails that release's download as an
-// unreachable GitHub does. Every finished upload is logged to $GH_RELEASES/uploads.
+// gh 2.102's release commands and the release-asset API it calls, over
+// releases kept as $GH_RELEASES/<tag>/: what matters to recovery is that a
+// download from a release with no asset says so apart from a pattern miss, an
+// --output - download alone writes to stdout, an upload replaces a same-named
+// asset only with --clobber, a rename refuses a name another asset holds, and
+// one release at a time is Latest. GH_STOP=upload or GH_STOP=delete stops a run
+// there, as a cancelled run does; GH_FAIL="download <tag>" fails that download
+// as an unreachable GitHub does.
 const GH = `#!/bin/bash
+if [[ $1 == api ]]; then
+  method=$3 endpoint=$4 rename=\${6#name=}
+  id=\${endpoint#repos/${repo}/releases/assets/}
+  dir="$GH_RELEASES/\${id%%:*}/files" name=\${id#*:}
+  [[ -f "$dir/$name" ]] || { echo "HTTP 404: Not Found" >&2; exit 1; }
+  case $method in
+    DELETE) rm "$dir/$name"; [[ \${GH_STOP:-} != delete ]] || exit 130 ;;
+    PATCH)
+      [[ ! -e "$dir/$rename" ]] || { echo "HTTP 422: Validation Failed (already_exists)" >&2; exit 1; }
+      mv "$dir/$name" "$dir/$rename" ;;
+  esac
+  exit 0
+fi
 cmd="$1 $2"
 shift 2
-tag="" files=() latest=true drafts=true pattern="" output="" fields="" query="" clobber=false
+tag="" files=() latest="" draft="" drafts=true pattern="" output="" fields="" query="" clobber=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo) [[ $2 == "${repo}" ]] || { echo "wrong repository $2" >&2; exit 1; }; shift ;;
@@ -39,7 +56,9 @@ while [[ $# -gt 0 ]]; do
     --jq) query=$2; shift ;;
     --output) output=$2; shift ;;
     --title | --notes | --limit) shift ;;
+    --latest) latest=true ;;
     --latest=false) latest=false ;;
+    --draft=false) draft=published ;;
     --exclude-drafts) drafts=false ;;
     --clobber) clobber=true ;;
     *) [[ -n $tag ]] && files+=("$1") || tag=$1 ;;
@@ -64,7 +83,8 @@ case $cmd in
   "release view")
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
     read -r commit state _ < "$dir/about"
-    jq -n --arg tag "$tag" --arg commit "$commit" '{tagName: $tag, name: "Infinitary", targetCommitish: $commit}' | answer
+    (cd "$dir/files" && ls) | jq -R --arg api "https://api.github.com/repos/${repo}/releases/assets/$tag:" '{name: ., apiUrl: ($api + .)}' |
+      jq -s --arg tag "$tag" --arg commit "$commit" '{tagName: $tag, name: "Infinitary", targetCommitish: $commit, assets: .}' | answer
     ;;
   "release download")
     [[ \${GH_FAIL:-} != "download $tag" ]] || { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
@@ -80,7 +100,15 @@ case $cmd in
   "release create")
     [[ ! -e "$dir" ]] || { echo "a release with the same tag name already exists: $tag" >&2; exit 1; }
     mkdir -p "$dir/files"
-    echo "- published latest=$latest" > "$dir/about"
+    echo "- published latest=\${latest:-true}" > "$dir/about"
+    ;;
+  "release edit")
+    [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
+    if [[ $latest == true ]]; then
+      find "$GH_RELEASES" -name about -exec sed -i 's/latest=true/latest=false/' {} +
+    fi
+    read -r commit state was < "$dir/about"
+    echo "$commit \${draft:-$state} latest=\${latest:-\${was#latest=}}" > "$dir/about"
     ;;
   "release upload")
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
@@ -118,7 +146,7 @@ const sha256Of = (name: string) => name.length.toString(16).padStart(64, "0");
 function release(version: string, state: "published" | "draft", tag = `releases/v${version}`) {
   const files = join(releases, tag, "files");
   mkdirSync(files, { recursive: true });
-  writeFileSync(join(releases, tag, "about"), `${commitOf(version)} ${state} latest=true\n`);
+  writeFileSync(join(releases, tag, "about"), `${commitOf(version)} ${state} latest=false\n`);
   const names = [
     `infinitary-${version}-linux-amd64.deb`,
     `Infinitary-${version}-windows-x64-setup.exe`,
@@ -141,6 +169,12 @@ function feed(env: Record<string, string> = {}) {
 
 const published = () =>
   JSON.parse(readFileSync(join(releases, "feeds/files/infinitary-builds.json"), "utf8"));
+const feedFiles = () => readdirSync(join(releases, "feeds/files"));
+const latest = () =>
+  readdirSync(releases, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith("about"))
+    .filter((path) => readFileSync(join(releases, path), "utf8").includes("latest=true"))
+    .map((path) => path.replace(/\/about$/, ""));
 const uploads = () => {
   const log = join(releases, "uploads");
   return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
@@ -174,8 +208,11 @@ describe("a fork's update feed", () => {
         download: download("Infinitary-0.8.19-alpha.27-windows-x64-setup.exe"),
       },
     );
+    expect(buildOfferFor(builds, "alpha", { system: "linux", chip: "arm64", kind: "deb" })).toEqual(
+      { version: "0.8.19-alpha.27", releaseUrl: forkSource.releasePage, download: null },
+    );
     expect(builds.channels.alpha?.sourceCommit).toBe(commitOf("0.8.19-alpha.27"));
-    expect(readFileSync(join(releases, "feeds/about"), "utf8")).toContain("latest=false");
+    expect(latest()).toEqual([tag]);
   });
 
   it("moves to a newer published build and leaves one it already names", () => {
@@ -186,18 +223,35 @@ describe("a fork's update feed", () => {
     release("0.8.20-alpha.3", "published");
     expect(feed().status).toBe(0);
     expect(published().channels.alpha.version).toBe("0.8.20-alpha.3");
-    expect(uploads()).toEqual(["feeds infinitary-builds.json", "feeds infinitary-builds.json"]);
+    expect(uploads()).toEqual([
+      "feeds infinitary-builds.next.json",
+      "feeds infinitary-builds.next.json",
+    ]);
+    expect(feedFiles()).toEqual(["infinitary-builds.json"]);
+    expect(latest()).toEqual(["releases/v0.8.20-alpha.3"]);
   });
 
-  it("puts back a feed whose upload was stopped after it deleted the last one", () => {
+  it("keeps the last feed readable while its replacement uploads, and replaces it on the next run", () => {
     release("0.8.19-alpha.9", "published");
     expect(feed().status).toBe(0);
     release("0.8.19-alpha.10", "published");
     expect(feed({ GH_STOP: "upload" }).status).toBe(130);
-    expect(existsSync(join(releases, "feeds/files/infinitary-builds.json"))).toBe(false);
+    expect(published().channels.alpha.version).toBe("0.8.19-alpha.9");
 
     expect(feed()).toEqual({ status: 0, said: "The feed names 0.8.19-alpha.10." });
     expect(published().channels.alpha.version).toBe("0.8.19-alpha.10");
+    expect(feedFiles()).toEqual(["infinitary-builds.json"]);
+  });
+
+  it("puts back a feed a run stopped between removing it and renaming its replacement", () => {
+    release("0.8.19-alpha.9", "published");
+    expect(feed().status).toBe(0);
+    release("0.8.19-alpha.10", "published");
+    expect(feed({ GH_STOP: "delete" }).status).toBe(130);
+    expect(feedFiles()).toEqual(["infinitary-builds.next.json"]);
+
+    expect(feed()).toEqual({ status: 0, said: "The feed names 0.8.19-alpha.10." });
+    expect(feedFiles()).toEqual(["infinitary-builds.json"]);
   });
 
   it("fails without touching the feed when reading it fails", () => {

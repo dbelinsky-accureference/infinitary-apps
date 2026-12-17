@@ -4,10 +4,8 @@
 #
 # usage: fork-feed.sh <repository> <release source file>
 #
-# The feed is infinitary-builds.json on the fork's `feeds` release, where an
-# installed fork build reads it below its release source's downloadBase. It
-# names the newest published release whatever run writes it, so runs that
-# finish out of order still leave it on the newest.
+# The feed must be infinitary-builds.json on the release tagged `feeds`, where
+# an installed fork build reads it below its release source's downloadBase.
 set -euo pipefail
 
 fail() {
@@ -20,11 +18,15 @@ repo=$1 source=$2
 base=$(jq -er .downloadBase "$source")
 page=$(jq -er .releasePage "$source")
 file=infinitary-builds.json
+next=infinitary-builds.next.json
 
 version=$(gh release list --repo "$repo" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName' |
   sed -n 's#^releases/v##p' | sort -V | tail -n 1)
 [[ -n "$version" ]] || fail "$repo has published no build."
 tag="releases/v$version"
+# Latest follows the feed, so `gh release download` without a tag reads the
+# same build an installed copy is offered, whatever order releases published in.
+gh release edit "$tag" --repo "$repo" --latest > /dev/null
 commit=$(gh release view "$tag" --repo "$repo" --json targetCommitish --jq .targetCommitish)
 sums=$(gh release download "$tag" --repo "$repo" --pattern SHA256SUMS --output -)
 
@@ -49,7 +51,7 @@ if ! current=$(gh release download feeds --repo "$repo" --pattern "$file" --outp
     "release not found")
       gh release create feeds --repo "$repo" --latest=false --title "Update feed" \
         --notes "The fork's update feed, which installed fork builds read (docs/fork.md)." ;;
-    # An upload stopped after --clobber deleted the last feed leaves the release empty.
+    # A run stopped between removing the feed and renaming its replacement.
     "no assets to download" | "no assets match the file pattern") ;;
     *) fail "reading the feed failed: $current" ;;
   esac
@@ -57,5 +59,15 @@ elif [[ $(jq -S . <<< "$current") == $(jq -S . "$work/$file") ]]; then
   echo "The feed already names $version."
   exit 0
 fi
-gh release upload feeds "$work/$file" --repo "$repo" --clobber
+# Uploaded under another name and renamed into place, so the last feed stays
+# readable until its replacement is whole: an asset cannot be replaced in place.
+asset() {
+  gh release view feeds --repo "$repo" --json assets \
+    --jq ".assets[] | select(.name == \"$1\") | .apiUrl | sub(\".*/\"; \"\")"
+}
+cp "$work/$file" "$work/$next"
+gh release upload feeds "$work/$next" --repo "$repo" --clobber
+old=$(asset "$file")
+[[ -z "$old" ]] || gh api -X DELETE "repos/$repo/releases/assets/$old" > /dev/null
+gh api -X PATCH "repos/$repo/releases/assets/$(asset "$next")" -f name="$file" > /dev/null
 echo "The feed names $version."

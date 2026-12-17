@@ -24,16 +24,17 @@ check() {
 # target, title and state. view finds drafts too and answers whether one is a
 # draft; an upload refuses a name the release already holds unless told to
 # --clobber it, which deletes that asset first; edit changes a release's state
-# only when told to. GH_STOP=upload stops an upload after its first file, as a
-# cancelled run does, and GH_FAIL=view fails a lookup as an unreachable GitHub
-# does.
+# only when told to, and a release it publishes is Latest unless told
+# --latest=false, as GitHub's update-release API does. GH_STOP=upload stops
+# an upload after its first file, as a cancelled run does, and GH_FAIL=view
+# fails a lookup as an unreachable GitHub does.
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" << 'EOF'
 #!/bin/bash
 cmd="$1 $2"
 tag=$3
 shift 3
-files=() repo="" target="" title="" draft="" clobber=false
+files=() repo="" target="" title="" draft="" latest="" clobber=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo) repo=$2; shift ;;
@@ -42,6 +43,8 @@ while [[ $# -gt 0 ]]; do
     --notes | --json | --jq) shift ;;
     --draft) draft=true ;;
     --draft=false) draft=false ;;
+    --latest) latest=true ;;
+    --latest=false) latest=false ;;
     --clobber) clobber=true ;;
     *) files+=("$1") ;;
   esac
@@ -77,6 +80,7 @@ case $cmd in
   "release edit")
     [[ -d "$dir" ]] || { echo "release not found" >&2; exit 1; }
     [[ $draft != false ]] || sed -i 's/ draft$/ published/' "$dir/about"
+    [[ $draft != false ]] || echo "${latest:-true}" > "$dir/latest"
     echo "https://github.com/$repo/releases/tag/$tag"
     ;;
   *) exit 1 ;;
@@ -125,6 +129,7 @@ check "... the Ubuntu package and the Windows installer, and their sums" \
 check "... each the very file its build made" "deb 0.8.19-alpha.7 exe 0.8.19-alpha.7" \
   "$(cat "$(release 7)/files/"{infinitary-*.deb,Infinitary-*.exe} | tr '\n' ' ' | sed 's/ $//')"
 check "... and the sums of both, which hold" ok "$(holds 7)"
+check "... leaving Latest to the feed job" false "$(cat "$(release 7)/latest")"
 
 check "a re-run of a published build succeeds without sending a file again" "exit 0" "$(GH_STOP=upload publish 7)"
 check "... leaving the release as it was" ok "$(holds 7)"
@@ -151,6 +156,14 @@ check "an installer that differs from its build's sums is refused" "exit 1" "$(p
 check "... saying so" "fork-release: the Windows installer does not match its build's SHA256SUMS." "$(said)"
 check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(published)"
 
+build 0.8.19-alpha.12
+mv "$work/windows/Infinitary-0.8.19-alpha.12-windows-x64-setup.exe" "$work/windows/Infinitary-0.8.19-alpha.11-windows-x64-setup.exe"
+WINDOWS_SUMS=$(cd "$work/windows" && sha256sum -- *)
+check "a Windows installer named for another version is refused" "exit 1" "$(publish 12)"
+check "... saying so" "fork-release: $work/windows holds no x64 Windows installer of 0.8.19-alpha.12." "$(said)"
+check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(published)"
+
+build 0.8.19-alpha.9
 rm "$work/windows/Infinitary-0.8.19-alpha.9-windows-x64-setup.exe"
 WINDOWS_SUMS=$(cd "$work/windows" && sha256sum -- *)
 check "a build without its Windows installer is refused" "exit 1" "$(publish 9)"

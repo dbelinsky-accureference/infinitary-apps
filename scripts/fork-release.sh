@@ -48,7 +48,8 @@ if ! draft=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft 
 fi
 if [[ "$draft" == true ]]; then
   gh release upload "$tag" "$release"/* --repo "$repo" --clobber
-  gh release edit "$tag" --repo "$repo" --draft=false
+  # The feed job marks Latest, on the newest release (scripts/fork-feed.sh).
+  gh release edit "$tag" --repo "$repo" --draft=false --latest=false
 else
   echo "$tag is already published."
 fi
