@@ -1134,7 +1134,7 @@ A merge past the branch rules sends exactly the project's method ("A merge past 
 GitLab and Bitbucket receive the method through the way the click or batch picks; they have no merge past the rules.
 A host whose merge queue merges its own way keeps doing so ("The host's merge queue").
 The method a review and a kept approval record is the project's at that moment (`MergeReview.method`, `MergeAuthorization.target.method`); an ordinary merge reads the project's method again right before it is sent.
-Evidence: `mergeWays.test.ts` and `src/shared/batches.test.ts` hold each order; `mergeReviews.test.ts` ("a project's merge method") holds both clicks, the fallback's words and the merge past the rules; `src/core/batches/batches.test.ts` holds a batch merged with a merge commit; `repoRegistry.test.ts` holds the saved value and `db.upgrade.test.ts` the column every open adds; `tests/browser/project-merge-method.test.tsx` holds the row.
+Evidence: `mergeWays.test.ts` and `src/shared/batches.test.ts` hold each order; `mergeReviews.test.ts` ("a project's merge method") holds both clicks, the fallback's words and the merge past the rules; `src/core/batches/batches.test.ts` holds a batch merged with a merge commit; `repoRegistry.test.ts` holds the saved value and `db.upgrade.test.ts` the fork migration that adds it; `tests/browser/project-merge-method.test.tsx` holds the row.
 
 ### A project whose merges need a review
 

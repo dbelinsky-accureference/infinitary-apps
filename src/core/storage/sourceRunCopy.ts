@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { DATABASE_VERSION, readDatabaseSnapshot } from "./db";
+import { DATABASE_VERSION, FORK_VERSIONS, readDatabaseSnapshot } from "./db";
 import { KNOWLEDGE_DB_FILE, KNOWLEDGE_SCHEMA_VERSION } from "./knowledgeStore";
 import { privateCopy } from "./privateCopy";
 
@@ -40,7 +40,7 @@ export const SOURCE_RUN_COPY_FILES = [
  */
 export function formatChangeDue(dataDir: string): boolean {
   if (!existsSync(join(dataDir, "saved-data-format.json"))) return true;
-  const missing = (path: string, known: number) => {
+  const missing = (path: string, known: number, forkKnown: readonly number[] = []) => {
     if (!existsSync(path)) return false;
     try {
       const applied = readDatabaseSnapshot(path, (db) => {
@@ -59,13 +59,13 @@ export function formatChangeDue(dataDir: string): boolean {
         );
       });
       for (let version = 1; version <= known; version += 1) if (!applied.has(version)) return true;
-      return false;
+      return forkKnown.some((version) => !applied.has(version));
     } catch {
       return false;
     }
   };
   return (
-    missing(join(dataDir, "firstmate.db"), DATABASE_VERSION) ||
+    missing(join(dataDir, "firstmate.db"), DATABASE_VERSION, FORK_VERSIONS) ||
     missing(join(dataDir, "knowledge", KNOWLEDGE_DB_FILE), KNOWLEDGE_SCHEMA_VERSION)
   );
 }

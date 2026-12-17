@@ -451,16 +451,22 @@ A working branch a repository's own settings file sets lays over the column and 
 Dropping the column reverses it.
 An older build refuses the profile on its migration history ("Before services start").
 
+## The fork's migrations
+
+This fork's own database migrations live in `src/core/storage/forkMigrations.ts`, apart from upstream's numbered list.
+Each records its version from 1,000,001 up, after every upstream migration has run, so upstream's numbers stay the same and a new upstream migration is never skipped.
+A build without a fork migration, upstream's or an older fork's, refuses the profile on its migration history ("Before services start").
+A run from source keeps its copy before a fork migration as before any other.
+
 ## A project's merge method
 
-`repos.merge_method` stores the merge a project prefers, `squash` or `merge` (`docs/forge.md`, "A project's merge method").
-It is a fork's column: every open adds it after the migrations when it is missing, and no migration records it, so a fork's migration history stays the same list of numbers as upstream's and taking a new upstream stable never renumbers a migration.
+`repos.merge_method` stores the merge a project prefers, `squash` or `merge` (`docs/forge.md`, "A project's merge method"), added by the first fork migration.
 Null on every existing project, which reads `squash`, so every project merges as before until the captain chooses.
 A value this build does not know reads `squash` (`mergeMethodOf`).
 `RepoRegistry` is the only writer; no published view reads the column.
-A merge review and a kept approval already saved `method: "squash"`, which stays valid and sends squash; a newer one may save `merge`, which an older build ignores, sending squash.
-An older build opens the profile, since its migration history holds nothing new, and leaves the column alone, so every project merges with a squash first there.
-Dropping the column reverses it.
+A merge review and a kept approval already saved `method: "squash"`, which stays valid and sends squash; a newer one may save `merge`.
+An older build refuses the profile on its migration history, so a saved review that skips the rules with a merge commit is never sent as a squash.
+Dropping the column and its migration's row reverses it.
 
 ## A task's conversations
 

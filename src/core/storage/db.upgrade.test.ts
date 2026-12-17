@@ -1,6 +1,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import {
+  ALL_VERSIONS,
+  appliedVersions,
+  columnNames,
+  UPSTREAM_VERSIONS,
+} from "../../../tests/helpers/migrations";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -9,10 +15,12 @@ import {
   type AppDatabase,
   assertSavedDataCompatible,
   DATABASE_VERSION,
+  FORK_VERSIONS,
   openDatabase,
   STABLE_WRITE_ASKS_VERSION,
   schemaHistoryKnown,
 } from "./db";
+import { FORK_MIGRATION_BASE } from "./forkMigrations";
 import { UnsupportedSavedDataError } from "./savedDataCompatibility";
 
 // Guardrails for the database's split into owners (INF-2625's plan, the
@@ -36,14 +44,6 @@ function schemaOf(database: AppDatabase): unknown[] {
     .all();
 }
 
-function appliedVersions(database: AppDatabase): number[] {
-  return (
-    database.prepare("SELECT version FROM schema_migrations ORDER BY version").all() as {
-      version: number;
-    }[]
-  ).map((row) => row.version);
-}
-
 it("names each saved-version boundary by a distinct migration of the ledger", () => {
   // DATABASE_VERSION is the ledger's length, so it shares the newest migration's number.
   const named = namedVersions().filter(([name]) => name !== "DATABASE_VERSION");
@@ -65,7 +65,7 @@ it("names each saved-version boundary by a distinct migration of the ledger", ()
 it("upgrades a database one saved version at a time, and from the first, to the fresh database's schema", () => {
   const fresh = openDatabase(scratchDir("infinitary-db-fresh-"));
   const expected = schemaOf(fresh);
-  expect(appliedVersions(fresh)).toHaveLength(DATABASE_VERSION);
+  expect(appliedVersions(fresh)).toEqual(ALL_VERSIONS);
   fresh.close();
 
   // Every release the captain's computer may have run, opened in turn.
@@ -75,7 +75,7 @@ it("upgrades a database one saved version at a time, and from the first, to the 
   }
   const upgraded = openDatabase(stepped);
   expect(schemaOf(upgraded)).toEqual(expected);
-  expect(appliedVersions(upgraded)).toHaveLength(DATABASE_VERSION);
+  expect(appliedVersions(upgraded)).toEqual(ALL_VERSIONS);
   upgraded.close();
 
   const first = scratchDir("infinitary-db-first-");
@@ -85,20 +85,21 @@ it("upgrades a database one saved version at a time, and from the first, to the 
   jumped.close();
 });
 
-it("adds the fork's merge method column to a database already at the newest migration, recording no migration", () => {
-  // A profile an upstream build at this migration wrote: the newest number, no fork column.
-  const dir = scratchDir("infinitary-db-fork-column-");
-  const upstream = openDatabase(dir);
-  upstream.exec("ALTER TABLE repos DROP COLUMN merge_method");
+// docs/saved-data-compatibility.md, "The fork's migrations".
+it("records the fork's migrations past upstream's numbers, so a build without them refuses the profile", () => {
+  const dir = scratchDir("infinitary-db-fork-");
+  const upstream = openDatabase(dir, DATABASE_VERSION);
+  expect(columnNames(upstream, "repos")).not.toContain("merge_method");
   upstream.close();
 
-  const reopened = openDatabase(dir);
-  const columns = (reopened.prepare("PRAGMA table_info(repos)").all() as { name: string }[]).map(
-    (column) => column.name,
-  );
-  expect(columns).toContain("merge_method");
-  expect(appliedVersions(reopened)).toHaveLength(DATABASE_VERSION);
-  reopened.close();
+  const fork = openDatabase(dir);
+  expect(columnNames(fork, "repos")).toContain("merge_method");
+  expect(appliedVersions(fork)).toEqual([...UPSTREAM_VERSIONS, ...FORK_VERSIONS]);
+  expect(FORK_VERSIONS.every((version) => version > FORK_MIGRATION_BASE)).toBe(true);
+  expect(schemaHistoryKnown(fork, DATABASE_VERSION)).toBe(false);
+  expect(schemaHistoryKnown(fork, DATABASE_VERSION, FORK_VERSIONS)).toBe(true);
+  fork.close();
+  expect(() => assertSavedDataCompatible(dir)).not.toThrow();
 });
 
 it("refuses a firstmate.db that is not a database, and leaves its bytes alone", () => {

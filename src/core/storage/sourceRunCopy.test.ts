@@ -122,6 +122,14 @@ describe("the copy a run from source keeps before it opens the person's record",
     expect(appliedIn(join(dir, SOURCE_RUN_COPY_DIR))).toBe(DATABASE_VERSION - 1);
   });
 
+  it("keeps a copy before this build adds a fork migration to a record at upstream's newest number", () => {
+    const dir = scratchDir("infinitary-source-copy-fork-");
+    openDatabase(dir, DATABASE_VERSION).close();
+    expect(formatChangeDue(dir)).toBe(true);
+    openDatabase(dir).close();
+    expect(formatChangeDue(dir)).toBe(false);
+  });
+
   // The review of the copy-again rule (NEW-A): a record nothing will migrate,
   // because it cannot be read, must not replace the last good copy.
   it("leaves the kept copy alone when the record cannot be read", () => {
