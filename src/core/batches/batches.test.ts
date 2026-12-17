@@ -605,6 +605,41 @@ describe("merging a batch of several", () => {
     expect(home.heard.settled).toEqual([["t-parser", "t-export"]]);
   });
 
+  // A sign-in without admin cannot read classic protection, so the merge commit it forbids is
+  // first heard of in GitHub's refusal: nothing merged, so the batch's next way goes out once.
+  it("sends a merge-commit project's batch the next way once GitHub refuses the merge commit itself", async () => {
+    const home = setup();
+    home.repos.configure(REPO, { mergeMethod: "merge" });
+    home.approve(PARSER);
+    home.approve(EXPORT);
+    await home.pass();
+    home.host.mergeCommitRefusal = "Merge commits are not allowed on this branch.";
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.way)).toEqual(["merge", "rebase"]);
+    expect(home.place(PARSER)).toMatchObject({ state: "merged" });
+    expect(home.place(EXPORT)).toMatchObject({ state: "merged" });
+    expect(home.heard.settled).toEqual([["t-parser", "t-export"]]);
+  });
+
+  it("holds a batch with an outside pull request once GitHub refuses its merge commit, sending nothing else", async () => {
+    const home = setup();
+    const outside: BatchChange = { ...EXPORT, number: 111, fork: "lin/meter" };
+    home.approve(PARSER);
+    home.approve(outside);
+    await home.pass();
+    home.host.mergeCommitRefusal = "Merge commits are not allowed on this branch.";
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.way)).toEqual(["merge"]);
+    expect(home.open().hold).toMatchObject({
+      reason: "merge-way",
+      detail: "Merge commits are not allowed on this branch.",
+    });
+  });
+
   // Intent: INF-7279's approved plan, "If merge commits stop being allowed before the batch merges,
   // the combine leaves the outside change out and its kept approval merges it alone".
   it("combines again without an outside pull request once the project stops allowing merge commits, and merges the rest", async () => {

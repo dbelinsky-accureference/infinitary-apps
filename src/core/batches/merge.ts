@@ -2,6 +2,7 @@ import {
   type BatchMember,
   type BatchRecord,
   creditTrailer,
+  type MergeWay,
   type MergeWays,
   mergeWayFor,
   type OpenBatch,
@@ -16,6 +17,7 @@ import {
   ForgeAllowanceSpent,
   type ForgeChange,
   ForgeError,
+  ForgeMergeCommitRefused,
   ForgeMergeUnconfirmed,
   ForgeWriteError,
   isTransientForgeFailure,
@@ -220,17 +222,12 @@ export class BatchMerges {
     const ways = await this.ways(repo, forge, change.base);
     // The read keeps the allowed merges on the saved record; this pass's copy carries them too.
     let record = ways ? { ...followed, ways } : followed;
-    const way = ways
-      ? mergeWayFor(
-          ways,
-          open.members.length,
-          open.members.some((member) => member.fork !== undefined),
-          mergeMethodOf(repo.mergeMethod),
-        )
-      : undefined;
+    const outside = open.members.some((member) => member.fork !== undefined);
+    const method = mergeMethodOf(repo.mergeMethod);
+    let way = ways ? mergeWayFor(ways, open.members.length, outside, method) : undefined;
     // An outside pull request goes in only as a merge commit: once the project stops allowing
     // one, the combine leaves it out and its kept approval merges it alone, while the rest go on.
-    if (!way && ways && !ways.merge && open.members.some((member) => member.fork !== undefined))
+    if (!way && ways && !ways.merge && outside)
       return this.host.recombine(repo, this.host.save(repo.id, record), "none");
     if (!way) {
       const held = hold(record, {
@@ -268,18 +265,33 @@ export class BatchMerges {
     let mergedHead: string | undefined;
     try {
       if (!this.host.atBatchAddress(repo, open)) return record;
-      const answer = await forge.putIn(
-        {
-          ...change,
-          title: only ? only.title : this.host.title(open.members),
-          // A squash lets the host pick the author, so its words credit every person.
-          squashMessage: only
-            ? withCredit(only.body, creditTrailer(only.credit, true))
-            : batchList(open.members),
-        },
-        open.head,
-        way,
-      );
+      const send = (sent: MergeWay) =>
+        forge.putIn(
+          {
+            ...change,
+            title: only ? only.title : this.host.title(open.members),
+            // A squash lets the host pick the author, so its words credit every person.
+            squashMessage: only
+              ? withCredit(only.body, creditTrailer(only.credit, true))
+              : batchList(open.members),
+          },
+          open.head,
+          sent,
+        );
+      let answer: Awaited<ReturnType<typeof send>>;
+      try {
+        answer = await send(way);
+      } catch (caught) {
+        // GitHub refused a merge commit by a rule the sign-in could not read: nothing merged,
+        // so the batch's next way goes out once. An outside pull request needs a merge commit.
+        const next =
+          caught instanceof ForgeMergeCommitRefused && way === "merge" && ways && !outside
+            ? mergeWayFor({ ...ways, merge: false }, open.members.length, false, method)
+            : undefined;
+        if (!next) throw caught;
+        way = next;
+        answer = await send(way);
+      }
       if (answer?.queued) {
         // The branch's own merge queue took it: the host merges or removes it, and the passes read which.
         const { hold: _hold, ...waiting } = open;
