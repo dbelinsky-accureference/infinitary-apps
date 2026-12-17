@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { releaseSourceFor } from "../src/core/update/releaseSource";
 import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
-type Step = { id?: string; if?: string; run?: string; env?: Record<string, string> };
+type Step = { name?: string; if?: string; env?: Record<string, string> };
 type Job = { with?: Record<string, string>; steps?: Step[] };
 const jobsOf = (path: string) => (loadYamlFile(path) as { jobs: Record<string, Job> }).jobs;
 const jobs = jobsOf(".github/workflows/fork-builds.yml");
@@ -54,11 +54,11 @@ describe("a fork's builds", () => {
       expect(env("RELEASE_VERSION")).toEqual([version]);
       expect(env("INFINITARY_RELEASE_VERSION")).toEqual([version]);
       expect(env("INFINITARY_UMAMI_HOST").filter(Boolean)).toEqual([]);
-      const releaseOnly = steps.filter((step) => step.if?.includes("inputs.version"));
-      expect(releaseOnly.length).toBeGreaterThan(0);
-      for (const step of releaseOnly) {
-        expect(workflowValue(String(step.if), { inputs, vars })).toBeFalsy();
-      }
+      const notes = steps.filter((step) => JSON.stringify(step).includes("release-notes"));
+      expect(notes.length).toBeGreaterThan(0);
+      const runs = (step: Step) =>
+        step.if === undefined || Boolean(workflowValue(step.if, { inputs, vars }));
+      expect(notes.filter(runs).map((step) => step.name)).toEqual([]);
     }
   });
 });
