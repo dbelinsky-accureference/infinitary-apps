@@ -26,6 +26,7 @@ import {
   ForgeBaseMoved,
   type ForgeChange,
   ForgeError,
+  ForgeMergeCommitRefused,
   type ForgePull,
   type ForgeReadiness,
   type ForgeRuleset,
@@ -1514,6 +1515,30 @@ describe("a project's merge method", () => {
           result.text.includes("It merged as a squash: the project allows no merge commit."),
         ).toBe(told);
       }
+    },
+  );
+
+  // A sign-in without admin cannot read classic protection, so the merge commit it forbids is
+  // first heard of in GitHub's refusal: nothing merged, and the next merge allowed goes out once.
+  it.each(["ordinary", "numbered"] as const)(
+    "the %s click sends a squash that says so once GitHub refuses the merge commit itself",
+    async (route) => {
+      const at = await onGitHub();
+      at.repos.configure(at.repoId, { mergeMethod: "merge" });
+      Object.assign(at.forge, { mergeWays: async () => EVERY_WAY });
+      const sent = vi.spyOn(at.forge, "putIn").mockImplementationOnce(async () => {
+        throw new ForgeMergeCommitRefused(
+          "GitHub did not merge #23: Merge commits are not allowed on this branch.",
+        );
+      });
+      const review = await at.prepare();
+      const result =
+        route === "ordinary"
+          ? await at.service.merges.merge(at.task.id)
+          : await at.service.reviews.mergeReview(at.task.id, review.id);
+      expect(result, result.text).toMatchObject({ ok: true });
+      expect(sent.mock.calls.map((call) => call[2])).toEqual(["merge", "squash"]);
+      expect(result.text).toContain("It merged as a squash: the project allows no merge commit.");
     },
   );
 

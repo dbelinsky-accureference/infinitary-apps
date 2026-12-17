@@ -150,6 +150,26 @@ describe("a merge on GitHub", () => {
     });
   });
 
+  it("types GitHub's refusal of a merge commit itself, from the background merge and from its request", async () => {
+    const said = "Merge commits are not allowed on this branch.";
+    const { forge } = await stub(
+      background(() => ({ status: "failed", details: { message: said } })),
+      [],
+    );
+    await expect(forge.putIn(merging, "feedbeef", "merge")).rejects.toMatchObject({
+      name: "ForgeMergeCommitRefused",
+      failure: "refused",
+      message: `GitHub did not merge #23: ${said}`,
+    });
+    const { forge: refusing } = await stub({
+      [`PUT ${MERGE_ASYNC}`]: () => ({ status: 405, json: { message: said } }),
+    });
+    await expect(refusing.putIn(merging, "feedbeef", "merge")).rejects.toMatchObject({
+      name: "ForgeMergeCommitRefused",
+      failure: "refused",
+    });
+  });
+
   it("calls a merge still running when its reads end unknown, and one GitHub is still running the same", async () => {
     const sleeps: number[] = [];
     const routes: Record<string, Route> = background(

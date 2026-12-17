@@ -365,6 +365,19 @@ export class ForgeBaseMoved extends ForgeError {
 }
 
 /**
+ * The host refused the merge commit itself (GitHub's "Merge commits are not
+ * allowed on this branch"): a rule the app could not read beforehand, such
+ * as classic protection a sign-in without admin may not read. Nothing
+ * merged, so another merge the project allows may go out (`sendMerge`).
+ */
+export class ForgeMergeCommitRefused extends ForgeError {
+  constructor(message: string) {
+    super("refused", message);
+    this.name = "ForgeMergeCommitRefused";
+  }
+}
+
+/**
  * A merge the host took and has not confirmed, on a host whose merge names
  * no version: an outcome not yet known, never sent again. `mergeTask` is
  * the host's own reference to that merge, when it gave one, which a later

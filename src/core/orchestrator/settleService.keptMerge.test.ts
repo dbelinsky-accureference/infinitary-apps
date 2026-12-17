@@ -82,6 +82,21 @@ describe("the guard a kept merge runs with", () => {
     expect(world.tasks.get(TASK)).toMatchObject({ status: "done", closedReason: "merged" });
   });
 
+  // `sendMerge` sends the next allowed way once the host refused a merge commit outright,
+  // in the same run: that refusal merged nothing, so the run's own attempt does not hold it.
+  it("lets a second way out in the same run once the host refused the first outright", async () => {
+    const world = approved();
+    const looked: (string | undefined)[] = [];
+    world.merge = async (guard) => {
+      for (let send = 0; send < 2; send += 1)
+        looked.push(guard?.unresolved?.(), guard?.beforeDispatch(HEAD));
+      return { ok: true, text: `Merged #${PR} on GitHub.`, receipt: { head: HEAD } };
+    };
+    await world.settle.reportCardSettle(TASK, "merge-pr");
+    expect(looked).toEqual([undefined, undefined, undefined, undefined]);
+    expect(approvalOf(world)).toMatchObject({ status: "consumed", receipt: { head: HEAD } });
+  });
+
   it("names the approved version and pull request, and marks a queue entry without an attempt", async () => {
     const world = approved();
     // Read inside the merge, asserted after it: a throw in the stub would

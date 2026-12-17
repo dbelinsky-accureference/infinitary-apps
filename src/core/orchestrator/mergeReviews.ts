@@ -23,7 +23,7 @@ import {
   isSignInForgeFailure,
   isTransientForgeFailure,
 } from "../forge";
-import { preferredMethodWords, wayToSend } from "../forge/mergeWays";
+import { preferredMethodWords, sendMerge } from "../forge/mergeWays";
 import { requireNamed } from "../workspace/naming";
 import type { ChangeChecks } from "./changeChecks";
 import {
@@ -1007,18 +1007,19 @@ export class MergeReviews {
       }
       // The merge the project allows, read where it lives before anything is sent.
       const method = mergeMethodOf("said" in located ? undefined : located.repo?.mergeMethod);
-      const way = await wayToSend(forge, change, method);
-      const leaving = atDispatch(
-        forge,
-        guard,
-        () => guard?.beforeDispatch(candidate.headSha),
-        () => {
-          dispatched = true;
-        },
-      );
-      const sent = leaving
-        ? await forge.putIn(change, candidate.headSha, way, leaving)
-        : await forge.putIn(change, candidate.headSha, way);
+      const { way, sent } = await sendMerge(forge, change, method, async (way) => {
+        const leaving = atDispatch(
+          forge,
+          guard,
+          () => guard?.beforeDispatch(candidate.headSha),
+          () => {
+            dispatched = true;
+          },
+        );
+        return leaving
+          ? await forge.putIn(change, candidate.headSha, way, leaving)
+          : await forge.putIn(change, candidate.headSha, way);
+      });
       if (sent?.queued) return hostQueued(forge, change);
       const done = merged(sent?.sha, sent?.mergedHead);
       const told = preferredMethodWords(method, way);

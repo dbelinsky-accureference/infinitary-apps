@@ -1,6 +1,12 @@
 import type { MergeWay, MergeWays } from "@shared/batches";
 import type { MergeMethod } from "@shared/mergeReview";
-import { type Forge, type ForgeChange, ForgeError, type ForgeRuleset } from "./forge";
+import {
+  type Forge,
+  type ForgeChange,
+  ForgeError,
+  ForgeMergeCommitRefused,
+  type ForgeRuleset,
+} from "./forge";
 
 /**
  * The merges a project allows once the rules of the branch a merge lands
@@ -45,6 +51,32 @@ export async function wayToSend(
     `this project's settings${forge.place ? ` on ${forge.place}` : ""} allow none of a squash, a rebase merge or a merge commit, so ${forge.label(change)} was not sent; allow one of them there, then merge again`,
     true,
   );
+}
+
+/**
+ * Sends one change's merge through `send` with the way `wayToSend` picks,
+ * and answers the way that went out. When the host refuses a merge commit
+ * itself, by a rule the app could not read beforehand, nothing merged, so
+ * the next merge the project allows goes out once; with none, the host's
+ * refusal stands. A merge past the rules never comes here: it sends only
+ * its saved method.
+ */
+export async function sendMerge<T>(
+  forge: Pick<Forge, "mergeWays" | "place" | "label">,
+  change: ForgeChange,
+  method: MergeMethod,
+  send: (way: MergeWay | undefined) => Promise<T>,
+): Promise<{ way: MergeWay | undefined; sent: T }> {
+  const way = await wayToSend(forge, change, method);
+  try {
+    return { way, sent: await send(way) };
+  } catch (caught) {
+    if (!(caught instanceof ForgeMergeCommitRefused) || way !== "merge" || !forge.mergeWays)
+      throw caught;
+    const next = changeMergeWay({ ...(await forge.mergeWays(change.base)), merge: false }, method);
+    if (!next) throw caught;
+    return { way: next, sent: await send(next) };
+  }
 }
 
 /**

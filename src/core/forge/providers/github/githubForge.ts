@@ -19,12 +19,14 @@ import {
 } from "../../api";
 import {
   type Forge,
+  ForgeAllowanceSpent,
   ForgeBaseMoved,
   type ForgeChange,
   type ForgeChecks,
   type ForgeComment,
   ForgeError,
   type ForgeLocation,
+  ForgeMergeCommitRefused,
   ForgeMovedError,
   type ForgeProject,
   type ForgePull,
@@ -45,7 +47,7 @@ import { CODEOWNERS_PATHS, codeOwnersFor, parseCodeOwners } from "./codeOwners";
 import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
-import { failureOf } from "./failures";
+import { failureOf, MERGE_COMMIT_REFUSED } from "./failures";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
@@ -179,6 +181,23 @@ const TEAM_QUEUE_FILES: Record<string, readonly string[]> = {
   ".github/actions/infinitary-batch": ["action.yml", "compose.sh"],
   ".github/infinitary": ["rules.mjs", "message.mjs", "github.mjs"],
 };
+
+/**
+ * A read's `catch` that answers `none` where GitHub refuses this sign-in or
+ * has nothing to read, and passes on everything else, a spent allowance
+ * included: that says nothing about what is there.
+ */
+const unreadAs =
+  <T>(none: T) =>
+  (caught: unknown): T => {
+    if (
+      caught instanceof ForgeError &&
+      !(caught instanceof ForgeAllowanceSpent) &&
+      (caught.failure === "permission" || caught.failure === "not-found")
+    )
+      return none;
+    throw caught;
+  };
 
 export class GitHubForge implements Forge {
   readonly kind = "github" as const;
@@ -652,9 +671,9 @@ export class GitHubForge implements Forge {
     if (reading?.status === "failed") {
       const said = reading.details?.message ?? "";
       const what = `GitHub did not merge ${this.label(change)}${said ? `: ${said}` : ""}`;
-      throw /^Base branch was modified\b/i.test(said)
-        ? new ForgeBaseMoved(what)
-        : new ForgeError("refused", what);
+      if (/^Base branch was modified\b/i.test(said)) throw new ForgeBaseMoved(what);
+      if (MERGE_COMMIT_REFUSED.test(said)) throw new ForgeMergeCommitRefused(what);
+      throw new ForgeError("refused", what);
     }
     // Still running when the reads ended: unknown, so the pull request is read before anything else.
     throw new ForgeError(
@@ -1169,23 +1188,16 @@ export class GitHubForge implements Forge {
     const { buttons, defaultBranch } = await this.repositoryMerges();
     const branch = into ?? defaultBranch;
     // A project with no rules or protection, a plan without them, or a sign-in that may not
-    // read classic protection (it needs admin) answers none; GitHub's own refusal then stands.
-    const unread =
-      <T>(none: T) =>
-      (caught: unknown): T => {
-        if (
-          caught instanceof ForgeError &&
-          (caught.failure === "permission" || caught.failure === "not-found")
-        )
-          return none;
-        throw caught;
-      };
+    // read classic protection (it needs admin) answers none; a merge commit GitHub then refuses
+    // itself is typed (`ForgeMergeCommitRefused`). A spent allowance is no answer and stops.
     const [rules, protection] = await Promise.all([
-      this.branchRules(branch).catch(unread<ForgeRuleset[]>([])),
+      this.branchRules(branch).catch(unreadAs<ForgeRuleset[]>([])),
       this.request(
         "GET",
         `${this.repoPath()}/branches/${branch.split("/").map(encodeURIComponent).join("/")}/protection`,
-      ).catch(unread(null)) as Promise<{ required_linear_history?: { enabled?: boolean } } | null>,
+      ).catch(unreadAs(null)) as Promise<{
+        required_linear_history?: { enabled?: boolean };
+      } | null>,
     ]);
     const ways = waysUnderRules(buttons, rules);
     return protection?.required_linear_history?.enabled ? { ...ways, merge: false } : ways;
@@ -1233,29 +1245,19 @@ export class GitHubForge implements Forge {
 
   async teamQueueLeftovers(): Promise<TeamQueueLeftovers> {
     const branch = await this.defaultBranch();
-    const absent =
-      <T>(fallback: T) =>
-      (caught: unknown) => {
-        if (
-          caught instanceof ForgeError &&
-          (caught.failure === "not-found" || caught.failure === "permission")
-        )
-          return fallback;
-        throw caught;
-      };
     const files: string[] = [];
     for (const [folder, names] of Object.entries(TEAM_QUEUE_FILES)) {
       const listed = (await this.request(
         "GET",
         `${this.repoPath()}/contents/${folder}?ref=${encodeURIComponent(branch)}`,
-      ).catch(absent(null))) as { name?: string; type?: string }[] | null;
+      ).catch(unreadAs(null))) as { name?: string; type?: string }[] | null;
       if (!Array.isArray(listed)) continue;
       for (const name of names)
         if (listed.some((entry) => entry.type === "file" && entry.name === name))
           files.push(`${folder}/${name}`);
     }
     if (files.length === 0) return { files };
-    const rule = await this.ruleRequiring(branch, BATCH_CHECK).catch(absent(undefined));
+    const rule = await this.ruleRequiring(branch, BATCH_CHECK).catch(unreadAs(undefined));
     return { files, ...(rule ? { rule } : {}) };
   }
 

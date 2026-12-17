@@ -39,7 +39,7 @@ import {
   isTransientForgeFailure,
   messageWithoutPresentation,
 } from "../forge";
-import { preferredMethodWords, skipMethodRefusal, wayToSend } from "../forge/mergeWays";
+import { preferredMethodWords, sendMerge, skipMethodRefusal } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
@@ -504,20 +504,26 @@ export class ChangeMerge {
       }
       // The merge the project allows, read where it lives before anything is sent.
       const method = mergeMethodOf(repo?.mergeMethod);
-      const way = await wayToSend(forge, publishedChange, method);
-      const held = guard?.held?.();
-      if (held) return { ok: false, text: `Cannot merge yet: ${held}.`, stop: "guidance" };
-      const leaving = atDispatch(
+      const { way, sent: receipt } = await sendMerge(
         forge,
-        guard,
-        () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
-        () => {
-          dispatched = true;
+        publishedChange,
+        method,
+        async (way) => {
+          const held = guard?.held?.();
+          if (held) throw new MergeWithdrawn(held, "guidance");
+          const leaving = atDispatch(
+            forge,
+            guard,
+            () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
+            () => {
+              dispatched = true;
+            },
+          );
+          return leaving
+            ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
+            : await forge.putIn(publishedChange, publishedChange.headSha, way);
         },
       );
-      const receipt = leaving
-        ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
-        : await forge.putIn(publishedChange, publishedChange.headSha, way);
       if (receipt?.queued) return hostQueued(forge, change);
       // A host whose merge names no version says which one it merged: a
       // push between the app's read and the merge went in too, is told, and

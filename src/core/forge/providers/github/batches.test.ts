@@ -98,6 +98,31 @@ describe("the merges a GitHub project allows", () => {
     expect(await forge.mergeWays()).toEqual({ squash: true, rebase: true, merge: false });
   });
 
+  it("reads no protection a sign-in may not read, and stops on a spent allowance instead of reading none", async () => {
+    let protection = () =>
+      Response.json({ message: "Resource not accessible by integration" }, { status: 403 });
+    const { forge } = forgeAnswering(({ method, path }) => {
+      if (method !== "GET") return notFound();
+      if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
+      if (path === "/repos/acme/meter/rules/branches/main") return Response.json([]);
+      if (path === "/repos/acme/meter/branches/main/protection") return protection();
+      return notFound();
+    });
+    expect(await forge.mergeWays()).toEqual({ squash: true, rebase: true, merge: true });
+    protection = () =>
+      Response.json(
+        { message: "API rate limit exceeded" },
+        {
+          status: 403,
+          headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1893456000" },
+        },
+      );
+    await expect(forge.mergeWays()).rejects.toMatchObject({
+      name: "ForgeAllowanceSpent",
+      resetAt: 1893456000_000,
+    });
+  });
+
   it("narrows them by the rules of the branch the merge lands on when it is not the default", async () => {
     const { forge, calls } = forgeAnswering(({ method, path }) => {
       if (method !== "GET") return notFound();
