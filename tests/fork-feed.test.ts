@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assert, beforeEach, describe, expect, it, vi } from "vitest";
+import { hostEnv } from "../src/core/hostEnv";
 import { buildOfferFor, parseBuilds } from "../src/core/update/releaseBuilds";
 import { read, root } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -132,7 +133,7 @@ function feed(env: Record<string, string> = {}) {
     {
       cwd: work,
       encoding: "utf8",
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_RELEASES: releases, ...env },
+      env: { ...hostEnv(), PATH: `${bin}:${hostEnv().PATH}`, GH_RELEASES: releases, ...env },
     },
   );
   return { status: run.status, said: `${run.stdout}${run.stderr}`.trim().split("\n").at(-1) };

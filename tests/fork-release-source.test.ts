@@ -8,12 +8,11 @@ type CalledWorkflow = {
   on: { workflow_call: { inputs: Record<string, { default?: unknown }> } };
   jobs: Record<string, Job>;
 };
-const jobsOf = (path: string) => (loadYamlFile(path) as { jobs: Record<string, Job> }).jobs;
-const jobs = jobsOf(".github/workflows/fork-builds.yml");
+const { jobs } = loadYamlFile(".github/workflows/fork-builds.yml") as { jobs: Record<string, Job> };
 
 describe("a fork's builds", () => {
   it("give both builds' packages the fork's own releases and no tap", () => {
-    const given = ["linux", "windows"].map((id) => String(jobs[id]?.with?.release_source));
+    const given = ["linux", "windows"].map((id) => jobs[id]?.with?.release_source);
     expect(given).toEqual([
       "packaging/fork-release-source.json",
       "packaging/fork-release-source.json",
@@ -41,7 +40,10 @@ describe("a fork's builds", () => {
       needs: { stable: { outputs: { version, trigger: "Branch push" } } },
       github: { sha: "0123456789abcdef0123456789abcdef01234567" },
     };
-    const vars = { INFINITARY_UMAMI_HOST: "https://umami.example" };
+    const vars = {
+      INFINITARY_UMAMI_HOST: "https://umami.example",
+      INFINITARY_UMAMI_WEBSITE_ID: "00000000-0000-4000-8000-000000000000",
+    };
     const called = {
       linux: { path: ".github/workflows/linux-packages.yml", builds: ["build", "build-arm64"] },
       windows: { path: ".github/workflows/windows.yml", builds: ["build"] },
@@ -68,6 +70,7 @@ describe("a fork's builds", () => {
         expect(env("RELEASE_VERSION")).toEqual([version]);
         expect(env("INFINITARY_RELEASE_VERSION")).toEqual([version]);
         expect(env("INFINITARY_UMAMI_HOST").filter(Boolean)).toEqual([]);
+        expect(env("INFINITARY_UMAMI_WEBSITE_ID").filter(Boolean)).toEqual([]);
         const notes = steps.filter((step) => JSON.stringify(step).includes("release-notes"));
         expect(notes.length).toBeGreaterThan(0);
         const runs = (step: Step) =>
