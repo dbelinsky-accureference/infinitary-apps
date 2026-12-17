@@ -28,6 +28,7 @@ jobs:
     outputs:
       trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
       tag: ${{ steps.stable.outputs.tag }}
+      version: ${{ steps.stable.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -37,11 +38,12 @@ jobs:
       - id: stable
         run: |
           tag=$(scripts/fork-stable.sh held HEAD)
+          version=$(scripts/fork-stable.sh version HEAD "$GITHUB_RUN_NUMBER")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  # Built as upstream builds a package to try, with no release version: upstream's
-  # release notes catalog refuses a published version from any other commit
-  # than the one it was published from.
+  # Built as upstream builds a package to try, reporting the fork's own version
+  # but carrying no release's notes, which upstream's release workflow alone makes.
   linux:
     needs: stable
     name: ${{ format('{0} · Linux packages', needs.stable.outputs.trigger) }}
@@ -51,6 +53,7 @@ jobs:
       ref: ${{ github.sha }}
       release_source: packaging/fork-release-source.json
       version: ''
+      package_version: ${{ needs.stable.outputs.version }}
       hosted: true
 
   windows:
@@ -64,6 +67,7 @@ jobs:
       trigger: ${{ needs.stable.outputs.trigger }}
       ref: ${{ github.sha }}
       release_source: packaging/fork-release-source.json
+      package_version: ${{ needs.stable.outputs.version }}
       hosted: true
 
   release:
@@ -85,8 +89,26 @@ jobs:
           path: windows-installer
       - env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.stable.outputs.version }}
           STABLE: ${{ needs.stable.outputs.tag }}
           WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
         run: >-
-          scripts/fork-release.sh "$GITHUB_REPOSITORY" "$STABLE" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
+          scripts/fork-release.sh "$GITHUB_REPOSITORY" "$VERSION" "$STABLE" "$GITHUB_SHA"
           linux-packages windows-installer
+
+  # One run at a time, and a waiting run may be replaced by a later one: each
+  # names the newest release published by then, so the feed ends on the newest.
+  feed:
+    needs: [stable, release]
+    name: ${{ format('{0} · Update the fork feed', needs.stable.outputs.trigger) }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: fork-feed
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fork-feed.sh "$GITHUB_REPOSITORY" packaging/fork-release-source.json

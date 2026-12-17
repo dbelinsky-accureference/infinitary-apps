@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { releaseSourceFor } from "../src/core/update/releaseSource";
-import { loadYamlFile, read } from "./helpers/releaseWorkflows";
+import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
-type Job = { with?: Record<string, string> };
-const jobs = (loadYamlFile(".github/workflows/fork-builds.yml") as { jobs: Record<string, Job> })
-  .jobs;
+type Step = { name?: string; if?: string; env?: Record<string, string> };
+type Job = { with?: Record<string, unknown>; steps?: Step[] };
+type CalledWorkflow = {
+  on: { workflow_call: { inputs: Record<string, { default?: unknown }> } };
+  jobs: Record<string, Job>;
+};
+const { jobs } = loadYamlFile(".github/workflows/fork-builds.yml") as { jobs: Record<string, Job> };
 
 describe("a fork's builds", () => {
   it("give both builds' packages the fork's own releases and no tap", () => {
@@ -18,15 +22,69 @@ describe("a fork's builds", () => {
       repository: "dbelinsky-accureference/infinitary-apps",
       downloadBase: "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/",
       releasePage: "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
+      feedBase:
+        "https://raw.githubusercontent.com/dbelinsky-accureference/infinitary-apps/fork-feed/",
       tap: null,
       activeMarks: false,
     });
     expect(
-      releaseSourceFor(source.repository, source.downloadBase, source.releasePage, source.tap),
+      releaseSourceFor(
+        source.repository,
+        source.downloadBase,
+        source.releasePage,
+        source.tap,
+        source.feedBase,
+      ),
     ).toMatchObject({
       feedUrl:
-        "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/feeds/",
+        "https://raw.githubusercontent.com/dbelinsky-accureference/infinitary-apps/fork-feed/feeds/",
       tapBuilds: null,
     });
+  });
+
+  it("give both builds' packages the run's fork version, with no release's notes or diagnostics", () => {
+    const version = "0.8.19-alpha.7";
+    const contexts = {
+      needs: { stable: { outputs: { version, trigger: "Branch push" } } },
+      github: { sha: "0123456789abcdef0123456789abcdef01234567" },
+    };
+    const vars = {
+      INFINITARY_UMAMI_HOST: "https://umami.example",
+      INFINITARY_UMAMI_WEBSITE_ID: "00000000-0000-4000-8000-000000000000",
+    };
+    const called = {
+      linux: { path: ".github/workflows/linux-packages.yml", builds: ["build", "build-arm64"] },
+      windows: { path: ".github/workflows/windows.yml", builds: ["build"] },
+    };
+    for (const [caller, { path, builds }] of Object.entries(called)) {
+      const workflow = loadYamlFile(path) as CalledWorkflow;
+      const defaults = Object.entries(workflow.on.workflow_call.inputs).map(
+        ([name, input]) => [name, input.default ?? ""] as const,
+      );
+      const given = Object.entries(jobs[caller]?.with ?? {}).map(
+        ([name, value]) =>
+          [
+            name,
+            String(value).includes("${{") ? workflowValue(String(value), contexts) : value,
+          ] as const,
+      );
+      const inputs = Object.fromEntries([...defaults, ...given]);
+      for (const build of builds) {
+        const steps = workflow.jobs[build]?.steps ?? [];
+        const env = (name: string) =>
+          steps.flatMap((step) =>
+            step.env?.[name] === undefined ? [] : [workflowValue(step.env[name], { inputs, vars })],
+          );
+        expect(env("RELEASE_VERSION")).toEqual([version]);
+        expect(env("INFINITARY_RELEASE_VERSION")).toEqual([version]);
+        expect(env("INFINITARY_UMAMI_HOST").filter(Boolean)).toEqual([]);
+        expect(env("INFINITARY_UMAMI_WEBSITE_ID").filter(Boolean)).toEqual([]);
+        const notes = steps.filter((step) => JSON.stringify(step).includes("release-notes"));
+        expect(notes.length).toBeGreaterThan(0);
+        const runs = (step: Step) =>
+          step.if === undefined || Boolean(workflowValue(step.if, { inputs, vars }));
+        expect(notes.filter(runs).map((step) => `${path} ${build}: ${step.name}`)).toEqual([]);
+      }
+    }
   });
 });

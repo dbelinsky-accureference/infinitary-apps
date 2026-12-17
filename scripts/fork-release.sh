@@ -2,7 +2,7 @@
 # fork-release.sh - publishes a fork build as a release of the fork
 # (docs/fork.md).
 #
-# usage: fork-release.sh <repository> <stable tag> <run number> <commit> <linux packages folder> <windows installer folder>
+# usage: fork-release.sh <repository> <version> <stable tag> <commit> <linux packages folder> <windows installer folder>
 #
 # WINDOWS_SUMS holds the Windows build's own SHA256SUMS lines; the Linux
 # packages arrive checked by .github/actions/linux-packages.
@@ -13,24 +13,27 @@ fail() {
   exit 1
 }
 
-[[ $# -eq 6 ]] || fail "usage: fork-release.sh <repository> <stable tag> <run number> <commit> <linux packages folder> <windows installer folder>"
-repo=$1 stable=$2 run=$3 commit=$4 linux=$5 windows=$6
+[[ $# -eq 6 ]] || fail "usage: fork-release.sh <repository> <version> <stable tag> <commit> <linux packages folder> <windows installer folder>"
+repo=$1 version=$2 stable=$3 commit=$4 linux=$5 windows=$6
 [[ -n "${WINDOWS_SUMS:-}" ]] || fail "WINDOWS_SUMS is empty."
 (cd "$windows" && sha256sum --check --quiet <<< "$WINDOWS_SUMS") ||
   fail "the Windows installer does not match its build's SHA256SUMS."
 
-shopt -s nullglob
-debs=("$linux"/*-linux-amd64.deb)
-installers=("$windows"/*-windows-x64-setup.exe)
-[[ ${#debs[@]} -eq 1 ]] || fail "$linux holds ${#debs[@]} x64 Ubuntu packages, not one."
-[[ ${#installers[@]} -eq 1 ]] || fail "$windows holds ${#installers[@]} x64 Windows installers, not one."
+# Only the packages named for the release's version, which each build checks
+# its package reports (scripts/check-linux-package.sh, windows.yml): an
+# installed copy offered a version that reports another would be offered it
+# again after installing it.
+deb="$linux/infinitary-$version-linux-amd64.deb"
+installer="$windows/Infinitary-$version-windows-x64-setup.exe"
+[[ -f "$deb" ]] || fail "$linux holds no x64 Ubuntu package of $version."
+[[ -f "$installer" ]] || fail "$windows holds no x64 Windows installer of $version."
 
-# forge-, so it never reads as one of upstream's v tags.
-tag="forge-${stable#v}-$run"
+# Under releases/, where the app reads its downloads below its downloadBase
+# (packaging/fork-release-source.json), which never reads as one of upstream's v tags.
+tag="releases/v$version"
 release=$(mktemp -d)
 trap 'rm -rf "$release"' EXIT
-cp "${debs[0]}" "$release/infinitary-$tag-linux-amd64.deb"
-cp "${installers[0]}" "$release/Infinitary-$tag-windows-x64-setup.exe"
+cp "$deb" "$installer" "$release/"
 (cd "$release" && sha256sum -- * > SHA256SUMS)
 
 # Drafted first and published last, so a run stopped part-way leaves a draft
@@ -40,12 +43,13 @@ cp "${installers[0]}" "$release/Infinitary-$tag-windows-x64-setup.exe"
 if ! draft=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft 2>&1); then
   [[ "$draft" == "release not found" ]] || fail "looking up $tag failed: $draft"
   gh release create "$tag" --repo "$repo" --draft --target "$commit" \
-    --title "$tag" --notes "The forge-patches branch at $commit, on upstream $stable (docs/fork.md)."
+    --title "Infinitary $version" --notes "The forge-patches branch at $commit, on upstream $stable (docs/fork.md)."
   draft=true
 fi
 if [[ "$draft" == true ]]; then
   gh release upload "$tag" "$release"/* --repo "$repo" --clobber
-  gh release edit "$tag" --repo "$repo" --draft=false
+  # The feed job marks Latest, on the newest release (scripts/fork-feed.sh).
+  gh release edit "$tag" --repo "$repo" --draft=false --latest=false
 else
   echo "$tag is already published."
 fi

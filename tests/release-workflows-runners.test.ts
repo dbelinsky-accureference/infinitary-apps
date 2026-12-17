@@ -647,6 +647,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // A fork's own builds (docs/fork.md), on GitHub's machines since the fork keeps none of its own.
     "fork-builds.yml:stable",
     "fork-builds.yml:release",
+    "fork-builds.yml:feed",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
     "linux-startup.yml:runtime-facts",
     // INF-2465: main's wait for the alpha cut, which main.yml alone calls;
