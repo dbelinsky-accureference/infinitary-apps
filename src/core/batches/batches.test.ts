@@ -623,6 +623,26 @@ describe("merging a batch of several", () => {
     expect(home.heard.settled).toEqual([["t-parser", "t-export"]]);
   });
 
+  it("takes the last look again before the next way, so an approval withdrawn while GitHub refused the merge commit is left out", async () => {
+    const home = setup();
+    home.repos.configure(REPO, { mergeMethod: "merge" });
+    home.approve(PARSER);
+    home.approve(EXPORT);
+    await home.pass();
+    home.host.mergeCommitRefusal = "Merge commits are not allowed on this branch.";
+    const putIn = home.forge.putIn.bind(home.forge);
+    vi.spyOn(home.forge, "putIn").mockImplementationOnce(async (...args) => {
+      home.approvals.delete("t-parser");
+      return putIn(...args);
+    });
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.way)).toEqual(["merge"]);
+    expect(home.place(PARSER)).not.toMatchObject({ state: "merged" });
+    expect(home.members()).toEqual(["t-export"]);
+  });
+
   it("holds a batch with an outside pull request once GitHub refuses its merge commit, sending nothing else", async () => {
     const home = setup();
     const outside: BatchChange = { ...EXPORT, number: 111, fork: "lin/meter" };

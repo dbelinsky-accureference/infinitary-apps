@@ -84,7 +84,7 @@ describe("the merge one change takes, from the project's merge method", () => {
     expect(changeMergeWay({ squash: false, rebase: false, merge: false }, "merge")).toBeUndefined();
   });
 
-  it("reads the project's ways right before the merge and sends the one its method picks", async () => {
+  it("picks the way the project's method prefers from the ways read, and refuses when none is allowed", async () => {
     const change: ForgeChange = { number: 7, url: null, branch: "b", headSha: "a1" };
     const forge = (ways: MergeWays) => ({
       mergeWays: async () => ways,
