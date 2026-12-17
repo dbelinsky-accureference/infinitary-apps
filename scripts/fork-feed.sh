@@ -30,8 +30,6 @@ sums=$(gh release download "$tag" --repo "$repo" --pattern SHA256SUMS --output -
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# The builds file's first schema (src/core/update/releaseBuilds.ts), on the
-# alpha channel the fork's X.Y.Z-alpha.N versions follow.
 jq -n --arg version "$version" --arg page "$page" --arg commit "$commit" \
   --arg prefix "$base$tag/" --arg sums "$sums" '
   def download($name):
@@ -51,7 +49,8 @@ if ! current=$(gh release download feeds --repo "$repo" --pattern "$file" --outp
     "release not found")
       gh release create feeds --repo "$repo" --latest=false --title "Update feed" \
         --notes "The fork's update feed, which installed fork builds read (docs/fork.md)." ;;
-    "no assets match the file pattern") ;;
+    # An upload stopped after --clobber deleted the last feed leaves the release empty.
+    "no assets to download" | "no assets match the file pattern") ;;
     *) fail "reading the feed failed: $current" ;;
   esac
 elif [[ $(jq -S . <<< "$current") == $(jq -S . "$work/$file") ]]; then

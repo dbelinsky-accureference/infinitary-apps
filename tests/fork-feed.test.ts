@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildOfferFor, parseBuilds } from "../src/core/update/releaseBuilds";
 import { read, root } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -9,7 +9,6 @@ import { scratchDir } from "./helpers/scratchDirs";
 const forkSource = JSON.parse(read("packaging/fork-release-source.json"));
 const repo: string = forkSource.repository;
 
-/** The names an installed fork build reads its builds with: the app's own, from the fork's file. */
 async function forkNames() {
   vi.resetModules();
   vi.doMock("../packaging/release-source.json", () => ({ default: forkSource }));
@@ -18,36 +17,56 @@ async function forkNames() {
 
 // gh's release list, view, download, create and upload, as gh 2.102 behaves,
 // over releases kept as $GH_RELEASES/<tag>/, each holding its files and a
-// line of its target commit, state and whether it may be the latest. list and
-// view answer only what fork-feed.sh's --jq asks of them. Every upload is
-// logged to $GH_RELEASES/uploads.
+// line of its target commit, state and whether it may be the latest. list
+// shows drafts unless told --exclude-drafts; list and view answer --json with
+// only the fields it names, then apply --jq. A download from a release with
+// no asset at all says so apart from one whose assets all miss the pattern.
+// An upload refuses a name the release holds unless told to --clobber it,
+// which deletes that asset first; GH_STOP=upload stops there, as a cancelled
+// run does, and GH_FAIL="download <tag>" fails that release's download as an
+// unreachable GitHub does. Every finished upload is logged to $GH_RELEASES/uploads.
 const GH = `#!/bin/bash
 cmd="$1 $2"
 shift 2
-tag="" files=() latest=true listed=" " pattern=""
+tag="" files=() latest=true drafts=true pattern="" fields="" query="" clobber=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo) [[ $2 == "${repo}" ]] || { echo "wrong repository $2" >&2; exit 1; }; shift ;;
     --pattern) pattern=$2; shift ;;
-    --title | --notes | --json | --jq | --limit | --output) shift ;;
+    --json) fields=$2; shift ;;
+    --jq) query=$2; shift ;;
+    --title | --notes | --limit | --output) shift ;;
     --latest=false) latest=false ;;
-    --exclude-drafts) listed=" published " ;;
-    --clobber) ;;
+    --exclude-drafts) drafts=false ;;
+    --clobber) clobber=true ;;
     *) [[ -n $tag ]] && files+=("$1") || tag=$1 ;;
   esac
   shift
 done
+answer() {
+  jq -c --arg fields "$fields" '
+    def pick: with_entries(select(.key as $k | $fields | split(",") | index($k)));
+    if type == "array" then map(pick) else pick end' | jq -r "\${query:-.}"
+}
 dir="$GH_RELEASES/$tag"
 case $cmd in
   "release list")
-    (cd "$GH_RELEASES" && find . -name about -exec grep -l "$listed" {} + | sed 's#^\\./##; s#/about$##')
+    (cd "$GH_RELEASES" && find . -name about | sed 's#^\\./##; s#/about$##' | sort) |
+      while read -r each; do
+        read -r commit state _ < "$GH_RELEASES/$each/about"
+        [[ $drafts == true || $state == published ]] || continue
+        jq -n --arg tag "$each" --arg state "$state" '{tagName: $tag, name: "Infinitary", isDraft: ($state == "draft")}'
+      done | jq -s . | answer
     ;;
   "release view")
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
-    cut -d' ' -f1 "$dir/about"
+    read -r commit state _ < "$dir/about"
+    jq -n --arg tag "$tag" --arg commit "$commit" '{tagName: $tag, name: "Infinitary", targetCommitish: $commit}' | answer
     ;;
   "release download")
+    [[ \${GH_FAIL:-} != "download $tag" ]] || { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
+    [[ -n $(ls "$dir/files") ]] || { echo "no assets to download" >&2; exit 1; }
     [[ -f "$dir/files/$pattern" ]] || { echo "no assets match the file pattern" >&2; exit 1; }
     cat "$dir/files/$pattern"
     ;;
@@ -58,6 +77,13 @@ case $cmd in
     ;;
   "release upload")
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
+    for file in "\${files[@]}"; do
+      name=\${file##*/}
+      [[ -e "$dir/files/$name" ]] || continue
+      [[ $clobber == true ]] || { echo "asset under the same name already exists: $name" >&2; exit 1; }
+      rm "$dir/files/$name"
+    done
+    [[ \${GH_STOP:-} != upload ]] || exit 130
     cp "\${files[@]}" "$dir/files/"
     echo "$tag \${files[*]##*/}" >> "$GH_RELEASES/uploads"
     ;;
@@ -81,7 +107,6 @@ beforeEach(() => {
 const commitOf = (version: string) => version.replace(/\D/g, "").padEnd(40, "a").slice(0, 40);
 const sha256Of = (name: string) => name.length.toString(16).padStart(64, "0");
 
-/** A release as scripts/fork-release.sh leaves it. */
 function release(version: string, state: "published" | "draft", tag = `releases/v${version}`) {
   const files = join(releases, tag, "files");
   mkdirSync(files, { recursive: true });
@@ -93,13 +118,13 @@ function release(version: string, state: "published" | "draft", tag = `releases/
   writeFileSync(join(files, "SHA256SUMS"), names.map((n) => `${sha256Of(n)}  ${n}\n`).join(""));
 }
 
-function feed() {
+function feed(env: Record<string, string> = {}) {
   const run = spawnSync(
     join(root, "scripts/fork-feed.sh"),
     [repo, join(root, "packaging/fork-release-source.json")],
     {
       encoding: "utf8",
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_RELEASES: releases },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_RELEASES: releases, ...env },
     },
   );
   return { status: run.status, said: `${run.stdout}${run.stderr}`.trim().split("\n").at(-1) };
@@ -122,8 +147,7 @@ describe("a fork's update feed", () => {
     expect(feed().status).toBe(0);
 
     const builds = parseBuilds(published(), await forkNames());
-    expect(builds).not.toBeNull();
-    if (!builds) return;
+    assert(builds, "an installed fork build refuses the feed");
     const tag = "releases/v0.8.19-alpha.27";
     const download = (name: string) => ({
       url: `https://github.com/${repo}/releases/download/${tag}/${name}`,
@@ -154,6 +178,28 @@ describe("a fork's update feed", () => {
     expect(feed().status).toBe(0);
     expect(published().channels.alpha.version).toBe("0.8.20-alpha.3");
     expect(uploads()).toEqual(["feeds infinitary-builds.json", "feeds infinitary-builds.json"]);
+  });
+
+  it("puts back a feed whose upload was stopped after it deleted the last one", () => {
+    release("0.8.19-alpha.9", "published");
+    expect(feed().status).toBe(0);
+    release("0.8.19-alpha.10", "published");
+    expect(feed({ GH_STOP: "upload" }).status).toBe(130);
+    expect(existsSync(join(releases, "feeds/files/infinitary-builds.json"))).toBe(false);
+
+    expect(feed()).toEqual({ status: 0, said: "The feed names 0.8.19-alpha.10." });
+    expect(published().channels.alpha.version).toBe("0.8.19-alpha.10");
+  });
+
+  it("fails without touching the feed when reading it fails", () => {
+    release("0.8.19-alpha.9", "published");
+    expect(feed().status).toBe(0);
+    release("0.8.19-alpha.10", "published");
+    expect(feed({ GH_FAIL: "download feeds" })).toEqual({
+      status: 1,
+      said: "fork-feed: reading the feed failed: HTTP 502: Bad Gateway",
+    });
+    expect(published().channels.alpha.version).toBe("0.8.19-alpha.9");
   });
 
   it("refuses to name a build when the fork has published none", () => {
