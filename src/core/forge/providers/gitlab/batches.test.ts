@@ -58,6 +58,27 @@ describe("the merges a GitLab project allows", () => {
     );
     expect(await forge.mergeWays()).toEqual(ways);
   });
+
+  // GitLab's merge methods: a fast-forward merge writes no merge commit, and its merge
+  // without squash keeps each commit as a rebase merge does
+  // (https://docs.gitlab.com/user/project/merge_requests/methods/).
+  it.each([
+    ["merge", "default_off", { squash: true, rebase: false, merge: true }],
+    ["rebase_merge", "default_off", { squash: true, rebase: false, merge: true }],
+    ["ff", "default_off", { squash: true, rebase: true, merge: false }],
+    ["ff", "always", { squash: true, rebase: false, merge: false }],
+    ["ff", "never", { squash: false, rebase: true, merge: false }],
+  ])(
+    "reads merge method %s with squash setting %s as %j",
+    async (merge_method, squash_option, ways) => {
+      const { forge } = forgeAnswering(({ path }) =>
+        path === API
+          ? Response.json({ id: 7, path_with_namespace: "acme/meter", merge_method, squash_option })
+          : notFound(),
+      );
+      expect(await forge.mergeWays()).toEqual(ways);
+    },
+  );
 });
 
 describe("merging a batch's merge request on GitLab", () => {
@@ -78,17 +99,20 @@ describe("merging a batch's merge request on GitLab", () => {
         : notFound(),
     );
 
-  it("merges without squash at the batch's version, so each change keeps its commit", async () => {
-    const { forge, calls } = merging();
-    expect(await forge.putIn(batch, head, "merge")).toEqual({ sha: merged, mergedHead: head });
-    expect(calls.map((call) => call.body)).toEqual([
-      {
-        sha: head,
-        squash: false,
-        merge_commit_message: `chore: merge 2 approved changes\n\n${batch.squashMessage}`,
-      },
-    ]);
-  });
+  it.each(["merge", "rebase"] as const)(
+    "merges a %s way without squash at the batch's version, so each change keeps its commit",
+    async (way) => {
+      const { forge, calls } = merging();
+      expect(await forge.putIn(batch, head, way)).toEqual({ sha: merged, mergedHead: head });
+      expect(calls.map((call) => call.body)).toEqual([
+        {
+          sha: head,
+          squash: false,
+          merge_commit_message: `chore: merge 2 approved changes\n\n${batch.squashMessage}`,
+        },
+      ]);
+    },
+  );
 
   // Intent: the receipt repair preserves the source version from the requested
   // merge request's fallback, never from another request returned by the host.
