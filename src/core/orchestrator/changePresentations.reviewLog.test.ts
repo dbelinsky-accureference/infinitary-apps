@@ -257,7 +257,7 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(at.update).toHaveBeenCalledTimes(sent + 2);
   });
 
-  it("writes once more for every rewrite asked for while one is on its way", async () => {
+  it("writes once more for all the rewrites asked for while one is on its way", async () => {
     const at = await arrange();
     const review = reviewed(at);
     await at.prepare();
@@ -375,6 +375,45 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     );
   });
 
+  it("keeps a template whose closed HTML comment hides a Review log heading and writes the first log after it", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const template = [
+      "<div>",
+      "<!--",
+      "",
+      "## Review log",
+      "",
+      "## QA notes",
+      "",
+      "<p>Draft verification steps</p>",
+      "-->",
+      "</div>",
+    ].join("\n");
+    at.change = { ...opened(at), body: `${body(at)}\n\n${template}` };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n${template}\n\n## Review log\n\n${ROUND_ONE}`,
+    );
+  });
+
+  it("fills an empty Review log heading a setext heading follows on the next line, keeping that heading", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    const notes = "Release notes\n-------------\n\nThe new build is ready.";
+    at.change = { ...opened(at), body: `${body(at)}\n\n## Review log\n${notes}` };
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #24\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${notes}`,
+    );
+  });
+
   it("writes one log above a code block the description leaves open, however often it is written", async () => {
     const at = await arrange();
     const review = reviewed(at);
@@ -412,6 +451,18 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       ],
     ],
     ["a closing fold tag quoted in a sentence", ["The template lacks a closing `</details>` tag."]],
+    [
+      "a closing fold tag inside an HTML comment",
+      ["<div>", "<!--", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+    [
+      "a closing fold tag inside an HTML comment a blank line runs through",
+      ["<div>", "<!--", "", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+    [
+      "a closing fold tag inside an HTML comment a list item opens",
+      ["- <!--", "", "</details>", "-->", "Build finished."],
+    ],
   ])(
     "keeps a forge round whose findings hold %s together through an around edit",
     async (_, findings) => {
@@ -439,6 +490,16 @@ describe("the Review log a reviewed task's pull request keeps", () => {
       expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${byForge}`);
     },
   );
+
+  it("renames a person's Review log section whose quote holds a heading through an around edit", async () => {
+    const at = await arrange();
+    await at.prepare();
+    await at.publish();
+    const quote = "> ## QA handoff\n> Reviewed on a fresh install.";
+    at.change = { ...opened(at), body: `${story(at)}\n\n## Review log\n\n${quote}` };
+    await at.publish(1, undefined, { from: "## Review log", to: "## Manual review notes" });
+    expect(body(at)).toBe(`${story(at)}\n\n## Manual review notes\n\n${quote}`);
+  });
 
   it("keeps one log below a list item that opens with a code block, published again and again", async () => {
     const at = await arrange();
@@ -498,7 +559,6 @@ describe("the Review log a reviewed task's pull request keeps", () => {
   it("writes nothing on a pull request before its story is published there", async () => {
     const at = await arrange();
     reviewed(at).round("findings", [F1, F2], ACCOUNT);
-    // Opened where the project lives, outside the app, before the story's publication.
     at.change = {
       branch: BRANCH,
       title: "Show the change",
@@ -527,6 +587,91 @@ describe("the Review log a reviewed task's pull request keeps", () => {
     expect(body(at)).toContain("BREAKING CHANGE: the old reader is gone\\.");
     expect((await at.service.assertPublished(TASK, opened(at), at.forge, 1)).squashMessage).toBe(
       squash,
+    );
+  });
+
+  it("keeps an indented code block after the log byte for byte through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const code = "    Run with --dry-run\n    to see the plan.";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${code}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n${code}\n\n## Review log\n\n${ROUND_ONE}`);
+  });
+
+  it.each([
+    ["a divider", "* * *\n\n  ```sh\nnpm test\n  ```"],
+    [
+      "a paragraph's line numbered past one",
+      "Continue with step\n2. Run tests.\n\n   ```sh\nnpm test\n   ```",
+    ],
+    ["a list item, indented with a tab", "- Run tests:\n\n  ```sh\n\tnpm test\n  ```"],
+    ["a list item, indented past a tab", "- Run tests:\n\n   \t```sh\n  npm test\n  ```"],
+    ["a list item inside another", "- - Run tests:\n\n    ```sh\n    npm test\n      ```"],
+    [
+      "a heading, with a list item and a fence inside it,",
+      "### Markdown example\n\n    Copy this:\n    - Run tests\n\n       ```sh\n      npm test",
+    ],
+  ])("keeps a code block under %s whole through a footer edit", async (_, example) => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    at.change = { ...opened(at), body: `${body(at)}\n\n${example}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(
+      `Closes #12\n\n${story(at)}\n\n${example}\n\n## Review log\n\n${ROUND_ONE}`,
+    );
+  });
+
+  it("writes the log above a numbered list whose last item leaves a code block open through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const list =
+      "1. Windows:\n\n   ```ps1\n   winget install\n   ```\n\n1. Linux:\n\n   ```sh\n   apt install";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${list}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(`Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${list}`);
+  });
+
+  it("writes one log above a code block whose last line, indented as code, leaves it open through a footer edit", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const example = "```markdown\nExample from the README:\n    ```";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${example}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    expect(body(at)).toBe(
+      `Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${example}`,
+    );
+  });
+
+  it("writes one visible log above a block whose HTML comment is left open through a footer edit and a refresh", async () => {
+    const at = await arrange();
+    const review = reviewed(at);
+    await at.prepare();
+    await at.publish();
+    review.round("findings", [F1, F2], ACCOUNT);
+    await at.service.refreshReviewLog(TASK, at.forge);
+    const notes = "<div>\n<!--\n\nNotes on install";
+    at.change = { ...opened(at), body: `${body(at)}\n\n${notes}` };
+    await at.publish(1, undefined, { from: "Closes #24", to: "Closes #12" });
+    await at.service.refreshReviewLog(TASK, at.forge);
+    expect(body(at)).toBe(
+      `Closes #12\n\n${story(at)}\n\n## Review log\n\n${ROUND_ONE}\n\n${notes}`,
     );
   });
 });

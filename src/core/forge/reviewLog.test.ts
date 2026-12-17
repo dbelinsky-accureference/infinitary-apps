@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { messageWithoutPresentation } from "./presentation";
-import { type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
+import { besideReviewLog, type ReviewLogRound, withoutReviewLog, withReviewLog } from "./reviewLog";
 
 const fix: ReviewLogRound = {
   review: "review",
@@ -125,17 +125,37 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it.each(["github", "bitbucket"] as const)(
+  it.each([
+    [
+      "github",
+      ["## Review log", FIX_BLOCK, HELD_BLOCK.replace("No answer yet.", "Bounded at three\\.")],
+    ],
+    [
+      "bitbucket",
+      [
+        "## Review log",
+        "### Round 1: changes requested (1 blocking, 1 nit)",
+        "**Findings**",
+        "The flush was never awaited\\.\\\nA name reads oddly\\.",
+        "**Response**",
+        "Awaited the flush\\.",
+        "### Round 2: blocked (1 blocking, 0 nits)",
+        "**Findings**",
+        "No public account of these findings.",
+        "**Response**",
+        "Bounded at three\\.",
+      ],
+    ],
+  ] as const)(
     "rewrites only its own log on %s, keeping a person's words above and below it",
-    (format) => {
+    (format, log) => {
       const once = withReviewLog("Closes #24", [fix, held], format, Infinity);
       const person = `${once}\n\nA person's closing note.\n\n- with a list`;
       const answered = { ...held, answer: { published: "Bounded at three." } };
       const again = withReviewLog(person, [fix, answered], format, Infinity);
       expect(again).toBe(
-        `${withReviewLog("Closes #24", [fix, answered], format, Infinity)}\n\nA person's closing note.\n\n- with a list`,
+        `Closes #24\n\n${log.join("\n\n")}\n\nA person's closing note.\n\n- with a list`,
       );
-      expect(again.match(/## Review log/g)).toHaveLength(1);
       expect(withReviewLog(again, [fix, answered], format, Infinity)).toBe(again);
     },
   );
@@ -144,16 +164,59 @@ describe("the Review log on a pull request", () => {
     [
       "github",
       "<details>\n<summary>Deployment checklist</summary>\n\n- [ ] Run the migration\n\n</details>",
+      [
+        "## Review log",
+        FIX_BLOCK.replace("Awaited the flush\\.", "Bounded at three\\."),
+        HELD_BLOCK,
+      ],
     ],
-    ["bitbucket", "### Deployment checklist\n\n- [ ] Run the migration"],
-  ] as const)("keeps a person's own section right after the log on %s", (format, checklist) => {
-    const once = withReviewLog("Closes #24", [fix], format, Infinity);
-    const edited = `${once}\n\n${checklist}`;
-    const answered = { ...fix, answer: { published: "Bounded at three." } };
-    expect(withReviewLog(edited, [answered, held], format, Infinity)).toBe(
-      `${withReviewLog("Closes #24", [answered, held], format, Infinity)}\n\n${checklist}`,
+    [
+      "bitbucket",
+      "### Deployment checklist\n\n- [ ] Run the migration",
+      [
+        "## Review log",
+        "### Round 1: changes requested (1 blocking, 1 nit)",
+        "**Findings**",
+        "The flush was never awaited\\.\\\nA name reads oddly\\.",
+        "**Response**",
+        "Bounded at three\\.",
+        "### Round 2: blocked (1 blocking, 0 nits)",
+        "**Findings**",
+        "No public account of these findings.",
+        "**Response**",
+        "No answer yet.",
+      ],
+    ],
+  ] as const)(
+    "keeps a person's own section right after the log on %s",
+    (format, checklist, log) => {
+      const once = withReviewLog("Closes #24", [fix], format, Infinity);
+      const edited = `${once}\n\n${checklist}`;
+      const answered = { ...fix, answer: { published: "Bounded at three." } };
+      expect(withReviewLog(edited, [answered, held], format, Infinity)).toBe(
+        `Closes #24\n\n${log.join("\n\n")}\n\n${checklist}`,
+      );
+      expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
+    },
+  );
+
+  it("keeps an indented code block right after the log byte for byte when the log is set aside", () => {
+    const code = "    Run with --dry-run\n    to see the plan.";
+    const logged = `Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${code}`;
+    expect(withoutReviewLog(logged)).toBe(`Closes #24\n\n${code}`);
+    expect(besideReviewLog(logged, (words) => words.replace("#24", "#12"))).toBe(
+      `Closes #12\n\n${code}\n\n## Review log\n\n${FIX_BLOCK}`,
     );
-    expect(withoutReviewLog(edited)).toBe(`Closes #24\n\n${checklist}`);
+  });
+
+  it("keeps the trailing spaces of a code line right above the log", () => {
+    const code = "Closes #24\n\n    make plan  ";
+    expect(withReviewLog(code, [fix], "github", Infinity)).toBe(
+      `${code}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+    expect(withoutReviewLog(`${code}\n\n## Review log\n\n${FIX_BLOCK}\n\nA note.`)).toBe(
+      `${code}\n\nA note.`,
+    );
   });
 
   it("fills an empty Review log heading the description already carries, last or before another section", () => {
@@ -171,6 +234,46 @@ describe("the Review log on a pull request", () => {
     ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes\n\nA note.`);
     expect(withoutReviewLog(`${sections}\n\n## Review log\n\n## Notes\n\nA note.`)).toBe(
       `${sections}\n\n## Notes\n\nA note.`,
+    );
+    expect(
+      withReviewLog(`${sections}\n\n## Review log\n\nNotes\n-----`, [fix], "github", Infinity),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\nNotes\n-----`);
+    expect(
+      withReviewLog(`${sections}\n\n## Review log\nNotes\n-----`, [fix], "github", Infinity),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\nNotes\n-----`);
+    expect(withReviewLog(`${sections}\n\n## Review log\n## Notes`, [fix], "github", Infinity)).toBe(
+      `${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes`,
+    );
+    expect(
+      withReviewLog(`${sections}\n\n## Review log\n\n## Notes ###`, [fix], "github", Infinity),
+    ).toBe(`${sections}\n\n## Review log\n\n${FIX_BLOCK}\n\n## Notes ###`);
+  });
+
+  it("writes the log after a template whose closed HTML comment a blank line runs through hides a Review log heading", () => {
+    const template = [
+      "<div>",
+      "<!--",
+      "",
+      "## Review log",
+      "",
+      "## QA notes",
+      "",
+      "<p>Draft verification steps</p>",
+      "-->",
+      "</div>",
+    ].join("\n");
+    expect(withReviewLog(`Closes #24\n\n${template}`, [fix], "github", Infinity)).toBe(
+      `Closes #24\n\n${template}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+    expect(withoutReviewLog(`Closes #24\n\n${template}`)).toBe(`Closes #24\n\n${template}`);
+  });
+
+  it("keeps a person's Review log section whose quote holds a heading", () => {
+    const section =
+      "Closes #24\n\n## Review log\n\n> ## QA handoff\n> Reviewed on a fresh install.";
+    expect(withoutReviewLog(section)).toBe(section);
+    expect(withReviewLog(section, [fix], "github", Infinity)).toBe(
+      `${section}\n\n## Review log\n\n${FIX_BLOCK}`,
     );
   });
 
@@ -212,7 +315,21 @@ describe("the Review log on a pull request", () => {
   it.each([
     ["a fence", "```\n## Review log\n\nAn example left open."],
     ["a list item's fence", "- ```md\n  ## Review log"],
+    ["a list item's indented fence", "- Run tests:\n\n    ```sh\n  npm test"],
     ["an HTML comment", "<!--\n## Review log\n\n## Verification"],
+    [
+      "a later numbered item's fence",
+      "1. Windows:\n\n   ```ps1\n   winget install\n   ```\n\n1. Linux:\n\n   ```sh\n   apt install",
+    ],
+    [
+      "a fence whose last line is a fence indented as code",
+      "```markdown\nExample from the README:\n    ```",
+    ],
+    ["an HTML comment a blank line runs through", "<div>\n<!--\n\nNotes on install"],
+    [
+      "an HTML comment that blocks below it still run through",
+      "<div>\n<!--\n\nNotes on install\n\n```sh\nnpm test\n```",
+    ],
   ])(
     "writes the log above %s the description leaves open, once however often it is written",
     (_, open) => {
@@ -234,7 +351,107 @@ describe("the Review log on a pull request", () => {
     );
   });
 
-  it("ends a forge round at its own closing fold, past a fold and a code block in its findings", () => {
+  it.each([
+    ["an ordered", "1. Run it:"],
+    ["a bulleted", "- Run it:"],
+  ])(
+    "writes the log after %s list item's code block whose opening fence is indented past its closing fence",
+    (_, item) => {
+      const example = `${item}\n\n    \`\`\`md\n   npm run plan\n   \`\`\``;
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
+  it.each(["* * *", "- - -"])(
+    "writes the log after a code block indented under the divider %s, which starts no list item",
+    (divider) => {
+      const example = `${divider}\n\n  \`\`\`sh\nnpm test\n  \`\`\``;
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
+  it.each([
+    ["at the top", "An example:\n\n    ```sh\nnpm test\n    ```"],
+    ["past a list item's words", "- Run it:\n\n      ```sh\n      npm test\n      ```"],
+  ])(
+    "writes the log after a fence indented as code %s, which opens no code block",
+    (_, example) => {
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
+  it("writes the log after a block indented as code that quotes a list item and a fence", () => {
+    const example =
+      "### Markdown example\n\n    Copy this:\n    - Run tests\n\n       ```sh\n      npm test";
+    expect(withReviewLog(`Closes #24\n\n${example}`, [fix], "github", Infinity)).toBe(
+      `Closes #24\n\n${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+    expect(
+      besideReviewLog(`Closes #24\n\n## Review log\n\n${FIX_BLOCK}\n\n${example}`, (words) =>
+        words.replace("#24", "#12"),
+      ),
+    ).toBe(`Closes #12\n\n${example}\n\n## Review log\n\n${FIX_BLOCK}`);
+  });
+
+  it("writes the log after a code block below a paragraph's line numbered past one, which starts no list item", () => {
+    const example = "Continue with step\n2. Run tests.\n\n   ```sh\nnpm test\n   ```";
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it.each([
+    ["at the start of a line", "- Run tests:\n\n  ```sh\n\tnpm test\n  ```"],
+    ["one column short of a stop", "- Run tests:\n\n   \t```sh\n  npm test\n  ```"],
+  ])(
+    "reads a tab %s in a list item's code block as indentation to the next four columns",
+    (_, example) => {
+      expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+        `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+      );
+    },
+  );
+
+  it("writes the log after a code block in a list item opened inside another on the same line", () => {
+    const example = "- - Run tests:\n\n    ```sh\n    npm test\n      ```";
+    expect(withReviewLog(example, [fix], "github", Infinity)).toBe(
+      `${example}\n\n## Review log\n\n${FIX_BLOCK}`,
+    );
+  });
+
+  it.each([
+    [
+      "a fold and a code block",
+      [
+        "<details>",
+        "<summary>Build output</summary>",
+        "",
+        "```html",
+        "</details>",
+        "```",
+        "",
+        "</details>",
+      ],
+    ],
+    [
+      "a closing fold tag inside an HTML comment",
+      ["<div>", "<!--", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+    [
+      "a closing fold tag inside an HTML comment a blank line runs through",
+      ["<div>", "<!--", "", "</details>", "-->", "Build finished.", "</div>"],
+    ],
+    [
+      "a closing fold tag inside an HTML comment a list item opens",
+      ["- <!--", "", "</details>", "-->", "Build finished."],
+    ],
+  ])("ends a forge round at its own closing fold, past %s in its findings", (_, findings) => {
     const byForge = [
       "## Review log",
       "",
@@ -243,14 +460,7 @@ describe("the Review log on a pull request", () => {
       "",
       "**Findings**",
       "",
-      "<details>",
-      "<summary>Build output</summary>",
-      "",
-      "```html",
-      "</details>",
-      "```",
-      "",
-      "</details>",
+      ...findings,
       "",
       "**Response**",
       "",
@@ -260,6 +470,29 @@ describe("the Review log on a pull request", () => {
     ].join("\n");
     expect(withoutReviewLog(`Closes #24\n\n${byForge}\n\nA person's note.`)).toBe(
       "Closes #24\n\nA person's note.",
+    );
+  });
+
+  it("ends a forge round where GitHub does, at a closing fold tag a sentence's comment uncovers", () => {
+    const byForge = [
+      "## Review log",
+      "",
+      "<details>",
+      "<summary>Round 1: changes requested (1 blocking, 0 nits)</summary>",
+      "",
+      "<div>",
+      "<!--",
+      "",
+      "See <!-- the log --> below.",
+      "",
+      "</details>",
+      "",
+      "**Response**",
+      "",
+      "</details>",
+    ].join("\n");
+    expect(withoutReviewLog(`Closes #24\n\n${byForge}`)).toBe(
+      "Closes #24\n\n**Response**\n\n</details>",
     );
   });
 

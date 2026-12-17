@@ -1,17 +1,15 @@
 import type { ChangeRequestKind } from "@shared/forgeKinds";
+import { Tokenizer, type TokenizerCallbacks } from "htmlparser2";
+import { parse, postprocess, preprocess } from "micromark";
+import { gfm } from "micromark-extension-gfm";
 import {
   presentationFold,
   presentationHtmlText,
   presentationMarkdownText,
 } from "./presentationText";
 
-/**
- * One review round as a pull request's Review log shows it (docs/forge.md,
- * "The Review log"): typed counts, and only words their author wrote to be
- * published there.
- */
 export type ReviewLogRound = {
-  /** Which review the round is of, to number its rounds; never written. */
+  /** Only numbers the rounds; never written. */
   review: string;
   verdict: string;
   /** The round's typed findings that block (`findingsBlock`) and the rest; absent when the record kept none. */
@@ -38,7 +36,6 @@ const NO_ANSWER = "No answer yet.";
 const NO_PUBLIC_ANSWER = "No public answer.";
 // i18n-exempt: the Review log is read where the project lives, as a story's lines are
 const FOLDED = "Folded to fit the description: the full findings and answer are in the app.";
-/** A round's title as the app and forge-pr write it: its number, verdict and counts. */
 const ROUND_TITLE =
   /^(?:Round \d+|Review \d+, round \d+): [^\n]+ \((?:\d+ blocking, \d+ nits?|counts not recorded)\)$/;
 const VERDICT_WORDS: Readonly<Record<string, string>> = {
@@ -62,7 +59,7 @@ export function withReviewLog(
 ): string {
   body = body.replaceAll("\r\n", "\n");
   if (rounds.length === 0) return withoutReviewLog(body);
-  const bounds = logBounds(body);
+  const spot = spotOf(body);
   const titles = roundTitles(rounds, format);
   const full = rounds.map((round, index) =>
     presentationFold(format, titles[index] ?? "", roundBody(round)),
@@ -71,23 +68,22 @@ export function withReviewLog(
   const size = (text: string) => Array.from(text).length;
   // Each block adds its own characters and the blank line before it.
   let total =
-    size(placed(body, bounds, HEADING)) + full.reduce((sum, block) => sum + size(block) + 2, 0);
+    size(placed(body, spot, HEADING)) + full.reduce((sum, block) => sum + size(block) + 2, 0);
   for (let cut = 0; cut <= rounds.length; cut += 1) {
     if (total <= limit)
       return placed(
         body,
-        bounds,
+        spot,
         [HEADING, ...folded.slice(0, cut), ...full.slice(cut)].join("\n\n"),
       );
     total += size(folded[cut] ?? "") - size(full[cut] ?? "");
   }
-  return placed(body, bounds, "");
+  return placed(body, spot, "");
 }
 
-/** `body` without its Review log: the words a squash may carry. */
 export function withoutReviewLog(body: string): string {
   body = body.replaceAll("\r\n", "\n");
-  return placed(body, logBounds(body), "");
+  return placed(body, spotOf(body), "");
 }
 
 /**
@@ -97,9 +93,15 @@ export function withoutReviewLog(body: string): string {
  */
 export function besideReviewLog(body: string, edit: (words: string) => string): string {
   body = body.replaceAll("\r\n", "\n");
-  const bounds = logBounds(body);
-  if (!bounds) return edit(body);
-  return placed(edit(placed(body, bounds, "")), undefined, body.slice(bounds.first, bounds.end));
+  const spot = spotOf(body);
+  if (!spot.found) return edit(body);
+  const words = edit(placed(body, spot, ""));
+  const events = tokens(words);
+  return placed(
+    words,
+    below(words, blocks(words, events), readHtml(words, events).unclosed),
+    body.slice(spot.first, spot.end),
+  );
 }
 
 function roundTitles(rounds: readonly ReviewLogRound[], format: ChangeRequestKind): string[] {
@@ -151,131 +153,259 @@ function publicWords(words: string): string {
     .join("\\\n");
 }
 
-type Bounds = { first: number; end: number };
+/** `first` to `end` holds the found log; an unfound one goes at `first`. */
+type Spot = { first: number; end: number; found: boolean };
 
-/**
- * `body` with `log` in place of the one `bounds` holds, else at its end, or
- * above the code block or HTML comment the body leaves open, whose lines stay
- * as they are.
- */
-function placed(body: string, bounds: Bounds | undefined, log: string): string {
-  if (!bounds) {
-    if (!log) return body;
-    const lines = body.split("\n");
-    const open = opaqueLines(lines).open;
-    if (open === undefined) return [body.trimEnd(), log].filter(Boolean).join("\n\n");
-    const above = lines.slice(0, open).join("\n").replace(/\n*$/, "");
-    return [above, log, lines.slice(open).join("\n")].filter(Boolean).join("\n\n");
+/** Only whole blank lines part the log from a person's words, whose lines keep their spaces. */
+const BLANK_END = /(?:^|\n)\s*$/;
+const BLANK_START = /^\s*(?:\n|$)/;
+/** What follows the log ends or starts with a blank line, so no line joins its last block. */
+const BLANK_BELOW = /^(?:$|\n[ \t]*(?:\n|$))/;
+
+function placed(body: string, spot: Spot, log: string): string {
+  if (spot.found && log) {
+    const after = body.slice(spot.end);
+    return body.slice(0, spot.first) + log + (BLANK_BELOW.test(after) ? "" : "\n") + after;
   }
-  if (log) return body.slice(0, bounds.first) + log + body.slice(bounds.end);
-  return [body.slice(0, bounds.first).trimEnd(), body.slice(bounds.end).trimStart()]
+  if (!spot.found && !log) return body;
+  return [
+    body.slice(0, spot.first).replace(BLANK_END, ""),
+    log,
+    body.slice(spot.end).replace(BLANK_START, ""),
+  ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+function spotOf(body: string): Spot {
+  const events = tokens(body);
+  const tops = blocks(body, events);
+  const html = readHtml(body, events);
+  return logBounds(body, tops, html) ?? below(body, tops, html.unclosed);
+}
+
+/** `first` is a line, `start` and `end` offsets; `leaf` is the block itself or its container's last leaf. */
+type Block = {
+  type: string;
+  first: number;
+  start: number;
+  end: number;
+  level?: number;
+  leaf?: { type: string; start: number; end: number; fences: number };
+};
+
+const CONTAINERS: ReadonlySet<string> = new Set([
+  "blockQuote",
+  "listOrdered",
+  "listUnordered",
+  "gfmFootnoteDefinition",
+]);
+const SPACING: ReadonlySet<string> = new Set(["lineEnding", "lineEndingBlank", "linePrefix"]);
+const LEAVES: ReadonlySet<string> = new Set([
+  "atxHeading",
+  "setextHeading",
+  "thematicBreak",
+  "codeIndented",
+  "codeFenced",
+  "htmlFlow",
+  "content",
+  "gfmTable",
+]);
+
+type Events = ReturnType<typeof postprocess>;
+
+function tokens(body: string): Events {
+  return postprocess(
+    parse({ extensions: [gfm()] })
+      .document()
+      .write(preprocess()(body, undefined, true)),
+  );
+}
+
+function blocks(body: string, events: Events = tokens(body)): Block[] {
+  const found: Block[] = [];
+  const open: string[] = [];
+  let top: Block | undefined;
+  for (const [kind, token] of events) {
+    if (kind === "exit") {
+      open.pop();
+      if (open.length > 0) continue;
+      if (top) found.push({ ...top, end: token.end.offset });
+      top = undefined;
+      continue;
+    }
+    const parent = open.at(-1);
+    open.push(token.type);
+    if (!parent) {
+      if (!SPACING.has(token.type))
+        top = {
+          type: token.type,
+          first: token.start.line - 1,
+          start: token.start.offset,
+          end: 0,
+        };
+    } else if (top?.type === "atxHeading" && token.type === "atxHeadingSequence")
+      top.level ??= token.end.offset - token.start.offset;
+    else if (top?.type === "setextHeading" && token.type === "setextHeadingLineSequence")
+      top.level = body[token.start.offset] === "=" ? 1 : 2;
+    if (top && token.type === "codeFencedFence" && top.leaf) top.leaf.fences += 1;
+    if (top && LEAVES.has(token.type) && (!parent || CONTAINERS.has(parent)))
+      top.leaf = { type: token.type, start: token.start.offset, end: token.end.offset, fences: 0 };
+  }
+  return found;
+}
+
+/**
+ * Where a log the description lacks goes: at its end, or above its last
+ * block, its whole list, quote or footnote included, when that block ends in
+ * a code block or HTML block left open to the end of the description: one
+ * the log would land inside, or that a line a person adds at the end still
+ * continues. A comment that nothing closes comes first: the log goes above
+ * the top-level block holding `unclosed`, the offset just past its opening,
+ * since the page GitHub renders hides everything after it.
+ */
+function below(body: string, tops: readonly Block[], unclosed: number | undefined): Spot {
+  const last = tops.at(-1);
+  const leaf = last?.leaf;
+  const source = leaf ? body.slice(leaf.start, leaf.end) : "";
+  const open =
+    (leaf?.type === "codeFenced" && leaf.fences < 2) ||
+    (leaf?.type === "htmlFlow" && (blocks(`${source}\n\nx`)[0]?.end ?? 0) > source.length);
+  const hidden =
+    unclosed === undefined
+      ? undefined
+      : tops.find((block) => block.start < unclosed && unclosed <= block.end);
+  const from = hidden ?? (open ? last : undefined);
+  const first = from ? body.lastIndexOf("\n", from.start - 1) + 1 : body.length;
+  return { first, end: first, found: false };
 }
 
 /**
  * Where the Review log sits: its heading and the rounds right below it, each
  * a fold whose summary is a round's title, or on Bitbucket a section of
  * exactly the lines the app writes under one; or the heading alone, when
- * nothing stands under it before the next section. The log carries no
- * hidden lines (INF-7476) and every word in it is escaped, so anything else
- * after it, such as a person's own fold, ends it.
+ * nothing stands under it before the next section. Its heading is a
+ * top-level block no HTML comment hides, so one in a person's code block,
+ * comment, list or quote stays theirs. The log carries no hidden lines
+ * (INF-7476) and every word in it is escaped, so anything else after it,
+ * such as a person's own fold, ends it.
  */
-function logBounds(body: string): Bounds | undefined {
+function logBounds(
+  body: string,
+  tops: readonly Block[],
+  { folds, comments }: Html,
+): Spot | undefined {
   const lines = body.split("\n");
-  const starts: number[] = [];
+  const offsets: number[] = [];
   let offset = 0;
   for (const line of lines) {
-    starts.push(offset);
+    offsets.push(offset);
     offset += line.length + 1;
   }
-  const code = opaqueLines(lines).opaque;
-  let found: Bounds | undefined;
-  lines.forEach((line, index) => {
-    if (line !== HEADING || code[index]) return;
-    let last = index;
-    for (let at = index + 1; at < lines.length; ) {
+  let found: Spot | undefined;
+  tops.forEach((block, index) => {
+    if (lines[block.first] !== HEADING) return;
+    if (comments.some(([start, end]) => start <= block.start && block.start <= end)) return;
+    let last = block.first;
+    for (let at = last + 1; at < lines.length; ) {
       while (lines[at] === "") at += 1;
-      const end = foldEnd(lines, code, at) ?? sectionEnd(lines, at);
+      const end = foldEnd(lines, folds, at) ?? sectionEnd(lines, at);
       if (end === undefined) break;
       last = end;
       at = end + 1;
     }
-    if (last > index || nothingUnder(lines, index + 1))
-      found = { first: starts[index] ?? 0, end: (starts[last] ?? 0) + (lines[last]?.length ?? 0) };
+    const under = tops[index + 1];
+    if (last > block.first || !under || (under.level ?? 3) <= 2)
+      found = {
+        first: offsets[block.first] ?? 0,
+        end: (offsets[last] ?? 0) + (lines[last]?.length ?? 0),
+        found: true,
+      };
   });
   return found;
 }
 
-/**
- * Which lines are opaque to the log, a fenced code block's or an HTML
- * comment's, and the line that opens one the body leaves open. A fence opens
- * at the start of a line, after indentation or a list item's or quote's
- * marker, and closes at a line of its own character at least as long,
- * indented at most three spaces past its list item's words, or where its
- * list item or quote ends: a line indented less than the item's words, or
- * one no longer quoted. A comment opens at a line that starts, past at most
- * three spaces, with `<!--` and closes at the first line holding `-->`, that
- * line included. CommonMark's fences within one list item or quote and its
- * comment blocks, not its whole reading.
- */
-function opaqueLines(lines: readonly string[]): { opaque: boolean[]; open?: number } {
-  let open:
-    | ({ at: number } & ({ comment: true } | { marks: string; quoted: boolean; indent: number }))
-    | undefined;
-  const opaque = lines.map((line, at) => {
-    if (open && "comment" in open) {
-      if (line.includes("-->")) open = undefined;
-      return true;
-    }
-    const lead = (open?.quoted ? /^[\s>]*/ : /^\s*/).exec(line)?.[0].length ?? 0;
-    if (open && line.trim() && (open.quoted ? !/^\s*>/.test(line) : lead < open.indent))
-      open = undefined;
-    if (open) {
-      const close = /^(`{3,}|~{3,})\s*$/.exec(line.slice(lead))?.[1];
-      if (close?.startsWith(open.marks) && (open.quoted || lead <= open.indent + 3))
-        open = undefined;
-      return true;
-    }
-    if (/^ {0,3}<!--/.test(line)) {
-      if (!line.includes("-->")) open = { at, comment: true };
-      return true;
-    }
-    const fence = /^((?:\s*(?:>|(?:[-+*]|\d{1,9}[.)])\s))*\s*)(`{3,}|~{3,})(.*)$/.exec(line);
-    const [prefix = "", marks = "", rest = ""] = fence?.slice(1) ?? [];
-    if (!fence || (marks[0] === "`" && rest.includes("`"))) return false;
-    const quoted = prefix.includes(">");
-    const inItem = /[-+*.)]\s/.test(prefix) || prefix.length > 3;
-    open = { at, marks, quoted, indent: inItem && !quoted ? prefix.length : 0 };
-    return true;
-  });
-  return { opaque, ...(open ? { open: open.at } : {}) };
-}
-
-function nothingUnder(lines: readonly string[], at: number): boolean {
-  for (let line = at; line < lines.length && !/^#{1,2} /.test(lines[line] ?? ""); line += 1)
-    if (lines[line]?.trim()) return false;
-  return true;
-}
+const NO_HTML_EVENT = () => {};
+const HTML_EVENTS: TokenizerCallbacks = {
+  onattribdata: NO_HTML_EVENT,
+  onattribentity: NO_HTML_EVENT,
+  onattribend: NO_HTML_EVENT,
+  onattribname: NO_HTML_EVENT,
+  oncdata: NO_HTML_EVENT,
+  onclosetag: NO_HTML_EVENT,
+  oncomment: NO_HTML_EVENT,
+  ondeclaration: NO_HTML_EVENT,
+  onend: NO_HTML_EVENT,
+  onopentagend: NO_HTML_EVENT,
+  onopentagname: NO_HTML_EVENT,
+  onprocessinginstruction: NO_HTML_EVENT,
+  onselfclosingtag: NO_HTML_EVENT,
+  ontext: NO_HTML_EVENT,
+  ontextentity: NO_HTML_EVENT,
+};
 
 /**
- * The line that closes the round's fold at `at`, past the folds and code
- * blocks inside it. A fold's tag counts only on a line an HTML block can
- * start, so one a sentence quotes is words.
+ * The description's raw HTML read as a browser reads the page GitHub
+ * renders: one HTML tokenizer takes it all in order, blocks and inline HTML
+ * at any depth, so a comment one block opens hides the tags past a blank
+ * line or a list's end until a later `-->` closes it, and a tag in code
+ * counts for nothing.
  */
+type Html = {
+  /** By line, how many `<details>` tags open less those that close. */
+  folds: ReadonlyMap<number, number>;
+  /** Each comment's text, from just past its opening to its close or the end. */
+  comments: readonly (readonly [number, number])[];
+  /** Just past the opening of a comment that nothing closes. */
+  unclosed?: number;
+};
+
+function readHtml(body: string, events: Events): Html {
+  // Everything but the raw HTML reads as spaces, which open and close no
+  // comment or tag, and keeps its line breaks, so offsets and lines stay the body's.
+  let html = "";
+  for (const [kind, token] of events)
+    if (kind === "enter" && (token.type === "htmlFlowData" || token.type === "htmlText"))
+      html +=
+        body.slice(html.length, token.start.offset).replace(/[^\n]/g, " ") +
+        body.slice(token.start.offset, token.end.offset);
+  const net = new Map<number, number>();
+  const count = (by: number) => (start: number, end: number) => {
+    if (html.slice(start, end).toLowerCase() !== "details") return;
+    const line = html.slice(0, start).match(/\n/g)?.length ?? 0;
+    net.set(line, (net.get(line) ?? 0) + by);
+  };
+  let unclosed: number | undefined;
+  const comments: [number, number][] = [];
+  const tokenizer = new Tokenizer(
+    {},
+    {
+      ...HTML_EVENTS,
+      onopentagname: count(1),
+      onclosetag: count(-1),
+      // Only a comment the input ends inside reaches the input's end; a closed one ends at its `>`.
+      oncomment: (start, end) => {
+        comments.push([start, end]);
+        if (end === html.length) unclosed = start;
+      },
+    },
+  );
+  tokenizer.write(html);
+  tokenizer.end();
+  return { folds: net, comments, unclosed };
+}
+
+/** The line that closes the round's fold at `at`, past the folds and code blocks inside it. */
 function foldEnd(
   lines: readonly string[],
-  code: readonly boolean[],
+  folds: ReadonlyMap<number, number>,
   at: number,
 ): number | undefined {
   const summary = /^<summary>(.*)<\/summary>$/.exec(lines[at + 1] ?? "")?.[1];
   if (lines[at] !== "<details>" || !summary || !ROUND_TITLE.test(summary)) return undefined;
   let depth = 1;
   for (let end = at + 2; end < lines.length; end += 1) {
-    const line = lines[end] ?? "";
-    if (code[end] || !/^ {0,3}<\/?details(?:[\s>]|$)/.test(line)) continue;
-    depth +=
-      (line.match(/<details[\s>]/g)?.length ?? 0) - (line.match(/<\/details>/g)?.length ?? 0);
+    depth += folds.get(end) ?? 0;
     if (depth === 0) return end;
   }
   return undefined;

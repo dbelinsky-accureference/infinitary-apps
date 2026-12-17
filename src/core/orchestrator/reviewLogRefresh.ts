@@ -73,8 +73,7 @@ export class ReviewLogRefresh {
   }
 }
 
-/** The change a Review log is written on: its branch, and the version its story was published at. */
-export type ReviewLogChange = { branch: string; head: string };
+type ReviewLogChange = { branch: string; head: string };
 
 /**
  * `body` with the review rounds of the task `taskId` on `change` as its pull
