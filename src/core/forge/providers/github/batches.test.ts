@@ -92,10 +92,23 @@ describe("the merges a GitHub project allows", () => {
       if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
       if (path === "/repos/acme/meter/rules/branches/main")
         return Response.json([{ type: "required_linear_history", ruleset_id: 4410 }]);
-      if (path === "/repos/acme/meter/rules/branches/release") return Response.json([]);
+      if (path === "/repos/acme/meter/rules/branches/release")
+        return Response.json([
+          {
+            type: "pull_request",
+            ruleset_id: 4410,
+            parameters: { allowed_merge_methods: ["merge"] },
+          },
+        ]);
+      if (path === "/repos/acme/meter/rulesets/4410")
+        return Response.json({
+          id: 4410,
+          name: "Protect release",
+          current_user_can_bypass: "never",
+        });
       return notFound();
     });
-    expect(await forge.mergeWays("release")).toEqual({ squash: true, rebase: true, merge: true });
+    expect(await forge.mergeWays("release")).toEqual({ squash: false, rebase: false, merge: true });
     expect(calls.map((call) => call.path)).not.toContain("/repos/acme/meter/rules/branches/main");
   });
 

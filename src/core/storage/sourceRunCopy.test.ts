@@ -7,7 +7,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
+import { UPSTREAM_VERSIONS } from "../../../tests/helpers/migrations";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -122,12 +124,24 @@ describe("the copy a run from source keeps before it opens the person's record",
     expect(appliedIn(join(dir, SOURCE_RUN_COPY_DIR))).toBe(DATABASE_VERSION - 1);
   });
 
-  it("keeps a copy before this build adds a fork migration to a record at upstream's newest number", () => {
+  it("keeps a copy before this build adds a fork migration, and keeps it when a newer upstream record is refused", () => {
     const dir = scratchDir("infinitary-source-copy-fork-");
     openDatabase(dir, DATABASE_VERSION).close();
-    expect(formatChangeDue(dir)).toBe(true);
-    openDatabase(dir).close();
-    expect(formatChangeDue(dir)).toBe(false);
+    const versionsIn = (folder: string) =>
+      readDatabaseSnapshot(join(folder, "firstmate.db"), (db) =>
+        (db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map(
+          (row) => row.version,
+        ),
+      );
+    const kept = keepRecordBeforeSourceRun(dir, copyFileSync) as string;
+    expect(versionsIn(kept)).toEqual(UPSTREAM_VERSIONS);
+
+    // Upstream migrates the record past what this build knows; this build refuses it.
+    const live = new Database(join(dir, "firstmate.db"));
+    live.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(DATABASE_VERSION + 1);
+    live.close();
+    expect(keepRecordBeforeSourceRun(dir, copyFileSync)).toBeNull();
+    expect(versionsIn(kept)).toEqual(UPSTREAM_VERSIONS);
   });
 
   // The review of the copy-again rule (NEW-A): a record nothing will migrate,

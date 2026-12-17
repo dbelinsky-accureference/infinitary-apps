@@ -34,7 +34,8 @@ export const SOURCE_RUN_COPY_FILES = [
  * Whether this build would change how the record in `dataDir` is saved
  * when it opens it: a database migration the record has not had - in the
  * saved record or the knowledge collection - or no format marker yet. A
- * database this build cannot read is not due: the compatibility guard and
+ * database this build cannot read, or whose history records a migration it
+ * does not know, is not due: the compatibility guard and
  * the knowledge collection refuse it and never migrate it, so the kept copy
  * stays the last good one.
  */
@@ -58,6 +59,9 @@ export function formatChangeDue(dataDir: string): boolean {
           ),
         );
       });
+      // A version this build does not know: the guard refuses the record and nothing migrates it.
+      for (const version of applied)
+        if (!(version >= 1 && version <= known) && !forkKnown.includes(version)) return false;
       for (let version = 1; version <= known; version += 1) if (!applied.has(version)) return true;
       return forkKnown.some((version) => !applied.has(version));
     } catch {
