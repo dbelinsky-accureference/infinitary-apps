@@ -499,7 +499,7 @@ export class ChangeMerge {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, publishedChange);
+      const way = await wayToSend(forge, publishedChange, "squash");
       const held = guard?.held?.();
       if (held) return { ok: false, text: `Cannot merge yet: ${held}.`, stop: "guidance" };
       const leaving = atDispatch(

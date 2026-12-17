@@ -1,4 +1,5 @@
 import type { MergeWay, MergeWays } from "@shared/batches";
+import type { MergeMethod } from "@shared/mergeReview";
 import { type Forge, type ForgeChange, ForgeError, type ForgeRuleset } from "./forge";
 
 /**
@@ -26,17 +27,18 @@ export function waysUnderRules(allowed: MergeWays, rules: readonly ForgeRuleset[
 /**
  * The merge a merge card's click sends for one change (docs/forge.md, "A
  * requested merge"), read from where the project lives right before it goes
- * out: a squash where the project allows one, otherwise a rebase merge, then
- * a merge commit (`changeMergeWay`). Undefined for a host with no merges of its
- * own to read, such as a plain push to the default branch. Throws a refusal,
- * with nothing sent, naming the project's settings when it allows none.
+ * out and picked by the project's merge method (`changeMergeWay`). Undefined
+ * for a host with no merges of its own to read, such as a plain push to the
+ * default branch. Throws a refusal, with nothing sent, naming the project's
+ * settings when it allows none.
  */
 export async function wayToSend(
   forge: Pick<Forge, "mergeWays" | "place" | "label">,
   change: ForgeChange,
+  method: MergeMethod,
 ): Promise<MergeWay | undefined> {
   if (!forge.mergeWays) return undefined;
-  const way = changeMergeWay(await forge.mergeWays());
+  const way = changeMergeWay(await forge.mergeWays(), method);
   if (way) return way;
   throw new ForgeError(
     "refused",
@@ -46,12 +48,29 @@ export async function wayToSend(
 }
 
 /**
- * The merge one change's own pull request takes: a squash first, unlike a
- * batch of one (`mergeWayFor`), which keeps the commit the app wrote.
+ * The merge one change's own pull request takes: the project's merge method
+ * where it is allowed, a squash first and then a rebase merge and a merge
+ * commit, or for `merge` a merge commit first and then a squash and a rebase
+ * merge. Unlike a batch of one (`mergeWayFor`), a squash comes before a
+ * rebase merge.
  */
-export function changeMergeWay(ways: MergeWays): MergeWay | undefined {
+export function changeMergeWay(ways: MergeWays, method: MergeMethod): MergeWay | undefined {
+  if (method === "merge" && ways.merge) return "merge";
   if (ways.squash) return "squash";
   if (ways.rebase) return "rebase";
   if (ways.merge) return "merge";
   return undefined;
+}
+
+/**
+ * The sentence a merge's answer adds when the project merges with merge
+ * commits but its settings allowed none, so the change merged as `way`;
+ * undefined otherwise.
+ */
+export function preferredMethodWords(
+  method: MergeMethod,
+  way: MergeWay | undefined,
+): string | undefined {
+  if (method !== "merge" || !way || way === "merge") return undefined;
+  return `It merged as ${way === "squash" ? "a squash" : "a rebase merge"}: the project allows no merge commit.`;
 }

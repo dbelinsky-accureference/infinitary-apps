@@ -978,7 +978,7 @@ export class MergeReviews {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, change);
+      const way = await wayToSend(forge, change, "squash");
       const leaving = atDispatch(
         forge,
         guard,

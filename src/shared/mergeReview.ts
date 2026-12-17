@@ -6,8 +6,14 @@ import type { ChangeRequestKind } from "./forgeKinds";
  * target on the click. Preparing one grants no approval and merges nothing.
  */
 
-export const MERGE_REVIEW_METHODS = ["squash"] as const;
-export type MergeReviewMethod = (typeof MERGE_REVIEW_METHODS)[number];
+/**
+ * The merge a project prefers (docs/forge.md, "A project's merge method"):
+ * a squash, the default, or a merge commit. A merge card's click and a batch
+ * take it where the project allows it, and a merge past the branch rules
+ * sends exactly it.
+ */
+export const MERGE_METHODS = ["squash", "merge"] as const;
+export type MergeMethod = (typeof MERGE_METHODS)[number];
 
 /**
  * The crew's declaration that this exact head intentionally has no checks.
@@ -60,7 +66,7 @@ export type MergeReview = {
   headRepoId?: number;
   base: string;
   branch: string;
-  method: MergeReviewMethod;
+  method: MergeMethod;
   title: string;
   absentChecks?: AbsentChecksDeclaration;
   /**

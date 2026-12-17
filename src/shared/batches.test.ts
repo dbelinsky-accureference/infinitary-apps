@@ -69,6 +69,23 @@ describe("the merge a batch takes, from what the project's host allows", () => {
     expect(mergeWayFor(EVERY_WAY, 3, true)).toBe("merge");
     expect(mergeWayFor({ squash: true, rebase: true, merge: false }, 2, true)).toBeUndefined();
   });
+
+  // Intent: a project that merges with merge commits takes one for its batch too, falling
+  // back the way a batch keeps its commits, and a squash only for a batch of one.
+  it("takes a merge commit first for a project that merges with merge commits", () => {
+    expect(mergeWayFor(EVERY_WAY, 2, false, "merge")).toBe("merge");
+    expect(mergeWayFor(EVERY_WAY, 1, false, "merge")).toBe("merge");
+    expect(mergeWayFor({ squash: true, rebase: true, merge: false }, 2, false, "merge")).toBe(
+      "rebase",
+    );
+    expect(mergeWayFor({ squash: true, rebase: false, merge: false }, 1, false, "merge")).toBe(
+      "squash",
+    );
+    expect(
+      mergeWayFor({ squash: true, rebase: false, merge: false }, 2, false, "merge"),
+    ).toBeUndefined();
+    expect(mergeWayFor(EVERY_WAY, 2, false, "squash")).toBe("rebase");
+  });
 });
 
 describe("a by-hand answer to a held batch", () => {

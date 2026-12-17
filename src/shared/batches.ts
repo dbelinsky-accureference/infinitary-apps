@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { formatTime } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import type { MergeMethod } from "./mergeReview.ts";
 
 /**
  * Batches of your own (docs/forge.md, "Batches of your own"): one person's
@@ -972,15 +973,18 @@ export const SQUASH_ONLY_WORDS =
  * other batch keeps the commits the app wrote, with their credit: a rebase
  * merge where allowed, a merge commit otherwise. A batch of one takes a squash
  * only where nothing else is allowed, since a squash lets the host pick its
- * author (docs/forge.md, "Credit on a batch's commit"). Undefined when no
- * allowed merge fits.
+ * author (docs/forge.md, "Credit on a batch's commit"). A project whose merge
+ * method is `merge` takes a merge commit first wherever one is allowed.
+ * Undefined when no allowed merge fits.
  */
 export function mergeWayFor(
   ways: MergeWays,
   members: number,
   outside = false,
+  method: MergeMethod = "squash",
 ): MergeWay | undefined {
   if (outside) return ways.merge ? "merge" : undefined;
+  if (method === "merge" && ways.merge) return "merge";
   if (ways.rebase) return "rebase";
   if (ways.merge) return "merge";
   if (members === 1 && ways.squash) return "squash";
