@@ -1461,13 +1461,8 @@ export class ChangeMerge {
       const pull = await forge.pull(number);
       if (pull.state !== "open" || pull.merged || pull.headSha !== head) return undefined;
       if (!branchInProject(pull, `${origin.owner}/${origin.name}`)) return undefined;
-      const state = await this.skipState(
-        taskId,
-        forge,
-        pull,
-        projectOf(located),
-        mergeMethodOf(located.repo?.mergeMethod),
-      );
+      const method = mergeMethodOf(located.repo?.mergeMethod);
+      const state = await this.skipState(taskId, forge, pull, projectOf(located), method);
       if (state.ok) return state.rules.length ? { may: true, rules: state.rules } : undefined;
       return state.stop === "protected" ? { may: false, why: state.text } : undefined;
     } catch {
