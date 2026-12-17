@@ -6,9 +6,15 @@
       "area": "updates",
       "title": "A copy built from this fork offers the fork's next build",
       "body": "Ubuntu and Windows copies built from this fork now carry a version that rises with each build, and Check for updates offers the fork's newest build and installs it. They follow the alpha channel, so they also turn on what an alpha copy turns on.",
-      "noPicture": "PENDING",
+      "picture": {
+        "dark": "fork-update-feed-dark.webp",
+        "light": "fork-update-feed-light.webp",
+        "alt": "The Version row in Settings, General on a copy built from this fork at version 0.8.19-alpha.34, after Check for updates: version 0.8.19-alpha.35 is available, with an Install button"
+      },
       "noDocsSite": "The docs site describes Infinitary's own builds; the fork's builds are described in docs/fork.md.",
-      "provenance": { "origin": "change" }
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []
