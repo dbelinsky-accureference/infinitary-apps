@@ -1333,6 +1333,7 @@ It finishes that round before it starts its probes of each computer (`readPlacem
 A computer whose reading covers less than a second and leaves it short of processors for the task is read again over the feed's next round (`readNext`) before Automatic can refuse it: a quarter second can fall wholly inside a short burst of other work, while the next round measures on from its end, nearly two seconds.
 `TaskService.placement.commitPlacement` evaluates all durable pending commitments and writes the choice and stable preparation order in one transaction before asynchronous preparation.
 Commitment records one bounded historical snapshot with the chosen computer, model, demand, candidate reading ages, pending capacity and typed rejection reasons.
+Its reason goes in the task's activity as news; a commitment made again on the same computer after the earlier reservation ended, such as for a start that waited, says nothing new while that reason is unchanged.
 `preparationStarted` is written before work begins; a closed unsent commitment can be released without guessing.
 A missing preparation reply keeps the reservation and computer across retries and restarts, and reconciles the same preparation order.
 The helper journals `preparation-unknown` before starting preparation; it returns `preparation-failed` only when its first attempt has demonstrably ended.

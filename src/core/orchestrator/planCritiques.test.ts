@@ -28,10 +28,12 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { initOverflowDir } from "../overflow";
 import { lintCardShape } from "../pi/cardLint";
+import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import { taskResultResponse } from "./answerTaskResponse";
 import { automaticChoice } from "./automaticChoice";
 import { cardChanges } from "./cardChanges";
+import { PLAN_CARD_FILE } from "./planCritiqueFacts";
 import { critiqueActionFor, critiqueLine } from "./planCritiques";
 import { PLAN_CRITIQUE_FINDINGS_OPENING } from "./planCritiqueWords";
 
@@ -193,6 +195,26 @@ describe("Critique on a ready plan card", () => {
     const brief = h.critic.promptCalls[0] ?? "";
     expect(brief).toContain("Its report - the final answer it recorded:\nThe plan is up.");
     expect(brief).not.toContain("your review assignment carries");
+  });
+
+  it("starts while the reviews' pool is full, its first prompt carrying the plan card and the captain's words", async () => {
+    const h = await planned(PLAN, {
+      routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+    });
+    seedTask(h.tasks, {
+      id: "other-review",
+      title: "Review: another change",
+      status: "running",
+      shape: { kind: "review", kind_source: "host:review" },
+    });
+    h.press("Look hard at part two");
+    await tick();
+    expect(h.critiques()[0]?.status).toBe("active");
+    await briefed(h.critic);
+    const brief = h.critic.promptCalls[0] ?? "";
+    expect(brief).toContain(PLAN_CARD_FILE);
+    expect(brief).toContain("Look hard at part two");
   });
 
   it("draws its line and hides Critique without the card reading as revised", async () => {

@@ -1051,6 +1051,27 @@ describe("CrewSupervisor", () => {
       expect(harness.reviewer.promptCalls).toHaveLength(1);
     });
 
+    it("starts a repair's assessment at once while the reviews' pool is full", async () => {
+      const harness = await kept({ crewLimit: () => ({ builders: null, reviews: 1 }) });
+      seedTask(harness.tasks, {
+        id: "other-review",
+        title: "Review: another change",
+        status: "running",
+        shape: { kind: "review", kind_source: "host:review" },
+      });
+      await repairTurn(harness, async () => {
+        harness.forge.headSha = REPAIRED;
+        await harness.declare(repair("unknown"));
+      });
+      await vi.waitFor(() =>
+        expect(harness.authorization()?.undecided?.assessment?.taskId).toBeDefined(),
+      );
+      const assessorId = harness.authorization()?.undecided?.assessment?.taskId ?? "";
+      await vi.waitFor(() => expect(harness.reviewer.promptCalls).toHaveLength(1));
+      expect(harness.tasks.get(assessorId)).toMatchObject({ status: "active" });
+      expect(harness.tasks.get(assessorId)?.shape?.placement_wait).toBeUndefined();
+    });
+
     // INF-11899's plan, part b, reaches only a review's brief: an assessment's
     // brief carries no builder's report, so its basis keeps the builder's own.
     it("keeps the builder's report in a repair assessment's basis", async () => {

@@ -3621,11 +3621,16 @@
 "phoneWorkspaceShow" = "Hiển thị";
 "phoneWorkspaceTabs" = "Thẻ mục";
 "placeAs" = "dưới tên người dùng %1$@";
+"placeCrewLimitWait" = "Đang chờ một thủy thủ làm xong: %1$@ đã chạy số thủy thủ tối đa mà giới hạn cho phép (%2$@). Nó tự bắt đầu khi một thủy thủ làm xong.";
+"placeCrewLimitWaitHere" = "Đang chờ một thủy thủ làm xong: máy tính này đã chạy số thủy thủ tối đa mà giới hạn cho phép (%1$@). Nó tự bắt đầu khi một thủy thủ làm xong.";
 "placeHere" = "tại đây";
 "placeOn" = "trên %1$@";
 "placeOnOther" = "trên máy tính kia";
 "placeOther" = "Máy tính kia";
 "placePremiumModelWait" = "Đang chờ: %1$@, mô hình được chỉ định cho tác vụ này, hiện ở mức Cao cấp trong khi mức Cao cấp chưa được yêu cầu. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.";
+"placeProjectCrewLimitWait" = "Đang chờ một thủy thủ làm xong: %2$@ đã có số thủy thủ đang làm tối đa mà giới hạn cho phép (%1$@). Nó tự bắt đầu khi một thủy thủ làm xong.";
+"placeReviewLimitWait" = "Đang chờ một lượt rà soát xong: %1$@ đã chạy số lượt rà soát tối đa mà giới hạn cho phép (%2$@). Nó tự bắt đầu khi một lượt xong.";
+"placeReviewLimitWaitHere" = "Đang chờ một lượt rà soát xong: máy tính này đã chạy số lượt rà soát tối đa mà giới hạn cho phép (%1$@). Nó tự bắt đầu khi một lượt xong.";
 "placeRunningAs" = "Đang chạy dưới tên người dùng %1$@";
 "placeSignInWait" = "Đang chờ: đăng nhập %1$@ trên máy tính này không còn hoạt động. Việc sẽ tự bắt đầu khi đăng nhập hoạt động lại.";
 "placeSourceHomeWait" = "Đang chờ công việc của %2$@ được đưa về từ %1$@. Nó tự bắt đầu ngay khi công việc đó được lưu.";
@@ -4492,6 +4497,12 @@
 "settingsCrewActionsDescription" = "Thủy thủ đoàn của bạn được làm đến đâu khi chưa có sự đồng ý của bạn. “Toàn quyền” chạy mọi lệnh và mọi chỉnh sửa. Với “Rà soát tự động”, một trình rà soát kiểm tra trước từng lệnh và chỉnh sửa theo quy tắc của tổ chức bạn. “Hỏi trước” chỉ chạy một lệnh, hay một chỉnh sửa ngoài bản làm việc, sau khi bạn đồng ý trên một thẻ.";
 "settingsCrewActionsFull" = "Toàn quyền";
 "settingsCrewActionsRunsAs" = "Thủy thủ đoàn của bạn chạy ở chế độ “%1$@”, chế độ gần nhất mà tổ chức của bạn cho phép.";
+"settingsCrewLimitBuilders" = "Thủy thủ";
+"settingsCrewLimitDescription" = "Số thủy thủ tối đa, và số lượt rà soát tối đa bên cạnh đó, mà mỗi máy tính chạy cùng lúc. Việc mới xếp hàng chờ đến khi một việc xong.";
+"settingsCrewLimitNone" = "Không giới hạn";
+"settingsCrewLimitReviews" = "Rà soát";
+"settingsCrewLimitSaveFailed" = "Không lưu được giới hạn thủy thủ đang làm. Hãy thử lại.";
+"settingsCrewLimitTitle" = "Thủy thủ làm cùng lúc";
 "settingsDecisionUseActionReviewName" = "Rà soát thao tác của thủy thủ đoàn";
 "settingsDecisionUseActionReviewReads" = "Khi bật Rà soát tự động, mỗi lệnh, yêu cầu web hay chỉnh sửa ngoài bản làm việc mà một thủy thủ sắp thực hiện đều được kiểm tra trước khi chạy, và thao tác rủi ro sẽ bị chặn. Nó đọc thao tác, mục tiêu của tác vụ, lời của bạn, công việc gần đây của thủy thủ và quy tắc rà soát của tổ chức bạn.";
 "settingsDecisionUseCardReaderChoice" = "Thủy thủ sẽ thấy những mục đọc nào chưa đạt và quyết định có viết lại thẻ hay không; thẻ không bao giờ bị giữ lại. Bạn có thể tắt bất cứ lúc nào.";
@@ -5386,6 +5397,7 @@
 "settingsPlacePath" = "Cài đặt › %1$@ › %2$@";
 "settingsPlaceSection" = "Cài đặt › %1$@";
 "settingsPlaceWordsCostLimit" = "chi tiêu, ngân sách, tiền, chi phí, đô la";
+"settingsPlaceWordsCrewLimit" = "song song, đồng thời, cùng lúc, giới hạn, rà soát";
 "settingsPlaceWordsDiagnostics" = "báo cáo sự cố, nhật ký, quyền riêng tư, chia sẻ";
 "settingsPlaceWordsDictation" = "giọng nói, lời nói, micrô, nói";
 "settingsPlaceWordsInbox" = "hộp thư đến, ghi chú, dòng lệnh, terminal";
@@ -5568,6 +5580,8 @@
 "settingsProjectsCostNone" = "Không giới hạn";
 "settingsProjectsCostOwn" = "Mức riêng";
 "settingsProjectsCostTitle" = "Giới hạn chi phí";
+"settingsProjectsCrewLimit" = "Thủy thủ làm cùng lúc";
+"settingsProjectsCrewLimitDescription" = "Số thủy thủ tối đa của dự án này làm cùng lúc, tính chung trên mọi máy tính. Rà soát không được tính. Việc mới xếp hàng chờ đến khi một việc xong.";
 "settingsProjectsDecisionCards" = "Thẻ quyết định";
 "settingsProjectsDecisionCardsAsk" = "Hỏi tôi";
 "settingsProjectsDecisionCardsAskDescription" = "Mọi quyết định mà thủy thủ hỏi đều chờ bạn chọn.";

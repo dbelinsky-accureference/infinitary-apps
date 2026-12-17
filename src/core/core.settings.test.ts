@@ -293,6 +293,68 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
+  it("changes the limit on running crewmates for the app and a project through the first mate action", async () => {
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((tool) => tool.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
+      builders: null,
+      reviews: null,
+    });
+    const created = await core.services.repos.setup({ kind: "init", name: "crew-limit" });
+    const project = core.services.repos.projectOf(created.repo.id)?.id ?? "";
+    const set = async (value: Record<string, unknown>, evidence: string) =>
+      (await change.run({ action: "crew-limit", value, evidence })).text;
+    try {
+      const changed = await set(
+        { builders: 4, reviews: 2 },
+        "Run at most four crewmates and two reviews",
+      );
+      expect(JSON.parse(changed).current).toEqual({ builders: 4, reviews: 2 });
+      const projectSet = await set(
+        { projects: { [project]: 3 } },
+        "Run at most three of this project's crewmates",
+      );
+      expect(JSON.parse(projectSet).current).toEqual({
+        builders: 4,
+        reviews: 2,
+        projects: { [project]: 3 },
+      });
+      expect(await core.dispatch("inf:settings:crew-limit:set", [{ reviews: null }])).toEqual({
+        builders: 4,
+        reviews: null,
+        projects: { [project]: 3 },
+      });
+      const cleared = await set(
+        { projects: { [project]: null } },
+        "No limit on this project's crewmates",
+      );
+      expect(JSON.parse(cleared).current).toEqual({ builders: 4, reviews: null });
+      const unknown = await set(
+        { projects: { "no-such-project": 2 } },
+        "Run at most two of that project's crewmates",
+      );
+      expect(unknown).toContain("no-such-project");
+      const repository = await set(
+        { projects: { [created.repo.id]: 2 } },
+        "Run at most two of this repository's crewmates",
+      );
+      expect(repository).toContain(`Unknown project "${created.repo.id}"`);
+      expect(await set({ builders: 0 }, "Run no crewmates")).toContain("value.builders is 0");
+      const many = await set({ builders: 100 }, "Run at most a hundred crewmates");
+      expect(JSON.parse(many).current).toEqual({ builders: 100, reviews: null });
+      expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
+        builders: 100,
+        reviews: null,
+      });
+    } finally {
+      await core.dispatch("inf:settings:crew-limit:set", [{ builders: null, reviews: null }]);
+      core.services.repos.unregister(created.repo.id);
+    }
+  });
+
   // Intent: the captain's ask that batch controls be "something the user can do on the batch
   // panel, and through first mate as well": the first mate pauses and resumes a batched
   // project's new batches when asked, and its operation names the project.

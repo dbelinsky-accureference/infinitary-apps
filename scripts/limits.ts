@@ -1058,6 +1058,16 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the task asks on its card; the captain allows more, lifts it, or changes it in Settings",
     },
   },
+  "src/shared/crewLimit.ts": {
+    NO_CREW_LIMIT: {
+      rests: "consent",
+      way: "a start past a limit the captain set waits in line; they change or lift it in Settings or by asking the first mate",
+    },
+    CREW_LIMIT_CHOICES: {
+      rests: "consent",
+      way: "the captain picks one in Settings, or asks the first mate for any other whole number, which Settings then offers too",
+    },
+  },
   "src/shared/feedback.ts": {
     FEEDBACK_LINK_MAX: outside(
       "GitHub refuses longer addresses; the earliest steps go first, then the words are cut with a line saying so",

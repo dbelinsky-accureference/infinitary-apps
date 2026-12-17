@@ -11,6 +11,7 @@ import { budgetLines } from "./budgetActions";
 import { shortCommit } from "./buildIdentity";
 import { type AppCostLimitView, costLimitSchema, formatUsd } from "./costLimit";
 import { crewActionsLines } from "./crewActionsActions";
+import { crewLimitLines } from "./crewLimitActions";
 import { crewSpeedSchema, SPEED_NAMES } from "./crewSpeed";
 import { type DecisionsView, decisionAnswererSchema, decisionModelDone } from "./decisions";
 import { deviceAbilitySchema } from "./deviceAbilities";
@@ -1685,6 +1686,7 @@ const actionLines = {
   ...handoverLines,
   ...showLines,
   ...summaryPointLines,
+  ...crewLimitLines,
   ...crewActionsLines,
   ...keptFilesLines,
   ...settingsActs,

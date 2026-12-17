@@ -285,6 +285,33 @@ export function placementSourceHomeWait(task: string, computer: string): Placeme
   const fact = saidPart("placeSourceHomeWait", { task, computer });
   return { kind: "other", words: englishOf(fact), said: fact };
 }
+/**
+ * A start held while its pool on its computer runs as many crewmates as the
+ * app's limit allows (docs/task-graph.md, "A limit on running crewmates"):
+ * reviews and every other crewmate are counted apart. A null computer is
+ * this one whose name is not known.
+ */
+export function placementCrewLimitWait(
+  pool: "builders" | "reviews",
+  limit: number,
+  computer: string | null,
+): PlacementWait {
+  const count = String(limit);
+  const fact =
+    computer === null
+      ? pool === "builders"
+        ? saidPart("placeCrewLimitWaitHere", { count })
+        : saidPart("placeReviewLimitWaitHere", { count })
+      : pool === "builders"
+        ? saidPart("placeCrewLimitWait", { count, computer })
+        : saidPart("placeReviewLimitWait", { count, computer });
+  return { kind: "room", words: englishOf(fact), said: fact };
+}
+
+export function placementProjectCrewLimitWait(limit: number, project: string): PlacementWait {
+  const fact = saidPart("placeProjectCrewLimitWait", { count: String(limit), project });
+  return { kind: "room", words: englishOf(fact), said: fact };
+}
 export const PLACEMENT_HELD_WAIT = `Waiting for room set aside for other tasks that are starting. ${STAYS}`;
 
 /**
@@ -303,7 +330,7 @@ export const placementWaitSchema = z.object({
   words: z.string(),
   /**
    * The words as a fact, worded where they are shown; `words` is its English
-   * (docs/i18n.md, "Saved facts"). Only the premium-model, Use on and source-home waits carry one yet.
+   * (docs/i18n.md, "Saved facts"). Only the premium-model, Use on, source-home and crew limit waits carry one yet.
    */
   said: saidPartSchema.optional(),
   /** When this kind of placement wait began; unchanged by fresh resource readings. */

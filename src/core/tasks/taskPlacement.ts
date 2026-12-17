@@ -375,10 +375,11 @@ export class TaskPlacement {
           ...shape,
           placement_wait: {
             ...wait,
+            // A wait put back as it stood keeps when it began.
             since:
               current?.kind === wait.kind
                 ? (current.since ?? this.writer.now())
-                : this.writer.now(),
+                : (wait.since ?? this.writer.now()),
           },
         },
         updatedAt: this.writer.now(),
@@ -445,15 +446,19 @@ export class TaskPlacement {
           : {}),
         updatedAt: this.writer.now(),
       });
-      this.writer.addEvent({
-        taskId: id,
-        at: this.writer.now(),
-        actor: "host",
-        kind: "note",
-        text: placementReason(snapshot),
-        data: { news: true },
-        feed: true,
-      });
+      // Committed again after its reservation ended, it is bound to the same
+      // computer: the same reason is no news.
+      const reason = placementReason(snapshot);
+      if (!record.placement || placementReason(record.placement.snapshot) !== reason)
+        this.writer.addEvent({
+          taskId: id,
+          at: this.writer.now(),
+          actor: "host",
+          kind: "note",
+          text: reason,
+          data: { news: true },
+          feed: true,
+        });
       return placement;
     })();
   }

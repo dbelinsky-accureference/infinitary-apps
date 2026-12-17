@@ -101,6 +101,7 @@ export function startHomeCrew({
   homeHooks,
   runbooks,
   sourceLocation,
+  homeName,
   sessionFactories,
   placed,
   takesNoWorkUntilUpdated,
@@ -179,11 +180,15 @@ export function startHomeCrew({
   homeHooks: Pick<import("../hooks/homeHooks").HomeHooks, "runsFor" | "copies">;
   runbooks: Runbooks;
   sourceLocation: Parameters<typeof readSelfSourceAsync>[0];
+  homeName: () => string;
   sessionFactories: SessionFactories;
   placed: PlacedSessions;
   takesNoWorkUntilUpdated: HomeDevices["takesNoWorkUntilUpdated"];
   reachOf: HomeDevices["reachOf"];
-  homeDevices: Pick<HomeDevices, "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns">;
+  homeDevices: Pick<
+    HomeDevices,
+    "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns" | "pairing"
+  >;
   crewBinder: SessionBinder;
   vault: AccountVault;
   classifier: DecisionKindClassifier;
@@ -308,6 +313,9 @@ export function startHomeCrew({
     personalResourcesEnabled: () => settings.getPersonalResourcesEnabled(),
     policyOf: (taskId) => taskPolicy(later.port(), tasks.get(taskId)?.deviceId ?? null),
     summaryPoint: () => settings.getSummaryPoint(),
+    crewLimit: () => settings.getCrewLimit(),
+    onThisMac: (deviceId) => homeDevices.pairing.onThisMac(deviceId),
+    homeName,
     crewApproval,
     actionGate: (taskId, machineId, action, signal, approval) =>
       actionGate.decide(taskId, machineId, action, signal, approval),

@@ -403,6 +403,19 @@ export type CrewSupervisorOptions = {
   /** Where long conversations summarize (Settings → Intelligence), read as each prompt goes. */
   summaryPoint?: () => import("@shared/summaryPoint").SummaryPoint;
   /**
+   * The limit on running crewmates, each computer's and each project's
+   * (docs/task-graph.md, "A limit on running crewmates"), read at each start.
+   * Absent, no start waits for one.
+   */
+  crewLimit?: () => import("@shared/crewLimit").CrewLimit;
+  /**
+   * Whether a computer on the devices list runs as another user on this
+   * computer (`DevicePairing.onThisMac`): its crewmates run on this one.
+   */
+  onThisMac?: (deviceId: string) => boolean;
+  /** This computer's name, as the devices list shows it, for words read on every device. */
+  homeName?: () => string;
+  /**
    * The crew's approval mode and review rules on a computer, by its machine
    * id: the person's Crew actions pick within the strictest of the home's
    * and that computer's policy (docs/managed-policy.md, "Approval modes").
