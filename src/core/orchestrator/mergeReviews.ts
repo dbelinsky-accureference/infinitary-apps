@@ -204,10 +204,10 @@ export class MergeReviews {
 
   /**
    * Prepare a merge past the branch rules (FI3-1571 piece 2): GitHub only,
-   * with the project's merge method, at the version the crewmate read. It is stored only when
-   * something holds the pull request - a rule, or a failed check - and
-   * GitHub says this sign-in may skip every rule set holding the default
-   * branch. The review names each rule and failed check; nothing is merged.
+   * with the project's merge method, at the version the crewmate read. It is
+   * stored only when something holds the pull request - a rule, or a failed
+   * check - and GitHub says this sign-in may skip every rule set holding the
+   * default branch. The review names each rule and failed check; nothing is merged.
    */
   async prepareSkipReview(
     taskId: string,

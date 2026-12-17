@@ -78,7 +78,6 @@ export const PROJECT_POLICY_WORDS = {
   get mergeMethodTitle() {
     return m.settingsProjectsMergeMethod();
   },
-  /** A merge method's pill. */
   mergeMethodLabel: (method: MergeMethod) =>
     method === "merge"
       ? m.settingsProjectsMergeMethodMerge()
