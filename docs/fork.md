@@ -39,11 +39,14 @@ gh release download --repo <fork> --pattern '*-linux-amd64.deb' --dir /tmp/infin
 sudo apt install /tmp/infinitary/infinitary-*-linux-amd64.deb
 ```
 
-A fork build that reports `0.1.30` follows the stable channel, which the fork's feed never names, so it is offered nothing until Settings → General → Update channel is set to Alpha, which offers it the newest fork build at once.
+A fork build that reports `0.1.30` follows the stable channel, which the fork's feed never names, so it is offered nothing.
+From `forge-0.8.18-18` on, such a build reads the fork's feed, and setting Settings → General → Update channel to Alpha offers it the newest fork build at once.
+`forge-0.8.18-9` reads upstream's updates instead, so Alpha would offer it upstream's alpha: install the newest fork build over it by hand, as above.
 
 Both builds carry `packaging/fork-release-source.json` as their release source (the `release_source` input), so the installed app looks for updates in the fork's own releases alone and never in upstream's download storage or Homebrew tap.
 It reads its builds file as `infinitary-builds.json` on the fork's release tagged `feeds`, and the downloads it names below `releases/v<version>/`, where the release's tag puts them.
-After each release, the run's `feed` job points that file's alpha channel at the newest published release, with its Ubuntu package and Windows installer and their sums (`scripts/fork-feed.sh`), so an installed fork build offers and installs the fork's next build.
+After each release, the run's `feed` job points that file's alpha channel at the newest published release, with its x64 Ubuntu package and x64 Windows installer and their sums (`scripts/fork-feed.sh`), so an installed x64 `.deb` or Windows fork build offers and installs the fork's next build.
+Any other fork package, such as an arm64 `.deb` from a run's artifacts, is told the newer version exists but offered nothing to install.
 The job names the newest release published by then, whichever run it belongs to, and runs one at a time, so runs that finish out of order still leave the feed on the newest.
 The `feeds` release is never the fork's latest, so `gh release download` without a tag reads the newest build.
 Its `repository` is the fork, so Send Feedback files on the fork's own issues.
