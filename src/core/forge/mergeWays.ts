@@ -104,21 +104,45 @@ export function preferredMethodWords(
 }
 
 /**
- * Why a merge past the branch rules cannot send `method`: the repository's
- * own merge buttons, which no bypass skips, or a holding rule set that lists
- * its merge methods without it; undefined when both allow it.
+ * What a merge past the branch rules cannot skip on `branch`: the
+ * repository's own merge buttons, and a classic protection's linear history.
+ */
+export interface SkipLimits {
+  branch: string;
+  buttons: MergeWays | undefined;
+  linearHistory: boolean;
+}
+
+export async function skipLimits(
+  forge: Pick<Forge, "mergeButtons" | "linearHistory">,
+  branch: string,
+): Promise<SkipLimits> {
+  const [buttons, linearHistory] = await Promise.all([
+    forge.mergeButtons?.(),
+    forge.linearHistory?.(branch),
+  ]);
+  return { branch, buttons, linearHistory: linearHistory === true };
+}
+
+/**
+ * Why a merge past the branch rules cannot send `method`: a limit it cannot
+ * skip (`SkipLimits`), or a holding rule set that lists its merge methods
+ * without it; undefined when all allow it.
  */
 export function skipMethodRefusal(
   method: MergeMethod,
   place: string,
-  buttons: MergeWays | undefined,
+  limits: SkipLimits,
   holding: readonly ForgeRuleset[],
 ): string | undefined {
   // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
   const words = method === "merge" ? "merge commit" : "squash merge";
-  if (buttons && !buttons[method])
+  if (limits.buttons && !limits.buttons[method])
     // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
     return `the repository's settings on ${place} allow no ${words}, the method this project's merges use.`;
+  if (method === "merge" && limits.linearHistory)
+    // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
+    return `the classic protection of ${limits.branch} on ${place} requires a linear history, which a merge commit breaks and no merge past the rules skips.`;
   const refusing = holding.find((set) => set.mergeMethods && !set.mergeMethods.includes(method));
   if (!refusing) return undefined;
   // i18n-exempt: served to the first mate in the rule-bypass answer, stays English

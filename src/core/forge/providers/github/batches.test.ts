@@ -98,6 +98,24 @@ describe("the merges a GitHub project allows", () => {
     expect(await forge.mergeWays()).toEqual({ squash: true, rebase: true, merge: false });
   });
 
+  it("reads the classic linear history of the branch it is asked about", async () => {
+    const { forge, calls } = forgeAnswering(({ method, path }) => {
+      if (method === "GET" && path === "/repos/acme/meter/branches/release/2/protection")
+        return Response.json({ required_linear_history: { enabled: true } });
+      if (method === "GET" && path === "/repos/acme/meter/branches/main/protection")
+        return Response.json({ required_linear_history: { enabled: false } });
+      return notFound();
+    });
+    expect(await forge.linearHistory("release/2")).toBe(true);
+    expect(await forge.linearHistory("main")).toBe(false);
+    expect(await forge.linearHistory("unprotected")).toBe(false);
+    expect(calls.map((call) => call.path)).toEqual([
+      "/repos/acme/meter/branches/release/2/protection",
+      "/repos/acme/meter/branches/main/protection",
+      "/repos/acme/meter/branches/unprotected/protection",
+    ]);
+  });
+
   it("reads no protection a sign-in may not read, and stops on a spent allowance instead of reading none", async () => {
     let protection = () =>
       Response.json({ message: "Resource not accessible by integration" }, { status: 403 });

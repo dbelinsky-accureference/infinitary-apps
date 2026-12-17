@@ -1,4 +1,4 @@
-import type { MergeWay, MergeWays } from "@shared/batches";
+import type { MergeWay } from "@shared/batches";
 import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { contributorDisclosureLine } from "@shared/contributorDisclosure";
 import { forgeOf, hasChangeRequests } from "@shared/forge";
@@ -39,7 +39,7 @@ import {
   isTransientForgeFailure,
   messageWithoutPresentation,
 } from "../forge";
-import { preferredMethodWords, sendMerge, skipMethodRefusal } from "../forge/mergeWays";
+import { preferredMethodWords, sendMerge, skipLimits, skipMethodRefusal } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
@@ -1350,11 +1350,11 @@ export class ChangeMerge {
     };
     let checks: Awaited<ReturnType<Forge["checks"]>>;
     let sets: ForgeRuleset[];
-    let buttons: MergeWays | undefined;
+    let limits: Awaited<ReturnType<typeof skipLimits>>;
     try {
       checks = await forge.checks(change);
       sets = forge.branchRules ? await forge.branchRules(pull.base) : [];
-      buttons = await forge.mergeButtons?.();
+      limits = await skipLimits(forge, pull.base);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       return {
@@ -1392,7 +1392,7 @@ export class ChangeMerge {
         stop: "protected",
       };
     }
-    const refusal = skipMethodRefusal(method, place, buttons, holding);
+    const refusal = skipMethodRefusal(method, place, limits, holding);
     if (refusal) return { ok: false, text: refusal, stop: "protected" };
     if ((pull.readiness === "blocked" || pull.readiness === "behind") && holding.length === 0) {
       return {

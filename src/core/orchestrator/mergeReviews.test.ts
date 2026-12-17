@@ -1648,4 +1648,34 @@ describe("a project's merge method", () => {
     expect(at.putInSkippingRules).not.toHaveBeenCalled();
     expect(at.reviews().find((item) => item.id === review.id)?.sent).toBeUndefined();
   });
+
+  it("refuses a merge commit past the rules under the branch's classic linear history, before and at the click", async () => {
+    const at = await onGitHub();
+    at.repos.configure(at.repoId, { mergeMethod: "merge" });
+    at.host.pull = openPull({ readiness: "blocked" });
+    let linear = true;
+    const branches: string[] = [];
+    Object.assign(at.forge, {
+      linearHistory: async (branch: string) => {
+        branches.push(branch);
+        return linear;
+      },
+    });
+    expect(
+      await at.service.checkTool.checkForCrew(at.task.id, at.skipInput({ method: "merge" })),
+    ).toBe(
+      "Merge review refused: the classic protection of main on GitHub requires a linear history, which a merge commit breaks and no merge past the rules skips.",
+    );
+    expect(at.reviews().some((review) => review.skips)).toBe(false);
+    expect(branches).toEqual([openPull().base]);
+
+    linear = false;
+    const review = await at.prepareSkip("merge");
+    linear = true;
+    const merged = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(merged).toMatchObject({ ok: false });
+    expect(merged.text).toContain("requires a linear history");
+    expect(at.putInSkippingRules).not.toHaveBeenCalled();
+    expect(at.reviews().find((item) => item.id === review.id)?.sent).toBeUndefined();
+  });
 });

@@ -1133,7 +1133,7 @@ GitHub's classic linear-history protection is readable only by an administrator,
 A spent hourly allowance while reading the rules or the protection is no answer: the click stops before anything is sent.
 A batch of a `merge` project takes a merge commit first wherever one is allowed, then a rebase merge, and a batch of one a squash last; where none is allowed the batch holds, as any batch does ("Batches of your own").
 A GitLab project set to fast-forward merges writes no merge commit, so its merge without squash reads as a rebase merge: a `merge` project's change there squashes where allowed and says so, and a batch still keeps each change's commit (`GitLabForge.mergeWays`).
-A merge past the branch rules sends exactly the project's method and never falls back: it is refused where the repository's own merge buttons (`Forge.mergeButtons`) or a holding rule set allow no such merge ("A merge past the branch rules").
+A merge past the branch rules sends exactly the project's method and never falls back: it is refused where the repository's own merge buttons (`Forge.mergeButtons`), the branch's readable classic linear history (`Forge.linearHistory`) or a holding rule set allow no such merge ("A merge past the branch rules").
 GitLab and Bitbucket receive the method through the way the click or batch picks; they have no merge past the rules.
 A host whose merge queue merges its own way keeps doing so ("The host's merge queue").
 The method a review and a kept approval record is the project's at that moment (`MergeReview.method`, `MergeAuthorization.target.method`); an ordinary merge reads the project's method again right before it is sent.
@@ -1260,7 +1260,7 @@ The review names each rule that can hold a merge, in plain words with its rule s
 The host draws them at the end of the card (`.inf-call`, `src/core/orchestrator/requestStrips.ts`) and names the button "Merge, skipping the rules".
 Before the card goes up and again on the click, the host reads it fresh: a moved version, a closed pull request, or a rule or failed check the review did not name sends nothing.
 Only the captain's click sends it; who merges, `settle_task` and a kept merge approval never do, and an ordinary review never sets `bypass_rules`.
-The repository's own merge buttons are read with the rules, since a merge past the rules skips the rules and never the buttons: a method they disable is refused before the card goes up and again before the click sends anything.
+The repository's own merge buttons and the branch's classic linear history, where the sign-in may read it, are read with the rules, since a merge past the rules skips the rules and never these (`skipLimits`): a method the buttons disable, or a merge commit under a linear history, is refused before the card goes up and again before the click sends anything.
 The review is marked sent first, then GitHub's asynchronous merge goes once (`PUT .../merge-async` with `sha`, the review's method, the commit title and message an ordinary merge with that method sends, the task's own pull request's description among them, `direct_merge` and `bypass_rules: true`, at API version 2026-03-10), and its result is read by its id as every asynchronous merge's is ("The host's merge queue").
 A result the app could not read, or a transport failure, is unknown, and the pull request is read once to see whether it merged.
 Nothing is ever sent again for that review: a second click, a restart or a revised card naming it answers from the record.

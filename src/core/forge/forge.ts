@@ -581,6 +581,12 @@ export interface Forge {
    */
   mergeButtons?(): Promise<MergeWays>;
   /**
+   * Whether the classic protection of `branch` requires a linear history,
+   * which refuses a merge commit and which no merge past the rules skips;
+   * false when the sign-in may not read it.
+   */
+  linearHistory?(branch: string): Promise<boolean>;
+  /**
    * What the project still carries of the team queue the app once shipped,
    * read on its default branch (docs/forge.md, "A project that still
    * carries the team queue's files"). Nothing in the app reads those files

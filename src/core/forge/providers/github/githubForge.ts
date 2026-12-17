@@ -1190,17 +1190,20 @@ export class GitHubForge implements Forge {
     // A project with no rules or protection, a plan without them, or a sign-in that may not
     // read classic protection (it needs admin) answers none; a merge commit GitHub then refuses
     // itself is typed (`ForgeMergeCommitRefused`). A spent allowance is no answer and stops.
-    const [rules, protection] = await Promise.all([
+    const [rules, linear] = await Promise.all([
       this.branchRules(branch).catch(unreadAs<ForgeRuleset[]>([])),
-      this.request(
-        "GET",
-        `${this.repoPath()}/branches/${branch.split("/").map(encodeURIComponent).join("/")}/protection`,
-      ).catch(unreadAs(null)) as Promise<{
-        required_linear_history?: { enabled?: boolean };
-      } | null>,
+      this.linearHistory(branch),
     ]);
     const ways = waysUnderRules(buttons, rules);
-    return protection?.required_linear_history?.enabled ? { ...ways, merge: false } : ways;
+    return linear ? { ...ways, merge: false } : ways;
+  }
+
+  async linearHistory(branch: string): Promise<boolean> {
+    const protection = (await this.request(
+      "GET",
+      `${this.repoPath()}/branches/${branch.split("/").map(encodeURIComponent).join("/")}/protection`,
+    ).catch(unreadAs(null))) as { required_linear_history?: { enabled?: boolean } } | null;
+    return protection?.required_linear_history?.enabled === true;
   }
 
   async mergeButtons(): Promise<MergeWays> {
