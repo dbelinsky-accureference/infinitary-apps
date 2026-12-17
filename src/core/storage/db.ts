@@ -12,6 +12,7 @@ import {
   clearInterimAnswers,
 } from "./cardMigrations";
 import { addOriginalCaptainText } from "./correctionMigrations";
+import { FORK_MIGRATION_BASE, FORK_MIGRATIONS } from "./forkMigrations";
 import { addCrewResponses } from "./inboxMigrations";
 import { migrateChanges } from "./migrateChanges";
 import {
@@ -22,7 +23,6 @@ import {
 } from "./migrations";
 import { stampPlanChainTicks } from "./planChainTicks";
 import { privateCopy } from "./privateCopy";
-import { FORK_MIGRATION_BASE, FORK_MIGRATIONS } from "./forkMigrations";
 import { createQueryIndexes, markDeferredQueryIndexes } from "./queryIndexes";
 import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import {
@@ -182,7 +182,9 @@ export function assertSavedDataCompatible(userDataDir: string): void {
   // Startup owns the app's single-instance lock; no normal service writer is running.
   let known: boolean;
   try {
-    known = readDatabaseSnapshot(path, (db) => schemaHistoryKnown(db, DATABASE_VERSION, FORK_VERSIONS));
+    known = readDatabaseSnapshot(path, (db) =>
+      schemaHistoryKnown(db, DATABASE_VERSION, FORK_VERSIONS),
+    );
   } catch {
     // Unreadable/corrupt or unrecognized history is not permission to migrate.
     throw new UnsupportedSavedDataError("database");

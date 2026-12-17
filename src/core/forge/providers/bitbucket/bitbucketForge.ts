@@ -436,7 +436,8 @@ export class BitbucketForge implements Forge {
       `${this.repositoryPath()}/refs/branches/${encodeURIComponent(branch)}?fields=merge_strategies`,
     );
     const strategies = read?.merge_strategies;
-    if (!Array.isArray(strategies)) throw unreadableError(this.place, `the ${into ?? "main"} branch's merges`);
+    if (!Array.isArray(strategies))
+      throw unreadableError(this.place, `the ${into ?? "main"} branch's merges`);
     return {
       squash: strategies.includes(MERGE_STRATEGY.squash),
       rebase: strategies.includes(MERGE_STRATEGY.rebase),

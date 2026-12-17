@@ -75,3 +75,24 @@ export function preferredMethodWords(
   // i18n-exempt: served to the first mate or crewmate in the merge answer, stays English
   return `It merged as ${way === "squash" ? "a squash" : "a rebase merge"}: the project allows no merge commit.`;
 }
+
+/**
+ * Why a merge past the branch rules cannot send `method`: the repository's
+ * own merge buttons, which no bypass skips, or a holding rule set that lists
+ * its merge methods without it; undefined when both allow it.
+ */
+export function skipMethodRefusal(
+  method: MergeMethod,
+  place: string,
+  buttons: MergeWays | undefined,
+  holding: readonly ForgeRuleset[],
+): string | undefined {
+  const words = method === "merge" ? "merge commit" : "squash merge";
+  if (buttons && !buttons[method])
+    // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
+    return `the repository's settings on ${place} allow no ${words}, the method this project's merges use.`;
+  const refusing = holding.find((set) => set.mergeMethods && !set.mergeMethods.includes(method));
+  if (!refusing) return undefined;
+  // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
+  return `the rule set ${refusing.name} allows no ${words}, the method this project's merges use.`;
+}

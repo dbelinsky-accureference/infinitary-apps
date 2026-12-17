@@ -39,7 +39,7 @@ import {
   isTransientForgeFailure,
   messageWithoutPresentation,
 } from "../forge";
-import { preferredMethodWords, wayToSend } from "../forge/mergeWays";
+import { preferredMethodWords, skipMethodRefusal, wayToSend } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
@@ -1389,24 +1389,8 @@ export class ChangeMerge {
         stop: "protected",
       };
     }
-    const methodWords = method === "merge" ? "merge commit" : "squash merge";
-    if (buttons && !buttons[method]) {
-      return {
-        ok: false,
-        // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
-        text: `the repository's settings on ${place} allow no ${methodWords}, the method this project's merges use.`,
-        stop: "protected",
-      };
-    }
-    const refusing = holding.find((set) => set.mergeMethods && !set.mergeMethods.includes(method));
-    if (refusing) {
-      return {
-        ok: false,
-        // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
-        text: `the rule set ${refusing.name} allows no ${methodWords}, the method this project's merges use.`,
-        stop: "protected",
-      };
-    }
+    const refusal = skipMethodRefusal(method, place, buttons, holding);
+    if (refusal) return { ok: false, text: refusal, stop: "protected" };
     if ((pull.readiness === "blocked" || pull.readiness === "behind") && holding.length === 0) {
       return {
         ok: false,
