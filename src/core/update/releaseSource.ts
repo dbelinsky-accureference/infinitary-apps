@@ -1,7 +1,26 @@
-import configuration from "../../../packaging/release-source.json" with { type: "json" };
+import file from "../../../packaging/release-source.json" with { type: "json" };
 import { buildsUrlOf, INFINITARY_TAP, type TapNames } from "./updateChannels";
 
+const configuration: {
+  repository: string;
+  downloadBase: string;
+  releasePage: string;
+  tap?: string | null;
+  feedBase?: string;
+} = file;
+
 const REPOSITORY = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
+
+function isPublicBase(url: URL) {
+  return (
+    url.protocol === "https:" &&
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash &&
+    url.pathname.endsWith("/")
+  );
+}
 
 /**
  * Build-owned destination, never a runtime environment override in a distributed app.
@@ -13,19 +32,17 @@ export function releaseSourceFor(
   downloadBase: string,
   releasePage: string,
   tap: string | null = INFINITARY_TAP.repo,
+  feedBase: string = downloadBase,
 ) {
   if (!REPOSITORY.test(repository) || (tap !== null && !REPOSITORY.test(tap))) {
     throw new Error("Invalid public release destination");
   }
   const base = new URL(downloadBase);
+  const feeds = new URL(feedBase);
   const page = new URL(releasePage);
   if (
-    base.protocol !== "https:" ||
-    base.username ||
-    base.password ||
-    base.search ||
-    base.hash ||
-    !base.pathname.endsWith("/") ||
+    !isPublicBase(base) ||
+    !isPublicBase(feeds) ||
     page.protocol !== "https:" ||
     page.username ||
     page.password ||
@@ -37,7 +54,7 @@ export function releaseSourceFor(
   return {
     repository,
     downloadBase: base.href,
-    feedUrl: new URL("feeds/", base).href,
+    feedUrl: new URL("feeds/", feeds).href,
     releasesUrl: page.href,
     releaseUrl: (_version: string) => page.href,
     tapBuilds: tapNames && { url: buildsUrlOf(tapNames), names: tapNames },
@@ -49,6 +66,7 @@ export const releaseSource = releaseSourceFor(
   configuration.downloadBase,
   configuration.releasePage,
   configuration.tap,
+  configuration.feedBase,
 );
 
 /** The existing target/build schemas at the selected host, without cask publication. */
