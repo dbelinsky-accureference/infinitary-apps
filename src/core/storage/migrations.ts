@@ -1119,10 +1119,11 @@ export const MIGRATIONS: readonly Migration[] = [
       const placement = JSON.parse(row.placement_json) as {
         snapshot?: { candidates?: Record<string, unknown>[] };
       };
-      const candidates = placement.snapshot?.candidates;
-      if (!Array.isArray(candidates)) continue;
+      const snapshot = placement.snapshot;
+      const candidates = snapshot?.candidates;
+      if (!snapshot || !Array.isArray(candidates)) continue;
       let changed = false;
-      placement.snapshot!.candidates = candidates.map((candidate) => {
+      snapshot.candidates = candidates.map((candidate) => {
         if (!("connecting" in candidate)) return candidate;
         const { connecting, ...kept } = candidate;
         changed = true;
