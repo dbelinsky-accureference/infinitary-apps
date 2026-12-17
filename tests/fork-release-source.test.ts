@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { releaseSourceFor } from "../src/core/update/releaseSource";
-import { loadYamlFile, read } from "./helpers/releaseWorkflows";
+import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
-type Job = { with?: Record<string, string> };
-const jobs = (loadYamlFile(".github/workflows/fork-builds.yml") as { jobs: Record<string, Job> })
-  .jobs;
+type Step = { id?: string; if?: string; run?: string; env?: Record<string, string> };
+type Job = { with?: Record<string, string>; steps?: Step[] };
+const jobsOf = (path: string) => (loadYamlFile(path) as { jobs: Record<string, Job> }).jobs;
+const jobs = jobsOf(".github/workflows/fork-builds.yml");
 
 describe("a fork's builds", () => {
   it("give both builds' packages the fork's own releases and no tap", () => {
@@ -28,5 +29,36 @@ describe("a fork's builds", () => {
         "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/feeds/",
       tapBuilds: null,
     });
+  });
+
+  it("give both builds' packages the run's fork version, with no release's notes or diagnostics", () => {
+    const version = "0.8.19-alpha.7";
+    const needs = { stable: { outputs: { version } } };
+    const given = ["linux", "windows"].map((id) =>
+      workflowValue(String(jobs[id]?.with?.package_version), { needs }),
+    );
+    expect(given).toEqual([version, version]);
+
+    const inputs = { version: "", package_version: version };
+    const vars = { INFINITARY_UMAMI_HOST: "https://umami.example" };
+    const builds = [
+      ...["build", "build-arm64"].map((id) => jobsOf(".github/workflows/linux-packages.yml")[id]),
+      jobsOf(".github/workflows/windows.yml").build,
+    ];
+    for (const build of builds) {
+      const steps = build?.steps ?? [];
+      const env = (name: string) =>
+        steps.flatMap((step) =>
+          step.env?.[name] === undefined ? [] : [workflowValue(step.env[name], { inputs, vars })],
+        );
+      expect(env("RELEASE_VERSION")).toEqual([version]);
+      expect(env("INFINITARY_RELEASE_VERSION")).toEqual([version]);
+      expect(env("INFINITARY_UMAMI_HOST").filter(Boolean)).toEqual([]);
+      const releaseOnly = steps.filter((step) => step.if?.includes("inputs.version"));
+      expect(releaseOnly.length).toBeGreaterThan(0);
+      for (const step of releaseOnly) {
+        expect(workflowValue(String(step.if), { inputs, vars })).toBeFalsy();
+      }
+    }
   });
 });

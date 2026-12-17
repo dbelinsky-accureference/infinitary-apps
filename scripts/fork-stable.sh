@@ -2,7 +2,7 @@
 # fork-stable.sh - the upstream stables a fork's `forge-patches` branch
 # carries (docs/fork.md).
 #
-# usage: fork-stable.sh held <revision> | take [vX.Y.Z]
+# usage: fork-stable.sh held <revision> | version <revision> <run number> | take [vX.Y.Z]
 #
 # FORK_REMOTE (default origin) names the fork and UPSTREAM_REMOTE (default
 # upstream) the project it was forked from, which this never pushes to.
@@ -106,9 +106,19 @@ case "${1:-}" in
     [[ -n "$tag" ]] || fail "$2 holds no stable tag."
     echo "$tag"
     ;;
+  # The fork's builds are alphas of the patch after their stable, so each
+  # run's build is newer than the last and older than upstream's next stable.
+  version)
+    [[ $# -eq 3 ]] || fail "usage: fork-stable.sh version <revision> <run number>"
+    [[ "$3" =~ ^[1-9][0-9]*$ ]] || fail "$3 is not a run number."
+    tag=$(held "$2")
+    [[ -n "$tag" ]] || fail "$2 holds no stable tag."
+    IFS=. read -r major minor patch <<< "${tag#v}"
+    echo "$major.$minor.$((patch + 1))-alpha.$3"
+    ;;
   take)
     shift
     take "$@"
     ;;
-  *) fail "usage: fork-stable.sh held <revision> | take [vX.Y.Z]" ;;
+  *) fail "usage: fork-stable.sh held <revision> | version <revision> <run number> | take [vX.Y.Z]" ;;
 esac
