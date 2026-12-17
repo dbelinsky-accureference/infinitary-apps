@@ -33,26 +33,30 @@ The release is drafted, filled and only then published, so a run stopped part-wa
 To install the build the fork's feed offers on Ubuntu 24.04, with `curl` and `jq` installed:
 
 ```sh
-deb=$(curl -fsSL https://github.com/<fork>/releases/download/feeds/infinitary-builds.json |
-  jq -r '.channels.alpha.systems.linux.x64.deb | "\(.sha256) \(.url)"')
-rm -rf /tmp/infinitary && mkdir /tmp/infinitary
-curl -fL --output /tmp/infinitary/infinitary.deb "${deb#* }"
-echo "${deb%% *}  /tmp/infinitary/infinitary.deb" | sha256sum -c
-sudo apt install /tmp/infinitary/infinitary.deb
+deb=$(curl -fsSL https://raw.githubusercontent.com/<fork>/fork-feed/feeds/infinitary-builds.json |
+  jq -er '.channels.alpha.systems.linux.x64.deb | "\(.sha256) \(.url)"') &&
+  rm -rf /tmp/infinitary && mkdir /tmp/infinitary &&
+  curl -fL --output /tmp/infinitary/infinitary.deb "${deb#* }" &&
+  echo "${deb%% *}  /tmp/infinitary/infinitary.deb" | sha256sum -c &&
+  sudo apt install /tmp/infinitary/infinitary.deb
 ```
 
-A fork build that reports `0.1.30` is on Stable unless Alpha was chosen.
-From `forge-0.8.18-18` on, such a build reads the fork's feed, which never names the stable channel, so it is offered nothing until Settings → General → Update channel is set to Alpha, which offers it the newest fork build at once.
-A copy whose Update channel was set to Stable stays on Stable after the newest fork build is installed over it by hand, and is offered nothing until Alpha is chosen.
-`forge-0.8.18-9` reads upstream's updates instead, on both channels, so it offers upstream's own builds, whose install would remove the fork's changes: install the newest fork build over it by hand, as above.
+Each step runs only once the one before it has succeeded, so a failed download or a package whose sum does not match installs nothing.
+
+A fork build that reports `0.1.30`, from the fork's releases tagged `forge-0.8.18-<run>`, is never offered a fork build: from `forge-0.8.18-18` on it reads a feed on the fork's releases that the fork never publishes, and `forge-0.8.18-9` reads upstream's updates instead, on both channels, so it offers upstream's own builds, whose install would remove the fork's changes.
+Install the newest fork build over it by hand, as above.
+A copy whose Update channel was set to Stable stays on Stable after that, and is offered nothing until Settings → General → Update channel is set to Alpha, since the fork's feed never names the stable channel.
 
 Both builds carry `packaging/fork-release-source.json` as their release source (the `release_source` input), so the installed app looks for updates in the fork's own releases alone and never in upstream's download storage or Homebrew tap.
-It reads its builds file as `infinitary-builds.json` on the fork's release tagged `feeds`, and the downloads it names below `releases/v<version>/`, where the release's tag puts them.
+It reads its builds file as `feeds/infinitary-builds.json` on the fork's `fork-feed` branch, at the raw address the source's `feedBase` names, and the downloads that file names below `releases/v<version>/` on the fork's releases, where the release's tag puts them.
 After each release, the run's `feed` job points that file's alpha channel at the newest published release, with its x64 Ubuntu package and x64 Windows installer and their sums (`scripts/fork-feed.sh`), so an installed x64 `.deb` or Windows fork build offers and installs the fork's next build.
 Any other fork package, such as an arm64 `.deb` from a run's artifacts, is told the newer version exists but offered nothing to install.
 The job names the newest release published by then, whichever run it belongs to, and runs one at a time, so runs that finish out of order still leave the feed on the newest.
-It uploads the new file under another name and renames it into place, so the last feed stays readable until its replacement is whole, and a run cancelled or failing after removing the last feed renames its replacement first; only a run killed between those two calls leaves no feed until the next run.
-Once the feed is in place, the job marks the release it names as the fork's Latest on the releases page, which a release never takes when it is published.
+It commits the file to `fork-feed`, which holds nothing else, and pushes it with the workflow's token, starting the branch on its first run.
+A push replaces the branch's feed in one step, so a run that fails or is cancelled at any point leaves the last feed or the new one, and the next run names the newest.
+A push that loses to another writer reads the releases and the branch again and retries, a few times.
+The raw address may answer with its copy from up to five minutes before, so an installed copy can find a new feed that much later.
+Once the push lands, the job marks the release it names as the fork's Latest on the releases page, which a release never takes when it is published.
 Its `repository` is the fork, so Send Feedback files on the fork's own issues.
 It sets `activeMarks` to false, so an installed fork build sends no active mark with its update check and Settings → General → Sharing names no one it goes to (`docs/sharing.md`, "The update check's active mark").
 
@@ -71,4 +75,4 @@ When the merge stops on conflicts, resolve them, commit, and run it again.
 Run again, from this clone or another, it resumes the fork's `fork/take-<tag>` branch, catching up a local branch that is behind it and refusing one that has diverged from it, and opens a pull request only when the fork has none open from that branch.
 Upstream's checks and the fork's builds then run on that pull request, and merging it with a merge commit publishes the fork's release from the push to `forge-patches`.
 `scripts/fork-stable.test.sh` and `scripts/fork-release.test.sh` check both scripts against repositories and a stand-in for `gh` they make, and `fork-builds.yml` runs them before it names a release.
-`tests/fork-feed.test.ts` checks the feed `scripts/fork-feed.sh` writes with the app's own reader, as an installed fork build reads it.
+`tests/fork-feed.test.ts` runs the `feed` job's step through bash against a stand-in for `gh` and a local copy of the fork, checks the feed it writes with the app's own reader, as an installed fork build reads it, cancels the step as the runner does at each point of its work, and runs the install block above.

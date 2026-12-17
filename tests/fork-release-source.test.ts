@@ -22,14 +22,22 @@ describe("a fork's builds", () => {
       repository: "dbelinsky-accureference/infinitary-apps",
       downloadBase: "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/",
       releasePage: "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
+      feedBase:
+        "https://raw.githubusercontent.com/dbelinsky-accureference/infinitary-apps/fork-feed/",
       tap: null,
       activeMarks: false,
     });
     expect(
-      releaseSourceFor(source.repository, source.downloadBase, source.releasePage, source.tap),
+      releaseSourceFor(
+        source.repository,
+        source.downloadBase,
+        source.releasePage,
+        source.tap,
+        source.feedBase,
+      ),
     ).toMatchObject({
       feedUrl:
-        "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/feeds/",
+        "https://raw.githubusercontent.com/dbelinsky-accureference/infinitary-apps/fork-feed/feeds/",
       tapBuilds: null,
     });
   });
