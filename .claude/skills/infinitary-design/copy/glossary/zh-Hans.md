@@ -205,6 +205,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Settings | 设置 | |
 | sign-in / sign in | 登录 | Used instead of token, OAuth or credential. |
 | Signed-in sites (Settings → Secrets) | 已登录的网站 | The sites the crew's browser stays signed in to. |
+| squash merges (the host's settings) | 压缩合并 | Named only as the setting where the project lives and the app's Merge method choice, in GitHub's own Simplified Chinese wording. |
 | standing direction | 长期指引 | 指引 with 长期 for standing. |
 | standing reply (your words kept on a task, which pass its holds) | 有效回复 | |
 | start | 开始 | |

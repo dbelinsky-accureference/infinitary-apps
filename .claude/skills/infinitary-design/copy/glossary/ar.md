@@ -216,6 +216,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Settings | الإعدادات | |
 | sign-in / sign in | تسجيل الدخول / سجّل الدخول | The usual Arabic interface words. |
 | spending budget (a pay-per-use account's own amount per day, week or month) | ميزانية الإنفاق | "الميزانية" alone on the button, the row and the task's facts; the crew "يوزّع عمله" (paces) on it. |
+| squash merges (the host's settings) | الدمج بالضغط (squash) | Named only as the setting where the project lives and the app's Merge method choice, with "squash" beside it because that settings page is in English. |
 | standing direction | توجيه دائم | Plural "توجيهات دائمة". |
 | standing reply (your words kept on a task, which pass its holds) | الرد القائم | |
 | start | بدء | "بدأت" in the feed. |

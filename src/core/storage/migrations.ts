@@ -1705,4 +1705,7 @@ export const MIGRATIONS: readonly Migration[] = [
   addQuietLookFacts,
   // A finished task's time, kept; its own comment says what and how to undo it.
   addTaskTimeTotals,
+  // A project's merge method (docs/saved-data-compatibility.md): null reads
+  // squash; RepoRegistry is the only writer; dropping the column reverses it.
+  (db) => addColumn(db, "repos", "merge_method", "TEXT"),
 ];

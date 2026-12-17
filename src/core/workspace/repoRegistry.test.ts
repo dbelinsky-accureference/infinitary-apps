@@ -107,6 +107,21 @@ describe("RepoRegistry.setup initial history", () => {
     expect(contributorDisclosureLine(reload())).toContain("Infinitary crewmate");
   });
 
+  // A project's merge method: squash, as upstream, until the captain picks merge commits.
+  it("keeps a project's merge method: squash until chosen, then the chosen one across a reload", async () => {
+    const { repo } = await registry.setup({ kind: "init", name: "observatory" });
+    const reload = () =>
+      new RepoRegistry(db, scratchDir("infinitary-reloaded-fleet-")).get(repo.id);
+    expect(repo.mergeMethod).toBe("squash");
+    expect(reload()?.mergeMethod).toBe("squash");
+    registry.configure(repo.id, { mergeMethod: "merge" });
+    expect(reload()?.mergeMethod).toBe("merge");
+    registry.configure(repo.id, { autonomy: true });
+    expect(reload()?.mergeMethod).toBe("merge");
+    registry.configure(repo.id, { mergeMethod: "squash" });
+    expect(reload()?.mergeMethod).toBe("squash");
+  });
+
   it("adopts an unborn repo without committing or changing its staged files", async () => {
     const dir = scratchDir("infinitary-staged-");
     await git(dir, ["init", "-q", "-b", "main"]);

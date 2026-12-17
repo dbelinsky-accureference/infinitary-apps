@@ -218,6 +218,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | sign in / sign in again | đăng nhập / đăng nhập lại | |
 | sign-in | đăng nhập | "tài khoản đăng nhập GitHub của bạn", "đăng nhập {place} của ứng dụng". |
 | Something else (a card question's last option) | Điều khác | |
+| squash merges (the host's settings) | gộp kiểu squash | Named only as the setting where the project lives and the app's Merge method choice. |
 | standing direction | chỉ dẫn cố định | As the card's "Có, và đặt làm chỉ dẫn cố định". |
 | standing reply (your words kept on a task, which pass its holds) | phản hồi cố định | |
 | start | bắt đầu / khởi chạy | "Đã khởi chạy", "Bắt đầu dự án mới". |

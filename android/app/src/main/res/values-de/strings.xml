@@ -6453,6 +6453,11 @@
     <string name="settingsProjectsGroupNameDescription">Dein Projekt behält sein Kürzel %1$s und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.</string>
     <string name="settingsProjectsIntro">Füg hier ein Projekt hinzu oder frag deinen ersten Offizier, und öffne eines, um zu ändern, wie es arbeitet. Eine Zeile nennt nur, was anders eingestellt ist als bei einem neuen Projekt: Das wird als Pull Requests dort angeboten, wo es liegt, wartet vor dem Zusammenführen auf dein Wort, nutzt Sorgfalt Standard und läuft auf einem automatisch gewählten Computer.</string>
     <string name="settingsProjectsLabel">Projekte</string>
+    <string name="settingsProjectsMergeMethod">Zusammenführungsmethode</string>
+    <string name="settingsProjectsMergeMethodMerge">Merge-Commit</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">Pull Requests und Bündel werden mit einem Merge-Commit zusammengeführt, der jeden Commit behält, wo das Projekt es erlaubt.</string>
+    <string name="settingsProjectsMergeMethodSquash">Squash-Merge</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">Ein Pull Request wird als ein einziger zusammengefasster Commit zusammengeführt, wo das Projekt es erlaubt.</string>
     <string name="settingsProjectsMoveChoose">Projekt wählen</string>
     <string name="settingsProjectsMoveConfirm">Verschieben</string>
     <string name="settingsProjectsMoveFailed">Dieses Repository konnte nicht verschoben werden.</string>

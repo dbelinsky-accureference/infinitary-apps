@@ -6240,6 +6240,11 @@
     <string name="settingsProjectsGroupNameDescription">プロジェクトのタスクキー %1$s と履歴はそのまま残ります。各リポジトリは自分の名前を保ちます。</string>
     <string name="settingsProjectsIntro">ここでプロジェクトを追加するか、一等航海士に頼んでください。プロジェクトを開くと動作を変更できます。各行には、新しいプロジェクトと異なる設定だけが表示されます。新しいプロジェクトは、保管先でプルリクエストとして出され、マージ前にあなたの承認を待ち、慎重さは標準で、自動で選ばれたコンピューターで実行されます。</string>
     <string name="settingsProjectsLabel">プロジェクト</string>
+    <string name="settingsProjectsMergeMethod">マージ方法</string>
+    <string name="settingsProjectsMergeMethodMerge">マージコミット</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">プロジェクトが許可している場合、プルリクエストと一括プルリクエストはマージコミットでマージされ、各コミットが残ります。</string>
+    <string name="settingsProjectsMergeMethodSquash">スカッシュマージ</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">プロジェクトが許可している場合、プルリクエストは 1 つのスカッシュされたコミットとしてマージされます。</string>
     <string name="settingsProjectsMoveChoose">プロジェクトを選択</string>
     <string name="settingsProjectsMoveConfirm">移動</string>
     <string name="settingsProjectsMoveFailed">このリポジトリを移動できませんでした。</string>

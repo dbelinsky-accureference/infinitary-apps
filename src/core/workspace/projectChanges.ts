@@ -13,6 +13,7 @@ import { cardWordsMark, englishOf, said, saidMark } from "@shared/i18n/said";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD, type PlacementRequirements } from "@shared/placement";
 import {
+  mergeMethodOf,
   opensPullRequest,
   type RepoMoveTarget,
   type RepoPolicyPatch,
@@ -411,6 +412,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     delivery: "Where changes go",
     autonomy: "Ask before merging",
     decisionCards: DECISION_CARDS_WORDS.title,
+    mergeMethod: m.settingsProjectsMergeMethod(),
     rigor: "Rigor",
     costLimit: "Cost limit",
     runsOn: "Runs on",
@@ -438,6 +440,10 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "delivery") return PROJECT_DELIVERY_WORDS[value as RepoView["delivery"]];
     if (key === "autonomy") return value ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst;
     if (key === "decisionCards") return DECISION_CARDS_WORDS.label(decisionCardsOf(value));
+    if (key === "mergeMethod")
+      return mergeMethodOf(value) === "merge"
+        ? m.settingsProjectsMergeMethodMerge()
+        : m.settingsProjectsMergeMethodSquash();
     if (key === "rigor")
       return RIGOR_WORDS[(value ?? "standard") as NonNullable<RepoView["rigor"]>];
     if (key === "origin" && value === null) return "Kept on this computer";

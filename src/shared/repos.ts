@@ -8,6 +8,7 @@ import { HERE, PLACE_SAID } from "./deviceNames";
 import { type ForgeKind, hasChangeRequests } from "./forge";
 import { changeRequestHost, serverFactsAt } from "./forgeKinds";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
+import { MERGE_METHODS, type MergeMethod } from "./mergeReview";
 import { placementRequirementsSchema } from "./placement";
 import { repoFileSettingsSchema } from "./projectFiles";
 import { rigorSchema } from "./rigor";
@@ -329,6 +330,15 @@ export function repoHostFrom(where: { kind: ForgeKind; host: string | null }): R
   return where.kind === "none" ? null : { kind: where.kind, name: where.host };
 }
 
+/** The merge a project prefers (`RepoView.mergeMethod`). */
+export const mergeMethodSchema = z.enum(MERGE_METHODS);
+
+/** A saved or sent merge method; one this build does not know, or none, reads squash. */
+export function mergeMethodOf(value: unknown): MergeMethod {
+  const parsed = mergeMethodSchema.safeParse(value);
+  return parsed.success ? parsed.data : "squash";
+}
+
 /** A project's batch gap in whole minutes (`RepoView.batchGap`). */
 export const batchGapSchema = z.number().int().positive();
 
@@ -345,6 +355,11 @@ export const repoPolicyPatchSchema = z
      * a repository's own settings file never does (`PROJECT_FILE_GRANTS`).
      */
     decisionCards: decisionCardsSchema.optional(),
+    /**
+     * Settings → Projects' Merge method (docs/forge.md, "A project's merge
+     * method"): the merge the project prefers, a squash or a merge commit.
+     */
+    mergeMethod: mergeMethodSchema.optional(),
     rigor: rigorSchema.nullable().optional(),
     costLimit: costLimitSchema.nullable().optional(),
     scope: z.string().nullable().optional(),
@@ -388,7 +403,7 @@ export const repoPolicyPatchSchema = z
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several",
+      "pass delivery, autonomy, decisionCards, mergeMethod, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -499,6 +514,14 @@ export const repoViewSchema = z.object({
    * window sends it a patch it would refuse.
    */
   decisionCards: decisionCardsSchema.optional(),
+  /**
+   * The merge the project prefers (docs/forge.md, "A project's merge
+   * method"): `squash` unless the captain chose merge commits. A home with
+   * the setting always sends it; its absence means an older home, which
+   * squashes and gets no Merge method row, so no window sends it a patch it
+   * would refuse.
+   */
+  mergeMethod: mergeMethodSchema.optional(),
   /**
    * The repository's standing delivery rigor (delivery rigor phase 3), set
    * by talking or Settings → Projects; null = the host derives it per task

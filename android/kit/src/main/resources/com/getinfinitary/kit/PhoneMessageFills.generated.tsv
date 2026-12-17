@@ -5811,6 +5811,11 @@ settingsProjectsFolderUseDefault
 settingsProjectsGroupNameDescription	key	
 settingsProjectsIntro		
 settingsProjectsLabel		
+settingsProjectsMergeMethod		
+settingsProjectsMergeMethodMerge		
+settingsProjectsMergeMethodMergeDescription		
+settingsProjectsMergeMethodSquash		
+settingsProjectsMergeMethodSquashDescription		
 settingsProjectsMoveChoose		
 settingsProjectsMoveConfirm		
 settingsProjectsMoveFailed		

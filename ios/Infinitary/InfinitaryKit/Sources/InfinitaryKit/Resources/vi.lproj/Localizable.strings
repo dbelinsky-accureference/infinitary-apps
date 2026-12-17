@@ -5599,6 +5599,11 @@
 "settingsProjectsGroupNameDescription" = "Dự án của bạn vẫn giữ mã %1$@ và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.";
 "settingsProjectsIntro" = "Thêm dự án tại đây hoặc nhờ thuyền phó, và mở một dự án để chỉnh cách vận hành. Mỗi dòng chỉ nêu những điểm khác với dự án mới: mặc định dự án mới được đề xuất dưới dạng pull request tại nơi lưu trữ, chờ bạn đồng ý trước khi gộp, dùng Độ kỹ lưỡng Mặc định và chạy trên máy tính được chọn tự động.";
 "settingsProjectsLabel" = "Dự án";
+"settingsProjectsMergeMethod" = "Cách gộp";
+"settingsProjectsMergeMethodMerge" = "Commit gộp";
+"settingsProjectsMergeMethodMergeDescription" = "Pull request và lô được gộp bằng một commit gộp, giữ nguyên từng commit, khi dự án cho phép.";
+"settingsProjectsMergeMethodSquash" = "Gộp kiểu squash";
+"settingsProjectsMergeMethodSquashDescription" = "Pull request được gộp thành một commit duy nhất kiểu squash khi dự án cho phép.";
 "settingsProjectsMoveChoose" = "Chọn một dự án";
 "settingsProjectsMoveConfirm" = "Di chuyển";
 "settingsProjectsMoveFailed" = "Không thể di chuyển kho lưu trữ này.";
