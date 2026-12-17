@@ -1,6 +1,7 @@
+import type { MergeMethod, MergeReview } from "@shared/mergeReview";
 import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
-import { writeAskStrip } from "./requestStrips";
+import { skipRulesStrip, writeAskStrip } from "./requestStrips";
 
 /**
  * Intent: the approved /feedback plan's review strip - the captain reads the
@@ -71,5 +72,33 @@ describe("a feedback write's strip", () => {
     expect(strip).toContain("A comment on issue #412");
     expect(strip).not.toContain("data-inf-call-title");
     expect(strip).toContain("It goes under your GitHub account.");
+  });
+});
+
+describe("a merge past the branch rules' strip", () => {
+  const review = (method: MergeMethod): MergeReview => ({
+    id: "mr1",
+    kind: "github",
+    host: "github.com",
+    owner: "octo",
+    name: "shipyard",
+    number: 500,
+    headSha: "31b7187af3ffc29b3fa917286f5c18747ecdea47",
+    base: "main",
+    branch: "release",
+    method,
+    title: "chore(main): release 0.4.0",
+    at: 1,
+    skips: { rules: [], failedChecks: [] },
+  });
+  const line = (html: string) => /data-inf-call-line>([^<]*)</.exec(html)?.[1];
+
+  it("names the method the click sends", () => {
+    expect(line(skipRulesStrip(review("squash"), "GitHub"))).toBe(
+      "#500 at 31b7187 · squash · skipping",
+    );
+    expect(line(skipRulesStrip(review("merge"), "GitHub"))).toBe(
+      "#500 at 31b7187 · merge commit · skipping",
+    );
   });
 });
