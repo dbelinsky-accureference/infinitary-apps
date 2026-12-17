@@ -2,6 +2,7 @@ import type { BatchHoldState } from "@shared/batches";
 import { shortCommit } from "@shared/buildIdentity";
 import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import type { MergeMethod } from "@shared/mergeReview";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import { PROJECT_SETTINGS_PATH } from "@shared/projectFiles";
 import {
@@ -73,6 +74,20 @@ export const PROJECT_POLICY_WORDS = {
   get checksOff() {
     return m.settingsProjectsRequireChecksOff();
   },
+  /** The Merge method row's name and its pills' (docs/forge.md, "A project's merge method"). */
+  get mergeMethodTitle() {
+    return m.settingsProjectsMergeMethod();
+  },
+  /** A merge method's pill. */
+  mergeMethodLabel: (method: MergeMethod) =>
+    method === "merge"
+      ? m.settingsProjectsMergeMethodMerge()
+      : m.settingsProjectsMergeMethodSquash(),
+  /** What the Merge method row says under its name for the chosen method. */
+  mergeMethod: (method: MergeMethod) =>
+    method === "merge"
+      ? m.settingsProjectsMergeMethodMergeDescription()
+      : m.settingsProjectsMergeMethodSquashDescription(),
   /** The Merges need a review row's name and its switch's (docs/forge.md, "A project whose merges need a review"). */
   get reviewGateTitle() {
     return m.settingsProjectsReviewGate();

@@ -237,6 +237,11 @@ Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perg
 Enquanto está ligado, cada solicitação de pull abre como rascunho, e **Enviar para revisão** no cartão dela a marca como pronta para revisão.
 Se o serviço do projeto recusa rascunhos, a solicitação de pull não abre até você desligar esta opção.
 
+**Método de mesclagem** decide como as solicitações de pull e os lotes de um projeto são mesclados no GitHub, GitLab ou Bitbucket.
+**Mesclagem por squash**, o padrão, mescla cada solicitação de pull como um único commit.
+**Commit de mesclagem** mescla com um commit de mesclagem que mantém cada commit, também numa mesclagem que ignora as regras do branch no GitHub.
+Onde as próprias configurações do projeto não permitem commit de mesclagem, a mudança é mesclada de outra forma permitida, e a tripulação fica sabendo.
+
 **Cartões de decisão** decide quem responde aos cartões de decisão de um tripulante neste repositório.
 **Me perguntar**, o padrão, espera por você em cada cartão.
 **Recomendar padrões** continua esperando por você, com as respostas recomendadas de cada cartão já marcadas, então um toque na opção sugerida as aceita.

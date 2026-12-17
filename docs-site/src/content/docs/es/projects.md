@@ -237,6 +237,11 @@ Desactívalo, y el trabajo que supera las comprobaciones puede fusionarse sin pr
 Mientras está activada, cada solicitud de incorporación de cambios se abre como borrador, y **Enviar a revisión** en su tarjeta la marca como lista para revisión.
 Si el servicio del proyecto rechaza los borradores, la solicitud no se abre hasta que desactives esta opción.
 
+**Método de fusión** decide cómo se fusionan las solicitudes de incorporación de cambios y los lotes de un proyecto en GitHub, GitLab o Bitbucket.
+**Combinar (squash)**, la opción predeterminada, fusiona cada solicitud de incorporación de cambios como una sola confirmación.
+**Confirmación de fusión** fusiona con una confirmación de fusión que conserva cada confirmación, también en una fusión que se salta las reglas de la rama en GitHub.
+Donde la propia configuración del proyecto no permite confirmaciones de fusión, el cambio se fusiona de otra forma permitida, y la tripulación lo sabe.
+
 **Tarjetas de decisión** decide quién responde las tarjetas de decisión de un tripulante en este repositorio.
 **Preguntarme**, la opción predeterminada, te espera en cada tarjeta.
 **Recomendar por defecto** sigue esperándote, con las respuestas recomendadas de cada tarjeta ya marcadas, así que un toque en su opción sugerida las acepta.

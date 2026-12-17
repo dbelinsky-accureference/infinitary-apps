@@ -210,6 +210,11 @@ Turn it off, and work that passes the checks may merge without asking you.
 While it is on, each pull request opens as a draft, and **Send for review** on its merge card marks it ready for review.
 Where the project's host refuses drafts, the pull request does not open until you turn this off.
 
+**Merge method** decides how pull requests and batches merge in a project on GitHub, GitLab or Bitbucket.
+**Squash**, the default, merges each pull request as one commit.
+**Merge commit** merges with a merge commit that keeps each commit, also for a merge that skips the branch rules on GitHub.
+Where the project's own settings allow no merge commit, the change merges another way they allow, and the crew is told it did.
+
 **Decision cards** decides who answers a crewmate's decision cards in this repository.
 **Ask me**, the default, waits for you on every card.
 **Recommend defaults** still waits for you, with each card's recommended answers already picked, so one press of its suggested choice accepts them.

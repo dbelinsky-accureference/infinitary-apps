@@ -237,6 +237,11 @@ Désactivez-le, et le travail qui réussit les vérifications peut fusionner san
 Tant qu’elle est activée, chaque demande de tirage s’ouvre en brouillon, et **Envoyer en revue** sur sa carte la marque comme prête pour la revue.
 Si l’hébergeur du projet refuse les brouillons, la demande de tirage ne s’ouvre pas tant que vous ne désactivez pas cette option.
 
+**Méthode de fusion** décide comment les demandes de tirage et les lots d'un projet sont fusionnés sur GitHub, GitLab ou Bitbucket.
+**Fusion écrasée (squash)**, le choix par défaut, fusionne chaque demande de tirage en un seul commit.
+**Commit de fusion** fusionne avec un commit de fusion qui garde chaque commit, y compris pour une fusion qui passe outre les règles de la branche sur GitHub.
+Là où les réglages du projet lui-même n'autorisent aucun commit de fusion, le changement est fusionné d'une autre façon autorisée, et l'équipage en est informé.
+
 **Cartes de décision** décide qui répond aux cartes de décision d’un équipier dans ce dépôt.
 **Me demander**, le réglage par défaut, vous attend sur chaque carte.
 **Proposer les choix par défaut** vous attend toujours, avec les réponses recommandées de chaque carte déjà cochées : un clic sur son option proposée les accepte.

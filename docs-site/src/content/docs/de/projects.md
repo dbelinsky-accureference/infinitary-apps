@@ -237,6 +237,11 @@ Schalte es aus, und Arbeit, die die Überprüfungen besteht, darf ohne Rückfrag
 Solange es an ist, öffnet sich jeder Pull Request als Entwurf, und **Zum Review senden** auf seiner Karte markiert ihn als bereit zum Review.
 Wo der Host des Projekts Entwürfe ablehnt, öffnet sich der Pull Request erst, wenn du dies ausschaltest.
 
+**Zusammenführungsmethode** legt fest, wie Pull Requests und Bündel in einem Projekt auf GitHub, GitLab oder Bitbucket zusammengeführt werden.
+**Squash-Merge**, die Voreinstellung, führt jeden Pull Request als einen einzigen Commit zusammen.
+**Merge-Commit** führt mit einem Merge-Commit zusammen, der jeden Commit behält, auch beim Zusammenführen an den Branch-Regeln auf GitHub vorbei.
+Wo die Einstellungen des Projekts selbst keinen Merge-Commit erlauben, wird die Änderung auf eine andere erlaubte Art zusammengeführt, und die Crew erfährt das.
+
 **Entscheidungskarten** legt fest, wer in diesem Repository die Entscheidungskarten eines Crewmitglieds beantwortet.
 **Mich fragen**, die Voreinstellung, wartet bei jeder Karte auf dich.
 **Standards vorschlagen** wartet weiter auf dich, mit den empfohlenen Antworten jeder Karte schon ausgewählt, sodass ein Klick auf ihre vorgeschlagene Wahl sie übernimmt.
