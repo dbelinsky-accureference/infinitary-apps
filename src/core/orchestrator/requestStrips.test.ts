@@ -1,3 +1,4 @@
+import { inLanguage } from "@shared/i18n/current";
 import type { MergeMethod, MergeReview } from "@shared/mergeReview";
 import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
@@ -93,12 +94,15 @@ describe("a merge past the branch rules' strip", () => {
   });
   const line = (html: string) => /data-inf-call-line>([^<]*)</.exec(html)?.[1];
 
-  it("names the method the click sends", () => {
+  it("names the method the click sends by its label in Settings", () => {
     expect(line(skipRulesStrip(review("squash"), "GitHub"))).toBe(
-      "#500 at 31b7187 · squash · skipping",
+      "#500 at 31b7187 · Squash · skipping",
     );
     expect(line(skipRulesStrip(review("merge"), "GitHub"))).toBe(
-      "#500 at 31b7187 · merge · skipping",
+      "#500 at 31b7187 · Merge commit · skipping",
+    );
+    expect(inLanguage("de", () => line(skipRulesStrip(review("merge"), "GitHub")))).toBe(
+      "#500 at 31b7187 · Merge-Commit · skipping",
     );
   });
 });
