@@ -98,7 +98,7 @@ describe("a merge past the branch rules' strip", () => {
       "#500 at 31b7187 · squash · skipping",
     );
     expect(line(skipRulesStrip(review("merge"), "GitHub"))).toBe(
-      "#500 at 31b7187 · merge commit · skipping",
+      "#500 at 31b7187 · merge · skipping",
     );
   });
 });
