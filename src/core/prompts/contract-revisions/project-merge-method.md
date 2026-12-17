@@ -4,7 +4,7 @@ A project now keeps the merge it prefers, a squash (the default) or a merge comm
 The captain chooses it in Settings or through the first mate, and a merge card's click, a batch and a merge past the branch rules follow it.
 
 - **The first mate may set it** (home: the `project-settings` action's line, `src/shared/actions.ts`).
-  The list of what that action changes gains, after `decisionCards`: "mergeMethod (the merge the project prefers for its pull requests and batches: squash, the default, or merge for a merge commit; where the project allows none of it, a pull request merges another allowed way and its answer says so, a batch keeps each change's commit another allowed way or waits, and a merge past GitHub's branch rules is refused)".
+  The list of what that action changes gains, after `decisionCards`: "mergeMethod (the merge the project prefers for its pull requests and batches: squash, the default, or merge for a merge commit; under merge, where the project allows no merge commit, a pull request merges another allowed way and its answer says so, and a batch keeps each change's commit another allowed way or waits; a merge past GitHub's branch rules sends exactly the method or is refused)".
   It costs about 75 tokens where the action's line is served.
 - **A crewmate's merge past the rules names the project's method** (home: `check_change`'s `skipRules` parameter, `SKIP_RULES_DESCRIPTION`).
   Its `method` takes `squash` or `merge` where it took `squash` alone.

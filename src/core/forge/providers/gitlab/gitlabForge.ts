@@ -33,7 +33,8 @@ import { GitLabWorkflows } from "./workflows";
  * gitlab.com and on the person's own server, with the key the person made
  * there (`./signIn.ts`). A proposed change is a merge request onto the
  * default branch, named `!N`; its checks are the pipelines GitLab ran for
- * the change's head; putting it in is GitLab's squash merge, only while the
+ * the change's head; putting it in is GitLab's squash merge, or its merge
+ * without squash as the project's merges allow (`mergeWays`), only while the
  * merge request is still at the checked head (`sha`).
  *
  * The checks are read for one head, never for an earlier one, and never

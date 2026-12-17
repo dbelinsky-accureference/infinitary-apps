@@ -86,6 +86,18 @@ describe("the merges a GitHub project allows", () => {
     expect(calls.map((call) => call.path)).toEqual(["/repos/acme/meter"]);
   });
 
+  it("reads no merge commit under the branch's classic linear-history protection", async () => {
+    const { forge } = forgeAnswering(({ method, path }) => {
+      if (method !== "GET") return notFound();
+      if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
+      if (path === "/repos/acme/meter/rules/branches/main") return Response.json([]);
+      if (path === "/repos/acme/meter/branches/main/protection")
+        return Response.json({ required_linear_history: { enabled: true } });
+      return notFound();
+    });
+    expect(await forge.mergeWays()).toEqual({ squash: true, rebase: true, merge: false });
+  });
+
   it("narrows them by the rules of the branch the merge lands on when it is not the default", async () => {
     const { forge, calls } = forgeAnswering(({ method, path }) => {
       if (method !== "GET") return notFound();

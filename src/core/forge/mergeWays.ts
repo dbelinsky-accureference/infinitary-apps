@@ -3,7 +3,7 @@ import type { MergeMethod } from "@shared/mergeReview";
 import { type Forge, type ForgeChange, ForgeError, type ForgeRuleset } from "./forge";
 
 /**
- * The merges a project allows once its default branch's rules are counted
+ * The merges a project allows once the rules of the branch a merge lands on are counted
  * (docs/forge.md, "Batches of your own"): a rule set that lists merge
  * methods allows only those, and a linear history refuses a merge commit.
  * Read from the host's own answers; nothing is assumed allowed.
@@ -62,11 +62,6 @@ export function changeMergeWay(ways: MergeWays, method: MergeMethod): MergeWay |
   return undefined;
 }
 
-/**
- * The sentence a merge's answer adds when the project merges with merge
- * commits but its settings allowed none, so the change merged as `way`;
- * undefined otherwise.
- */
 export function preferredMethodWords(
   method: MergeMethod,
   way: MergeWay | undefined,

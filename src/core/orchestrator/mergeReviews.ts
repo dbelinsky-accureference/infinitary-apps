@@ -207,7 +207,8 @@ export class MergeReviews {
    * with the project's merge method, at the version the crewmate read. It is
    * stored only when something holds the pull request - a rule, or a failed
    * check - and GitHub says this sign-in may skip every rule set holding the
-   * default branch. The review names each rule and failed check; nothing is merged.
+   * branch it merges into. The review names each rule and failed check;
+   * nothing is merged.
    */
   async prepareSkipReview(
     taskId: string,

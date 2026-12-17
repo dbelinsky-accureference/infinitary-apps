@@ -242,24 +242,22 @@ describe("a merge on GitHub", () => {
   // docs/forge.md, "A merge past the branch rules".
   it("sends a merge past the rules with the project's merge method and an ordinary merge's words", async () => {
     const merged = () => ({ status: "merged", details: { sha: "merge01" } });
-    const ordinary = await stub(background(merged));
-    await ordinary.forge.putIn({ ...merging, body: "Keeps the meter." }, "feedbeef", "merge");
-    const skipping = await stub(background(merged));
-    await expect(
-      skipping.forge.putInSkippingRules(
-        { ...merging, body: "Keeps the meter." },
-        "feedbeef",
-        "merge",
-      ),
-    ).resolves.toEqual({ status: "merged", sha: "merge01" });
-    expect(ordinary.seen[0]?.body).toEqual({
+    const { forge, seen } = await stub(background(merged));
+    const change = { ...merging, body: "Keeps the meter." };
+    await forge.putIn(change, "feedbeef", "merge");
+    await expect(forge.putInSkippingRules(change, "feedbeef", "merge")).resolves.toEqual({
+      status: "merged",
+      sha: "merge01",
+    });
+    const [ordinary, skipping] = seen.filter((call) => call.method === "PUT");
+    expect(ordinary?.body).toEqual({
       sha: "feedbeef",
       merge_method: "merge",
       commit_title: "fix: meter",
       commit_message: "Keeps the meter.",
     });
-    expect(skipping.seen[0]?.body).toEqual({
-      ...(ordinary.seen[0]?.body as object),
+    expect(skipping?.body).toEqual({
+      ...(ordinary?.body as object),
       merge_action: "direct_merge",
       bypass_rules: true,
     });

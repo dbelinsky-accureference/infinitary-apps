@@ -1541,7 +1541,6 @@ export class Batches {
     const repo = this.options.repos.get(repoId);
     const forge = repo ? this.options.forgeFor(repo) : undefined;
     if (!forge?.mergeWays) return undefined;
-    // Onto the branch a batch lands on, as its merge reads them (`BatchMerges.ways`).
     const ways = await forge.mergeWays(repo?.workingBranch?.trim() || undefined);
     await this.write(repoId, (record) =>
       JSON.stringify(record.ways) === JSON.stringify(ways) ? record : { ...record, ways },

@@ -1299,8 +1299,8 @@ export class ChangeMerge {
    * What a merge past the rules would skip, read fresh: the pull request
    * must be able to merge but for its rules and checks, every check must
    * have finished, and GitHub must say this sign-in may skip every rule set
-   * holding the default branch, each allowing `method`, the project's merge
-   * method. Undefined text when it may; otherwise why not, in the host's words.
+   * holding the branch it merges into, each allowing `method`, the project's
+   * merge method. Undefined text when it may; otherwise why not, in the host's words.
    */
   async skipState(
     taskId: string,

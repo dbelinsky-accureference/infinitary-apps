@@ -55,9 +55,9 @@ import { BitbucketWorkflows } from "./workflows";
  * account (`./signIn.ts`). A proposed change is a pull request onto the
  * main branch, named `#N`; its checks are the build statuses on the
  * change's head, which every check service posts there, Bitbucket
- * Pipelines included; putting it in is Bitbucket's squash merge, or for
- * a batch of several its rebase merge or a merge commit, as the main
- * branch's merge strategies allow (`mergeWays`).
+ * Pipelines included; putting it in is the merge the project's merge
+ * method and the batch pick among those the destination branch's merge
+ * strategies allow (`mergeWays`): a squash, a rebase merge or a merge commit.
  *
  * Bitbucket's merge takes no version, so the app reads the branch just
  * before the merge and sends nothing if it moved; after the merge it reads

@@ -464,7 +464,8 @@ A run from source keeps its copy before a fork migration as before any other.
 Null on every existing project, which reads `squash`, so every project merges as before until the captain chooses.
 A value this build does not know reads `squash` (`mergeMethodOf`).
 `RepoRegistry` is the only writer; no published view reads the column.
-A merge review and a kept approval already saved `method: "squash"`, which stays valid and sends squash; a newer one may save `merge`.
+A merge review and a kept approval already saved `method: "squash"`, which stays valid; a newer one may save `merge`.
+A review that skips the rules sends exactly its saved method; an ordinary one reads the project's method and the merges it allows again right before it is sent (`wayToSend`).
 An older build refuses the profile on its migration history, so a saved review that skips the rules with a merge commit is never sent as a squash.
 Going back to a build without it means restoring a copy of the record from before this build first opened it, such as the one a run from source keeps ("A run from source"), never dropping the column and its migration's row: the saved reviews and cards would stay, and the older build would send a merge-commit review as a squash.
 

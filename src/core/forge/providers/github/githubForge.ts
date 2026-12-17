@@ -1161,19 +1161,34 @@ export class GitHubForge implements Forge {
     });
   }
 
-  /** The repository's own merge buttons, narrowed by the rules of `into`, else the default branch. */
+  /**
+   * The repository's own merge buttons, narrowed by the rule sets and the
+   * classic protection of `into`, else the default branch.
+   */
   async mergeWays(into?: string): Promise<MergeWays> {
     const { buttons, defaultBranch } = await this.repositoryMerges();
-    // A project with no rules, or a plan without them, answers none.
-    const rules = await this.branchRules(into ?? defaultBranch).catch((caught: unknown) => {
-      if (
-        caught instanceof ForgeError &&
-        (caught.failure === "permission" || caught.failure === "not-found")
-      )
-        return [] as ForgeRuleset[];
-      throw caught;
-    });
-    return waysUnderRules(buttons, rules);
+    const branch = into ?? defaultBranch;
+    // A project with no rules or protection, a plan without them, or a sign-in that may not
+    // read classic protection (it needs admin) answers none; GitHub's own refusal then stands.
+    const unread =
+      <T>(none: T) =>
+      (caught: unknown): T => {
+        if (
+          caught instanceof ForgeError &&
+          (caught.failure === "permission" || caught.failure === "not-found")
+        )
+          return none;
+        throw caught;
+      };
+    const [rules, protection] = await Promise.all([
+      this.branchRules(branch).catch(unread<ForgeRuleset[]>([])),
+      this.request(
+        "GET",
+        `${this.repoPath()}/branches/${branch.split("/").map(encodeURIComponent).join("/")}/protection`,
+      ).catch(unread(null)) as Promise<{ required_linear_history?: { enabled?: boolean } } | null>,
+    ]);
+    const ways = waysUnderRules(buttons, rules);
+    return protection?.required_linear_history?.enabled ? { ...ways, merge: false } : ways;
   }
 
   async mergeButtons(): Promise<MergeWays> {
