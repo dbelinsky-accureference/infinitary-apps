@@ -26339,7 +26339,6 @@ ${events}` : prompt;
     get mergeMethodTitle() {
       return settingsProjectsMergeMethod();
     },
-    /** A merge method's pill. */
     mergeMethodLabel: (method) => method === "merge" ? settingsProjectsMergeMethodMerge() : settingsProjectsMergeMethodSquash(),
     /** What the Merge method row says under its name for the chosen method. */
     mergeMethod: (method) => method === "merge" ? settingsProjectsMergeMethodMergeDescription() : settingsProjectsMergeMethodSquashDescription(),
