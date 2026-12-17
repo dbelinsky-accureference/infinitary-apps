@@ -143,7 +143,7 @@ check "... publishing the draft it left" "$commit Infinitary 0.8.19-alpha.8 publ
 check "... complete" ok "$(holds 8)"
 
 build 0.8.19-alpha.9
-check "packages that report another version are refused" "exit 1" "$(publish 10)"
+check "packages named for another version are refused" "exit 1" "$(publish 10)"
 check "... saying so" "fork-release: $work/linux holds no x64 Ubuntu package of 0.8.19-alpha.10." "$(said)"
 check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(published)"
 

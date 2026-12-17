@@ -106,8 +106,9 @@ case "${1:-}" in
     [[ -n "$tag" ]] || fail "$2 holds no stable tag."
     echo "$tag"
     ;;
-  # The fork's builds are alphas of the patch after their stable, so each
-  # run's build is newer than the last and older than upstream's next stable.
+  # The fork's builds are alphas of the patch after their stable, so each push
+  # to forge-patches, which never moves back to an older stable, publishes a
+  # build newer than the last.
   version)
     [[ $# -eq 3 ]] || fail "usage: fork-stable.sh version <revision> <run number>"
     [[ "$3" =~ ^[1-9][0-9]*$ ]] || fail "$3 is not a run number."

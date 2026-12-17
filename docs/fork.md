@@ -17,7 +17,7 @@ A patch stays small and on its own, so one upstream would want can be offered ba
 They are built as upstream builds a package to try, with the development release notes placeholder, but they report the fork's own version, which both workflows take as their `package_version` input.
 A fork build carries no release's notes, which upstream's release workflow alone makes (`docs/release-notes.md`).
 The version is an alpha of the patch after the newest upstream stable the commit holds, numbered by the run: `0.8.19-alpha.27` is run 27 on upstream's `v0.8.18` (`scripts/fork-stable.sh version <revision> <run number>`).
-So each run's build is newer than every earlier one.
+Since `forge-patches` never moves back to an older stable, each push to it builds a newer version than every push before it; a pull request's build follows its own branch's stable and is never published.
 A stable's `X.Y.Z` would read as one of upstream's releases, and the alpha shape is the only other one the app's update check reads, so a fork build follows the alpha channel and turns on what an alpha build turns on, such as the Observe pane (`docs/dev-observe.md`) and the freeze recorder (`docs/freeze-recorder.md`).
 It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` (`docs/linux-packages.md`, `docs/windows.md`), so the fork follows upstream's recipe with every stable it takes:
 
@@ -26,7 +26,8 @@ It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` 
 
 Both build with `--publish never`, and neither package is signed, so Windows warns on the installer's first run.
 A pull request's and a request's packages stay on the run as its `linux-packages` and `windows-installer` artifacts.
-A push to `forge-patches` also publishes a release of the fork tagged `releases/v<version>`, holding the run's x64 Ubuntu package and x64 Windows installer and their `SHA256SUMS` (`scripts/fork-release.sh`), and refuses packages that report another version.
+A push to `forge-patches` also publishes a release of the fork tagged `releases/v<version>`, holding the run's x64 Ubuntu package and x64 Windows installer and their `SHA256SUMS` (`scripts/fork-release.sh`).
+It takes only the packages named for the run's version, and each build checks that its package reports that version (`scripts/check-linux-package.sh`, and `windows.yml`'s check of the packed app).
 A run whose commit holds no stable tag the fork has fails before it builds.
 The release is drafted, filled and only then published, so a run stopped part-way leaves a draft, and re-running it completes that same release; re-running a run whose release is published changes nothing.
 
@@ -38,7 +39,7 @@ gh release download --repo <fork> --pattern '*-linux-amd64.deb' --dir /tmp/infin
 sudo apt install /tmp/infinitary/infinitary-*-linux-amd64.deb
 ```
 
-A fork build that reports `0.1.30` follows the stable channel, which the fork's feed never names, so it is offered nothing: install the newest once by hand, as above.
+A fork build that reports `0.1.30` follows the stable channel, which the fork's feed never names, so it is offered nothing until Settings → General → Update channel is set to Alpha, which offers it the newest fork build at once.
 
 Both builds carry `packaging/fork-release-source.json` as their release source (the `release_source` input), so the installed app looks for updates in the fork's own releases alone and never in upstream's download storage or Homebrew tap.
 It reads its builds file as `infinitary-builds.json` on the fork's release tagged `feeds`, and the downloads it names below `releases/v<version>/`, where the release's tag puts them.

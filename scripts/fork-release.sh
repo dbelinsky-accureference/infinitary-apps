@@ -19,8 +19,10 @@ repo=$1 version=$2 stable=$3 commit=$4 linux=$5 windows=$6
 (cd "$windows" && sha256sum --check --quiet <<< "$WINDOWS_SUMS") ||
   fail "the Windows installer does not match its build's SHA256SUMS."
 
-# Only packages that report the release's version: an installed copy offered
-# a version that reports another would be offered it again after installing it.
+# Only the packages named for the release's version, which each build checks
+# its package reports (scripts/check-linux-package.sh, windows.yml): an
+# installed copy offered a version that reports another would be offered it
+# again after installing it.
 deb="$linux/infinitary-$version-linux-amd64.deb"
 installer="$windows/Infinitary-$version-windows-x64-setup.exe"
 [[ -f "$deb" ]] || fail "$linux holds no x64 Ubuntu package of $version."
