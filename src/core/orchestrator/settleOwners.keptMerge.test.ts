@@ -481,7 +481,7 @@ describe("CrewSupervisor", () => {
     it("INF-1246 a project change during the last check cannot redirect the approved merge", async () => {
       const h = await continued();
       h.forge.duringChecks = () =>
-        h.repos.configure(h.tasks.get(h.taskId)!.repoId!, {
+        h.repos.configure(h.tasks.get(h.taskId)?.repoId ?? "", {
           origin: "https://github.com/o/another.git",
         });
       h.crewmate.finishPrompt();
@@ -668,12 +668,15 @@ describe("CrewSupervisor", () => {
         });
         const revised = story(h.taskId, 2, ["The meter keeps every reading across a restart."]);
         const shown = published(revised);
-        h.tasks.delivery.updateChangePresentation(h.taskId, (record) => ({
-          ...record!,
-          revisions: [...record!.revisions, revised],
-          publication: shown,
-          published: shown,
-        }));
+        h.tasks.delivery.updateChangePresentation(h.taskId, (record) => {
+          if (!record) throw new Error("the change has no story to revise");
+          return {
+            ...record,
+            revisions: [...record.revisions, revised],
+            publication: shown,
+            published: shown,
+          };
+        });
         h.forge.body = shown.region;
         h.supervisor.cardActions.act(h.card.id, "merge");
         await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));

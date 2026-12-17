@@ -1320,7 +1320,7 @@ describe("the captain's click on a pull request the task did not open, while Git
     forge.answers = answers;
     const harness = setup({ forge });
     await insertDirectPrTask(harness.tasks, harness.repos);
-    harness.repos.configure(harness.tasks.get("ab12cd34")!.repoId!, {
+    harness.repos.configure(harness.tasks.get("ab12cd34")?.repoId ?? "", {
       origin: "https://github.com/infinitary-labs/infinitary.git",
     });
     const review: MergeReview = {
