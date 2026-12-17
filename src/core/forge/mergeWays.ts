@@ -87,6 +87,7 @@ export function skipMethodRefusal(
   buttons: MergeWays | undefined,
   holding: readonly ForgeRuleset[],
 ): string | undefined {
+  // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
   const words = method === "merge" ? "merge commit" : "squash merge";
   if (buttons && !buttons[method])
     // i18n-exempt: served to the first mate in the rule-bypass answer, stays English

@@ -9,6 +9,7 @@
 export const FORK_MIGRATION_BASE = 1_000_000;
 
 export const FORK_MIGRATIONS: readonly string[] = [
+  // i18n-exempt: SQL, never shown to a person
   "ALTER TABLE repos ADD COLUMN merge_method TEXT",
 ];
 

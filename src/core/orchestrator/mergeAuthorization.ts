@@ -1453,6 +1453,7 @@ export const KEPT_APPROVAL_WORDS = {
  * skips them.
  */
 function skipMethodWords(method: MergeMethod): string {
+  // i18n-exempt: served to the first mate, never shown to a person
   return method === "merge" ? "a merge commit" : "squash";
 }
 

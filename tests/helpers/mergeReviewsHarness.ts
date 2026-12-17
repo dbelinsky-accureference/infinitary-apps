@@ -114,7 +114,10 @@ export async function onGitHub(
   const skipInput = ({
     headSha = HEAD,
     method = "squash",
-  }: { headSha?: string; method?: MergeMethod } = {}) => ({
+  }: {
+    headSha?: string;
+    method?: MergeMethod;
+  } = {}) => ({
     pull: 23,
     skipRules: { headSha, method },
   });

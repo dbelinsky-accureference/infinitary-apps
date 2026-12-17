@@ -278,6 +278,7 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
         dropViews(db);
         db.exec(migration);
         createViews(db);
+        // i18n-exempt: SQL, never shown to a person
         db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(version);
       })();
     });
