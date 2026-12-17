@@ -481,7 +481,7 @@ The Keychain's items are tied to the signing team, so each saved item asks once 
 ## Download storage
 
 `packaging/release-source.json` owns the production download origin and hidden download-page address.
-The origin may sit below a path, as a repository's release downloads do, and its `tap` names the Homebrew tap whose builds file a Linux or Windows copy, and a paired computer's download, read when download storage has none; a null `tap` leaves download storage the only source (`docs/fork.md`), and a file with no `tap`, as an older alpha's that a stable promotes, keeps `infinitary-labs/homebrew-tap`.
+The origin may sit below a path, as a repository's release downloads do, and its `tap` names the Homebrew tap whose builds file a Linux or Windows copy, and a paired computer's download, read when the builds file below the feeds has none or cannot be read; a null `tap` turns that fallback off, leaving the feeds the only source (`docs/fork.md`), and a file with no `tap`, as an older alpha's that a stable promotes, keeps `infinitary-labs/homebrew-tap`.
 The app reads its feeds below `feeds/` of the origin, or of the file's `feedBase` when it names one, an https address ending in `/`, and its downloads below the origin either way.
 The release workflows write their feeds below the origin alone, so a source that names a `feedBase` writes its own feeds there, as a fork's feed job does (`docs/fork.md`).
 `linux-packages.yml` and `windows.yml` build with another file of the source as their release source when a caller names one (`release_source`), as a fork's builds do.

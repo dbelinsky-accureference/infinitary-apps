@@ -16,6 +16,7 @@ import { hostEnv } from "../src/core/hostEnv";
 import { buildOfferFor, parseBuilds } from "../src/core/update/releaseBuilds";
 import { loadYamlFile, read, root } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
+import { baseEnv } from "./helpers/standInGh";
 
 const forkSource = JSON.parse(read("packaging/fork-release-source.json"));
 const repo: string = forkSource.repository;
@@ -103,7 +104,7 @@ let origin: string;
 let checkout: string;
 
 function git(cwd: string, ...args: string[]) {
-  const run = spawnSync("git", args, { cwd, encoding: "utf8", env: hostEnv() });
+  const run = spawnSync("git", args, { cwd, encoding: "utf8", env: baseEnv(work) });
   if (run.status !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr}`);
   return run.stdout.trim();
 }
@@ -113,7 +114,6 @@ function writeExecutable(path: string, text: string) {
   chmodSync(path, 0o755);
 }
 
-/** A clone of the fork as the feed job's checkout is: its origin, scripts and release source. */
 function cloneOfTheFork(name: string) {
   const dir = join(work, name);
   mkdirSync(dir);
@@ -153,7 +153,7 @@ function release(version: string, state: "published" | "draft", tag = `releases/
 }
 
 const stepEnv = (env: Record<string, string> = {}) => ({
-  ...hostEnv(),
+  ...baseEnv(work),
   PATH: `${bin}:${hostEnv().PATH}`,
   GH_RELEASES: releases,
   GITHUB_REPOSITORY: repo,
@@ -162,26 +162,32 @@ const stepEnv = (env: Record<string, string> = {}) => ({
 });
 
 // Run as the runner runs a step with no shell named: its script in a file, through bash -e.
-function feed(env: Record<string, string> = {}, cwd = checkout) {
+function feed(env: Record<string, string> = {}) {
   const run = spawnSync("bash", ["-e", join(work, "step.sh")], {
-    cwd,
+    cwd: checkout,
     encoding: "utf8",
     env: stepEnv(env),
   });
   return { status: run.status, said: run.stdout.trim(), complaint: run.stderr.trim() };
 }
 
-function published(): unknown {
-  const show = spawnSync("git", ["show", "fork-feed:feeds/infinitary-builds.json"], {
+/** The feed's bytes as raw.githubusercontent.com serves them at `revision`, or null. */
+function publishedText(revision = "fork-feed") {
+  const show = spawnSync("git", ["show", `${revision}:feeds/infinitary-builds.json`], {
     cwd: origin,
     encoding: "utf8",
-    env: hostEnv(),
+    env: baseEnv(work),
   });
-  return show.status === 0 ? JSON.parse(show.stdout) : null;
+  return show.status === 0 ? show.stdout : null;
 }
-const feedVersion = () =>
-  (published() as { channels: { alpha: { version: string } } } | null)?.channels.alpha.version;
-const feedHistory = () => git(origin, "log", "--format=%s", "fork-feed").split("\n");
+const published = (): unknown => JSON.parse(publishedText() ?? "null");
+const feedVersion = (revision = "fork-feed") =>
+  (
+    JSON.parse(publishedText(revision) ?? "null") as {
+      channels: { alpha: { version: string } };
+    } | null
+  )?.channels.alpha.version;
+const feedCommits = () => Number(git(origin, "rev-list", "--count", "fork-feed"));
 const branchFiles = () => git(origin, "ls-tree", "-r", "--name-only", "fork-feed").split("\n");
 const latest = () =>
   readdirSync(releases, { recursive: true, encoding: "utf8" })
@@ -238,16 +244,15 @@ describe("a fork's update feed", () => {
   it("moves to a newer published build and leaves one it already names", () => {
     release("0.8.19-alpha.9", "published");
     expect(feed().status).toBe(0);
+    const tip = git(origin, "rev-parse", "fork-feed");
     expect(feed()).toMatchObject({ status: 0, said: "The feed already names 0.8.19-alpha.9." });
-    expect(feedHistory()).toHaveLength(1);
+    expect(git(origin, "rev-parse", "fork-feed")).toBe(tip);
 
     release("0.8.20-alpha.3", "published");
     expect(feed()).toMatchObject({ status: 0, said: "The feed names 0.8.20-alpha.3." });
     expect(feedVersion()).toBe("0.8.20-alpha.3");
-    expect(feedHistory()).toEqual([
-      "Name 0.8.20-alpha.3 in the update feed",
-      "Name 0.8.19-alpha.9 in the update feed",
-    ]);
+    expect(feedVersion("fork-feed^")).toBe("0.8.19-alpha.9");
+    expect(feedCommits()).toBe(2);
     expect(latest()).toEqual(["releases/v0.8.20-alpha.3"]);
   });
 
@@ -271,10 +276,9 @@ cd "${rival}" && bash -e "${work}/step.sh" > /dev/null
     );
 
     expect(feed()).toMatchObject({ status: 0, said: "The feed already names 0.8.19-alpha.11." });
-    expect(feedHistory()).toEqual([
-      "Name 0.8.19-alpha.11 in the update feed",
-      "Name 0.8.19-alpha.9 in the update feed",
-    ]);
+    expect(feedVersion()).toBe("0.8.19-alpha.11");
+    expect(feedVersion("fork-feed^")).toBe("0.8.19-alpha.9");
+    expect(feedCommits()).toBe(2);
     expect(latest()).toEqual(["releases/v0.8.19-alpha.11"]);
   });
 
@@ -333,7 +337,6 @@ async function until(done: () => boolean) {
 }
 
 describe("a cancelled feed job", () => {
-  // A push holds at the fork's end while it receives the new feed.
   const holdPushes = () =>
     writeExecutable(
       join(origin, "hooks/pre-receive"),
@@ -373,9 +376,9 @@ done
   });
 });
 
-// curl, sudo and apt as the documented install calls them: curl serves each
-// address from SERVED, a file named by the address's sha256, and stops a
-// download part-way with exit 18 when CURL_PARTIAL names its address.
+// curl serves each address from SERVED, in a file named by the address's
+// sha256, and ends with its last byte missing, as curl's exit 18 does, when
+// CURL_PARTIAL names the address.
 const CURL = `#!/bin/bash
 output="" url=""
 while [[ $# -gt 0 ]]; do
@@ -388,12 +391,13 @@ while [[ $# -gt 0 ]]; do
 done
 file="$SERVED/$(printf %s "$url" | sha256sum | cut -c1-64)"
 [[ -f $file ]] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
+[[ -n $output ]] || output=/dev/stdout
 if [[ \${CURL_PARTIAL:-} == "$url" ]]; then
-  head -c 4 "$file" > "$output"
-  echo "curl: (18) end of response with bytes missing" >&2
+  head -c -1 "$file" > "$output"
+  echo "curl: (18) end of response with 1 bytes missing" >&2
   exit 18
 fi
-if [[ -n $output ]]; then cp "$file" "$output"; else cat "$file"; fi
+cat "$file" > "$output"
 `;
 
 describe("the documented Ubuntu install", () => {
@@ -407,6 +411,7 @@ describe("the documented Ubuntu install", () => {
   const serve = (url: string, bytes: string) => writeFileSync(join(served, sha256Of(url)), bytes);
   const deb = "infinitary-0.8.19-alpha.9-linux-amd64.deb";
   const debUrl = `https://github.com/${repo}/releases/download/releases/v0.8.19-alpha.9/${deb}`;
+  let feedUrl: string;
 
   beforeEach(async () => {
     served = join(work, "served");
@@ -418,7 +423,8 @@ describe("the documented Ubuntu install", () => {
     writeExecutable(join(bin, "apt"), `#!/bin/bash\necho "$*" >> "${installs}"\n`);
     release("0.8.19-alpha.9", "published");
     expect(feed().status).toBe(0);
-    serve((await forkRelease()).publicBuildsUrl, JSON.stringify(published()));
+    feedUrl = (await forkRelease()).publicBuildsUrl;
+    serve(feedUrl, publishedText() ?? "");
   });
 
   function install(env: Record<string, string> = {}) {
@@ -436,6 +442,12 @@ describe("the documented Ubuntu install", () => {
   it("installs the package the feed names once its bytes match the feed's sum", () => {
     serve(debUrl, deb);
     expect(install().installed).toEqual([`install ${installDir}/infinitary.deb`]);
+  });
+
+  // The feed ends in a newline, so the cut leaves JSON that still parses.
+  it("installs nothing when the feed's download stops part-way", () => {
+    serve(debUrl, deb);
+    expect(install({ CURL_PARTIAL: feedUrl }).installed).toEqual([]);
   });
 
   it("installs nothing when the package's download stops part-way", () => {

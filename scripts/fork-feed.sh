@@ -6,8 +6,9 @@
 #
 # Run in a clone of the fork that may push to its origin. The feed is
 # feeds/infinitary-builds.json, the only file on the branch whose raw address
-# is the release source's feedBase. A push moves that branch in one step, so
-# however a run ends, the branch holds the last feed or the new one.
+# is the release source's feedBase. Once the first run has made that branch,
+# a push moves it in one step, so however a later run ends, the branch holds
+# the last feed or the new one.
 set -euo pipefail
 
 fail() {
