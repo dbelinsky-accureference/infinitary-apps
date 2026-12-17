@@ -217,7 +217,7 @@ export class BatchMerges {
     // Every save below spreads `open`, so the waits for words stay off it once no member is
     // held; only waitForWords, which reads them from `record`, writes them back.
     const { waits, ...open } = followed.open as OpenBatch;
-    const ways = await this.ways(repo, forge);
+    const ways = await this.ways(repo, forge, change.base);
     // The read keeps the allowed merges on the saved record; this pass's copy carries them too.
     let record = ways ? { ...followed, ways } : followed;
     const way = ways
@@ -601,10 +601,14 @@ export class BatchMerges {
     return saved;
   }
 
-  /** The merges the project allows, read now within a pass and kept for Settings. */
-  private async ways(repo: RepoView, forge: Forge): Promise<MergeWays | undefined> {
+  /** The merges the project allows onto `into`, read now within a pass and kept for Settings. */
+  private async ways(
+    repo: RepoView,
+    forge: Forge,
+    into: string | undefined,
+  ): Promise<MergeWays | undefined> {
     if (!forge.mergeWays) return undefined;
-    const ways = await forge.mergeWays();
+    const ways = await forge.mergeWays(into);
     const record = this.host.record(repo.id);
     if (JSON.stringify(record.ways) !== JSON.stringify(ways))
       this.host.save(repo.id, { ...record, ways });

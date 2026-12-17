@@ -425,18 +425,18 @@ export class BitbucketForge implements Forge {
   }
 
   /**
-   * The merges the main branch allows, from its own merge strategies:
-   * a squash, a rebase merge (`rebase_merge`, which keeps each commit) or a
-   * merge commit. The fast-forward strategies are none of them, so a branch
+   * The merges `into` allows, else the main branch, from its own merge
+   * strategies: a squash, a rebase merge (`rebase_merge`, which keeps each
+   * commit) or a merge commit. The fast-forward strategies are none of them, so a branch
    * that allows only those allows no merge the app sends.
    */
-  async mergeWays(): Promise<MergeWays> {
-    const branch = await this.defaultBranch();
+  async mergeWays(into?: string): Promise<MergeWays> {
+    const branch = into ?? (await this.defaultBranch());
     const read = await this.read<{ merge_strategies?: unknown } | null>(
       `${this.repositoryPath()}/refs/branches/${encodeURIComponent(branch)}?fields=merge_strategies`,
     );
     const strategies = read?.merge_strategies;
-    if (!Array.isArray(strategies)) throw unreadableError(this.place, "the main branch's merges");
+    if (!Array.isArray(strategies)) throw unreadableError(this.place, `the ${into ?? "main"} branch's merges`);
     return {
       squash: strategies.includes(MERGE_STRATEGY.squash),
       rebase: strategies.includes(MERGE_STRATEGY.rebase),

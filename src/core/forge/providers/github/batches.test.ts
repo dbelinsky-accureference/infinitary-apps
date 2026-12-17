@@ -78,6 +78,19 @@ describe("the merges a GitHub project allows", () => {
     expect(calls.map((call) => call.path)).toContain("/repos/acme/meter/rules/branches/main");
   });
 
+  it("narrows them by the rules of the branch the merge lands on when it is not the default", async () => {
+    const { forge, calls } = forgeAnswering(({ method, path }) => {
+      if (method !== "GET") return notFound();
+      if (path === "/repos/acme/meter") return Response.json(REPOSITORY);
+      if (path === "/repos/acme/meter/rules/branches/main")
+        return Response.json([{ type: "required_linear_history", ruleset_id: 4410 }]);
+      if (path === "/repos/acme/meter/rules/branches/release") return Response.json([]);
+      return notFound();
+    });
+    expect(await forge.mergeWays("release")).toEqual({ squash: true, rebase: true, merge: true });
+    expect(calls.map((call) => call.path)).not.toContain("/repos/acme/meter/rules/branches/main");
+  });
+
   // Intent: a batch of several keeps one commit for each change (the approved
   // plan's piece 1), and a merge queue merges its own one way whatever the
   // request names (piece 5), so a queue that squashes allows no such merge.

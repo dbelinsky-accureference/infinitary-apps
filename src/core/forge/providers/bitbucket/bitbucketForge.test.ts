@@ -539,6 +539,14 @@ describe("a Bitbucket Cloud batch merge", () => {
     expect(await forge.mergeWays()).toEqual(ways);
   });
 
+  it("reads the strategies of the branch the merge lands on when it is not the main branch", async () => {
+    const { forge } = standIn({
+      [`GET ${REPO}/refs/branches/release?fields=merge_strategies`]: () =>
+        Response.json({ merge_strategies: ["merge_commit"] }),
+    });
+    expect(await forge.mergeWays("release")).toEqual({ squash: false, rebase: false, merge: true });
+  });
+
   it("assumes no merge when Bitbucket names no strategies", async () => {
     const { forge } = standIn({
       [MAIN]: () => Response.json({ mainbranch: { name: "main" } }),

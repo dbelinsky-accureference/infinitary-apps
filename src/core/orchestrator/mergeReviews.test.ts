@@ -1505,6 +1505,28 @@ describe("a project's merge method", () => {
     },
   );
 
+  it.each(["ordinary", "numbered"] as const)(
+    "the %s click reads the merges the pull request's own base allows, not the default branch's",
+    async (route) => {
+      const at = await onGitHub();
+      at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+      at.host.pull = openPull({ base: "release" });
+      if (at.forge.change) at.forge.change.base = "release";
+      Object.assign(at.forge, {
+        mergeWays: async (into?: string) =>
+          into === "release" ? EVERY_WAY : { squash: true, rebase: true, merge: false },
+      });
+      const sent = vi.spyOn(at.forge, "putIn");
+      const review = await at.prepare();
+      const result =
+        route === "ordinary"
+          ? await at.service.merges.merge(at.task.id)
+          : await at.service.reviews.mergeReview(at.task.id, review.id);
+      expect(result, result.text).toMatchObject({ ok: true });
+      expect(sent.mock.calls[0]?.[2]).toBe("merge");
+    },
+  );
+
   it("squashes first for a project that never chose, as before", async () => {
     const at = await onGitHub();
     Object.assign(at.forge, { mergeWays: async () => EVERY_WAY });
