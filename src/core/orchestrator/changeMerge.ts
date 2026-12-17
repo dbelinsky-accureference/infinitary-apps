@@ -1388,6 +1388,7 @@ export class ChangeMerge {
     if (refusing) {
       return {
         ok: false,
+        // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
         text: `the rule set ${refusing.name} allows no ${method === "merge" ? "merge commit" : "squash merge"}, the method this project's merges use.`,
         stop: "protected",
       };

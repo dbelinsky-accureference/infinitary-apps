@@ -222,6 +222,7 @@ export class MergeReviews {
     const { record, forge } = located;
     const method = mergeMethodOf(located.repo?.mergeMethod);
     if (skip.method !== method) {
+      // i18n-exempt: served to the first mate in the review refusal, stays English
       return `Merge review refused: this project's merges use ${method === "merge" ? "a merge commit" : "squash"}, so a merge that skips the branch rules sends ${method}. Name method ${method}.`;
     }
     const origin = forgeOf(located.repo?.origin);

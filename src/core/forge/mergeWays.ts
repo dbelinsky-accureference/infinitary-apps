@@ -72,5 +72,6 @@ export function preferredMethodWords(
   way: MergeWay | undefined,
 ): string | undefined {
   if (method !== "merge" || !way || way === "merge") return undefined;
+  // i18n-exempt: served to the first mate or crewmate in the merge answer, stays English
   return `It merged as ${way === "squash" ? "a squash" : "a rebase merge"}: the project allows no merge commit.`;
 }
