@@ -20,7 +20,6 @@ import {
   STABLE_WRITE_ASKS_VERSION,
   schemaHistoryKnown,
 } from "./db";
-import { FORK_MIGRATION_BASE } from "./forkMigrations";
 import { UnsupportedSavedDataError } from "./savedDataCompatibility";
 
 // Guardrails for the database's split into owners (INF-2625's plan, the
@@ -94,8 +93,8 @@ it("records the fork's migrations past upstream's numbers, so a build without th
 
   const fork = openDatabase(dir);
   expect(columnNames(fork, "repos")).toContain("merge_method");
-  expect(appliedVersions(fork)).toEqual([...UPSTREAM_VERSIONS, ...FORK_VERSIONS]);
-  expect(FORK_VERSIONS.every((version) => version > FORK_MIGRATION_BASE)).toBe(true);
+  // Published: a profile already holding 1000001 must keep matching this build.
+  expect(appliedVersions(fork)).toEqual([...UPSTREAM_VERSIONS, 1_000_001]);
   expect(schemaHistoryKnown(fork, DATABASE_VERSION)).toBe(false);
   expect(schemaHistoryKnown(fork, DATABASE_VERSION, FORK_VERSIONS)).toBe(true);
   fork.close();

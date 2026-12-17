@@ -152,7 +152,6 @@ describe("the copy a run from source keeps before it opens the person's record",
     openDatabase(dir, DATABASE_VERSION).close();
     recordPersistedFormat(dir);
     const kept = keepRecordBeforeSourceRun(dir, copyFileSync) as string;
-    // Upstream's build saves a task after the copy was kept.
     const upstream = openDatabase(dir, DATABASE_VERSION);
     seedTask(new TaskService({ db: upstream, strict: true }), {
       id: "upstream-task",
@@ -189,7 +188,6 @@ describe("the copy a run from source keeps before it opens the person's record",
     live.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(DATABASE_VERSION + 1);
     live.close();
     expect(keepRecordBeforeFork(dir, copyFileSync)).toBeNull();
-    // Upstream's run from source replaces its own copy with the record it is about to refuse.
     const upstreamCopy = join(dir, SOURCE_RUN_COPY_DIR);
     rmSync(upstreamCopy, { recursive: true, force: true });
     mkdirSync(upstreamCopy);

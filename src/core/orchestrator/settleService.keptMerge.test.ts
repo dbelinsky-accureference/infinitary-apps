@@ -84,7 +84,7 @@ describe("the guard a kept merge runs with", () => {
 
   // `sendMerge` sends the next allowed way once the host refused a merge commit outright,
   // in the same run: that refusal merged nothing, so the run's own attempt does not hold it.
-  it("lets a second way out in the same run once the host refused the first outright", async () => {
+  it("admits a second dispatch in the same run", async () => {
     const world = approved();
     const looked: (string | undefined)[] = [];
     world.merge = async (guard) => {

@@ -39,7 +39,6 @@ export const SOURCE_RUN_COPY_FILES = [
  */
 export const FORK_SOURCE_RUN_COPY_DIR = "before-fork-source-run";
 
-/** The migrations a database's history records; null when it cannot be read. */
 function appliedVersions(path: string): Set<number> | null {
   if (!existsSync(path)) return null;
   try {
