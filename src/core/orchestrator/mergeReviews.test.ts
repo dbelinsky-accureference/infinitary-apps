@@ -1578,4 +1578,26 @@ describe("a project's merge method", () => {
       skips: { rules: [{ ruleset: "main checks" }] },
     });
   });
+
+  it("refuses a merge past the rules whose method the repository's own merge buttons disable, before and at the click", async () => {
+    const at = await onGitHub();
+    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.host.pull = openPull({ readiness: "blocked" });
+    const buttons = { squash: true, rebase: true, merge: false };
+    Object.assign(at.forge, { mergeButtons: async () => buttons });
+    expect(
+      await at.service.checkTool.checkForCrew(at.task.id, at.skipInput({ method: "merge" })),
+    ).toBe(
+      "Merge review refused: the repository's settings on GitHub allow no merge commit, the method this project's merges use.",
+    );
+
+    buttons.merge = true;
+    const review = await at.prepareSkip("merge");
+    buttons.merge = false;
+    const merged = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(merged).toMatchObject({ ok: false });
+    expect(merged.text).toContain("allow no merge commit");
+    expect(at.putInSkippingRules).not.toHaveBeenCalled();
+    expect(at.reviews().find((item) => item.id === review.id)?.sent).toBeUndefined();
+  });
 });

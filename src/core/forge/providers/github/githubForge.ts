@@ -1163,6 +1163,24 @@ export class GitHubForge implements Forge {
 
   /** The repository's own merge buttons, narrowed by the rules of `into`, else the default branch. */
   async mergeWays(into?: string): Promise<MergeWays> {
+    const { buttons, defaultBranch } = await this.repositoryMerges();
+    // A project with no rules, or a plan without them, answers none.
+    const rules = await this.branchRules(into ?? defaultBranch).catch((caught: unknown) => {
+      if (
+        caught instanceof ForgeError &&
+        (caught.failure === "permission" || caught.failure === "not-found")
+      )
+        return [] as ForgeRuleset[];
+      throw caught;
+    });
+    return waysUnderRules(buttons, rules);
+  }
+
+  async mergeButtons(): Promise<MergeWays> {
+    return (await this.repositoryMerges()).buttons;
+  }
+
+  private async repositoryMerges(): Promise<{ buttons: MergeWays; defaultBranch: string }> {
     const repo = (await this.request("GET", this.repoPath())) as {
       default_branch?: string;
       allow_squash_merge?: boolean;
@@ -1180,23 +1198,14 @@ export class GitHubForge implements Forge {
         "permission",
         `${this.place} did not say which merges this project allows for this sign-in.`,
       );
-    // A project with no rules, or a plan without them, answers none.
-    const rules = await this.branchRules(into ?? repo.default_branch).catch((caught: unknown) => {
-      if (
-        caught instanceof ForgeError &&
-        (caught.failure === "permission" || caught.failure === "not-found")
-      )
-        return [] as ForgeRuleset[];
-      throw caught;
-    });
-    return waysUnderRules(
-      {
+    return {
+      buttons: {
         squash: repo.allow_squash_merge,
         merge: repo.allow_merge_commit,
         rebase: repo.allow_rebase_merge,
       },
-      rules,
-    );
+      defaultBranch: repo.default_branch,
+    };
   }
 
   checksReadRecord(): Promise<boolean> {

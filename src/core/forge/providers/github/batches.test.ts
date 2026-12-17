@@ -78,6 +78,14 @@ describe("the merges a GitHub project allows", () => {
     expect(calls.map((call) => call.path)).toContain("/repos/acme/meter/rules/branches/main");
   });
 
+  it("reads the repository's own merge buttons apart from any branch rule", async () => {
+    const { forge, calls } = projectWith({ allow_merge_commit: false }, [
+      { type: "pull_request", ruleset_id: 4410, parameters: { allowed_merge_methods: ["merge"] } },
+    ]);
+    expect(await forge.mergeButtons()).toEqual({ squash: true, rebase: true, merge: false });
+    expect(calls.map((call) => call.path)).toEqual(["/repos/acme/meter"]);
+  });
+
   it("narrows them by the rules of the branch the merge lands on when it is not the default", async () => {
     const { forge, calls } = forgeAnswering(({ method, path }) => {
       if (method !== "GET") return notFound();

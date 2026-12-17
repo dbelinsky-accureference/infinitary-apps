@@ -563,6 +563,11 @@ export interface Forge {
    */
   mergeWays?(into?: string): Promise<MergeWays>;
   /**
+   * The repository's own merge buttons, before any branch rule narrows
+   * them: a merge past the rules skips the rules, never these.
+   */
+  mergeButtons?(): Promise<MergeWays>;
+  /**
    * What the project still carries of the team queue the app once shipped,
    * read on its default branch (docs/forge.md, "A project that still
    * carries the team queue's files"). Nothing in the app reads those files

@@ -1,3 +1,4 @@
+import type { MergeWays } from "@shared/batches";
 import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { contributorDisclosureLine } from "@shared/contributorDisclosure";
 import { forgeOf, hasChangeRequests } from "@shared/forge";
@@ -1344,9 +1345,11 @@ export class ChangeMerge {
     };
     let checks: Awaited<ReturnType<Forge["checks"]>>;
     let sets: ForgeRuleset[];
+    let buttons: MergeWays | undefined;
     try {
       checks = await forge.checks(change);
       sets = forge.branchRules ? await forge.branchRules(pull.base) : [];
+      buttons = await forge.mergeButtons?.();
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       return {
@@ -1384,12 +1387,21 @@ export class ChangeMerge {
         stop: "protected",
       };
     }
+    const methodWords = method === "merge" ? "merge commit" : "squash merge";
+    if (buttons && !buttons[method]) {
+      return {
+        ok: false,
+        // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
+        text: `the repository's settings on ${place} allow no ${methodWords}, the method this project's merges use.`,
+        stop: "protected",
+      };
+    }
     const refusing = holding.find((set) => set.mergeMethods && !set.mergeMethods.includes(method));
     if (refusing) {
       return {
         ok: false,
         // i18n-exempt: served to the first mate in the rule-bypass answer, stays English
-        text: `the rule set ${refusing.name} allows no ${method === "merge" ? "merge commit" : "squash merge"}, the method this project's merges use.`,
+        text: `the rule set ${refusing.name} allows no ${methodWords}, the method this project's merges use.`,
         stop: "protected",
       };
     }
