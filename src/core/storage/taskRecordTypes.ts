@@ -7,7 +7,7 @@ import type {
 import type { CheckSnapshot, MainCheckEvidence } from "@shared/checkSnapshot";
 import type { HoldOverride } from "@shared/holds";
 import type { LiveValidation } from "@shared/liveValidation";
-import type { MergeReview } from "@shared/mergeReview";
+import type { MergeMethod, MergeReview } from "@shared/mergeReview";
 import type { CommittedPlacement } from "@shared/placement";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import type { RoundLines } from "@shared/provenance";
@@ -303,7 +303,12 @@ export type MergeAuthorization = {
     prNumber?: number;
     branch: string;
     delivery: "direct-pr";
-    method: "squash";
+    /**
+     * The merge method of the change's project at the click. The merge itself
+     * reads the project's method and the merges it allows again right before
+     * it is sent; an approval saved before the setting holds `squash`.
+     */
+    method: MergeMethod;
   };
   /** The head the captain approved: the one the merge card's checks read. */
   approvedHead: string;

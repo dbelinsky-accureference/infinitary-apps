@@ -9,7 +9,13 @@ import {
   type LocalPresentationDestination,
   type PresentationDestination,
 } from "@shared/presentationDestination";
-import { deliveryForRecord, opensPullRequest, type RepoView, reviewGateOn } from "@shared/repos";
+import {
+  deliveryForRecord,
+  mergeMethodOf,
+  opensPullRequest,
+  type RepoView,
+  reviewGateOn,
+} from "@shared/repos";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { branchWorkGoesInto } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
@@ -1322,6 +1328,7 @@ export class ChangePublication {
       reviewOf(
         forge,
         { host: origin.host, owner: origin.owner, name: origin.name },
+        mergeMethodOf(repo?.mergeMethod),
         { ...change, number: change.number, base },
         this.context.now(),
         elsewhere ? { repoId: elsewhere.id } : {},

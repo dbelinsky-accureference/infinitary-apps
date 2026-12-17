@@ -9,7 +9,7 @@ import {
   withCredit,
 } from "@shared/batches";
 import type { Said } from "@shared/i18n/said";
-import type { RepoView } from "@shared/repos";
+import { mergeMethodOf, type RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import {
   type Forge,
@@ -225,6 +225,7 @@ export class BatchMerges {
           ways,
           open.members.length,
           open.members.some((member) => member.fork !== undefined),
+          mergeMethodOf(repo.mergeMethod),
         )
       : undefined;
     // An outside pull request goes in only as a merge commit: once the project stops allowing

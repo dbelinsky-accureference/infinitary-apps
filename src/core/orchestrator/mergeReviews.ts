@@ -6,6 +6,7 @@ import { changeNumberLabel, forgeOf, hasChangeRequests } from "@shared/forge";
 import { changePageUrl } from "@shared/forgeKinds";
 import { fixedHoldWords, overridePasses } from "@shared/holds";
 import type { AbsentChecksDeclaration, MergeReview } from "@shared/mergeReview";
+import { mergeMethodOf } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import { NEVER_SENT_AGAIN } from "@shared/writeAsk";
 import { appTool } from "../axi/appToolWords";
@@ -22,7 +23,7 @@ import {
   isSignInForgeFailure,
   isTransientForgeFailure,
 } from "../forge";
-import { wayToSend } from "../forge/mergeWays";
+import { preferredMethodWords, wayToSend } from "../forge/mergeWays";
 import { requireNamed } from "../workspace/naming";
 import type { ChangeChecks } from "./changeChecks";
 import {
@@ -134,6 +135,7 @@ export class MergeReviews {
     const review = reviewOf(
       forge,
       { host: origin.host, owner: origin.owner, name: origin.name },
+      mergeMethodOf(located.repo?.mergeMethod),
       { ...pull, branch },
       this.context.now(),
       {
@@ -202,7 +204,7 @@ export class MergeReviews {
 
   /**
    * Prepare a merge past the branch rules (FI3-1571 piece 2): GitHub only,
-   * squash only, at the version the crewmate read. It is stored only when
+   * with the project's merge method, at the version the crewmate read. It is stored only when
    * something holds the pull request - a rule, or a failed check - and
    * GitHub says this sign-in may skip every rule set holding the default
    * branch. The review names each rule and failed check; nothing is merged.
@@ -215,12 +217,13 @@ export class MergeReviews {
     if (!Number.isInteger(number) || number < 1) {
       return "Merge review refused: pull must be the pull request's number.";
     }
-    if (skip.method !== "squash") {
-      return "Merge review refused: a merge that skips the branch rules uses squash only.";
-    }
     const located = this.context.locate(taskId, "check", "new-request");
     if ("said" in located) return located.said;
     const { record, forge } = located;
+    const method = mergeMethodOf(located.repo?.mergeMethod);
+    if (skip.method !== method) {
+      return `Merge review refused: this project's merges use ${method === "merge" ? "a merge commit" : "squash"}, so a merge that skips the branch rules sends ${method}. Name method ${method}.`;
+    }
     const origin = forgeOf(located.repo?.origin);
     if (
       forge.kind !== "github" ||
@@ -241,7 +244,7 @@ export class MergeReviews {
     );
     if ("said" in opened) return opened.said;
     const { pull, branch } = opened;
-    const read = await this.merges.skipState(taskId, forge, pull, projectOf(located));
+    const read = await this.merges.skipState(taskId, forge, pull, projectOf(located), method);
     if (!read.ok) return `Merge review refused: ${read.text}`;
     const { rules, failedChecks } = read;
     if (pull.readiness === "clean" && failedChecks.length === 0) {
@@ -250,6 +253,7 @@ export class MergeReviews {
     const review = reviewOf(
       forge,
       { host: origin.host, owner: origin.owner, name: origin.name },
+      method,
       { ...pull, branch },
       this.context.now(),
       { skips: { rules, failedChecks } },
@@ -453,7 +457,13 @@ export class MergeReviews {
     }));
     if (!reread.ok) return reread;
     const { pull } = reread;
-    const state = await this.merges.skipState(taskId, forge, pull, projectOf(located));
+    const state = await this.merges.skipState(
+      taskId,
+      forge,
+      pull,
+      projectOf(located),
+      review.method,
+    );
     if (!state.ok) return state;
     const named = new Set(
       (review.skips?.rules ?? []).map((rule) => `${rule.ruleset}\u0000${rule.rule}`),
@@ -624,6 +634,7 @@ export class MergeReviews {
       const result = await (forge.putInSkippingRules as NonNullable<Forge["putInSkippingRules"]>)(
         change,
         review.headSha,
+        review.method,
       );
       if (result.status === "merged") return confirmed(result.sha);
       if (result.status === "unknown") return unknown(result.message);
@@ -978,7 +989,8 @@ export class MergeReviews {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, change, "squash");
+      const method = mergeMethodOf("said" in located ? undefined : located.repo?.mergeMethod);
+      const way = await wayToSend(forge, change, method);
       const leaving = atDispatch(
         forge,
         guard,
@@ -991,7 +1003,9 @@ export class MergeReviews {
         ? await forge.putIn(change, candidate.headSha, way, leaving)
         : await forge.putIn(change, candidate.headSha, way);
       if (sent?.queued) return hostQueued(forge, change);
-      return merged(sent?.sha, sent?.mergedHead);
+      const done = merged(sent?.sha, sent?.mergedHead);
+      const told = preferredMethodWords(method, way);
+      return told ? { ...done, text: `${done.text} ${told}` } : done;
     } catch (caught) {
       if (caught instanceof MergeWithdrawn)
         return {

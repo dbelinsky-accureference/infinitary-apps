@@ -190,7 +190,7 @@ describe("approved fork contribution route on GitHub", () => {
     await expect(forge.putIn(change, head, "squash")).rejects.toMatchObject({
       failure: "permission",
     });
-    await expect(forge.putInSkippingRules(change, head)).rejects.toMatchObject({
+    await expect(forge.putInSkippingRules(change, head, "squash")).rejects.toMatchObject({
       failure: "permission",
     });
     expect(calls).toEqual([]);

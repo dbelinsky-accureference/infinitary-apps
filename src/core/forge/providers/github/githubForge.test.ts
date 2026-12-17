@@ -894,7 +894,7 @@ describe("GitHubForge", () => {
       squashMessage,
     };
     await forge.putIn(change, change.headSha, "squash");
-    await forge.putInSkippingRules(change, change.headSha);
+    await forge.putInSkippingRules(change, change.headSha, "squash");
     expect(seen).toHaveLength(2);
     for (const request of seen)
       expect(request.body).toMatchObject({

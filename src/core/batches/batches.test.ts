@@ -588,6 +588,24 @@ describe("merging a batch of several", () => {
     expect(home.place(EXPORT)).toMatchObject({ state: "merged", receipt: { sha: written[1] } });
   });
 
+  // Intent: a project whose merge method is a merge commit takes one for its batch wherever
+  // the project allows it, a rebase merge being allowed too, and finishes as a merge commit does.
+  it("merges with a merge commit first for a project that merges with merge commits", async () => {
+    const home = setup();
+    home.repos.configure(REPO, { mergeMethod: "merge" });
+    home.approve(PARSER);
+    home.approve(EXPORT);
+    await home.pass();
+    const written = home.open().members.map((member) => member.commit);
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.way)).toEqual(["merge"]);
+    expect(home.place(PARSER)).toMatchObject({ state: "merged", receipt: { sha: written[0] } });
+    expect(home.place(EXPORT)).toMatchObject({ state: "merged", receipt: { sha: written[1] } });
+    expect(home.heard.settled).toEqual([["t-parser", "t-export"]]);
+  });
+
   // Intent: INF-7279's approved plan, "If merge commits stop being allowed before the batch merges,
   // the combine leaves the outside change out and its kept approval merges it alone".
   it("combines again without an outside pull request once the project stops allowing merge commits, and merges the rest", async () => {

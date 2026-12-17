@@ -3,6 +3,7 @@ import type { ForgeCheckState } from "@shared/checkSnapshot";
 import type { ForgeKind } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
 import type { ForgeProject } from "@shared/forges";
+import type { MergeMethod } from "@shared/mergeReview";
 import type { PresentationDestination } from "@shared/presentationDestination";
 import type { ForgeApi } from "./api";
 import type { ForgeAttachments } from "./attachments";
@@ -640,11 +641,16 @@ export interface Forge {
    */
   reviewRequired?(branch: string): Promise<boolean>;
   /**
-   * Merge the change with squash past the rules this sign-in may skip, only
-   * while its head is still `headSha`, and read the result. Sent once and
-   * never retried; only the captain's click on its card calls it.
+   * Merge the change past the rules this sign-in may skip with `method`,
+   * the project's merge method its review recorded, only while its head is
+   * still `headSha`, and read the result. Sent once and never retried; only
+   * the captain's click on its card calls it.
    */
-  putInSkippingRules?(change: ForgeChange, headSha: string): Promise<ForgeSkipMerge>;
+  putInSkippingRules?(
+    change: ForgeChange,
+    headSha: string,
+    method: MergeMethod,
+  ): Promise<ForgeSkipMerge>;
   close(change: ForgeChange): Promise<void>;
   /** How the change is named on a surface: `#N`, `!N`, or the branch where it has no number. */
   label(change: ForgeChange): string;

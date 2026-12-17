@@ -1,3 +1,4 @@
+import type { MergeWays } from "@shared/batches";
 import type { ChangePresentationDraft } from "@shared/changePresentation";
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import { fixedHoldWords } from "@shared/holds";
@@ -682,12 +683,9 @@ describe("preparing a merge past the branch rules (FI3-1571 piece 2)", () => {
     expect(
       await service.checkTool.checkForCrew(task.id, { pull: 0, skipRules: skipInput().skipRules }),
     ).toBe("Merge review refused: pull must be the pull request's number.");
-    expect(
-      await ask({
-        pull: 23,
-        skipRules: { headSha: HEAD, method: "merge" as unknown as "squash" },
-      }),
-    ).toBe("Merge review refused: a merge that skips the branch rules uses squash only.");
+    expect(await ask(skipInput({ method: "merge" }))).toBe(
+      "Merge review refused: this project's merges use squash, so a merge that skips the branch rules sends squash. Name method squash.",
+    );
     expect(await ask(skipInput({ headSha: MERGED }))).toBe(
       `Merge review refused: pull request 23 is at ${HEAD}, not the version you named (${MERGED}). Read it again and prepare the review at the version you mean.`,
     );
@@ -718,7 +716,7 @@ describe("preparing a merge past the branch rules (FI3-1571 piece 2)", () => {
     }
     host.rules = [{ ...SKIPPABLE, rules: ["pull_request"], mergeMethods: ["merge", "rebase"] }];
     expect(await ask()).toBe(
-      "Merge review refused: the rule set main checks allows no squash merge, the one method the app sends.",
+      "Merge review refused: the rule set main checks allows no squash merge, the method this project's merges use.",
     );
     for (const readiness of ["blocked", "behind"] as const) {
       host.rules = [];
@@ -1473,5 +1471,89 @@ describe('a review\'s click on a host whose merge names no version (docs/forge.m
     expect(outcome.text).toContain(newer);
     expect(outcome.line).toContain("#23");
     expect(reviews().find((item) => item.id === review.id)?.receipt?.head).toBe(newer);
+  });
+});
+
+// Intent: a project's merge method (squash first by default, or a merge commit first) reaches
+// the captain's merge click, and the merge past the branch rules sends exactly the project's method.
+describe("a project's merge method", () => {
+  const EVERY_WAY: MergeWays = { squash: true, rebase: true, merge: true };
+
+  it.each(["ordinary", "numbered"] as const)(
+    "the %s click on a merge-commit project sends a merge commit, and a squash that says so where none is allowed",
+    async (route) => {
+      for (const [ways, way, told] of [
+        [EVERY_WAY, "merge", false],
+        [{ squash: true, rebase: true, merge: false }, "squash", true],
+      ] as const) {
+        const at = await onGitHub();
+        at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+        Object.assign(at.forge, { mergeWays: async () => ways });
+        const sent = vi.spyOn(at.forge, "putIn");
+        const review = await at.prepare();
+        const result =
+          route === "ordinary"
+            ? await at.service.merges.merge(at.task.id)
+            : await at.service.reviews.mergeReview(at.task.id, review.id);
+        expect(result, result.text).toMatchObject({ ok: true });
+        expect(sent).toHaveBeenCalledTimes(1);
+        expect(sent.mock.calls[0]?.[2]).toBe(way);
+        expect(
+          result.text.includes("It merged as a squash: the project allows no merge commit."),
+        ).toBe(told);
+      }
+    },
+  );
+
+  it("squashes first for a project that never chose, as before", async () => {
+    const at = await onGitHub();
+    Object.assign(at.forge, { mergeWays: async () => EVERY_WAY });
+    const sent = vi.spyOn(at.forge, "putIn");
+    const review = await at.prepare();
+    expect(review.method).toBe("squash");
+    const result = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(result, result.text).toMatchObject({ ok: true });
+    expect(sent.mock.calls[0]?.[2]).toBe("squash");
+    expect(result.text).not.toContain("It merged as");
+  });
+
+  it("records a merge past the rules on a merge-commit project with its method, and the click sends it", async () => {
+    const at = await onGitHub();
+    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.host.pull = openPull({ readiness: "blocked" });
+    const review = await at.prepareSkip("merge");
+    expect(review.method).toBe("merge");
+    const merged = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(merged, merged.text).toMatchObject({ ok: true });
+    expect(at.putInSkippingRules).toHaveBeenCalledTimes(1);
+    expect(at.putInSkippingRules.mock.calls[0]?.[2]).toBe("merge");
+  });
+
+  it("refuses a merge past the rules that names a method other than the project's, naming the one that passes", async () => {
+    const at = await onGitHub();
+    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.host.pull = openPull({ readiness: "blocked" });
+    expect(await at.service.checkTool.checkForCrew(at.task.id, at.skipInput())).toBe(
+      "Merge review refused: this project's merges use a merge commit, so a merge that skips the branch rules sends merge. Name method merge.",
+    );
+    expect(at.reviews().some((review) => review.skips)).toBe(false);
+  });
+
+  it("weighs a merge-commit project's merge past the rules against each holding rule set's merge methods", async () => {
+    const at = await onGitHub();
+    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.host.pull = openPull({ readiness: "blocked" });
+    at.host.rules = [{ ...SKIPPABLE, mergeMethods: ["squash", "rebase"] }];
+    expect(
+      await at.service.checkTool.checkForCrew(at.task.id, at.skipInput({ method: "merge" })),
+    ).toBe(
+      "Merge review refused: the rule set main checks allows no merge commit, the method this project's merges use.",
+    );
+    at.host.rules = [{ ...SKIPPABLE, mergeMethods: ["merge"] }];
+    const review = await at.prepareSkip("merge");
+    expect(review).toMatchObject({
+      method: "merge",
+      skips: { rules: [{ ruleset: "main checks" }] },
+    });
   });
 });

@@ -3,7 +3,7 @@ import { removalAnswer } from "@shared/checkRepair";
 import { failedBatch } from "@shared/checkSnapshot";
 import { hasChangeRequests } from "@shared/forge";
 import { said, saidLine } from "@shared/i18n/said";
-import { deliveryForRecord, opensPullRequest, ownsBatches } from "@shared/repos";
+import { deliveryForRecord, mergeMethodOf, opensPullRequest, ownsBatches } from "@shared/repos";
 import { forgeLocationOf } from "../forge";
 import { currentChange } from "../storage/changeProjection";
 import type {
@@ -607,7 +607,7 @@ export class KeptApproval {
         branch:
           review?.branch ?? pull?.branch ?? currentChange(record.delivery, record.branch).branch,
         delivery: "direct-pr",
-        method: "squash",
+        method: mergeMethodOf((review ? reviewRepo : targetRepo)?.mergeMethod),
       },
       ...(boundReview ? { review: boundReview } : {}),
       ...(declared.after ? { after: declared.after } : {}),

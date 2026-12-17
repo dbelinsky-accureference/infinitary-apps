@@ -5,6 +5,7 @@ import { fixedHoldWords, overridePasses, softHoldWords } from "@shared/holds";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import {
   isForkReview,
+  type MergeMethod,
   type MergeReview,
   mergeRuleWords,
   type SkippedRule,
@@ -16,7 +17,7 @@ import {
   samePresentationDestination,
 } from "@shared/presentationDestination";
 import { type KeptPullReview, type PullReview, reviewHolds, reviewWho } from "@shared/pullReview";
-import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import { deliveryForRecord, mergeMethodOf, opensPullRequest, type RepoView } from "@shared/repos";
 import { branchWorkGoesInto, resolvedWorkBranch } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
 import { loopNotePlain } from "../batches/line";
@@ -37,7 +38,7 @@ import {
   isTransientForgeFailure,
   messageWithoutPresentation,
 } from "../forge";
-import { wayToSend } from "../forge/mergeWays";
+import { preferredMethodWords, wayToSend } from "../forge/mergeWays";
 import { currentChange } from "../storage/changeProjection";
 import type { QueueApprovalRemoval, TaskRecord } from "../storage/taskRecords";
 import { requireNamed } from "../workspace/naming";
@@ -499,7 +500,8 @@ export class ChangeMerge {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, publishedChange, "squash");
+      const method = mergeMethodOf(repo?.mergeMethod);
+      const way = await wayToSend(forge, publishedChange, method);
       const held = guard?.held?.();
       if (held) return { ok: false, text: `Cannot merge yet: ${held}.`, stop: "guidance" };
       const leaving = atDispatch(
@@ -518,9 +520,12 @@ export class ChangeMerge {
       // push between the app's read and the merge went in too, is told, and
       // the receipt names the version that merged.
       const newer = otherMerged(change.headSha, receipt?.mergedHead);
+      const done = this.putInText(taskId, forge, change, newer, skippedReview);
+      const told = preferredMethodWords(method, way);
       return {
         ok: true,
-        ...this.putInText(taskId, forge, change, newer, skippedReview),
+        ...done,
+        ...(told ? { text: `${done.text} ${told}` } : {}),
         ...(guard
           ? {
               receipt: {
@@ -1291,14 +1296,15 @@ export class ChangeMerge {
    * What a merge past the rules would skip, read fresh: the pull request
    * must be able to merge but for its rules and checks, every check must
    * have finished, and GitHub must say this sign-in may skip every rule set
-   * holding the default branch, with squash allowed. Undefined text when it
-   * may; otherwise why not, in the host's words.
+   * holding the default branch, each allowing `method`, the project's merge
+   * method. Undefined text when it may; otherwise why not, in the host's words.
    */
   async skipState(
     taskId: string,
     forge: Forge,
     pull: ForgePull,
     project: { project?: string },
+    method: MergeMethod,
   ): Promise<
     | { ok: true; rules: SkippedRule[]; failedChecks: string[] }
     | { ok: false; text: string; stop?: MergeStop }
@@ -1378,13 +1384,11 @@ export class ChangeMerge {
         stop: "protected",
       };
     }
-    const noSquash = holding.find(
-      (set) => set.mergeMethods && !set.mergeMethods.includes("squash"),
-    );
-    if (noSquash) {
+    const refusing = holding.find((set) => set.mergeMethods && !set.mergeMethods.includes(method));
+    if (refusing) {
       return {
         ok: false,
-        text: `the rule set ${noSquash.name} allows no squash merge, the one method the app sends.`,
+        text: `the rule set ${refusing.name} allows no ${method === "merge" ? "merge commit" : "squash merge"}, the method this project's merges use.`,
         stop: "protected",
       };
     }
@@ -1456,7 +1460,13 @@ export class ChangeMerge {
       const pull = await forge.pull(number);
       if (pull.state !== "open" || pull.merged || pull.headSha !== head) return undefined;
       if (!branchInProject(pull, `${origin.owner}/${origin.name}`)) return undefined;
-      const state = await this.skipState(taskId, forge, pull, projectOf(located));
+      const state = await this.skipState(
+        taskId,
+        forge,
+        pull,
+        projectOf(located),
+        mergeMethodOf(located.repo?.mergeMethod),
+      );
       if (state.ok) return state.rules.length ? { may: true, rules: state.rules } : undefined;
       return state.stop === "protected" ? { may: false, why: state.text } : undefined;
     } catch {

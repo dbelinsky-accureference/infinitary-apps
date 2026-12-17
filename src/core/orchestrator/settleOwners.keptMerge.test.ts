@@ -233,6 +233,18 @@ describe("CrewSupervisor", () => {
       return h;
     }
 
+    // A project's merge method: the kept approval names the method its project's merges use at the click.
+    it("keeps the project's merge method on the approval the click keeps", async () => {
+      const h = await approved({ referenced: true });
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
+      h.repos.configure(repoId, { mergeMethod: "merge" });
+      h.forge.readiness = "conflict";
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(() => expect(h.authorization()?.waiting?.on).toBe("conflict"));
+      expect(h.authorization()?.target.method).toBe("merge");
+    });
+
     it("INF-1246 follows a continued PR's current checks and merges its accepted repair once without closing the task", async () => {
       const h = await continued();
       h.forge.headSha = REPAIRED;

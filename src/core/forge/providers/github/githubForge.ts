@@ -3,6 +3,7 @@ import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { settingFrom } from "@shared/envSettings";
 import { branchComparePage, forgePlace, GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
+import type { MergeMethod } from "@shared/mergeReview";
 import type { PullReviewer } from "@shared/pullReview";
 import type { NamingRule } from "../../../../shared/runbooks";
 import { requestAbort } from "../../../session/requestLimit";
@@ -626,23 +627,7 @@ export class GitHubForge implements Forge {
         true,
       );
     const path = `${this.repoPath()}/pulls/${numbered(change)}/merge`;
-    // `sha` is GitHub's "match head commit" guard: the merge is refused if
-    // the change moved on after its checks were read.
-    const body = {
-      sha: headSha,
-      merge_method: way,
-      // A rebase merge writes no commit of its own: each change keeps its own.
-      ...(way === "rebase"
-        ? {}
-        : {
-            commit_title: requireNamed(
-              change.title ?? "",
-              "pull request title",
-              this.options.namingRule?.() ?? null,
-            ),
-            commit_message: change.squashMessage ?? change.body ?? "",
-          }),
-    };
+    const body = this.mergeBody(change, headSha, way);
     const first = await this.asyncMerge(`${path}-async`, body, {
       ordinary: true,
       direct: () => this.putInDirect(change, path, body),
@@ -676,6 +661,29 @@ export class GitHubForge implements Forge {
       "transient",
       `${this.place} had not finished merging ${this.label(change)} when the app stopped reading`,
     );
+  }
+
+  /**
+   * What a merge sends GitHub, the same for an ordinary merge and one past
+   * the rules: `sha` is GitHub's "match head commit" guard, so the merge is
+   * refused if the change moved on after its checks were read.
+   */
+  private mergeBody(change: ForgeChange, headSha: string, way: MergeWay) {
+    return {
+      sha: headSha,
+      merge_method: way,
+      // A rebase merge writes no commit of its own: each change keeps its own.
+      ...(way === "rebase"
+        ? {}
+        : {
+            commit_title: requireNamed(
+              change.title ?? "",
+              "pull request title",
+              this.options.namingRule?.() ?? null,
+            ),
+            commit_message: change.squashMessage ?? change.body ?? "",
+          }),
+    };
   }
 
   /** The direct merge (`PUT .../merge`), for a GitHub without the asynchronous one. */
@@ -1109,26 +1117,24 @@ export class GitHubForge implements Forge {
   }
 
   /**
-   * GitHub's asynchronous merge (`PUT .../merge-async`) with squash, the
-   * version guard, a direct merge and `bypass_rules`, then its result by
-   * the id GitHub returns. Sent once: a result the app could not read in
-   * time is unknown, never a reason to send again.
+   * GitHub's asynchronous merge (`PUT .../merge-async`) with the project's
+   * merge method, the version guard and commit words an ordinary merge
+   * sends, plus a direct merge and `bypass_rules`, then its result by the
+   * id GitHub returns. Sent once: a result the app could not read in time
+   * is unknown, never a reason to send again.
    */
-  async putInSkippingRules(change: ForgeChange, headSha: string): Promise<ForgeSkipMerge> {
+  async putInSkippingRules(
+    change: ForgeChange,
+    headSha: string,
+    method: MergeMethod,
+  ): Promise<ForgeSkipMerge> {
     this.requireMaintainer();
     const reading = await this.asyncMerge(
       `${this.repoPath()}/pulls/${numbered(change)}/merge-async`,
       {
-        sha: headSha,
-        merge_method: "squash",
+        ...this.mergeBody(change, headSha, method),
         merge_action: "direct_merge",
         bypass_rules: true,
-        commit_title: requireNamed(
-          change.title ?? "",
-          "pull request title",
-          this.options.namingRule?.() ?? null,
-        ),
-        commit_message: change.squashMessage ?? change.body ?? "",
       },
     );
     const message = reading?.details?.message ?? "";

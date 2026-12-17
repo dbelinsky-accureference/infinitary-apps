@@ -66,6 +66,12 @@ export type MergeReview = {
   headRepoId?: number;
   base: string;
   branch: string;
+  /**
+   * The merge method of the project the pull request is in when it was
+   * reviewed. A review that skips the rules sends exactly it; an ordinary
+   * review's click reads the project's method and the merges it allows
+   * again (`wayToSend`). A review saved before the setting holds `squash`.
+   */
   method: MergeMethod;
   title: string;
   absentChecks?: AbsentChecksDeclaration;
@@ -84,9 +90,9 @@ export type MergeReview = {
    */
   approval?: { head: string; at: number; outcome?: "sent" | "failed" | "unknown" };
   /**
-   * A merge past the branch rules (FI3-1571 piece 2): GitHub only, squash
-   * only. The card names every rule it may skip and every failed check;
-   * only the captain's click on that card sends it.
+   * A merge past the branch rules (FI3-1571 piece 2): GitHub only, with the
+   * project's merge method (`method`). The card names every rule it may skip
+   * and every failed check; only the captain's click on that card sends it.
    */
   skips?: MergeSkips;
   /**
