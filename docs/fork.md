@@ -14,8 +14,7 @@ A patch stays small and on its own, so one upstream would want can be offered ba
 ## The builds
 
 `fork-builds.yml` runs on every pull request into `forge-patches`, on every push to `forge-patches`, and on request.
-They are built as upstream builds a package to try, with the development release notes placeholder, but they report the fork's own version, which both workflows take as their `package_version` input.
-A fork build carries no release's notes, which upstream's release workflow alone makes (`docs/release-notes.md`).
+They are built as upstream builds a package to try, reporting the fork's own version, which both workflows take as their `package_version` input, and carrying the development release notes placeholder, since upstream's release workflow alone makes a release's notes (`docs/release-notes.md`).
 The version is an alpha of the patch after the newest upstream stable the commit holds, numbered by the run: `0.8.19-alpha.27` is run 27 on upstream's `v0.8.18` (`scripts/fork-stable.sh version <revision> <run number>`).
 Since `forge-patches` never moves back to an older stable, each push to it builds a newer version than every push before it; a pull request's build follows the stable of the merge commit GitHub tests, the pull request merged into `forge-patches`, and is never published.
 A stable's `X.Y.Z` would read as one of upstream's releases, and the alpha shape is the only other one the app's update check reads, so a fork build's update channel is Alpha unless one was chosen under Settings → General → Update channel, a choice every later version keeps, and a fork build turns on what an alpha build turns on, such as the Observe pane (`docs/dev-observe.md`) and the freeze recorder (`docs/freeze-recorder.md`).
@@ -31,12 +30,15 @@ It takes only the packages named for the run's version, and each build checks th
 A run whose commit holds no stable tag the fork has fails before it builds.
 The release is drafted, filled and only then published, so a run stopped part-way leaves a draft, and re-running it completes that same release; re-running a run whose release is published changes nothing.
 
-To install the newest on Ubuntu 24.04:
+To install the build the fork's feed offers on Ubuntu 24.04, with `curl` and `jq` installed:
 
 ```sh
-rm -rf /tmp/infinitary
-gh release download --repo <fork> --pattern '*-linux-amd64.deb' --dir /tmp/infinitary
-sudo apt install /tmp/infinitary/infinitary-*-linux-amd64.deb
+deb=$(curl -fsSL https://github.com/<fork>/releases/download/feeds/infinitary-builds.json |
+  jq -r '.channels.alpha.systems.linux.x64.deb | "\(.sha256) \(.url)"')
+rm -rf /tmp/infinitary && mkdir /tmp/infinitary
+curl -fL --output /tmp/infinitary/infinitary.deb "${deb#* }"
+echo "${deb%% *}  /tmp/infinitary/infinitary.deb" | sha256sum -c
+sudo apt install /tmp/infinitary/infinitary.deb
 ```
 
 A fork build that reports `0.1.30` is on Stable unless Alpha was chosen.
@@ -49,7 +51,8 @@ It reads its builds file as `infinitary-builds.json` on the fork's release tagge
 After each release, the run's `feed` job points that file's alpha channel at the newest published release, with its x64 Ubuntu package and x64 Windows installer and their sums (`scripts/fork-feed.sh`), so an installed x64 `.deb` or Windows fork build offers and installs the fork's next build.
 Any other fork package, such as an arm64 `.deb` from a run's artifacts, is told the newer version exists but offered nothing to install.
 The job names the newest release published by then, whichever run it belongs to, and runs one at a time, so runs that finish out of order still leave the feed on the newest.
-The job also marks the release it names as the fork's Latest, which a release never takes when it is published, so `gh release download` without a tag reads the build an installed copy is offered.
+It uploads the new file under another name and renames it into place, so the last feed stays readable until its replacement is whole, and a run cancelled or failing after removing the last feed renames its replacement first; only a run killed between those two calls leaves no feed until the next run.
+Once the feed is in place, the job marks the release it names as the fork's Latest on the releases page, which a release never takes when it is published.
 Its `repository` is the fork, so Send Feedback files on the fork's own issues.
 It sets `activeMarks` to false, so an installed fork build sends no active mark with its update check and Settings → General → Sharing names no one it goes to (`docs/sharing.md`, "The update check's active mark").
 
