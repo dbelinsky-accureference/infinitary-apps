@@ -1,4 +1,5 @@
 import { inLanguage } from "@shared/i18n/current";
+import { wordSaidMarks } from "@shared/i18n/said";
 import type { MergeMethod, MergeReview } from "@shared/mergeReview";
 import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { describe, expect, it } from "vitest";
@@ -92,7 +93,8 @@ describe("a merge past the branch rules' strip", () => {
     at: 1,
     skips: { rules: [], failedChecks: [] },
   });
-  const line = (html: string) => /data-inf-call-line>([^<]*)</.exec(html)?.[1];
+  const line = (html: string) =>
+    /data-inf-call-line>(.*?)<\/div>/.exec(html)?.[1]?.replace(/<[^>]*>/g, "");
 
   it("names the method the click sends by its label in Settings", () => {
     expect(line(skipRulesStrip(review("squash"), "GitHub"))).toBe(
@@ -101,7 +103,9 @@ describe("a merge past the branch rules' strip", () => {
     expect(line(skipRulesStrip(review("merge"), "GitHub"))).toBe(
       "#500 at 31b7187 · Merge commit · skipping",
     );
-    expect(inLanguage("de", () => line(skipRulesStrip(review("merge"), "GitHub")))).toBe(
+    // docs/i18n.md, "Saved facts": a card saved in English reads in the reader's language.
+    const saved = skipRulesStrip(review("merge"), "GitHub");
+    expect(inLanguage("de", () => line(wordSaidMarks(saved)))).toBe(
       "#500 at 31b7187 · Merge-Commit · skipping",
     );
   });

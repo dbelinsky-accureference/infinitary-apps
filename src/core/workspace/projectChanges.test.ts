@@ -1,5 +1,7 @@
 import type { Card } from "@shared/cards";
 import type { DeviceView } from "@shared/devices";
+import { inLanguage } from "@shared/i18n/current";
+import { wordSaidMarks } from "@shared/i18n/said";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
 import { describe, expect, it } from "vitest";
@@ -131,6 +133,32 @@ describe("the app's exact-change card", () => {
     expect(
       await row({ ...WEBSITE, reviewGate: { state: "on", at: 1, from: "rules" } }, false),
     ).toEqual(["On", "Off"]);
+  });
+
+  // docs/i18n.md, "Saved facts": a card saved in English reads in the reader's language.
+  it("words the Merge method row of a card saved in English in the reader's language", async () => {
+    const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
+    const changes = new ProjectChanges({
+      repos: { get: () => WEBSITE, checkDetails: async () => {} } as unknown as RepoRegistry,
+      devices: () => [],
+      raiseCard: (card) => raised.push(card),
+      tell: () => {},
+    });
+    changes.bindDispatch((async (channel: string) => {
+      if (channel === "inf:repos:list") return [WEBSITE];
+      throw new Error(`No ${channel} here.`);
+    }) as CoreDispatch);
+    await changes.request(
+      "project-settings",
+      { repoId: WEBSITE.id, changes: { mergeMethod: "merge" } },
+      { kind: "firstmate", wake: "other" },
+    );
+    const text = (body: string) => body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    const saved = raised[0]?.body ?? "";
+    expect(text(wordSaidMarks(saved))).toContain("Merge method Squash Merge commit");
+    expect(text(inLanguage("de", () => wordSaidMarks(saved)))).toContain(
+      "Zusammenführungsmethode Squash-Merge Merge-Commit",
+    );
   });
 
   it("offers a primary Apply change as the default and a ghost Not now", async () => {
