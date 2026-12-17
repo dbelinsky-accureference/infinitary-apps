@@ -1,4 +1,4 @@
-import type { MergeWays } from "@shared/batches";
+import type { MergeWay, MergeWays } from "@shared/batches";
 import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { contributorDisclosureLine } from "@shared/contributorDisclosure";
 import { forgeOf, hasChangeRequests } from "@shared/forge";
@@ -504,26 +504,22 @@ export class ChangeMerge {
       }
       // The merge the project allows, read where it lives before anything is sent.
       const method = mergeMethodOf(repo?.mergeMethod);
-      const { way, sent: receipt } = await sendMerge(
-        forge,
-        publishedChange,
-        method,
-        async (way) => {
-          const held = guard?.held?.();
-          if (held) throw new MergeWithdrawn(held, "guidance");
-          const leaving = atDispatch(
-            forge,
-            guard,
-            () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
-            () => {
-              dispatched = true;
-            },
-          );
-          return leaving
-            ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
-            : await forge.putIn(publishedChange, publishedChange.headSha, way);
-        },
-      );
+      const send = async (way: MergeWay | undefined) => {
+        const held = guard?.held?.();
+        if (held) throw new MergeWithdrawn(held, "guidance");
+        const leaving = atDispatch(
+          forge,
+          guard,
+          () => guard?.beforeDispatch(change.headSha) ?? boundary?.beforeDispatch(change.headSha),
+          () => {
+            dispatched = true;
+          },
+        );
+        return leaving
+          ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
+          : await forge.putIn(publishedChange, publishedChange.headSha, way);
+      };
+      const { way, sent: receipt } = await sendMerge(forge, publishedChange, method, send);
       if (receipt?.queued) return hostQueued(forge, change);
       // A host whose merge names no version says which one it merged: a
       // push between the app's read and the merge went in too, is told, and
