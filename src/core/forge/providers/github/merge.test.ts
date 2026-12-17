@@ -239,8 +239,7 @@ describe("a merge on GitHub", () => {
     expect(seen).toEqual([]);
   });
 
-  // Intent: a merge past the rules sends the project's merge method with the same commit
-  // words an ordinary merge with that method sends, and only it adds the skip.
+  // docs/forge.md, "A merge past the branch rules".
   it("sends a merge past the rules with the project's merge method and an ordinary merge's words", async () => {
     const merged = () => ({ status: "merged", details: { sha: "merge01" } });
     const ordinary = await stub(background(merged));

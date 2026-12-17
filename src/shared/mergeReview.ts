@@ -9,8 +9,9 @@ import type { ChangeRequestKind } from "./forgeKinds";
 /**
  * The merge a project prefers (docs/forge.md, "A project's merge method"):
  * a squash, the default, or a merge commit. A merge card's click and a batch
- * take it where the project allows it, and a merge past the branch rules
- * sends exactly it.
+ * take it first where the project allows it and otherwise fall back to
+ * another allowed merge; a merge past the branch rules sends exactly it or
+ * is refused.
  */
 export const MERGE_METHODS = ["squash", "merge"] as const;
 export type MergeMethod = (typeof MERGE_METHODS)[number];

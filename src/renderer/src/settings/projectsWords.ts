@@ -74,7 +74,6 @@ export const PROJECT_POLICY_WORDS = {
   get checksOff() {
     return m.settingsProjectsRequireChecksOff();
   },
-  /** The Merge method row's name and its pills' (docs/forge.md, "A project's merge method"). */
   get mergeMethodTitle() {
     return m.settingsProjectsMergeMethod();
   },
@@ -82,7 +81,6 @@ export const PROJECT_POLICY_WORDS = {
     method === "merge"
       ? m.settingsProjectsMergeMethodMerge()
       : m.settingsProjectsMergeMethodSquash(),
-  /** What the Merge method row says under its name for the chosen method. */
   mergeMethod: (method: MergeMethod) =>
     method === "merge"
       ? m.settingsProjectsMergeMethodMergeDescription()

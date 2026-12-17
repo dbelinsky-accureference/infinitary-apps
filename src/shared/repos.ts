@@ -330,7 +330,6 @@ export function repoHostFrom(where: { kind: ForgeKind; host: string | null }): R
   return where.kind === "none" ? null : { kind: where.kind, name: where.host };
 }
 
-/** The merge a project prefers (`RepoView.mergeMethod`). */
 export const mergeMethodSchema = z.enum(MERGE_METHODS);
 
 /** A saved or sent merge method; one this build does not know, or none, reads squash. */

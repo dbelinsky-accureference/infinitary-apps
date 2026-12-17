@@ -70,8 +70,7 @@ describe("the merge a batch takes, from what the project's host allows", () => {
     expect(mergeWayFor({ squash: true, rebase: true, merge: false }, 2, true)).toBeUndefined();
   });
 
-  // Intent: a project that merges with merge commits takes one for its batch too, falling
-  // back the way a batch keeps its commits, and a squash only for a batch of one.
+  // docs/forge.md, "A project's merge method".
   it("takes a merge commit first for a project that merges with merge commits", () => {
     expect(mergeWayFor(EVERY_WAY, 2, false, "merge")).toBe("merge");
     expect(mergeWayFor(EVERY_WAY, 1, false, "merge")).toBe("merge");

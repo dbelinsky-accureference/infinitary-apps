@@ -194,8 +194,10 @@ export class ChangeMerge {
   /**
    * Put the task's change in where the project lives. Re-check the complete
    * head check suite at the moment of the click, then ask the forge to put
-   * in that exact change at that exact head: an explicit squash with the
-   * checked title on GitHub, a fast-forward on a plain Git host.
+   * in that exact change at that exact head: on a host with merges of its
+   * own, the way the project's merge method picks among those its branch
+   * allows (`wayToSend`), with the checked title; a fast-forward on a plain
+   * Git host.
    *
    * A network/host hiccup on either the recheck or the put-in itself is not
    * a verdict about the change - it is retried a couple of times with a

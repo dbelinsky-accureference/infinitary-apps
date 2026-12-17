@@ -177,7 +177,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Quick answer (a card's mark) | Schnelle Antwort | The chip on a quick answer's card. |
 | rail | Leiste | |
 | Reasoning | Denkaufwand | |
-| rebase merges, merge commits (the host's settings) | Rebase-Merges, Merge-Commits | Named only as the settings where the project lives, as GitHub's German docs say them; the app's own action stays "auf den neuesten Stand bringen". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | Rebase-Merges, Merge-Commits | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, as GitHub's German docs say them; the app's own action stays "auf den neuesten Stand bringen". |
 | record (a Usage record) | Eintrag | Kept apart from a task's Protokoll. |
 | relay (Infinitary's push relay) | Relay von Infinitary | Neuter ("das Relay"); it passes sealed notifications and notes it cannot read; a sealed note is "versiegelte Nachricht". |
 | Remote Login (macOS's own name) | „Entfernte Anmeldung“ | macOS's own German name in Sharing, quoted mid-sentence. |

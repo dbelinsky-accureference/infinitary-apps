@@ -107,7 +107,7 @@ describe("RepoRegistry.setup initial history", () => {
     expect(contributorDisclosureLine(reload())).toContain("Infinitary crewmate");
   });
 
-  // A project's merge method: squash, as upstream, until the captain picks merge commits.
+  // docs/forge.md, "A project's merge method".
   it("keeps a project's merge method: squash until chosen, then the chosen one across a reload", async () => {
     const { repo } = await registry.setup({ kind: "init", name: "observatory" });
     const reload = () =>

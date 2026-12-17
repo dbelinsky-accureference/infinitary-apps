@@ -237,10 +237,11 @@ Desactívalo, y el trabajo que supera las comprobaciones puede fusionarse sin pr
 Mientras está activada, cada solicitud de incorporación de cambios se abre como borrador, y **Enviar a revisión** en su tarjeta la marca como lista para revisión.
 Si el servicio del proyecto rechaza los borradores, la solicitud no se abre hasta que desactives esta opción.
 
-**Método de fusión** decide cómo se fusionan las solicitudes de incorporación de cambios y los lotes de un proyecto en GitHub, GitLab o Bitbucket.
-**Combinar (squash)**, la opción predeterminada, fusiona cada solicitud de incorporación de cambios como una sola confirmación.
-**Confirmación de fusión** fusiona con una confirmación de fusión que conserva cada confirmación, también en una fusión que se salta las reglas de la rama en GitHub.
-Donde la propia configuración del proyecto no permite confirmaciones de fusión, el cambio se fusiona de otra forma permitida, y la tripulación lo sabe.
+**Método de fusión** decide qué tipo de fusión aplican las solicitudes de incorporación de cambios de un proyecto en GitHub, GitLab o Bitbucket.
+**Combinar (squash)**, la opción predeterminada, fusiona una solicitud de incorporación de cambios como una sola confirmación combinada donde el proyecto lo permite, y si no como una fusión con cambio de base (rebase) o una confirmación de fusión.
+**Confirmación de fusión** fusiona una solicitud de incorporación de cambios con una confirmación de fusión, que conserva cada una de sus confirmaciones, donde el proyecto la permite; si no, se fusiona como combinación (squash) o como fusión con cambio de base (rebase), y la tripulación sabe cuál.
+Un lote conserva en ambos casos la confirmación de cada cambio: se fusiona con cambio de base (rebase) o con una confirmación de fusión, primero con una confirmación de fusión bajo **Confirmación de fusión**, y un lote de un solo cambio puede fusionarse como combinación (squash); donde el proyecto no permite ninguna de estas, el lote espera.
+Una fusión que se salta las reglas de la rama de un proyecto de GitHub envía exactamente el método elegido, y se rechaza donde el repositorio o sus reglas no permiten tal fusión.
 
 **Tarjetas de decisión** decide quién responde las tarjetas de decisión de un tripulante en este repositorio.
 **Preguntarme**, la opción predeterminada, te espera en cada tarjeta.

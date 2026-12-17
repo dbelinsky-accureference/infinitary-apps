@@ -5,14 +5,18 @@
       "kind": "feature",
       "area": "projects",
       "title": "Choose whether a project's pull requests merge as a squash or with a merge commit",
-      "body": "Settings → Projects has a Merge method row for a project whose changes go through pull requests on GitHub, GitLab or Bitbucket. Squash stays the default. Merge commit keeps each commit of a pull request or batch, also when you merge past a GitHub project's branch rules. Where the project's own settings allow no merge commit, the change merges another way they allow.",
+      "body": "Settings → Projects has a Merge method row for a project whose changes go through pull requests on GitHub, GitLab or Bitbucket. Squash stays the default. Merge commit merges a pull request with a merge commit that keeps each of its commits where the project allows one, and a batch takes a merge commit first. Where the project allows no merge commit, a pull request merges another way it allows and the crew is told which, and a merge past a GitHub project's branch rules is refused rather than sent another way.",
       "picture": {
         "dark": "project-merge-method-dark.webp",
         "light": "project-merge-method-light.webp",
         "alt": "The Merge method row in a project's settings, with Squash and Merge commit"
       },
-      "docsSite": ["projects"],
-      "provenance": { "origin": "change" }
+      "docsSite": [
+        "projects"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []

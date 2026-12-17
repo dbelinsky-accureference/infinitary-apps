@@ -7,13 +7,7 @@ import { shown } from "./devicesTab";
 import { seededHome } from "./freshHome";
 import { openSize, openWindow } from "./window";
 
-/**
- * Settings -> Projects' Merge method (docs/forge.md, "A project's merge
- * method"): a project whose changes open pull requests on GitHub shows
- * Squash chosen until the captain picks Merge commit, which the keyboard
- * reaches as every pill group's choice does, and the choice is sent as the
- * project's patch.
- */
+// docs/forge.md, "A project's merge method".
 
 const PROJECT = { name: "wallet", key: "WAL" } as const;
 
@@ -21,7 +15,6 @@ test("a GitHub project's Merge method row shows Squash until Merge commit is cho
   const home = await seededHome({ project: PROJECT });
   const wallet = (home["inf:repos:list"] as RepoView[]).find((repo) => repo.name === PROJECT.name);
   if (!wallet) throw new Error(`The seeded home lists no ${PROJECT.name}`);
-  // The home sends a method for every project; one that never chose reads squash.
   expect(wallet.mergeMethod).toBe("squash");
   const bridge = fakeBridge(home);
   bridge.answer("inf:repos:configure", () => ({ ...wallet, mergeMethod: "merge" }));

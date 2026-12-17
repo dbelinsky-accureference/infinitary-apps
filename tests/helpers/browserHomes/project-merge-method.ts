@@ -5,7 +5,6 @@ import type { HomeRead } from "../browserFreshHome";
 
 type Input = { project: { name: string; key: string } };
 
-/** The window sends no read with arguments for this home. */
 export const asked: HomeRead[] = [];
 
 /**

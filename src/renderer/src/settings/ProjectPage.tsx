@@ -706,7 +706,6 @@ function RepositorySettings({
           }
         />
       )}
-      {/* After the rows that hold the merge: how the merge itself goes. */}
       {readsPullRequestChecks(repo) && repo.mergeMethod !== undefined && (
         <PolicyRow
           title={PROJECT_POLICY_WORDS.mergeMethodTitle}

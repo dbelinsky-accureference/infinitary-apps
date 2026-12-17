@@ -1487,8 +1487,7 @@ describe('a review\'s click on a host whose merge names no version (docs/forge.m
   });
 });
 
-// Intent: a project's merge method (squash first by default, or a merge commit first) reaches
-// the captain's merge click, and the merge past the branch rules sends exactly the project's method.
+// docs/forge.md, "A project's merge method".
 describe("a project's merge method", () => {
   const EVERY_WAY: MergeWays = { squash: true, rebase: true, merge: true };
 

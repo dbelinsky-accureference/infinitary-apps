@@ -237,10 +237,11 @@ Schalte es aus, und Arbeit, die die Überprüfungen besteht, darf ohne Rückfrag
 Solange es an ist, öffnet sich jeder Pull Request als Entwurf, und **Zum Review senden** auf seiner Karte markiert ihn als bereit zum Review.
 Wo der Host des Projekts Entwürfe ablehnt, öffnet sich der Pull Request erst, wenn du dies ausschaltest.
 
-**Zusammenführungsmethode** legt fest, wie Pull Requests und Bündel in einem Projekt auf GitHub, GitLab oder Bitbucket zusammengeführt werden.
-**Squash-Merge**, die Voreinstellung, führt jeden Pull Request als einen einzigen Commit zusammen.
-**Merge-Commit** führt mit einem Merge-Commit zusammen, der jeden Commit behält, auch beim Zusammenführen an den Branch-Regeln auf GitHub vorbei.
-Wo die Einstellungen des Projekts selbst keinen Merge-Commit erlauben, wird die Änderung auf eine andere erlaubte Art zusammengeführt, und die Crew erfährt das.
+**Zusammenführungsmethode** legt fest, welche Art der Zusammenführung die Pull Requests eines Projekts auf GitHub, GitLab oder Bitbucket nehmen.
+**Squash-Merge**, die Voreinstellung, führt einen Pull Request als einen einzigen zusammengefassten Commit zusammen, wo das Projekt es erlaubt, und sonst als Rebase-Merge oder Merge-Commit.
+**Merge-Commit** führt einen Pull Request mit einem Merge-Commit zusammen, der jeden seiner Commits behält, wo das Projekt einen erlaubt; sonst wird als Squash-Merge oder Rebase-Merge zusammengeführt, und die Crew erfährt, welche Art es war.
+Ein Bündel behält in beiden Fällen den Commit jeder Änderung: Es wird als Rebase-Merge oder mit einem Merge-Commit zusammengeführt, unter **Merge-Commit** zuerst mit einem Merge-Commit, und ein Bündel aus einer einzigen Änderung darf als Squash-Merge zusammengeführt werden; wo das Projekt keine dieser Arten erlaubt, wartet das Bündel.
+Eine Zusammenführung, die die Branch-Regeln eines GitHub-Projekts übergeht, sendet genau die gewählte Methode und wird abgelehnt, wo das Repository oder seine Regeln keine solche Zusammenführung erlauben.
 
 **Entscheidungskarten** legt fest, wer in diesem Repository die Entscheidungskarten eines Crewmitglieds beantwortet.
 **Mich fragen**, die Voreinstellung, wartet bei jeder Karte auf dich.

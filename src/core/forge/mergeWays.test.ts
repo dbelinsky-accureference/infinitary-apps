@@ -69,8 +69,7 @@ describe("the merges a project allows under its default branch's rules", () => {
   });
 });
 
-// Intent: a project's merge method (squash first, as before, or a merge commit first)
-// decides the merge one change's own pull request takes, within what the project allows.
+// docs/forge.md, "A project's merge method".
 describe("the merge one change takes, from the project's merge method", () => {
   it("squashes first for a project that squashes, as before", () => {
     expect(changeMergeWay(EVERY_WAY, "squash")).toBe("squash");

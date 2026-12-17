@@ -237,10 +237,11 @@ Tắt nó đi, và công việc vượt qua các kiểm tra có thể được g
 Khi tùy chọn này bật, mỗi pull request được mở dưới dạng bản nháp, và **Gửi đi rà soát** trên thẻ gộp của nó đánh dấu pull request là sẵn sàng để rà soát.
 Nơi máy chủ dự án từ chối bản nháp, pull request sẽ không mở cho đến khi bạn tắt tùy chọn này.
 
-**Cách gộp** quyết định cách gộp pull request và lô trong một dự án trên GitHub, GitLab hoặc Bitbucket.
-**Gộp kiểu squash**, lựa chọn mặc định, gộp mỗi pull request thành một commit.
-**Commit gộp** gộp bằng một commit gộp giữ nguyên từng commit, kể cả khi gộp bỏ qua các quy tắc của nhánh trên GitHub.
-Khi chính cài đặt của dự án không cho phép commit gộp, thay đổi được gộp theo một cách khác được cho phép, và thủy thủ đoàn được báo điều đó.
+**Cách gộp** quyết định pull request của một dự án trên GitHub, GitLab hoặc Bitbucket được gộp theo kiểu nào.
+**Gộp kiểu squash**, lựa chọn mặc định, gộp một pull request thành một commit đã squash khi dự án cho phép, và nếu không thì gộp kiểu rebase hoặc bằng commit gộp.
+**Commit gộp** gộp một pull request bằng một commit gộp giữ nguyên từng commit của nó khi dự án cho phép; nếu không thì gộp kiểu squash hoặc kiểu rebase, và thủy thủ đoàn được báo là kiểu nào.
+Một lô giữ commit của từng thay đổi trong cả hai trường hợp: nó được gộp kiểu rebase hoặc bằng commit gộp, với **Commit gộp** thì commit gộp trước, và một lô chỉ có một thay đổi có thể được gộp kiểu squash; khi dự án không cho phép kiểu nào trong số này, lô sẽ chờ.
+Một lần gộp bỏ qua các quy tắc của nhánh trong dự án GitHub gửi đúng cách gộp đã chọn, và bị từ chối khi kho lưu trữ hoặc các quy tắc của nó không cho phép lần gộp như vậy.
 
 **Thẻ quyết định** quyết định ai trả lời các thẻ quyết định của thủy thủ trong kho lưu trữ này.
 **Hỏi tôi**, lựa chọn mặc định, chờ bạn trên mọi thẻ.

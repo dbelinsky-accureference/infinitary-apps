@@ -237,10 +237,11 @@ Désactivez-le, et le travail qui réussit les vérifications peut fusionner san
 Tant qu’elle est activée, chaque demande de tirage s’ouvre en brouillon, et **Envoyer en revue** sur sa carte la marque comme prête pour la revue.
 Si l’hébergeur du projet refuse les brouillons, la demande de tirage ne s’ouvre pas tant que vous ne désactivez pas cette option.
 
-**Méthode de fusion** décide comment les demandes de tirage et les lots d'un projet sont fusionnés sur GitHub, GitLab ou Bitbucket.
-**Fusion écrasée (squash)**, le choix par défaut, fusionne chaque demande de tirage en un seul commit.
-**Commit de fusion** fusionne avec un commit de fusion qui garde chaque commit, y compris pour une fusion qui passe outre les règles de la branche sur GitHub.
-Là où les réglages du projet lui-même n'autorisent aucun commit de fusion, le changement est fusionné d'une autre façon autorisée, et l'équipage en est informé.
+**Méthode de fusion** décide quelle fusion les demandes de tirage d'un projet prennent sur GitHub, GitLab ou Bitbucket.
+**Fusion écrasée (squash)**, le choix par défaut, fusionne une demande de tirage en un seul commit écrasé là où le projet l'autorise, et sinon par une fusion par rebasage (rebase) ou un commit de fusion.
+**Commit de fusion** fusionne une demande de tirage avec un commit de fusion, qui garde chacun de ses commits, là où le projet en autorise un ; sinon elle est fusionnée par écrasement (squash) ou par rebasage (rebase), et l'équipage est informé de laquelle.
+Un lot garde dans les deux cas le commit de chaque changement : il est fusionné par rebasage (rebase) ou avec un commit de fusion, d'abord avec un commit de fusion sous **Commit de fusion**, et un lot d'un seul changement peut être fusionné par écrasement (squash) ; là où le projet n'autorise aucune de ces fusions, le lot attend.
+Une fusion qui passe outre les règles de la branche d'un projet GitHub envoie exactement la méthode choisie, et est refusée là où le dépôt ou ses règles n'autorisent aucune fusion de ce type.
 
 **Cartes de décision** décide qui répond aux cartes de décision d’un équipier dans ce dépôt.
 **Me demander**, le réglage par défaut, vous attend sur chaque carte.

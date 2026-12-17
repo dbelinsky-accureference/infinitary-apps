@@ -233,7 +233,7 @@ describe("CrewSupervisor", () => {
       return h;
     }
 
-    // A project's merge method: the kept approval names the method its project's merges use at the click.
+    // docs/forge.md, "A project's merge method".
     it("keeps the project's merge method on the approval the click keeps", async () => {
       const h = await approved({ referenced: true });
       const repoId = h.tasks.get(h.taskId)?.repoId;

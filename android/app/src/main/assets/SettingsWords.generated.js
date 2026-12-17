@@ -26335,12 +26335,10 @@ ${events}` : prompt;
     get checksOff() {
       return settingsProjectsRequireChecksOff();
     },
-    /** The Merge method row's name and its pills' (docs/forge.md, "A project's merge method"). */
     get mergeMethodTitle() {
       return settingsProjectsMergeMethod();
     },
     mergeMethodLabel: (method) => method === "merge" ? settingsProjectsMergeMethodMerge() : settingsProjectsMergeMethodSquash(),
-    /** What the Merge method row says under its name for the chosen method. */
     mergeMethod: (method) => method === "merge" ? settingsProjectsMergeMethodMergeDescription() : settingsProjectsMergeMethodSquashDescription(),
     /** The Merges need a review row's name and its switch's (docs/forge.md, "A project whose merges need a review"). */
     get reviewGateTitle() {

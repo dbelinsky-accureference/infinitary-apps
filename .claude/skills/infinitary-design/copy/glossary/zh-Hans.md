@@ -179,7 +179,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Quick answer (a card's mark) | 快速回答 | The chip on a quick answer's card. |
 | rail | 侧栏 | |
 | Reasoning | 推理 | Used instead of thinking level or effort. |
-| rebase merges, merge commits (the host's settings) | 变基合并、合并提交 | Named only as the settings where the project lives, in GitHub's own Simplified Chinese wording; the app's own action stays 更新到最新. |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | 变基合并、合并提交 | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, in GitHub's own Simplified Chinese wording; the app's own action stays 更新到最新. |
 | redacted (decision records) | 脱敏 | The mainland word for records with personal details stripped. |
 | registry key, registry value (Windows) | 注册表项、注册表值 | Microsoft's own Simplified Chinese names. |
 | relay (Infinitary's push relay) | Infinitary 的中转服务 | It passes sealed notifications and notes it cannot read; a sealed note is 封好的信. |

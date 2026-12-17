@@ -588,8 +588,7 @@ describe("merging a batch of several", () => {
     expect(home.place(EXPORT)).toMatchObject({ state: "merged", receipt: { sha: written[1] } });
   });
 
-  // Intent: a project whose merge method is a merge commit takes one for its batch wherever
-  // the project allows it, a rebase merge being allowed too, and finishes as a merge commit does.
+  // docs/forge.md, "A project's merge method".
   it("merges with a merge commit first for a project that merges with merge commits", async () => {
     const home = setup();
     home.repos.configure(REPO, { mergeMethod: "merge" });

@@ -170,7 +170,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | rail | barra | The column of panels at a window's side; "barras" in command search words. |
 | reading (of an allowance) | lectura | From "leer": "leyendo…", "sin lectura de la asignación". |
 | Reasoning | Razonamiento | |
-| rebase merges, merge commits (the host's settings) | fusiones con cambio de base (rebase), confirmaciones de fusión | Named only as the settings where the project lives, following GitHub's Spanish docs, with "rebase" beside it because that settings page is in English; the app's own action stays "poner al día". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | fusiones con cambio de base (rebase), confirmaciones de fusión | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, following GitHub's Spanish docs, with "rebase" beside it because that settings page is in English; the app's own action stays "poner al día". |
 | rebase, conflict (never said) | poner al día | One English line says "conflicts"; it reads "choca con trabajo más reciente". |
 | relay (Infinitary's push relay) | relé de Infinitary | It passes sealed notifications and notes it cannot read; a sealed note is "nota sellada". |
 | Remote Login (macOS's own name) | Sesión remota | macOS's own Spanish name in Sharing. |
