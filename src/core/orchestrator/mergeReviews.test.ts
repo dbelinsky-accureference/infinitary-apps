@@ -1543,6 +1543,28 @@ describe("a project's merge method", () => {
   );
 
   it.each(["ordinary", "numbered"] as const)(
+    "the %s click reads the checks again before the squash once GitHub refuses the merge commit, so a check run again holds it",
+    async (route) => {
+      const at = await onGitHub();
+      at.repos.configure(at.repoId, { mergeMethod: "merge" });
+      Object.assign(at.forge, { mergeWays: async () => EVERY_WAY });
+      const sent = vi.spyOn(at.forge, "putIn").mockImplementationOnce(async () => {
+        at.forge.states = ["pending"];
+        throw new ForgeMergeCommitRefused(
+          "GitHub did not merge #23: Merge commits are not allowed on this branch.",
+        );
+      });
+      const review = await at.prepare();
+      const result =
+        route === "ordinary"
+          ? await at.service.merges.merge(at.task.id)
+          : await at.service.reviews.mergeReview(at.task.id, review.id);
+      expect(result, result.text).toMatchObject({ ok: false, notGreen: true });
+      expect(sent.mock.calls.map((call) => call[2])).toEqual(["merge"]);
+    },
+  );
+
+  it.each(["ordinary", "numbered"] as const)(
     "the %s click reads the merges the pull request's own base allows, not the default branch's",
     async (route) => {
       const at = await onGitHub();

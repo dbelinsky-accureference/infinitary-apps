@@ -34,17 +34,20 @@ export function waysUnderRules(allowed: MergeWays, rules: readonly ForgeRuleset[
  * The merge a merge card's click sends for one change (docs/forge.md, "A
  * requested merge"), read from where the project lives right before it goes
  * out, for the branch the change lands on, and picked by the project's merge
- * method (`changeMergeWay`). Undefined for a host with no merges of its own
- * to read, such as a plain push to the default branch. Throws a refusal,
- * with nothing sent, naming the project's settings when it allows none.
+ * method (`changeMergeWay`), with no merge commit once the host `refused`
+ * one. Undefined for a host with no merges of its own to read, such as a
+ * plain push to the default branch. Throws a refusal, with nothing sent,
+ * naming the project's settings when it allows none.
  */
 export async function wayToSend(
   forge: Pick<Forge, "mergeWays" | "place" | "label">,
   change: ForgeChange,
   method: MergeMethod,
+  refused = false,
 ): Promise<MergeWay | undefined> {
   if (!forge.mergeWays) return undefined;
-  const way = changeMergeWay(await forge.mergeWays(change.base), method);
+  const ways = await forge.mergeWays(change.base);
+  const way = changeMergeWay(refused ? { ...ways, merge: false } : ways, method);
   if (way) return way;
   throw new ForgeError(
     "refused",
@@ -56,8 +59,10 @@ export async function wayToSend(
 /**
  * Sends one change's merge through `send` with the way `wayToSend` picks,
  * and answers the way that went out. When the host refuses a merge commit
- * itself, by a rule the app could not read beforehand, nothing merged, so
- * the next merge the project allows goes out once; with none, the host's
+ * itself, by a rule the app could not read beforehand, nothing merged:
+ * where the project allows another way it answers undefined, and the caller
+ * runs its merge again from the top with `refused`, its checks and approvals
+ * read again before that way goes out. With no other way, the host's
  * refusal stands. A merge past the rules never comes here: it sends only
  * its saved method.
  */
@@ -66,16 +71,17 @@ export async function sendMerge<T>(
   change: ForgeChange,
   method: MergeMethod,
   send: (way: MergeWay | undefined) => Promise<T>,
-): Promise<{ way: MergeWay | undefined; sent: T }> {
-  const way = await wayToSend(forge, change, method);
+  refused = false,
+): Promise<{ way: MergeWay | undefined; sent: T } | undefined> {
+  const way = await wayToSend(forge, change, method, refused);
   try {
     return { way, sent: await send(way) };
   } catch (caught) {
     if (!(caught instanceof ForgeMergeCommitRefused) || way !== "merge" || !forge.mergeWays)
       throw caught;
-    const next = changeMergeWay({ ...(await forge.mergeWays(change.base)), merge: false }, method);
-    if (!next) throw caught;
-    return { way: next, sent: await send(next) };
+    if (!changeMergeWay({ ...(await forge.mergeWays(change.base)), merge: false }, method))
+      throw caught;
+    return undefined;
   }
 }
 

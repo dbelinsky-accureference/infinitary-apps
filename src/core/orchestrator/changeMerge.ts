@@ -254,15 +254,16 @@ export class ChangeMerge {
   }
 
   /**
-   * One try. `settle` follows a refusal because the main branch moved: the
-   * pull request is read until the host decides, and only a change it says
-   * may merge is sent, the captain's own click included.
+   * One try. `settle` follows a refusal because the main branch moved: the pull request is read
+   * until the host decides, and only a change it says may merge is sent, the captain's own click
+   * included. `refused` follows the host's own refusal of a merge commit (`sendMerge`).
    */
   private async mergeOnce(
     taskId: string,
     guard?: MergeGuard,
     boundary?: MergeBoundary,
     settle = false,
+    refused = false,
   ): Promise<MergeAttempt> {
     const batched = await this.mergeInBatch(taskId, guard, boundary);
     if (batched) return batched;
@@ -519,7 +520,9 @@ export class ChangeMerge {
           ? await forge.putIn(publishedChange, publishedChange.headSha, way, leaving)
           : await forge.putIn(publishedChange, publishedChange.headSha, way);
       };
-      const { way, sent: receipt } = await sendMerge(forge, publishedChange, method, send);
+      const sending = await sendMerge(forge, publishedChange, method, send, refused);
+      if (!sending) return this.mergeOnce(taskId, guard, boundary, settle, true);
+      const { way, sent: receipt } = sending;
       if (receipt?.queued) return hostQueued(forge, change);
       // A host whose merge names no version says which one it merged: a
       // push between the app's read and the merge went in too, is told, and
@@ -1596,7 +1599,6 @@ export class ChangeMerge {
   }
 }
 
-/** The merge already made: the outcome a put-in answers when nothing is left to send. */
 /** What a merge handed to the host's own merge queue says while the host holds it there. */
 export const HOST_QUEUE_WAITING_WORDS = "waiting for the merge queue";
 

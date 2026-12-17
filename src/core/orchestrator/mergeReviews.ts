@@ -1,3 +1,4 @@
+import type { MergeWay } from "@shared/batches";
 import type { CheckChangeInput } from "@shared/checkRepair";
 import { checkSnapshotSummary } from "@shared/checkSnapshot";
 import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
@@ -829,13 +830,15 @@ export class MergeReviews {
    * names, read again by its number, sent once at the reviewed version (or
    * the version a declared repair carried the approval to). A story
    * published on that pull request must still be the published one.
-   * `settle` follows a refusal because the main branch moved.
+   * `settle` follows a refusal because the main branch moved, and `refused`
+   * the host's own refusal of a merge commit (`sendMerge`).
    */
   private async mergeNamed(
     taskId: string,
     review: MergeReview,
     guard?: MergeGuard,
     settle = false,
+    refused = false,
   ): Promise<MergeAttempt> {
     // A contributor's own later push needs a new review and click. The one
     // later version a fork's approval reaches is the crew's update on the
@@ -1007,7 +1010,7 @@ export class MergeReviews {
       }
       // The merge the project allows, read where it lives before anything is sent.
       const method = mergeMethodOf("said" in located ? undefined : located.repo?.mergeMethod);
-      const { way, sent } = await sendMerge(forge, change, method, async (way) => {
+      const send = async (way: MergeWay | undefined) => {
         const leaving = atDispatch(
           forge,
           guard,
@@ -1019,7 +1022,10 @@ export class MergeReviews {
         return leaving
           ? await forge.putIn(change, candidate.headSha, way, leaving)
           : await forge.putIn(change, candidate.headSha, way);
-      });
+      };
+      const sending = await sendMerge(forge, change, method, send, refused);
+      if (!sending) return this.mergeNamed(taskId, review, guard, settle, true);
+      const { way, sent } = sending;
       if (sent?.queued) return hostQueued(forge, change);
       const done = merged(sent?.sha, sent?.mergedHead);
       const told = preferredMethodWords(method, way);
