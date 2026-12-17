@@ -27,10 +27,10 @@ export function waysUnderRules(allowed: MergeWays, rules: readonly ForgeRuleset[
 /**
  * The merge a merge card's click sends for one change (docs/forge.md, "A
  * requested merge"), read from where the project lives right before it goes
- * out, for the branch the change lands on, and picked by the project's merge method (`changeMergeWay`). Undefined
- * for a host with no merges of its own to read, such as a plain push to the
- * default branch. Throws a refusal, with nothing sent, naming the project's
- * settings when it allows none.
+ * out, for the branch the change lands on, and picked by the project's merge
+ * method (`changeMergeWay`). Undefined for a host with no merges of its own
+ * to read, such as a plain push to the default branch. Throws a refusal,
+ * with nothing sent, naming the project's settings when it allows none.
  */
 export async function wayToSend(
   forge: Pick<Forge, "mergeWays" | "place" | "label">,

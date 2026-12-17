@@ -427,8 +427,8 @@ export class BitbucketForge implements Forge {
   /**
    * The merges `into` allows, else the main branch, from its own merge
    * strategies: a squash, a rebase merge (`rebase_merge`, which keeps each
-   * commit) or a merge commit. The fast-forward strategies are none of them, so a branch
-   * that allows only those allows no merge the app sends.
+   * commit) or a merge commit. The fast-forward strategies are none of
+   * them, so a branch that allows only those allows no merge the app sends.
    */
   async mergeWays(into?: string): Promise<MergeWays> {
     const branch = into ?? (await this.defaultBranch());
