@@ -457,6 +457,9 @@ This fork's own database migrations live in `src/core/storage/forkMigrations.ts`
 Each records its version from 1,000,001 up, after every upstream migration has run, so upstream's numbers stay the same and a new upstream migration is never skipped.
 A build without a fork migration, upstream's or an older fork's, refuses the profile on its migration history ("Before services start").
 A run from source keeps its copy before a fork migration as before any other.
+Before it adds the record's first fork migration, it also keeps the record in `before-fork-source-run/` (`keepRecordBeforeFork`), the newest record upstream's build still opens.
+Upstream's own run from source replaces `before-source-run/` whenever it would migrate the record, even with a record this fork already migrated and upstream then refuses, and it never writes `before-fork-source-run/`.
+A record without the fork's migrations, such as that copy restored, is kept there again by the next fork run that migrates it.
 
 ## A project's merge method
 
@@ -467,7 +470,7 @@ A value this build does not know reads `squash` (`mergeMethodOf`).
 A merge review and a kept approval already saved `method: "squash"`, which stays valid; a newer one may save `merge`.
 A review that skips the rules sends exactly its saved method; an ordinary one reads the project's method and the merges it allows again right before it is sent (`wayToSend`).
 An older build refuses the profile on its migration history, so a saved review that skips the rules with a merge commit is never sent as a squash.
-Going back to a build without it means restoring a copy of the record from before this build first opened it, such as the one a run from source keeps ("A run from source"), never dropping the column and its migration's row: the saved reviews and cards would stay, and the older build would send a merge-commit review as a squash.
+Going back to a build without it means restoring a copy of the record from before this build first opened it, such as `before-fork-source-run/` ("The fork's migrations"), never dropping the column and its migration's row: the saved reviews and cards would stay, and the older build would send a merge-commit review as a squash.
 
 ## A task's conversations
 

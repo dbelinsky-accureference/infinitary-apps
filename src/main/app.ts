@@ -24,7 +24,7 @@ import {
   SAVED_DATA_REFUSAL_TITLE,
   UnsupportedSavedDataError,
 } from "@core/storage/savedDataCompatibility";
-import { keepRecordBeforeSourceRun } from "@core/storage/sourceRunCopy";
+import { keepRecordBeforeFork, keepRecordBeforeSourceRun } from "@core/storage/sourceRunCopy";
 import { viewTailscale } from "@core/tailscale/privateNetwork";
 import { computerTrustSettled, trustComputerRootsInBackground } from "@core/trustedRoots";
 import { channelPolicyOf } from "@core/update/channelLock";
@@ -1221,6 +1221,11 @@ export async function startApp(
           if (kept)
             console.warn(
               `[data folder] Kept a copy of your saved record from before this source run in ${kept}. To go back, quit Infinitary and copy its files back into ${dataDir}.`,
+            );
+          const beforeFork = keepRecordBeforeFork(dataDir);
+          if (beforeFork)
+            console.warn(
+              `[data folder] Kept a copy of your saved record from before this fork's own migrations in ${beforeFork}. To go back to a build without them, quit Infinitary and copy its files back into ${dataDir}.`,
             );
         } catch (error) {
           console.warn(

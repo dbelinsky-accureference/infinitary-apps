@@ -31,6 +31,45 @@ export const SOURCE_RUN_COPY_FILES = [
 ] as const;
 
 /**
+ * The copy a run kept before this build first added a fork migration
+ * (`forkMigrations.ts`) to the record: the newest record upstream's build
+ * still opens. Upstream's own run from source replaces `SOURCE_RUN_COPY_DIR`
+ * whenever it would migrate the record, even one this fork already migrated
+ * and upstream then refuses, so this copy lives where upstream never writes.
+ */
+export const FORK_SOURCE_RUN_COPY_DIR = "before-fork-source-run";
+
+/** The migrations a database's history records; null when it cannot be read. */
+function appliedVersions(path: string): Set<number> | null {
+  if (!existsSync(path)) return null;
+  try {
+    return readDatabaseSnapshot(path, (db) => {
+      const hasHistory = db
+        .prepare(
+          // i18n-exempt: SQL, never shown to a person
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
+        )
+        .get();
+      if (!hasHistory) return new Set<number>();
+      return new Set(
+        // i18n-exempt: SQL, never shown to a person
+        (db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map(
+          (row) => row.version,
+        ),
+      );
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** A version this build does not know: the guard refuses the record and nothing migrates it. */
+const unknownTo = (applied: Set<number>, known: number, forkKnown: readonly number[]) =>
+  [...applied].some(
+    (version) => !(version >= 1 && version <= known) && !forkKnown.includes(version),
+  );
+
+/**
  * Whether this build would change how the record in `dataDir` is saved
  * when it opens it: a database migration the record has not had - in the
  * saved record or the knowledge collection - or no format marker yet. A
@@ -42,31 +81,10 @@ export const SOURCE_RUN_COPY_FILES = [
 export function formatChangeDue(dataDir: string): boolean {
   if (!existsSync(join(dataDir, "saved-data-format.json"))) return true;
   const missing = (path: string, known: number, forkKnown: readonly number[] = []) => {
-    if (!existsSync(path)) return false;
-    try {
-      const applied = readDatabaseSnapshot(path, (db) => {
-        const hasHistory = db
-          .prepare(
-            // i18n-exempt: SQL, never shown to a person
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
-          )
-          .get();
-        if (!hasHistory) return new Set<number>();
-        return new Set(
-          // i18n-exempt: SQL, never shown to a person
-          (db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map(
-            (row) => row.version,
-          ),
-        );
-      });
-      // A version this build does not know: the guard refuses the record and nothing migrates it.
-      for (const version of applied)
-        if (!(version >= 1 && version <= known) && !forkKnown.includes(version)) return false;
-      for (let version = 1; version <= known; version += 1) if (!applied.has(version)) return true;
-      return forkKnown.some((version) => !applied.has(version));
-    } catch {
-      return false;
-    }
+    const applied = appliedVersions(path);
+    if (!applied || unknownTo(applied, known, forkKnown)) return false;
+    for (let version = 1; version <= known; version += 1) if (!applied.has(version)) return true;
+    return forkKnown.some((version) => !applied.has(version));
   };
   return (
     missing(join(dataDir, "firstmate.db"), DATABASE_VERSION, FORK_VERSIONS) ||
@@ -78,21 +96,45 @@ export function formatChangeDue(dataDir: string): boolean {
  * Keeps the copy, before anything opens the record, and answers where it
  * is; null, keeping nothing, when the folder holds no record yet, or a copy
  * is kept and this build changes nothing in how the record is saved. A new
- * copy replaces the older one. It is made beside its final place and moved
- * there whole, so a start that ends partway keeps the older copy and the
- * next start copies again. `copy` is `privateCopy`, which clones where the
- * disk can.
+ * copy replaces the older one. `copy` is `privateCopy`, which clones where
+ * the disk can.
  */
 export function keepRecordBeforeSourceRun(
   dataDir: string,
   copy: (from: string, to: string) => void = privateCopy,
 ): string | null {
-  const kept = join(dataDir, SOURCE_RUN_COPY_DIR);
   // No record yet, as on a fresh computer or a view of another home: there
   // is nothing to go back to, and the first record this folder gets is kept
   // by the run that first finds it.
   if (!existsSync(join(dataDir, SOURCE_RUN_COPY_FILES[0]))) return null;
-  if (existsSync(kept) && !formatChangeDue(dataDir)) return null;
+  if (existsSync(join(dataDir, SOURCE_RUN_COPY_DIR)) && !formatChangeDue(dataDir)) return null;
+  return keepCopy(dataDir, SOURCE_RUN_COPY_DIR, copy);
+}
+
+/**
+ * Keeps `FORK_SOURCE_RUN_COPY_DIR`, before anything opens the record, when
+ * this build would add the record's first fork migration, and answers where
+ * it is; null otherwise. A record upstream migrated further since is kept
+ * again the next time a fork build migrates it.
+ */
+export function keepRecordBeforeFork(
+  dataDir: string,
+  copy: (from: string, to: string) => void = privateCopy,
+): string | null {
+  const applied = appliedVersions(join(dataDir, SOURCE_RUN_COPY_FILES[0]));
+  if (!applied || unknownTo(applied, DATABASE_VERSION, FORK_VERSIONS)) return null;
+  if (FORK_VERSIONS.length === 0 || FORK_VERSIONS.some((version) => applied.has(version)))
+    return null;
+  return keepCopy(dataDir, FORK_SOURCE_RUN_COPY_DIR, copy);
+}
+
+/**
+ * Copies the record's files into `name`, replacing an older copy. The copy
+ * is made beside its final place and moved there whole, so a start that ends
+ * partway keeps the older copy and the next start copies again.
+ */
+function keepCopy(dataDir: string, name: string, copy: (from: string, to: string) => void): string {
+  const kept = join(dataDir, name);
   const partial = `${kept}.partial`;
   rmSync(partial, { recursive: true, force: true });
   mkdirSync(partial, { recursive: true, mode: 0o700 });
