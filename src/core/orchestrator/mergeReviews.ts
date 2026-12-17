@@ -490,6 +490,22 @@ export class MergeReviews {
   }
 
   /**
+   * The task's own pull request merges with its description, as the
+   * finishing merge sends it; any other change merges as it is.
+   */
+  private async withOwnDescription(
+    taskId: string,
+    review: MergeReview,
+    forge: Forge,
+    change: ForgeChange,
+  ): Promise<ForgeChange> {
+    if (isForkReview(review) || change.branch !== this.options.tasks.get(taskId)?.branch)
+      return change;
+    const own = await forge.changeFor(change.branch);
+    return own && own.number === change.number ? { ...change, body: own.body ?? "" } : change;
+  }
+
+  /**
    * A review's pull request read again by its number (`read`): still the
    * one reviewed, open, and at the reviewed version. Otherwise why not, with
    * `already-merged` for one merged since.
@@ -607,6 +623,7 @@ export class MergeReviews {
     };
     try {
       requireNamed(change.title ?? "", "pull request title", this.options.namingRule?.() ?? null);
+      change = await this.withOwnDescription(taskId, review, forge, change);
       const storied = await this.merges.withPublishedStory(taskId, forge, change);
       if ("held" in storied) return { ok: false, stop: "guidance", text: storied.held };
       change = storied.change;
@@ -956,12 +973,7 @@ export class MergeReviews {
     try {
       if (!isForkReview(review) && hasChangeRequests(forge.kind))
         requireNamed(change.title ?? "", "pull request title", this.options.namingRule?.() ?? null);
-      // The task's own pull request merges with its description, as the
-      // finishing merge sends it.
-      if (!isForkReview(review) && change.branch === this.options.tasks.get(taskId)?.branch) {
-        const own = await forge.changeFor(change.branch);
-        if (own && own.number === change.number) change = { ...change, body: own.body ?? "" };
-      }
+      change = await this.withOwnDescription(taskId, review, forge, change);
       const hasStory = this.options.tasks.delivery.changePresentation(
         taskId,
         change.branch,

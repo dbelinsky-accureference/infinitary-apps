@@ -1551,6 +1551,17 @@ describe("a project's merge method", () => {
     expect(at.putInSkippingRules.mock.calls[0]?.[2]).toBe("merge");
   });
 
+  it("sends the task's own pull request description on a merge past the rules, as the ordinary click does", async () => {
+    const at = await onGitHub();
+    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.host.pull = openPull({ readiness: "blocked" });
+    if (at.forge.change) at.forge.change.body = "The captain's release notes.";
+    const review = await at.prepareSkip("merge");
+    const merged = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(merged, merged.text).toMatchObject({ ok: true });
+    expect(at.putInSkippingRules.mock.calls[0]?.[0].body).toBe("The captain's release notes.");
+  });
+
   it("refuses a merge past the rules that names a method other than the project's, naming the one that passes", async () => {
     const at = await onGitHub();
     at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
