@@ -18,7 +18,7 @@ They are built as upstream builds a package to try, with the development release
 A fork build carries no release's notes, which upstream's release workflow alone makes (`docs/release-notes.md`).
 The version is an alpha of the patch after the newest upstream stable the commit holds, numbered by the run: `0.8.19-alpha.27` is run 27 on upstream's `v0.8.18` (`scripts/fork-stable.sh version <revision> <run number>`).
 Since `forge-patches` never moves back to an older stable, each push to it builds a newer version than every push before it; a pull request's build follows the stable of the merge commit GitHub tests, the pull request merged into `forge-patches`, and is never published.
-A stable's `X.Y.Z` would read as one of upstream's releases, and the alpha shape is the only other one the app's update check reads, so a fork build follows the alpha channel and turns on what an alpha build turns on, such as the Observe pane (`docs/dev-observe.md`) and the freeze recorder (`docs/freeze-recorder.md`).
+A stable's `X.Y.Z` would read as one of upstream's releases, and the alpha shape is the only other one the app's update check reads, so a fork build's update channel is Alpha unless one was chosen under Settings → General → Update channel, a choice every later version keeps, and a fork build turns on what an alpha build turns on, such as the Observe pane (`docs/dev-observe.md`) and the freeze recorder (`docs/freeze-recorder.md`).
 It builds them by calling upstream's own `linux-packages.yml` and `windows.yml` (`docs/linux-packages.md`, `docs/windows.md`), so the fork follows upstream's recipe with every stable it takes:
 
 - `linux-packages.yml` builds the x64 and arm64 packages on GitHub's hosted Ubuntu and installs and runs each on a clean copy of its system, Ubuntu 24.04 among them.
@@ -39,8 +39,9 @@ gh release download --repo <fork> --pattern '*-linux-amd64.deb' --dir /tmp/infin
 sudo apt install /tmp/infinitary/infinitary-*-linux-amd64.deb
 ```
 
-A fork build that reports `0.1.30` follows the stable channel.
+A fork build that reports `0.1.30` is on Stable unless Alpha was chosen.
 From `forge-0.8.18-18` on, such a build reads the fork's feed, which never names the stable channel, so it is offered nothing until Settings → General → Update channel is set to Alpha, which offers it the newest fork build at once.
+A copy whose Update channel was set to Stable stays on Stable after the newest fork build is installed over it by hand, and is offered nothing until Alpha is chosen.
 `forge-0.8.18-9` reads upstream's updates instead, on both channels, so it offers upstream's own builds, whose install would remove the fork's changes: install the newest fork build over it by hand, as above.
 
 Both builds carry `packaging/fork-release-source.json` as their release source (the `release_source` input), so the installed app looks for updates in the fork's own releases alone and never in upstream's download storage or Homebrew tap.
@@ -48,7 +49,7 @@ It reads its builds file as `infinitary-builds.json` on the fork's release tagge
 After each release, the run's `feed` job points that file's alpha channel at the newest published release, with its x64 Ubuntu package and x64 Windows installer and their sums (`scripts/fork-feed.sh`), so an installed x64 `.deb` or Windows fork build offers and installs the fork's next build.
 Any other fork package, such as an arm64 `.deb` from a run's artifacts, is told the newer version exists but offered nothing to install.
 The job names the newest release published by then, whichever run it belongs to, and runs one at a time, so runs that finish out of order still leave the feed on the newest.
-The `feeds` release is never the fork's latest, so `gh release download` without a tag reads the newest build.
+The job also marks the release it names as the fork's Latest, which a release never takes when it is published, so `gh release download` without a tag reads the build an installed copy is offered.
 Its `repository` is the fork, so Send Feedback files on the fork's own issues.
 It sets `activeMarks` to false, so an installed fork build sends no active mark with its update check and Settings → General → Sharing names no one it goes to (`docs/sharing.md`, "The update check's active mark").
 
