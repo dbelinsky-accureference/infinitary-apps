@@ -250,6 +250,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/release-windows-zip.test.ts` | node and bash running the release workflow's own Windows file check and fetch-back line on a scratch folder | 5 s default |
 | `tests/release-notes.test.ts` | the release-notes gate: real git on scratch repositories with commits and tags, the `scripts/release-notes.ts` CLI | 10 s |
 | `tests/requested-version.test.ts` | a by-hand check request's version guard run through bash and real git, against a scratch bare repository standing in for GitHub's address | 5 s default |
+| `tests/fork-feed.test.ts` | the fork's update feed script run through bash and jq, against a stand-in `gh` | 5 s default (Linux per case 0.5 s) |
 | `tests/universal-file-types.test.ts` | the system `file` behind a counting stand-in, over Electron's distribution and darwin prebuilds | 15 s (Mac whole file 2.4 s) |
 | `tests/osx-sign-walk.test.ts` | eight seeded app bundles of the repository's own files copied to scratch folders, walked by osx-sign in a Node child under a 256-file limit | 40 s (Linux check 7.4 s; Mac fastest 4.5 s, on a loaded host) |
 | `tests/cask-consumers.test.ts` | a scratch clone of the installed Homebrew (macOS only, skipped without it), git, ditto, the publication CLI | 340 s |
