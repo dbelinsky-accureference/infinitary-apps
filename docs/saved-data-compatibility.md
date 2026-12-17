@@ -454,12 +454,13 @@ An older build refuses the profile on its migration history ("Before services st
 ## A project's merge method
 
 `repos.merge_method` stores the merge a project prefers, `squash` or `merge` (`docs/forge.md`, "A project's merge method").
+It is a fork's column: every open adds it after the migrations when it is missing, and no migration records it, so a fork's migration history stays the same list of numbers as upstream's and taking a new upstream stable never renumbers a migration.
 Null on every existing project, which reads `squash`, so every project merges as before until the captain chooses.
 A value this build does not know reads `squash` (`mergeMethodOf`).
 `RepoRegistry` is the only writer; no published view reads the column.
 A merge review and a kept approval already saved `method: "squash"`, which stays valid and sends squash; a newer one may save `merge`, which an older build ignores, sending squash.
+An older build opens the profile, since its migration history holds nothing new, and leaves the column alone, so every project merges with a squash first there.
 Dropping the column reverses it.
-An older build refuses the profile on its migration history ("Before services start").
 
 ## A task's conversations
 

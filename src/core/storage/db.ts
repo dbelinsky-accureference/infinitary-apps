@@ -11,6 +11,7 @@ import {
   addCardLiveReads,
   clearInterimAnswers,
 } from "./cardMigrations";
+import { addColumn } from "./addColumn";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import { addCrewResponses } from "./inboxMigrations";
 import { migrateChanges } from "./migrateChanges";
@@ -258,6 +259,11 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
     run();
   });
   if (through === DATABASE_VERSION) {
+    // The fork's own column (docs/saved-data-compatibility.md, "A project's
+    // merge method") stays out of MIGRATIONS: a version is a position in that
+    // list, so a fork migration would take the number upstream's next one
+    // needs, and a fork database would skip upstream's migration.
+    addColumn(db, "repos", "merge_method", "TEXT");
     if (deferQueryIndexes && !fresh) markDeferredQueryIndexes(db);
     else createQueryIndexes(db);
   }

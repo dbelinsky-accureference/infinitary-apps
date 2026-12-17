@@ -204,9 +204,9 @@ export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
 `;
 /** Migration 65's live attachment, undone: the `cards` column. */
 export const REVERSE_MIGRATION_65 = "ALTER TABLE cards DROP COLUMN attachment_json;\n";
-/** A project's merge method (docs/forge.md, "A project's merge method"), the newest project column, undone first. */
+/** A project's merge method, the fork's column every open adds after the migrations (docs/saved-data-compatibility.md), undone first. */
 export const REVERSE_PROJECT_MERGE_METHOD = "ALTER TABLE repos DROP COLUMN merge_method;\n";
-/** A project's working branch, undone after the later merge method. */
+/** A project's working branch, the newest project migration's column, undone after the merge method. */
 export const REVERSE_PROJECT_WORKING_BRANCH = `${REVERSE_PROJECT_MERGE_METHOD}ALTER TABLE repos DROP COLUMN working_branch;\n`;
 /** Who answers a repository's decision cards (docs/fleet.md, "Decision cards"), undone after the later working branch. */
 export const REVERSE_PROJECT_DECISION_CARDS = `${REVERSE_PROJECT_WORKING_BRANCH}ALTER TABLE repos DROP COLUMN decision_cards;\n`;

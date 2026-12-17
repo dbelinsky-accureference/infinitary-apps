@@ -85,6 +85,22 @@ it("upgrades a database one saved version at a time, and from the first, to the 
   jumped.close();
 });
 
+it("adds the fork's merge method column to a database already at the newest migration, recording no migration", () => {
+  // A profile an upstream build at this migration wrote: the newest number, no fork column.
+  const dir = scratchDir("infinitary-db-fork-column-");
+  const upstream = openDatabase(dir);
+  upstream.exec("ALTER TABLE repos DROP COLUMN merge_method");
+  upstream.close();
+
+  const reopened = openDatabase(dir);
+  const columns = (reopened.prepare("PRAGMA table_info(repos)").all() as { name: string }[]).map(
+    (column) => column.name,
+  );
+  expect(columns).toContain("merge_method");
+  expect(appliedVersions(reopened)).toHaveLength(DATABASE_VERSION);
+  reopened.close();
+});
+
 it("refuses a firstmate.db that is not a database, and leaves its bytes alone", () => {
   const dir = scratchDir("infinitary-db-corrupt-");
   const path = join(dir, "firstmate.db");
