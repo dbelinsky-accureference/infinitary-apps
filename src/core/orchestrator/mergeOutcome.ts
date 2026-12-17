@@ -1,5 +1,5 @@
 import type { Said } from "@shared/i18n/said";
-import type { SkippedRule } from "@shared/mergeReview";
+import type { MergeMethod, SkippedRule } from "@shared/mergeReview";
 import type { SignInFact } from "./changeContext";
 import type { MergeIssuer } from "./mergeIssuerWords";
 
@@ -40,12 +40,12 @@ export type PrOutcome = {
   signIn?: SignInFact;
   /**
    * On a stop for GitHub's branch rules (INF-4360): whether this sign-in may
-   * skip every rule set holding the merge, with squash allowed, read once
-   * with the reading a merge past the rules makes - the rules it would skip,
-   * or the host's words on why it may not. Absent when that reading could
-   * not tell.
+   * skip every rule set holding the merge with the project's merge method
+   * (`method`), read once with the reading a merge past the rules makes - the
+   * rules it would skip, or the host's words on why it may not. Absent when
+   * that reading could not tell.
    */
-  skip?: { may: true; rules: SkippedRule[] } | { may: false; why: string };
+  skip?: { may: true; rules: SkippedRule[]; method: MergeMethod } | { may: false; why: string };
   /**
    * The host's own reference to a merge it took and has not confirmed
    * (`ForgeMergeUnconfirmed.mergeTask`): kept on the approval's attempt, so

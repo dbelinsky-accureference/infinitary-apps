@@ -1475,7 +1475,8 @@ export class ChangeMerge {
       if (!branchInProject(pull, `${origin.owner}/${origin.name}`)) return undefined;
       const method = mergeMethodOf(located.repo?.mergeMethod);
       const state = await this.skipState(taskId, forge, pull, projectOf(located), method);
-      if (state.ok) return state.rules.length ? { may: true, rules: state.rules } : undefined;
+      if (state.ok)
+        return state.rules.length ? { may: true, rules: state.rules, method } : undefined;
       return state.stop === "protected" ? { may: false, why: state.text } : undefined;
     } catch {
       return undefined;

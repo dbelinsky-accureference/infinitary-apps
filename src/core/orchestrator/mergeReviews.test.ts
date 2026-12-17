@@ -2,7 +2,7 @@ import type { MergeWays } from "@shared/batches";
 import type { ChangePresentationDraft } from "@shared/changePresentation";
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import { fixedHoldWords } from "@shared/holds";
-import { type MergeReview, mergeRuleWords } from "@shared/mergeReview";
+import { type MergeMethod, type MergeReview, mergeRuleWords } from "@shared/mergeReview";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { stub } from "../../../tests/helpers/githubForgeStub";
@@ -1230,10 +1230,15 @@ describe("a kept merge GitHub refuses for its branch rules (INF-4360)", () => {
     rules: ["deletion", "non_fast_forward", "pull_request", "required_linear_history"],
   });
 
-  async function refused(bypass: ForgeRuleset["bypass"], headRepo = "x/y") {
+  async function refused(
+    bypass: ForgeRuleset["bypass"],
+    headRepo = "x/y",
+    method: MergeMethod = "squash",
+  ) {
     const world = await onGitHub();
+    world.repos.configure(world.repoId, { mergeMethod: method });
     const review = await world.prepare();
-    world.host.rules = [MAIN_RULES(bypass)];
+    world.host.rules = [{ ...MAIN_RULES(bypass), mergeMethods: [method] }];
     // GitHub read the pull request as mergeable until the merge went out,
     // then refused it and reads it as blocked.
     world.forge.putIn = async () => {
@@ -1256,6 +1261,7 @@ describe("a kept merge GitHub refuses for its branch rules (INF-4360)", () => {
       stop: "protected",
       skip: {
         may: true,
+        method: "squash",
         rules: ["pull_request", "required_linear_history"].map((rule) => ({
           ruleset: "main",
           rule: mergeRuleWords(rule),
@@ -1263,6 +1269,11 @@ describe("a kept merge GitHub refuses for its branch rules (INF-4360)", () => {
       },
     });
     expect(answer.text).toContain(REFUSAL.trim());
+  });
+
+  it("records the merge-commit method it checked for a project that merges with merge commits", async () => {
+    const answer = await refused("always", "x/y", "merge");
+    expect(answer).toMatchObject({ stop: "protected", skip: { may: true, method: "merge" } });
   });
 
   it("records that it may not, in the host's words, beside GitHub's own refusal", async () => {
@@ -1320,7 +1331,9 @@ describe("the captain's click on a pull request the task did not open, while Git
     forge.answers = answers;
     const harness = setup({ forge });
     await insertDirectPrTask(harness.tasks, harness.repos);
-    harness.repos.configure(harness.tasks.get("ab12cd34")?.repoId ?? "", {
+    const repoId = harness.tasks.get("ab12cd34")?.repoId;
+    if (!repoId) throw new Error("the task has no project");
+    harness.repos.configure(repoId, {
       origin: "https://github.com/infinitary-labs/infinitary.git",
     });
     const review: MergeReview = {
@@ -1487,7 +1500,7 @@ describe("a project's merge method", () => {
         [{ squash: true, rebase: true, merge: false }, "squash", true],
       ] as const) {
         const at = await onGitHub();
-        at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+        at.repos.configure(at.repoId, { mergeMethod: "merge" });
         Object.assign(at.forge, { mergeWays: async () => ways });
         const sent = vi.spyOn(at.forge, "putIn");
         const review = await at.prepare();
@@ -1509,7 +1522,7 @@ describe("a project's merge method", () => {
     "the %s click reads the merges the pull request's own base allows, not the default branch's",
     async (route) => {
       const at = await onGitHub();
-      at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+      at.repos.configure(at.repoId, { mergeMethod: "merge" });
       at.host.pull = openPull({ base: "release" });
       if (at.forge.change) at.forge.change.base = "release";
       Object.assign(at.forge, {
@@ -1541,7 +1554,7 @@ describe("a project's merge method", () => {
 
   it("records a merge past the rules on a merge-commit project with its method, and the click sends it", async () => {
     const at = await onGitHub();
-    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.repos.configure(at.repoId, { mergeMethod: "merge" });
     at.host.pull = openPull({ readiness: "blocked" });
     const review = await at.prepareSkip("merge");
     expect(review.method).toBe("merge");
@@ -1553,7 +1566,7 @@ describe("a project's merge method", () => {
 
   it("sends the task's own pull request description on a merge past the rules, as the ordinary click does", async () => {
     const at = await onGitHub();
-    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.repos.configure(at.repoId, { mergeMethod: "merge" });
     at.host.pull = openPull({ readiness: "blocked" });
     if (at.forge.change) at.forge.change.body = "The captain's release notes.";
     const review = await at.prepareSkip("merge");
@@ -1564,7 +1577,7 @@ describe("a project's merge method", () => {
 
   it("refuses a merge past the rules that names a method other than the project's, naming the one that passes", async () => {
     const at = await onGitHub();
-    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.repos.configure(at.repoId, { mergeMethod: "merge" });
     at.host.pull = openPull({ readiness: "blocked" });
     expect(await at.service.checkTool.checkForCrew(at.task.id, at.skipInput())).toBe(
       "Merge review refused: this project's merges use a merge commit, so a merge that skips the branch rules sends merge. Name method merge.",
@@ -1574,7 +1587,7 @@ describe("a project's merge method", () => {
 
   it("weighs a merge-commit project's merge past the rules against each holding rule set's merge methods", async () => {
     const at = await onGitHub();
-    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.repos.configure(at.repoId, { mergeMethod: "merge" });
     at.host.pull = openPull({ readiness: "blocked" });
     at.host.rules = [{ ...SKIPPABLE, mergeMethods: ["squash", "rebase"] }];
     expect(
@@ -1592,7 +1605,7 @@ describe("a project's merge method", () => {
 
   it("refuses a merge past the rules whose method the repository's own merge buttons disable, before and at the click", async () => {
     const at = await onGitHub();
-    at.repos.configure(at.task.repoId ?? "", { mergeMethod: "merge" });
+    at.repos.configure(at.repoId, { mergeMethod: "merge" });
     at.host.pull = openPull({ readiness: "blocked" });
     const buttons = { squash: true, rebase: true, merge: false };
     Object.assign(at.forge, { mergeButtons: async () => buttons });

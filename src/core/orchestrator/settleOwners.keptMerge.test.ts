@@ -480,10 +480,10 @@ describe("CrewSupervisor", () => {
 
     it("INF-1246 a project change during the last check cannot redirect the approved merge", async () => {
       const h = await continued();
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
       h.forge.duringChecks = () =>
-        h.repos.configure(h.tasks.get(h.taskId)?.repoId ?? "", {
-          origin: "https://github.com/o/another.git",
-        });
+        h.repos.configure(repoId, { origin: "https://github.com/o/another.git" });
       h.crewmate.finishPrompt();
       await vi.waitFor(() => expect(h.authorization()?.status).toBe("invalidated"));
       expect(h.forge.merges).toEqual([]);

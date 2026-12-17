@@ -394,6 +394,7 @@ describe("a kept merge held by the branch rules (INF-4360)", () => {
     "Cannot merge: GitHub did not merge #71: Repository rule violations found. New changes require approval from someone other than the last pusher.";
   const SKIPPABLE: PrOutcome["skip"] = {
     may: true,
+    method: "squash",
     rules: [{ ruleset: "main", rule: "a review before merging" }],
   };
   const LOCKED: PrOutcome["skip"] = {
@@ -411,6 +412,20 @@ describe("a kept merge held by the branch rules (INF-4360)", () => {
     expect(click.text).toContain("a review before merging (main)");
     expect(click.text).toContain("Never ask the captain to get an approval");
     expect(click.text).not.toContain("never bypasses");
+  });
+
+  it("names the merge-commit method a merge-commit project's skip card sends", async () => {
+    const world = approved();
+    world.merge = async () => ({
+      ok: false,
+      text: REFUSAL,
+      stop: "protected",
+      skip: { ...SKIPPABLE, method: "merge" },
+    });
+    const click = await world.settle.reportCardSettle(TASK, "merge-pr");
+    expect(click.text).toContain("with a merge commit allowed");
+    expect(click.text).toContain(`prepare check_change skipRules at ${HEAD} with method merge`);
+    expect(click.text).not.toContain("squash");
   });
 
   it("says the sign-in cannot skip them, in the host's words, when it may not", async () => {
@@ -489,7 +504,11 @@ describe("a kept merge held by a review the host requires (INF-8759)", () => {
       ok: false,
       text: REFUSAL,
       stop: "review",
-      skip: { may: true, rules: [{ ruleset: "main", rule: "a code owner's review" }] },
+      skip: {
+        may: true,
+        method: "squash",
+        rules: [{ ruleset: "main", rule: "a code owner's review" }],
+      },
     });
     const click = await world.settle.reportCardSettle(TASK, "merge-pr");
     expect(approvalOf(world)?.waiting?.on).toBe("review");
