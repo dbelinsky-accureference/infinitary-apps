@@ -459,6 +459,8 @@ A build without a fork migration, upstream's or an older fork's, refuses the pro
 A run from source keeps its copy before a fork migration as before any other.
 Before it adds the record's first fork migration, it also keeps the record in `before-fork-source-run/` (`keepRecordBeforeFork`), the newest record upstream's build still opens.
 Upstream's own run from source replaces `before-source-run/` whenever it would migrate the record, even with a record this fork already migrated and upstream then refuses, and it never writes `before-fork-source-run/`.
+The run says in its terminal where that copy is, and that going back means quitting Infinitary, moving every record file out of the folder (`RECORD_FILES`: the database, the knowledge collection's, each with its write-ahead log and shared-memory index, and the format marker), then copying the kept files in.
+Copying the kept files over the folder's would leave a log they lack, such as the one a fork run that ended before saving it into the database leaves, and the older build would replay the fork's migration from it and refuse the record.
 A record without the fork's migrations, such as that copy restored, is kept there again by the next fork run that migrates it.
 
 ## A project's merge method
@@ -471,7 +473,7 @@ A value this build does not know reads `squash` (`mergeMethodOf`).
 A merge review and a kept approval already saved `method: "squash"`, which stays valid; a newer one may save `merge`.
 A review that skips the rules sends exactly its saved method; an ordinary one reads the project's method and the merges it allows again right before it is sent (`wayToSend`).
 An older build refuses the profile on its migration history, so a saved review that skips the rules with a merge commit is never sent as a squash.
-Going back to a build without it means restoring a copy of the record from before this build first opened it, such as `before-fork-source-run/` ("The fork's migrations"), never dropping the column and its migration's row: the saved reviews and cards would stay, and the older build would send a merge-commit review as a squash.
+Going back to a build without it means restoring a copy of the record from before this build first opened it, such as `before-fork-source-run/`, in its place, as "The fork's migrations" says, never dropping the column and its migration's row: the saved reviews and cards would stay, and the older build would send a merge-commit review as a squash.
 
 ## A task's conversations
 

@@ -31,6 +31,18 @@ export const SOURCE_RUN_COPY_FILES = [
 ] as const;
 
 /**
+ * The record's files a kept copy goes back over: each a copy may hold, and
+ * the databases' shared-memory indexes. Going back moves all of them out of
+ * the folder before the copy's files go in, so a log the copy lacks never
+ * replays a newer build's writes over it.
+ */
+export const RECORD_FILES = [
+  ...SOURCE_RUN_COPY_FILES,
+  "firstmate.db-shm",
+  join("knowledge", `${KNOWLEDGE_DB_FILE}-shm`),
+] as const;
+
+/**
  * The copy a run kept before this build first added a fork migration
  * (`forkMigrations.ts`) to the record: the newest record upstream's build
  * still opens. Upstream's own run from source replaces `SOURCE_RUN_COPY_DIR`
