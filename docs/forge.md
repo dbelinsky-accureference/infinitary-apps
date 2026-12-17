@@ -1048,7 +1048,7 @@ When GitHub says the contributor allows edits by maintainers (`ForgePull.maintai
 The story comment's own section opens with the project's line saying a crewmate wrote it ("Disclosing AI assistance" below), then the crew's title, separate from the contributor's request title.
 Both sit inside the story's markers, so the squash summary never carries them.
 The active naming runbook owns its wording; fork merging adds no conventional-title requirement.
-A merge card's click, for the task's own change or a reviewed pull request, reads the merges the project allows where it lives right before anything is sent (`wayToSend`, `src/core/forge/mergeWays.ts`), and picks one (`changeMergeWay`): a squash where allowed, otherwise a rebase merge, then a merge commit.
+A merge card's click, for the task's own change or a reviewed pull request, reads the merges the project allows where it lives right before anything is sent (`wayToSend`, `src/core/forge/mergeWays.ts`), and picks one by the project's merge method (`changeMergeWay`, "A project's merge method").
 A project that allows none of them holds the merge with nothing sent, and the click's answer names the project's settings to change.
 `putIn` has no way of its own to fall back on: every caller passes the way it read, and GitHub and GitLab refuse one that was not read.
 The verified story supplies the fork's squash commit title, summary and breaking-change footer, without renaming the contributor's request.
@@ -1121,6 +1121,20 @@ While it waits, the task rests under Waiting on others, its word naming the revi
 A changes request while no runbook reads the pull request's comments tells the captain once, in Activity, that turning on the Pull request comments runbook lets the crew answer them; until then the crew waits for the captain's word.
 The crew is told to show the merge card at green with a review still pending, and to push nothing just to update the branch while it waits unless the host reads it behind.
 Evidence: each provider's forge test (`githubForge.test.ts`, `gitlabForge.test.ts`, `bitbucketForge.test.ts`, `dataCenterForge.test.ts`) maps real-shaped answers; `pullReviews.test.ts` holds what is kept and the one runbook line; `settleCardFacts.test.ts` holds the Approval line; `settleService.keptMerge.test.ts` holds the wait's words and its reads; `changeMerge.test.ts` holds the skipped review's Activity line; `settleOwners.keptMergeReview.test.ts` holds the button's words, an administrator's merge at once, the wait, the task's rest, the merge once approved, and the bounded check that, for a sign-in that cannot skip the review, a merge goes only after the click and the host's approval, at the approved version; `tests/e2e/request-merge.spec.ts` ("a review the host requires ...") runs it against the GitHub stand-in.
+
+### A project's merge method
+
+A project keeps the merge it prefers as `RepoView.mergeMethod` (`MergeMethod`, `src/shared/mergeReview.ts`): `squash`, the default, or `merge` for a merge commit.
+It is shown as Settings → Projects' Merge method, with Squash and Merge commit, for a project whose changes open pull requests where it lives, right after Merges need a review; the first mate's project-settings action changes it too.
+`repos.merge_method` saves it, and a project that never chose reads `squash` (`mergeMethodOf`, `src/shared/repos.ts`).
+A merge card's click takes the project's method where the project allows it, and otherwise falls back: a squash, then a rebase merge, then a merge commit for `squash`; a merge commit, then a squash, then a rebase merge for `merge` (`changeMergeWay`).
+A `merge` project whose settings allow no merge commit merges another allowed way, and the click's answer adds that it merged as a squash or a rebase merge because the project allows no merge commit (`preferredMethodWords`).
+A batch of a `merge` project takes a merge commit first wherever one is allowed, then the batch's own order ("Batches of your own").
+A merge past the branch rules sends exactly the project's method ("A merge past the branch rules").
+GitLab and Bitbucket receive the method through the way the click or batch picks; they have no merge past the rules.
+A host whose merge queue merges its own way keeps doing so ("The host's merge queue").
+The method a review and a kept approval record is the project's at that moment (`MergeReview.method`, `MergeAuthorization.target.method`); an ordinary merge reads the project's method again right before it is sent.
+Evidence: `mergeWays.test.ts` and `src/shared/batches.test.ts` hold each order; `mergeReviews.test.ts` ("a project's merge method") holds both clicks, the fallback's words and the merge past the rules; `src/core/batches/batches.test.ts` holds a batch merged with a merge commit; `repoRegistry.test.ts` holds the saved value; `ProjectPage.test.tsx` holds the row.
 
 ### A project whose merges need a review
 
@@ -1233,15 +1247,17 @@ Evidence: `tests/e2e/request-merge.spec.ts` and `tests/e2e/declared-close.spec.t
 
 A merge that skips the branch rules (FI3-1571 piece 2) is the same request, prepared with `skipRules`.
 The captain's answer: every rule the account may skip, failed checks included.
-`check_change` with `pull` and `skipRules` - the version the crewmate read and `squash` - stores a review on GitHub only, including GitHub Enterprise.
-It is stored only at that version, when a rule or a failed check holds the pull request, every check has finished, and squash is allowed.
+`check_change` with `pull` and `skipRules` - the version the crewmate read and the project's merge method ("A project's merge method") - stores a review on GitHub only, including GitHub Enterprise.
+Another method is refused, and the refusal names the project's.
+It is stored only at that version, when a rule or a failed check holds the pull request, every check has finished, and every rule set holding the branch that lists merge methods allows the project's method.
+The review records that method (`MergeReview.method`), and the click sends exactly it.
 GitHub must also say this sign-in may skip every rule set holding a merge to the default branch: `GET .../rules/branches/{branch}`, then each rule set's `current_user_can_bypass` (always, pull requests only or exempt; `GitHubForge.branchRules`).
 A conflict, a draft, GitHub still working it out, or a hold outside the rule sets, such as classic branch protection, is refused.
 The review names each rule that can hold a merge, in plain words with its rule set (`mergeRuleWords`), and each failed check; rules that only guard creating, deleting or force-pushing the branch, or the repository itself (creating, deleting, renaming, transferring, visibility), are not named and need no permission to skip.
 The host draws them at the end of the card (`.inf-call`, `src/core/orchestrator/requestStrips.ts`) and names the button "Merge, skipping the rules".
 Before the card goes up and again on the click, the host reads it fresh: a moved version, a closed pull request, or a rule or failed check the review did not name sends nothing.
 Only the captain's click sends it; who merges, `settle_task` and a kept merge approval never do, and an ordinary review never sets `bypass_rules`.
-The review is marked sent first, then GitHub's asynchronous merge goes once (`PUT .../merge-async` with `sha`, `squash`, `direct_merge` and `bypass_rules: true`, at API version 2026-03-10), and its result is read by its id as every asynchronous merge's is ("The host's merge queue").
+The review is marked sent first, then GitHub's asynchronous merge goes once (`PUT .../merge-async` with `sha`, the review's method, the commit title and message an ordinary merge with that method sends, `direct_merge` and `bypass_rules: true`, at API version 2026-03-10), and its result is read by its id as every asynchronous merge's is ("The host's merge queue").
 A result the app could not read, or a transport failure, is unknown, and the pull request is read once to see whether it merged.
 Nothing is ever sent again for that review: a second click, a restart or a revised card naming it answers from the record.
 Its merge card's `after` says whether the task continues or closes.
@@ -1451,6 +1467,7 @@ A version missing a workflow the project's last finished batch ran stays pending
 A pull request the host reads as behind or conflicting is combined again onto the default branch as it is now.
 The merge keeps one commit per change (`mergeWayFor`, `src/shared/batches.ts`); a batch holding an outside pull request takes a merge commit ("An outside pull request in a batch").
 Any other batch, a batch of one included, takes a rebase merge where allowed and a merge commit otherwise, so the host keeps the commit the app wrote and its credit; on GitLab that is a merge without squash, which keeps every commit under each of its merge methods.
+A project whose merge method is a merge commit ("A project's merge method") takes a merge commit first wherever one is allowed, then the same order.
 A batch of one takes a squash only where the project allows nothing else, its words then crediting every author ("Credit on a batch's commit"); a batch of several finds no merge there.
 The merges a project allows are read where it lives (`Forge.mergeWays`): GitHub's merge buttons narrowed by the default branch's rules, the one way of a merge queue among them (`waysUnderRules`, `src/core/forge/mergeWays.ts`), GitLab's squash setting, the merge strategies Bitbucket's main branch allows, and those a Bitbucket Data Center repository enables.
 On Bitbucket a rebase merge rebases the batch's commits onto main and ends in a merge commit, so each change's rewritten commit is read under that merge commit's second parent; Bitbucket Data Center's `rebase-no-ff` does the same.
