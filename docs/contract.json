@@ -4493,6 +4493,9 @@
                     "queued": {
                       "type": "string"
                     },
+                    "mergeCommitRefused": {
+                      "type": "string"
+                    },
                     "unconfirmed": {
                       "type": "object",
                       "properties": {
@@ -7016,6 +7019,9 @@
                         ]
                       },
                       "queued": {
+                        "type": "string"
+                      },
+                      "mergeCommitRefused": {
                         "type": "string"
                       },
                       "unconfirmed": {
@@ -9920,6 +9926,9 @@
                   "queued": {
                     "type": "string"
                   },
+                  "mergeCommitRefused": {
+                    "type": "string"
+                  },
                   "unconfirmed": {
                     "type": "object",
                     "properties": {
@@ -12331,6 +12340,9 @@
                     ]
                   },
                   "queued": {
+                    "type": "string"
+                  },
+                  "mergeCommitRefused": {
                     "type": "string"
                   },
                   "unconfirmed": {
@@ -24970,6 +24982,9 @@
                     ]
                   },
                   "queued": {
+                    "type": "string"
+                  },
+                  "mergeCommitRefused": {
                     "type": "string"
                   },
                   "unconfirmed": {

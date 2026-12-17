@@ -237946,6 +237946,12 @@ ${startersHtml()}`;
      */
     queued: string().optional(),
     /**
+     * The version whose merge commit the host refused by a rule the sign-in could not read.
+     * Nothing merged, so the next pass that finds the batch ready, checks included, sends its
+     * next way instead; a combine at a new version sends a merge commit again.
+     */
+    mergeCommitRefused: string().optional(),
+    /**
      * A sent merge awaiting its outcome, delivered-source verification or receipt
      * preparation (docs/forge.md, "Batches of your own"): failed reads keep its
      * delivery facts available without another send.
