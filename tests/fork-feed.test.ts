@@ -152,12 +152,6 @@ function release(version: string, state: "published" | "draft", tag = `releases/
   writeFileSync(join(files, "SHA256SUMS"), names.map((n) => `${sha256Of(n)}  ${n}\n`).join(""));
 }
 
-const publish = (version: string) =>
-  writeFileSync(
-    join(releases, `releases/v${version}`, "about"),
-    `${commitOf(version)} published latest=false\n`,
-  );
-
 const stepEnv = (env: Record<string, string> = {}) => ({
   ...hostEnv(),
   PATH: `${bin}:${hostEnv().PATH}`,
@@ -404,14 +398,13 @@ if [[ -n $output ]]; then cp "$file" "$output"; else cat "$file"; fi
 
 describe("the documented Ubuntu install", () => {
   const fenced = read("docs/fork.md").split("To install the build the fork's feed offers")[1];
-  const block = fenced?.match(/```sh\n([\s\S]*?)```/)?.[1];
+  const block = fenced?.match(/```sh\n([\s\S]*?)```/)?.[1] ?? "";
   assert(block, "docs/fork.md shows no install block");
 
   let served: string;
   let installDir: string;
   let installs: string;
-  const serve = (url: string, bytes: string) =>
-    writeFileSync(join(served, sha256Of(url)), bytes);
+  const serve = (url: string, bytes: string) => writeFileSync(join(served, sha256Of(url)), bytes);
   const deb = "infinitary-0.8.19-alpha.9-linux-amd64.deb";
   const debUrl = `https://github.com/${repo}/releases/download/releases/v0.8.19-alpha.9/${deb}`;
 
@@ -429,9 +422,7 @@ describe("the documented Ubuntu install", () => {
   });
 
   function install(env: Record<string, string> = {}) {
-    const script = block
-      .replaceAll("<fork>", repo)
-      .replaceAll("/tmp/infinitary", installDir);
+    const script = block.replaceAll("<fork>", repo).replaceAll("/tmp/infinitary", installDir);
     const run = spawnSync("bash", ["-c", script], {
       encoding: "utf8",
       env: { ...hostEnv(), PATH: `${bin}:${hostEnv().PATH}`, SERVED: served, ...env },
