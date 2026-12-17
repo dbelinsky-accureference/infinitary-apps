@@ -208,18 +208,12 @@ export class BatchMerges {
     return saved;
   }
 
-  /**
-   * Merge at the batch's version, keeping one commit per change.
-   * `mergeCommitRefused` is the host's own refusal of a merge commit earlier
-   * in this pass, by a rule the sign-in could not read: no merge commit is
-   * sent again.
-   */
+  /** Merge at the batch's version, keeping one commit per change. */
   async merge(
     repo: RepoView,
     followed: BatchRecord,
     forge: Forge,
     change: ForgeChange,
-    mergeCommitRefused = false,
   ): Promise<BatchRecord> {
     // Every save below spreads `open`, so the waits for words stay off it once no member is
     // held; only waitForWords, which reads them from `record`, writes them back.
@@ -227,7 +221,7 @@ export class BatchMerges {
     const read = await this.ways(repo, forge, change.base);
     // The read keeps the allowed merges on the saved record; this pass's copy carries them too.
     let record = read ? { ...followed, ways: read } : followed;
-    const ways = read && mergeCommitRefused ? { ...read, merge: false } : read;
+    const ways = read && open.mergeCommitRefused === open.head ? { ...read, merge: false } : read;
     const outside = open.members.some((member) => member.fork !== undefined);
     const way = ways
       ? mergeWayFor(ways, open.members.length, outside, mergeMethodOf(repo.mergeMethod))
@@ -299,16 +293,19 @@ export class BatchMerges {
       sha = answer?.sha;
       mergedHead = answer?.mergedHead;
     } catch (caught) {
-      // Nothing merged, so the pass runs again without a merge commit, its last look included:
-      // a member stopped meanwhile stays out. An outside pull request needs a merge commit,
-      // and with no other way the host's refusal holds the batch below.
+      // Nothing merged, so the next pass reads the checks, readiness and approvals again before
+      // it sends the next way. An outside pull request needs a merge commit, and with no other
+      // way the host's refusal holds the batch below.
       if (
         caught instanceof ForgeMergeCommitRefused &&
         way === "merge" &&
         ways &&
         mergeWayFor({ ...ways, merge: false }, open.members.length, outside)
       )
-        return this.merge(repo, record, forge, change, true);
+        return this.host.save(repo.id, {
+          ...record,
+          open: { ...open, mergeCommitRefused: open.head },
+        });
       // An unbound post-write response is not a refusal, even on a version-holding host.
       const unbound = caught instanceof ForgeWriteError && caught.outcome === "uncertain";
       if (

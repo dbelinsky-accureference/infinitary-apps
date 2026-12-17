@@ -623,6 +623,31 @@ describe("merging a batch of several", () => {
     expect(home.heard.settled).toEqual([["t-parser", "t-export"]]);
   });
 
+  it("reads the checks again before the next way, so a check run again while GitHub refused the merge commit holds it", async () => {
+    const home = setup();
+    home.repos.configure(REPO, { mergeMethod: "merge" });
+    home.approve(PARSER);
+    home.approve(EXPORT);
+    await home.pass();
+    home.host.mergeCommitRefusal = "Merge commits are not allowed on this branch.";
+    const putIn = home.forge.putIn.bind(home.forge);
+    vi.spyOn(home.forge, "putIn").mockImplementationOnce(async (...args) => {
+      home.host.report([running("build")]);
+      return putIn(...args);
+    });
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.way)).toEqual(["merge"]);
+    expect(home.place(PARSER)).not.toMatchObject({ state: "merged" });
+    home.host.report([passed("build")]);
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.way)).toEqual(["merge", "rebase"]);
+    expect(home.place(PARSER)).toMatchObject({ state: "merged" });
+    expect(home.place(EXPORT)).toMatchObject({ state: "merged" });
+  });
+
   it("takes the last look again before the next way, so an approval withdrawn while GitHub refused the merge commit is left out", async () => {
     const home = setup();
     home.repos.configure(REPO, { mergeMethod: "merge" });
