@@ -1444,6 +1444,11 @@ export const KEPT_APPROVAL_WORDS = {
   autonomy: `${AUTONOMY_APPROVAL} The approval is kept: the host merges by itself once the gates pass.`,
 } satisfies Record<MergeAuthorization["issuer"], string>;
 
+function skipMethodWords(method: MergeMethod): string {
+  // i18n-exempt: served to the first mate, never shown to a person
+  return method === "merge" ? "a merge commit" : "squash";
+}
+
 /**
  * What the Firstmate is told beside a wait on a kept approval: who moves
  * next, and that the captain is not asked for a second click. A checks wait
@@ -1452,11 +1457,6 @@ export const KEPT_APPROVAL_WORDS = {
  * them (`skip`, INF-4360), which steers the crewmate to the merge card that
  * skips them.
  */
-function skipMethodWords(method: MergeMethod): string {
-  // i18n-exempt: served to the first mate, never shown to a person
-  return method === "merge" ? "a merge commit" : "squash";
-}
-
 export function keptNote(
   issuer: MergeAuthorization["issuer"],
   wait: MergeWait,

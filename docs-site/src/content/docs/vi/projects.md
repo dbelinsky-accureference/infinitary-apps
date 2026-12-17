@@ -85,7 +85,7 @@ Một máy chủ Data Center không tự giữ nhật ký kiểm tra, lần ch�
 Các dự án Bitbucket của bạn được liệt kê từ những workspace bạn thuộc về; khi có nhiều, một số có thể chưa được kiểm tra, và danh sách sẽ cho biết điều đó.
 Các thay đổi của một dự án Bitbucket được đề xuất dưới dạng pull request, như trên GitHub và GitLab; một dự án bạn đã thêm trước đây cũng hoạt động như vậy từ tác vụ tiếp theo của nó.
 Phần mô tả của một pull request Bitbucket mang bản mô tả dưới dạng văn bản, còn các ảnh của nó ở lại trên thẻ.
-Một dự án Bitbucket cũng có thể chọn pull request theo lô, và việc gộp của nó tuân theo các chiến lược gộp và hàng chờ gộp mà nhánh chính của nó có trên bitbucket.org.
+Một dự án Bitbucket cũng có thể chọn pull request theo lô, và việc gộp của nó tuân theo các chiến lược gộp và hàng chờ gộp mà nhánh đích được gộp vào có trên bitbucket.org.
 Trên một dự án Bitbucket, thủy thủ đoàn của bạn cũng có thể đọc các pipeline của dự án và nhật ký của một bước, đặt một tệp phát hành vào mục Downloads của nó, và được đánh thức khi có bình luận mới trên pull request của nó, như trên GitHub và GitLab; Bitbucket không cho tải xuống các artifact của một pipeline.
 Đăng nhập của bạn ở lại trên máy tính này.
 

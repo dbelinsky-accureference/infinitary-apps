@@ -464,7 +464,8 @@ A record without the fork's migrations, such as that copy restored, is kept ther
 ## A project's merge method
 
 `repos.merge_method` stores the merge a project prefers, `squash` or `merge` (`docs/forge.md`, "A project's merge method"), added by the first fork migration.
-Null on every existing project, which reads `squash`, so every project merges as before until the captain chooses.
+Null on every existing project, which reads `squash`, so a project's merges take upstream's order until the captain chooses.
+The merges allowed are read on the branch a pull request merges into, not the default branch, for every project (`docs/forge.md`, "A project's merge method"), so a pull request into another branch can merge a way the default branch forbids, or be refused one it allows.
 A value this build does not know reads `squash` (`mergeMethodOf`).
 `RepoRegistry` is the only writer; no published view reads the column.
 A merge review and a kept approval already saved `method: "squash"`, which stays valid; a newer one may save `merge`.
