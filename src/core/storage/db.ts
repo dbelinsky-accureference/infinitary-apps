@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { repairMovedTaskFolders } from "../folderMove/taskFolders";
+import { addColumn } from "./addColumn";
 import {
   addCardAfterMerge,
   addCardAnswerer,
@@ -11,7 +12,6 @@ import {
   addCardLiveReads,
   clearInterimAnswers,
 } from "./cardMigrations";
-import { addColumn } from "./addColumn";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import { addCrewResponses } from "./inboxMigrations";
 import { migrateChanges } from "./migrateChanges";
