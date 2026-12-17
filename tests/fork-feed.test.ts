@@ -23,14 +23,13 @@ async function forkNames() {
   return (await import("../src/core/update/releaseSource")).PUBLIC_RELEASE_NAMES;
 }
 
-// gh 2.102's release commands and the release-asset API it calls, over
-// releases kept as $GH_RELEASES/<tag>/: what matters to recovery is that a
-// download from a release with no asset says so apart from a pattern miss, an
+// gh 2.102 and the release-asset API as recovery depends on them: a download
+// from a release with no asset says so apart from a pattern miss, an
 // --output - download alone writes to stdout, an upload replaces a same-named
 // asset only with --clobber, a rename refuses a name another asset holds, and
-// one release at a time is Latest. GH_STOP=upload or GH_STOP=delete stops a run
-// there, as a cancelled run does; GH_FAIL="download <tag>" fails that download
-// as an unreachable GitHub does.
+// one release at a time is Latest. GH_STOP=upload or GH_STOP=delete stops a
+// run there, as a cancelled run does; GH_FAIL="download <tag>" fails that
+// download and GH_FAIL=rename the first rename, as an unreachable GitHub does.
 const GH = `#!/bin/bash
 if [[ $1 == api ]]; then
   method=$3 endpoint=$4 rename=\${6#name=}
@@ -40,6 +39,9 @@ if [[ $1 == api ]]; then
   case $method in
     DELETE) rm "$dir/$name"; [[ \${GH_STOP:-} != delete ]] || exit 130 ;;
     PATCH)
+      if [[ \${GH_FAIL:-} == rename && ! -e "$GH_RELEASES/refused" ]]; then
+        touch "$GH_RELEASES/refused"; echo "HTTP 502: Bad Gateway" >&2; exit 1
+      fi
       [[ ! -e "$dir/$rename" ]] || { echo "HTTP 422: Validation Failed (already_exists)" >&2; exit 1; }
       mv "$dir/$name" "$dir/$rename" ;;
   esac
@@ -47,7 +49,7 @@ if [[ $1 == api ]]; then
 fi
 cmd="$1 $2"
 shift 2
-tag="" files=() latest="" draft="" drafts=true pattern="" output="" fields="" query="" clobber=false
+tag="" files=() latest="" drafts=true pattern="" output="" fields="" query="" clobber=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo) [[ $2 == "${repo}" ]] || { echo "wrong repository $2" >&2; exit 1; }; shift ;;
@@ -58,7 +60,6 @@ while [[ $# -gt 0 ]]; do
     --title | --notes | --limit) shift ;;
     --latest) latest=true ;;
     --latest=false) latest=false ;;
-    --draft=false) draft=published ;;
     --exclude-drafts) drafts=false ;;
     --clobber) clobber=true ;;
     *) [[ -n $tag ]] && files+=("$1") || tag=$1 ;;
@@ -104,11 +105,9 @@ case $cmd in
     ;;
   "release edit")
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
-    if [[ $latest == true ]]; then
-      find "$GH_RELEASES" -name about -exec sed -i 's/latest=true/latest=false/' {} +
-    fi
-    read -r commit state was < "$dir/about"
-    echo "$commit \${draft:-$state} latest=\${latest:-\${was#latest=}}" > "$dir/about"
+    [[ $latest == true ]] || { echo "only --latest is stood in for" >&2; exit 1; }
+    find "$GH_RELEASES" -name about -exec sed -i 's/latest=true/latest=false/' {} +
+    sed -i 's/latest=false/latest=true/' "$dir/about"
     ;;
   "release upload")
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
@@ -181,7 +180,7 @@ const uploads = () => {
 };
 
 describe("a fork's update feed", () => {
-  it("offers every installed fork build the newest published one", async () => {
+  it("offers an installed fork build on Alpha the newest published one, and Stable nothing", async () => {
     release("0.8.19-alpha.9", "published");
     release("0.8.19-alpha.27", "published");
     release("0.8.19-alpha.30", "draft");
@@ -211,6 +210,9 @@ describe("a fork's update feed", () => {
     expect(buildOfferFor(builds, "alpha", { system: "linux", chip: "arm64", kind: "deb" })).toEqual(
       { version: "0.8.19-alpha.27", releaseUrl: forkSource.releasePage, download: null },
     );
+    expect(
+      buildOfferFor(builds, "stable", { system: "linux", chip: "x64", kind: "deb" }),
+    ).toBeNull();
     expect(builds.channels.alpha?.sourceCommit).toBe(commitOf("0.8.19-alpha.27"));
     expect(latest()).toEqual([tag]);
   });
@@ -231,27 +233,48 @@ describe("a fork's update feed", () => {
     expect(latest()).toEqual(["releases/v0.8.20-alpha.3"]);
   });
 
-  it("keeps the last feed readable while its replacement uploads, and replaces it on the next run", () => {
+  it("keeps the last feed and its Latest while its replacement uploads, and replaces both on the next run", () => {
     release("0.8.19-alpha.9", "published");
     expect(feed().status).toBe(0);
     release("0.8.19-alpha.10", "published");
     expect(feed({ GH_STOP: "upload" }).status).toBe(130);
     expect(published().channels.alpha.version).toBe("0.8.19-alpha.9");
+    expect(latest()).toEqual(["releases/v0.8.19-alpha.9"]);
 
     expect(feed()).toEqual({ status: 0, said: "The feed names 0.8.19-alpha.10." });
     expect(published().channels.alpha.version).toBe("0.8.19-alpha.10");
     expect(feedFiles()).toEqual(["infinitary-builds.json"]);
+    expect(latest()).toEqual(["releases/v0.8.19-alpha.10"]);
   });
 
-  it("puts back a feed a run stopped between removing it and renaming its replacement", () => {
+  it("puts its replacement in place when stopped after removing the last feed", () => {
     release("0.8.19-alpha.9", "published");
     expect(feed().status).toBe(0);
     release("0.8.19-alpha.10", "published");
     expect(feed({ GH_STOP: "delete" }).status).toBe(130);
-    expect(feedFiles()).toEqual(["infinitary-builds.next.json"]);
-
-    expect(feed()).toEqual({ status: 0, said: "The feed names 0.8.19-alpha.10." });
     expect(feedFiles()).toEqual(["infinitary-builds.json"]);
+    expect(published().channels.alpha.version).toBe("0.8.19-alpha.10");
+
+    expect(feed()).toEqual({ status: 0, said: "The feed already names 0.8.19-alpha.10." });
+    expect(latest()).toEqual(["releases/v0.8.19-alpha.10"]);
+  });
+
+  it("renames its replacement again when GitHub refuses the first rename", () => {
+    release("0.8.19-alpha.9", "published");
+    expect(feed().status).toBe(0);
+    release("0.8.19-alpha.10", "published");
+    expect(feed({ GH_FAIL: "rename" }).status).toBe(0);
+    expect(feedFiles()).toEqual(["infinitary-builds.json"]);
+    expect(published().channels.alpha.version).toBe("0.8.19-alpha.10");
+  });
+
+  it("writes the first feed when the run that made its release stopped before uploading", () => {
+    release("0.8.19-alpha.9", "published");
+    expect(feed({ GH_STOP: "upload" }).status).toBe(130);
+    expect(feedFiles()).toEqual([]);
+
+    expect(feed()).toEqual({ status: 0, said: "The feed names 0.8.19-alpha.9." });
+    expect(published().channels.alpha.version).toBe("0.8.19-alpha.9");
   });
 
   it("fails without touching the feed when reading it fails", () => {

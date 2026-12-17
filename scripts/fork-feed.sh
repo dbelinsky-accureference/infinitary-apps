@@ -24,9 +24,6 @@ version=$(gh release list --repo "$repo" --exclude-drafts --limit 1000 --json ta
   sed -n 's#^releases/v##p' | sort -V | tail -n 1)
 [[ -n "$version" ]] || fail "$repo has published no build."
 tag="releases/v$version"
-# Latest follows the feed, so `gh release download` without a tag reads the
-# same build an installed copy is offered, whatever order releases published in.
-gh release edit "$tag" --repo "$repo" --latest > /dev/null
 commit=$(gh release view "$tag" --repo "$repo" --json targetCommitish --jq .targetCommitish)
 sums=$(gh release download "$tag" --repo "$repo" --pattern SHA256SUMS --output -)
 
@@ -51,11 +48,12 @@ if ! current=$(gh release download feeds --repo "$repo" --pattern "$file" --outp
     "release not found")
       gh release create feeds --repo "$repo" --latest=false --title "Update feed" \
         --notes "The fork's update feed, which installed fork builds read (docs/fork.md)." ;;
-    # A run stopped between removing the feed and renaming its replacement.
+    # A first run stopped before its upload, or a run stopped before its rename.
     "no assets to download" | "no assets match the file pattern") ;;
     *) fail "reading the feed failed: $current" ;;
   esac
 elif [[ $(jq -S . <<< "$current") == $(jq -S . "$work/$file") ]]; then
+  gh release edit "$tag" --repo "$repo" --latest > /dev/null
   echo "The feed already names $version."
   exit 0
 fi
@@ -67,7 +65,23 @@ asset() {
 }
 cp "$work/$file" "$work/$next"
 gh release upload feeds "$work/$next" --repo "$repo" --clobber
-old=$(asset "$file")
+old=$(asset "$file") new=$(asset "$next")
+rename() {
+  for attempt in 1 2 3; do
+    gh api -X PATCH "repos/$repo/releases/assets/$new" -f name="$file" > /dev/null && return
+    [[ $attempt -eq 3 ]] || sleep 1
+  done
+  return 1
+}
+# An installed copy that finds no feed drops the update it was offered, so
+# from the delete on, every way out of this script renames the replacement
+# first, a cancelled run's included: Actions sends SIGINT and waits before it
+# kills.
+trap 'rename || true; rm -rf "$work"' EXIT
+trap 'exit 130' INT TERM
 [[ -z "$old" ]] || gh api -X DELETE "repos/$repo/releases/assets/$old" > /dev/null
-gh api -X PATCH "repos/$repo/releases/assets/$(asset "$next")" -f name="$file" > /dev/null
+rename
+trap 'rm -rf "$work"' EXIT
+# For the releases page: installed copies and the documented install read the feed.
+gh release edit "$tag" --repo "$repo" --latest > /dev/null
 echo "The feed names $version."
