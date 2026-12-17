@@ -5,7 +5,7 @@
       "kind": "feature",
       "area": "updates",
       "title": "A copy built from this fork offers the fork's next build",
-      "body": "Copies built from this fork now carry a version that rises with each release of the fork. On an x64 Ubuntu package or on Windows, Check for updates finds the fork's newest build, which Install then puts in place. They follow the alpha channel, so they also turn on what an alpha copy turns on. A copy from the fork's second release on finds the newest once you choose Alpha under Update channel; the fork's first release needs the newest installed by hand.",
+      "body": "Copies built from this fork now carry a version that rises with each release of the fork. On an x64 Ubuntu package or on Windows, Check for updates finds the fork's newest build, which Install then puts in place. They follow the alpha channel, so they also turn on what an alpha copy turns on. A copy from the fork's second release on finds the newest once you choose Alpha under Update channel; the fork's first release offers Infinitary's own releases instead, so install the fork's newest over it by hand.",
       "picture": {
         "dark": "fork-update-feed-dark.webp",
         "light": "fork-update-feed-light.webp",
