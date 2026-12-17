@@ -914,7 +914,8 @@ export class ChangeMerge {
   ): Promise<MergeAttempt | undefined> {
     const repo = this.context.ownBatch(taskId, "own");
     const batches = this.context.batches;
-    if (!repo || !batches || !forge.mergeWays || !(await forge.mergeWays()).merge) return undefined;
+    if (!repo || !batches || !forge.mergeWays || !(await forge.mergeWays(review.base)).merge)
+      return undefined;
     const story = this.options.tasks.delivery
       .changePresentation(taskId, change.branch, change.number)
       ?.revisions.at(-1);

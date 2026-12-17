@@ -195,7 +195,7 @@ export class MergeReviews {
         pull.base !== (await resolvedWorkBranch(repo?.workingBranch, () => forge.defaultBranch()))
       )
         return false;
-      return (await forge.mergeWays()).merge;
+      return (await forge.mergeWays(pull.base)).merge;
     } catch {
       // Unread rules never put a change in line: it merges alone, as before.
       return false;
