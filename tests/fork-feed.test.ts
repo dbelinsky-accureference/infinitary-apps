@@ -20,7 +20,8 @@ async function forkNames() {
 // line of its target commit, state and whether it may be the latest. list
 // shows drafts unless told --exclude-drafts; list and view answer --json with
 // only the fields it names, then apply --jq. A download from a release with
-// no asset at all says so apart from one whose assets all miss the pattern.
+// no asset at all says so apart from one whose assets all miss the pattern,
+// and writes the asset to --output, or into the working folder without one.
 // An upload refuses a name the release holds unless told to --clobber it,
 // which deletes that asset first; GH_STOP=upload stops there, as a cancelled
 // run does, and GH_FAIL="download <tag>" fails that release's download as an
@@ -28,14 +29,15 @@ async function forkNames() {
 const GH = `#!/bin/bash
 cmd="$1 $2"
 shift 2
-tag="" files=() latest=true drafts=true pattern="" fields="" query="" clobber=false
+tag="" files=() latest=true drafts=true pattern="" output="" fields="" query="" clobber=false
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo) [[ $2 == "${repo}" ]] || { echo "wrong repository $2" >&2; exit 1; }; shift ;;
     --pattern) pattern=$2; shift ;;
     --json) fields=$2; shift ;;
     --jq) query=$2; shift ;;
-    --title | --notes | --limit | --output) shift ;;
+    --output) output=$2; shift ;;
+    --title | --notes | --limit) shift ;;
     --latest=false) latest=false ;;
     --exclude-drafts) drafts=false ;;
     --clobber) clobber=true ;;
@@ -68,7 +70,11 @@ case $cmd in
     [[ -f "$dir/about" ]] || { echo "release not found" >&2; exit 1; }
     [[ -n $(ls "$dir/files") ]] || { echo "no assets to download" >&2; exit 1; }
     [[ -f "$dir/files/$pattern" ]] || { echo "no assets match the file pattern" >&2; exit 1; }
-    cat "$dir/files/$pattern"
+    case $output in
+      -) cat "$dir/files/$pattern" ;;
+      "") cp "$dir/files/$pattern" . ;;
+      *) cp "$dir/files/$pattern" "$output" ;;
+    esac
     ;;
   "release create")
     [[ ! -e "$dir" ]] || { echo "a release with the same tag name already exists: $tag" >&2; exit 1; }
@@ -91,11 +97,12 @@ case $cmd in
 esac
 `;
 
+let work: string;
 let releases: string;
 let bin: string;
 
 beforeEach(() => {
-  const work = scratchDir("fork-feed-");
+  work = scratchDir("fork-feed-");
   releases = join(work, "releases");
   bin = join(work, "bin");
   mkdirSync(releases);
@@ -123,6 +130,7 @@ function feed(env: Record<string, string> = {}) {
     join(root, "scripts/fork-feed.sh"),
     [repo, join(root, "packaging/fork-release-source.json")],
     {
+      cwd: work,
       encoding: "utf8",
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_RELEASES: releases, ...env },
     },

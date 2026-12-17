@@ -86,7 +86,6 @@ chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH" GH_RELEASES="$work/releases"
 mkdir -p "$GH_RELEASES"
 
-# A run's packages, as its builds name them after the version they report.
 build() {
   rm -rf "$work/linux" "$work/windows"
   mkdir -p "$work/linux/aur" "$work/windows"
