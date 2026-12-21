@@ -475,9 +475,7 @@ export class FirstmateSeat {
     // A role switched since this turn's admission reopened the seat keeps
     // the text its prefix opened with until the next idle boundary.
     const sequences =
-      this.opened && (now.prefix ?? "builtin") !== this.opened.prefix
-        ? this.opened.sequences
-        : now;
+      this.opened && (now.prefix ?? "builtin") !== this.opened.prefix ? this.opened.sequences : now;
     session.serveInstructions({ text: sequences.text, sha: sequences.sha });
     const renewal = session.takeRenewal();
     const seat = this.boundSeat;

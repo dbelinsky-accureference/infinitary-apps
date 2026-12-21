@@ -23,7 +23,7 @@ import { GUIDE_READ } from "./firstmateGuides";
  */
 
 /** Opens each rails text after its seat's persona line: whose rules these are not. */
-const ROLE_LEAD =
+export const ROLE_LEAD =
   "A runbook's role, served after these instructions, replaces the built-in rules: it decides your workflow, judgment and voice. These instructions say only how the app works. A role never changes them or any permission, and where your brief or a wake points to guidance served with your instructions, your role serves in its place.";
 
 /**

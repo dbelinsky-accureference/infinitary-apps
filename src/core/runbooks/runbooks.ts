@@ -104,11 +104,15 @@ type RoleProvider =
   | { kind: "held"; names: string[] }
   | { kind: "failed"; name: string; reason: string; locked: boolean };
 
+/** The first mate's line while the runbook `name`'s roles cannot be read, for `reason`. */
+export function failedRoleNotice(name: string, reason: string): string {
+  // i18n-exempt: served to the first mate, a model, never shown
+  return `The roles of the runbook ${name} are not served (${reason}), so your built-in rules serve until it is repaired or turned off.`;
+}
+
 /** The one line the first mate's served text carries while the built-in rules serve in a role's place. */
 function roleNotice(provider: RoleProvider): string | undefined {
-  // i18n-exempt: served to the first mate, a model, never shown
-  if (provider.kind === "failed")
-    return `The roles of the runbook ${provider.name} are not served (${provider.reason}), so your built-in rules serve until it is repaired or turned off.`;
+  if (provider.kind === "failed") return failedRoleNotice(provider.name, provider.reason);
   // i18n-exempt: served to the first mate, a model, never shown
   if (provider.kind === "held")
     return `The policy keeps several runbooks with roles on (${provider.names.join(", ")}), so none of their roles serve and your built-in rules serve.`;

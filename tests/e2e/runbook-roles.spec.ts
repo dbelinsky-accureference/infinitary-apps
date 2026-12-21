@@ -7,6 +7,8 @@ import {
   FIRSTMATE_PROMPT_CORE,
 } from "../../src/core/pi/piResources";
 import { FLEET_WORK } from "../../src/core/prompts/fleetWork";
+import { ROLE_LEAD } from "../../src/core/prompts/roleRails";
+import { failedRoleNotice } from "../../src/core/runbooks/runbooks";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { RUNBOOK_ROLE_MAX_BYTES } from "../../src/shared/runbooks";
 import { MAIN_SESSION, SUBAGENT, writeRunbook } from "../helpers/roleRunbook";
@@ -36,8 +38,8 @@ import { pressKey } from "./windowKeys";
 // cards still reach the captain.
 // Fixture: synthesized role texts in an isolated home, with the stand-in provider. No accounts.
 
-/** The rails' opening line, which only a seat served a role reads. */
-const RAILS_LEAD = "A runbook's role, served after these instructions,";
+/** The first mate role's file in the journey's runbook. */
+const MAIN_FILE = "roles/main.md";
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture argument before testInfo.
 test("a runbook's roles replace the built-in rules only while its row is on", async ({}, testInfo) => {
@@ -67,9 +69,9 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
         name: "Forge",
         description: "Forge's working rules for the first mate and the crew.",
         author: "Example author",
-        roles: { firstmate: "roles/main.md", crew: "roles/subagent.md" },
+        roles: { firstmate: MAIN_FILE, crew: "roles/subagent.md" },
       },
-      { "roles/main.md": MAIN_SESSION, "roles/subagent.md": SUBAGENT },
+      { [MAIN_FILE]: MAIN_SESSION, "roles/subagent.md": SUBAGENT },
     );
     await waitForFirstmateIdle(page);
     // Added, the runbook's roles are off: the first mate is served its built-in rules.
@@ -130,8 +132,8 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
     const crew = servedInstructions(
       mock.requestBodies().find((body) => isTaskRequest(body, WRITE_IN_PROMPT_MARKER)) ?? "",
     );
-    expect(crew).toContain(RAILS_LEAD);
-    expect(crew.indexOf(RAILS_LEAD)).toBeLessThan(crew.indexOf(SUBAGENT));
+    expect(crew).toContain(ROLE_LEAD);
+    expect(crew.indexOf(ROLE_LEAD)).toBeLessThan(crew.indexOf(SUBAGENT));
     expect(crew).not.toContain(FLEET_WORK);
     expect(mock.requestBodies().some((body) => body.includes(WRITE_IN_REFUSAL))).toBe(true);
     const questions = cardBody(page, WRITE_IN_TITLE);
@@ -160,8 +162,9 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
 
     // A role one byte over its limit cannot be read: the row says why, and the first mate is
     // served its built-in rules with one line saying so, until the file is repaired.
-    const main = join(personal, "forge/roles/main.md");
+    const main = join(personal, "forge", MAIN_FILE);
     const over = RUNBOOK_ROLE_MAX_BYTES.firstmate + 1;
+    // e2e-fixture: mutation -- the person's own role file grows past its limit while the app runs.
     writeFileSync(main, "x".repeat(over));
     await openRunbooks(page);
     const unreadable = page.locator('[data-setting^="runbook-unreadable:"]', { hasText: "Forge" });
@@ -169,16 +172,19 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
       "data-runbook-roles",
       "failed",
     );
-    await expect(unreadable).toContainText(
-      `roles/main.md is ${over} bytes, over the ${RUNBOOK_ROLE_MAX_BYTES.firstmate} bytes`,
-    );
+    const reason = unreadable.getByRole("alert");
+    // The refusal's words are runbookRoles.test.ts's; here it names the file and both sizes.
+    for (const named of [MAIN_FILE, String(over), String(RUNBOOK_ROLE_MAX_BYTES.firstmate)])
+      await expect(reason).toContainText(named);
     await regionShot(unreadable, testInfo.outputPath("row-failed.png"));
+    const refusal = await reason.innerText();
     await page.keyboard.press("Escape");
     const failed = await ask("Still there?");
     expect(failed).toContain(FIRSTMATE_PROMPT_CORE);
-    expect(failed).not.toContain(RAILS_LEAD);
-    expect(failed).toContain("The roles of the runbook Forge are not served");
+    expect(failed).not.toContain(ROLE_LEAD);
+    expect(failed).toContain(failedRoleNotice("Forge", refusal));
 
+    // e2e-fixture: mutation -- the person repairs their role file while the app runs.
     writeFileSync(main, MAIN_SESSION);
     await openRunbooks(page);
     await expect(roles).toHaveAttribute("data-runbook-roles", "serving");
