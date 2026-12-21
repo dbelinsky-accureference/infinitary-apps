@@ -1,4 +1,5 @@
 import { HOLD_KINDS, type HoldKind } from "@shared/holds";
+import { servedNumber } from "@shared/i18n/format";
 import {
   type LiveValidationInput,
   liveValidationInputSchema,
@@ -579,7 +580,7 @@ export const FRESH_CONVERSATION_TOOL = crewmateTool({
   ].join(" "),
   parameters: Type.Object({
     note: Type.String({
-      description: `What the new conversation needs to carry on, at most ${FRESH_CONVERSATION_NOTE_LIMIT.toLocaleString("en-US")} characters; it is context, not a change to your brief or a consent.`,
+      description: `What the new conversation needs to carry on, at most ${servedNumber(FRESH_CONVERSATION_NOTE_LIMIT)} characters; it is context, not a change to your brief or a consent.`,
     }),
   }),
   bind: ({ onFreshConversation }) =>

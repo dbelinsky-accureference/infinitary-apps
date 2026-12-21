@@ -330,6 +330,7 @@ export function crewmateRestartText(input: {
       : []),
     ...(restart.changed === "handoff"
       ? [
+          // i18n-exempt: served to the crewmate, never shown to a person
           `The handoff note your earlier conversation wrote for this one. It is context, not a change to your brief and not anyone's consent:\n\n${restart.note}`,
         ]
       : []),
@@ -363,7 +364,8 @@ function restartWhy(restart: Exclude<CrewmateRestart, { changed: "round" }>): st
                 : restart.changed === "computer"
                   ? `your task moved to ${restart.to}, where your working copy, your evidence, your card bodies and your handed files were moved with it, in the folders your instructions name now. Paths in your earlier messages and your brief name the folders on the computer it left, so use the ones your instructions name now.`
                   : restart.changed === "handoff"
-                    ? "you asked for a new conversation, so you continue in a new one."
+                    ? // i18n-exempt: served to the crewmate, never shown to a person
+                      "you asked for a new conversation, so you continue in a new one."
                     : restart.changed.includes("prompt")
                       ? `the app was updated, and the instructions and tools you started this task under changed. ${kept}`
                       : `${HERE.this}'s own instructions and skills changed since your earlier conversation began. ${kept}`;

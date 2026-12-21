@@ -104307,6 +104307,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Nothing was reset.`;
   }
+  function restartHandoff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب محادثة جديدة ويتابع فيها مع ملاحظة التسليم؛ المحادثة السابقة محفوظة`;
+      case "de":
+        return `hat eine neue Unterhaltung angefordert und macht dort mit seiner Übergabenotiz weiter; die frühere bleibt erhalten`;
+      case "es":
+        return `pidió una nueva conversación y continúa en ella con su nota de traspaso; la anterior se conserva`;
+      case "fr":
+        return `a demandé une nouvelle conversation et y continue avec sa note de passation ; la précédente est conservée`;
+      case "ja":
+        return `新しい会話を求め、引き継ぎメモを持ってそこで続けています。前の会話は保存されています`;
+      case "ko":
+        return `새 대화를 요청해 인계 메모와 함께 그곳에서 이어가요. 이전 대화는 보관돼요`;
+      case "pt-BR":
+        return `pediu uma nova conversa e continua nela com sua nota de passagem; a anterior fica guardada`;
+      case "ru":
+        return `запрошен новый разговор, работа продолжается в нём с заметкой о передаче; прежний сохранён`;
+      case "vi":
+        return `đã yêu cầu một cuộc trò chuyện mới và tiếp tục ở đó với ghi chú bàn giao; cuộc trò chuyện trước được giữ lại`;
+      case "zh-Hans":
+        return `请求了新的对话，并带着交接说明在其中继续；之前的对话已保留`;
+      case "zh-Hant":
+        return `請求了新的對話，並帶著交接說明在其中繼續；之前的對話已保留`;
+      case "en-XA":
+        return `[îţ ášķéð ƒöŕ á ñéŵ çöñṽéŕšáţîöñ áñð çöñţîñûéš ţĥéŕé ŵîţĥ îţš ĥáñðöƒƒ ñöţé; ţĥé éáŕļîéŕ öñé îš ķéþţ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮it asked for a new conversation and continues there with its handoff note; the earlier one is kept‬`;
+    }
+    return `it asked for a new conversation and continues there with its handoff note; the earlier one is kept`;
+  }
+  function restartHandoffDropped() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُلغي تسليمه إلى محادثة جديدة، لأن جولة المراجعة انتهت والجولة التالية تفتح محادثتها الخاصة`;
+      case "de":
+        return `seine Übergabe an eine neue Unterhaltung wurde verworfen, weil die Review-Runde zu Ende ist und die nächste Runde ihre eigene öffnet`;
+      case "es":
+        return `se descartó su traspaso a una nueva conversación, porque la ronda de revisión terminó y la siguiente ronda abre la suya`;
+      case "fr":
+        return `sa passation vers une nouvelle conversation a été abandonnée, car le tour de revue est terminé et le tour suivant ouvre la sienne`;
+      case "ja":
+        return `レビューのラウンドが終わり、次のラウンドは自分の会話を開くため、新しい会話への引き継ぎは取りやめになりました`;
+      case "ko":
+        return `검토 회차가 끝나고 다음 회차가 자기 대화를 열기 때문에 새 대화로의 인계는 취소됐어요`;
+      case "pt-BR":
+        return `a passagem para uma nova conversa foi descartada, porque a rodada de revisão terminou e a próxima rodada abre a sua`;
+      case "ru":
+        return `передача в новый разговор отменена: раунд ревью завершён, а следующий раунд открывает свой разговор`;
+      case "vi":
+        return `việc bàn giao sang cuộc trò chuyện mới đã bị bỏ, vì vòng rà soát đã kết thúc và vòng tiếp theo mở cuộc trò chuyện riêng`;
+      case "zh-Hans":
+        return `交接到新对话已取消，因为本轮审查已结束，下一轮会开启自己的对话`;
+      case "zh-Hant":
+        return `交接到新對話已取消，因為本輪審查已結束，下一輪會開啟自己的對話`;
+      case "en-XA":
+        return `[îţš ĥáñðöƒƒ ţö á ñéŵ çöñṽéŕšáţîöñ ŵáš ðŕöþþéð, ƀéçáûšé îţš ŕéṽîéŵ ŕöûñð éñðéð áñð ţĥé ñéẋţ ŕöûñð öþéñš îţš öŵñ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮its handoff to a new conversation was dropped, because its review round ended and the next round opens its own‬`;
+    }
+    return `its handoff to a new conversation was dropped, because its review round ended and the next round opens its own`;
+  }
   function restartNotCarriedOn(input2) {
     const reason = input2.reason;
     switch (currentLanguage()) {
@@ -213676,6 +213738,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     resetRunEnded,
     resetScreenKeeps,
     resetScreenKept,
+    restartHandoff,
+    restartHandoffDropped,
     restartNotCarriedOn,
     restartReviewRound,
     riskBehavior,
@@ -219743,6 +219807,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "resetRunEnded": [],
     "resetScreenKeeps": [],
     "resetScreenKept": [],
+    "restartHandoff": [],
+    "restartHandoffDropped": [],
     "restartNotCarriedOn": ["reason"],
     "restartReviewRound": [],
     "riskBehavior": [],

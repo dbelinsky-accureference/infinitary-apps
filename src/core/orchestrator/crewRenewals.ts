@@ -1,3 +1,4 @@
+import { servedNumber } from "@shared/i18n/format";
 import { englishOf, said } from "@shared/i18n/said";
 import { capWithOverflow } from "../overflow";
 import { FRESH_CONVERSATION_NOTE_LIMIT } from "../pi/crewmateTaskTools";
@@ -357,7 +358,7 @@ export class CrewRenewals {
     if (!words) return HANDOFF_ANSWERS.empty;
     if (words.length > FRESH_CONVERSATION_NOTE_LIMIT)
       // i18n-exempt: a tool answer served to the crewmate, never shown to a person
-      return `A handoff note holds at most ${FRESH_CONVERSATION_NOTE_LIMIT.toLocaleString("en-US")} characters, and this one has ${words.length.toLocaleString("en-US")}, so nothing changed: shorten it, pointing to files and records rather than copying them.`;
+      return `A handoff note holds at most ${servedNumber(FRESH_CONVERSATION_NOTE_LIMIT)} characters, and this one has ${servedNumber(words.length)}, so nothing changed: shorten it, pointing to files and records rather than copying them.`;
     const record = this.core.options.tasks.get(task.id);
     if (this.core.tasks.get(task.id) !== task || !record || TaskService.isClosed(record))
       return HANDOFF_ANSWERS.stale;

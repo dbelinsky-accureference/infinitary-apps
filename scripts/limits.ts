@@ -1343,6 +1343,11 @@ export const BASELINE: Record<string, Record<string, string>> = {
   "src/core/pi/cardTool.ts": {
     STABLE_CARD_ID_MAX: "refused in words naming 64; choose a shorter kebab-case id",
   },
+  // Fork issue #14 asks for a bounded handoff note; 12,000 characters is this change's pick.
+  "src/core/pi/crewmateTaskTools.ts": {
+    FRESH_CONVERSATION_NOTE_LIMIT:
+      "refused in words naming the bound and the note's length; shorten it, pointing to files and records",
+  },
   "src/core/quota/fetchQuota.ts": {
     CLAUDE_RATE_LIMIT_BACKOFF_MS: "waited out (or a longer retry-after); the last reading serves",
   },

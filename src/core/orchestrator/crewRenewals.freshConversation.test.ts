@@ -38,7 +38,7 @@ const GOAL = "Goal: add the export flag and document it";
 const NOTE =
   "Done and verified: the parser accepts --export and its unit tests pass. Next: wire the flag in src/cli.ts and document it in docs/cli.md.";
 
-async function started() {
+async function started(reader = false) {
   const first = savedTranscript("s1");
   const crewmate = fakeCrewmate({ resume: { backend: "pi", sessionFile: first } });
   const fresh = fakeCrewmate({
@@ -46,9 +46,11 @@ async function started() {
     resume: { backend: "pi", sessionFile: savedTranscript("s2") },
   });
   const env = setup(crewmate, { crewmates: [fresh] });
+  const intent = intentOf("add the export flag and document it");
   const { taskId } = await env.supervisor.intake.commission({
     title: "Add the export flag",
-    intent: intentOf("add the export flag and document it"),
+    intent: reader ? { ...intent, constraints: [{ kind: "read-only" as const }] } : intent,
+    ...(reader ? { shape: { unsafe_data_reader: true } } : {}),
   });
   await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
   return { env, crewmate, fresh, taskId, first };
@@ -99,6 +101,21 @@ it("opens one new conversation with the brief and the note once when the turn th
   await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(2));
   expect(fresh.promptCalls[1]).not.toContain(NOTE);
   expect(env.sessionSpecs).toHaveLength(2);
+});
+
+it("keeps an unsafe data reader fenced, with the same tools, in the conversation its handoff opens", async () => {
+  const { env, crewmate, fresh, taskId } = await started(true);
+  const before = env.sessionSpecs[0];
+  expect(before?.fenced).toBe(true);
+  await freshConversation(env, taskId)(NOTE);
+  await endTurn(crewmate, taskId);
+
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  const after = env.sessionSpecs[1];
+  expect(after?.fenced).toBe(true);
+  expect(after?.builtins).toBe(before?.builtins);
+  expect(after?.tools.map((tool) => tool.name)).toEqual(before?.tools.map((tool) => tool.name));
+  expect((fresh.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
 });
 
 it("refuses a blank note, an oversized note and a second call from the same conversation, naming why", async () => {
@@ -314,7 +331,7 @@ it("opens the handoff's conversation before a switch to another model asked in t
     const shape = spec.shape;
     opened.push({
       crewmate,
-      ...(shape.turns === "rolling" && shape.record.resume
+      ...(shape.turns === "rolling" && shape.record.resume?.backend === "pi"
         ? { resumed: shape.record.resume.sessionFile }
         : {}),
     });
