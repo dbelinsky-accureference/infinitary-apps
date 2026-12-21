@@ -94,6 +94,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | gate | crivo | What work passes before it merges: "passar por um crivo"; never "verificações", which are the checks. |
 | Got it / Done | Entendi / Concluído | |
 | Group Policy (Windows) | Política de Grupo | Windows' own Brazilian word. |
+| handoff note (what a crewmate writes for its next conversation) | nota de passagem | |
 | harness (what the first mate and crew run in) | harness | Kept in English, as Brazilian developer writing about agents keeps it; masculine ("o harness"). |
 | header (a request's) | cabeçalho | |
 | heartbeat (a computer's regular report to the collector) | sinal de vida | |

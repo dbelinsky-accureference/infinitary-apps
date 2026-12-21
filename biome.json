@@ -482,6 +482,7 @@
         "!src/core/orchestrator/reviews.test.ts",
         "!src/core/orchestrator/reviews.version.test.ts",
         "!src/core/orchestrator/reviews.rounds.test.ts",
+        "!src/core/orchestrator/reviews.freshConversation.test.ts",
         "!src/core/orchestrator/reviews.wakes.test.ts",
         "!src/core/orchestrator/reviews.answerReturn.test.ts",
         "!src/core/orchestrator/reviews.handoffLine.test.ts",

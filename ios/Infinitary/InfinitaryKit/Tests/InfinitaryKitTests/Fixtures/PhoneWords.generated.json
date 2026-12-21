@@ -3147,6 +3147,8 @@
   {"said":{"m":"resetRunEnded"},"words":"Infinitary here was reset, so this run ends for good, and Infinitary opens on the welcome screen next time."},
   {"said":{"m":"resetScreenKeeps"},"words":"Projects in your own folders keep every file and commit."},
   {"said":{"m":"resetScreenKept"},"words":"Nothing was reset."},
+  {"said":{"m":"restartHandoff"},"words":"it asked for a new conversation and continues there with its handoff note; the earlier one is kept"},
+  {"said":{"m":"restartHandoffDropped"},"words":"its handoff to a new conversation was dropped, because its review round ended and the next round opens its own"},
   {"said":{"m":"restartNotCarriedOn","a":{"reason":"‹reason›"}},"words":"Has not carried on after the app reopened. ‹reason›"},
   {"said":{"m":"restartReviewRound"},"words":"a new review round opened a new conversation; the earlier one is kept"},
   {"said":{"m":"riskBehavior"},"words":"Behavior"},

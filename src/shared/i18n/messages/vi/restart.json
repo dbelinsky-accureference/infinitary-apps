@@ -1,4 +1,6 @@
 {
+  "restartHandoff": "đã yêu cầu một cuộc trò chuyện mới và tiếp tục ở đó với ghi chú bàn giao; cuộc trò chuyện trước được giữ lại",
+  "restartHandoffDropped": "việc bàn giao sang cuộc trò chuyện mới đã bị bỏ, vì vòng rà soát đã kết thúc và vòng tiếp theo mở cuộc trò chuyện riêng",
   "restartNotCarriedOn": "Chưa tiếp tục sau khi ứng dụng mở lại. {reason}",
   "restartReviewRound": "một vòng rà soát mới đã mở một cuộc trò chuyện mới; cuộc trò chuyện trước được giữ lại"
 }

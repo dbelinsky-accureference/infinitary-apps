@@ -910,7 +910,11 @@ export class CrewWatch {
 
   /** Whether a steer reaches the running turn, as `CrewSteer.steerCrewmate` decides it. */
   takesSteersMidTurn(task: TaskRuntime): boolean {
-    return !this.isReview(task) && task.session?.controlProfile.steer !== "followup-queue";
+    return (
+      !this.isReview(task) &&
+      task.session?.controlProfile.steer !== "followup-queue" &&
+      this.core.sessions.handedOff(task) === undefined
+    );
   }
 
   /**

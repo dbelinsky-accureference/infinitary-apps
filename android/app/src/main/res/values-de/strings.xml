@@ -4683,6 +4683,8 @@
     <string name="resetRunEnded">Infinitary wurde hier zurückgesetzt, daher endet dieser Lauf endgültig, und Infinitary öffnet beim nächsten Mal den Willkommensbildschirm.</string>
     <string name="resetScreenKeeps">Projekte in deinen eigenen Ordnern behalten jede Datei und jeden Commit.</string>
     <string name="resetScreenKept">Es wurde nichts zurückgesetzt.</string>
+    <string name="restartHandoff">hat eine neue Unterhaltung angefordert und macht dort mit seiner Übergabenotiz weiter; die frühere bleibt erhalten</string>
+    <string name="restartHandoffDropped">seine Übergabe an eine neue Unterhaltung wurde verworfen, weil die Review-Runde zu Ende ist und die nächste Runde ihre eigene öffnet</string>
     <string name="restartNotCarriedOn">Hat nach dem erneuten Öffnen der App nicht weitergemacht. %1$s</string>
     <string name="restartReviewRound">eine neue Review-Runde hat eine neue Unterhaltung geöffnet; die frühere bleibt erhalten</string>
     <string name="riskBehavior">Verhalten</string>

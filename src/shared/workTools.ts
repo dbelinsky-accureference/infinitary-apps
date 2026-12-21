@@ -118,6 +118,14 @@ export const WORK_TOOL_REQUESTS = {
     }),
     response: toolTextSchema,
   },
+  "inf:work:fresh-conversation": {
+    tool: "fresh_conversation",
+    slot: "onFreshConversation",
+    carries: ["note"],
+    effect: "change",
+    request: asked({ note: z.string() }),
+    response: toolTextSchema,
+  },
   "inf:work:progress": {
     tool: "note_progress",
     slot: "onProgress",

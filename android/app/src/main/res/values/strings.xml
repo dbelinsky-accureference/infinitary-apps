@@ -4683,6 +4683,8 @@
     <string name="resetRunEnded">Infinitary here was reset, so this run ends for good, and Infinitary opens on the welcome screen next time.</string>
     <string name="resetScreenKeeps">Projects in your own folders keep every file and commit.</string>
     <string name="resetScreenKept">Nothing was reset.</string>
+    <string name="restartHandoff">it asked for a new conversation and continues there with its handoff note; the earlier one is kept</string>
+    <string name="restartHandoffDropped">its handoff to a new conversation was dropped, because its review round ended and the next round opens its own</string>
     <string name="restartNotCarriedOn">Has not carried on after the app reopened. %1$s</string>
     <string name="restartReviewRound">a new review round opened a new conversation; the earlier one is kept</string>
     <string name="riskBehavior">Behavior</string>

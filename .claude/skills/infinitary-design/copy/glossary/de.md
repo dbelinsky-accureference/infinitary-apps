@@ -103,6 +103,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Full access | Voller Zugriff | a Crew actions mode |
 | gate (what work passes before it merges) | Kontrolle | Kept apart from "Überprüfungen" and "Review". |
 | Group Policy (Windows) | Gruppenrichtlinie | Windows' own German word. |
+| handoff note (what a crewmate writes for its next conversation) | Übergabenotiz | |
 | harness (the program the crew runs in, which enforces its rules) | Laufumgebung | Feminine; "Infinitary ist seine eigene Laufumgebung". |
 | header (a request header) | Header | Masculine, plural "Header"; only in the custom API form and the usage reporting form. |
 | heartbeat (the metric a computer sends its collector) | Heartbeat | Masculine; the established IT word. |

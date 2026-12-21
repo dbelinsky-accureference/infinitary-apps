@@ -3989,6 +3989,8 @@
 "resetRunEnded" = "Infinitary a été réinitialisé ici, donc cette exécution s’arrête définitivement, et Infinitary s’ouvrira sur l’écran d’accueil la prochaine fois.";
 "resetScreenKeeps" = "Les projets dans vos propres dossiers gardent tous leurs fichiers et commits.";
 "resetScreenKept" = "Rien n’a été réinitialisé.";
+"restartHandoff" = "a demandé une nouvelle conversation et y continue avec sa note de passation ; la précédente est conservée";
+"restartHandoffDropped" = "sa passation vers une nouvelle conversation a été abandonnée, car le tour de revue est terminé et le tour suivant ouvre la sienne";
 "restartNotCarriedOn" = "N’a pas repris après la réouverture de l’app. %1$@";
 "restartReviewRound" = "un nouveau tour de revue a ouvert une nouvelle conversation ; la précédente est conservée";
 "riskBehavior" = "Comportement";

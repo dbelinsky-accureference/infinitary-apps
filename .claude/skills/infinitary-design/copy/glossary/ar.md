@@ -104,6 +104,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Got it (a note's button) | «فهمت» | |
 | graph | المخطط | |
 | Group Policy (Windows) | نهج المجموعة | Windows' own Arabic word; an organization's own policy stays سياسة. |
+| handoff note (what a crewmate writes for its next conversation) | ملاحظة التسليم | |
 | harness (the program the crew runs in, which enforces its rules) | بيئة التشغيل | "Infinitary بيئة تشغيل قائمة بذاتها". |
 | header (a request header) | ترويسة | Plural "ترويسات"; only in the custom API form and the usage reporting form. |
 | heartbeat (the metric a computer sends its collector) | نبضة | "نبضة دورية" where it first appears; plural "نبضات". |

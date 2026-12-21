@@ -1,4 +1,6 @@
 {
+  "restartHandoff": "請求了新的對話，並帶著交接說明在其中繼續；之前的對話已保留",
+  "restartHandoffDropped": "交接到新對話已取消，因為本輪審查已結束，下一輪會開啟自己的對話",
   "restartNotCarriedOn": "應用程式重新開啟後未繼續。{reason}",
   "restartReviewRound": "新一輪審查開啟了新的對話；之前的對話已保留"
 }

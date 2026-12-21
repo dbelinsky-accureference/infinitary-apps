@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "crewmate-fresh-conversation",
+      "kind": "feature",
+      "area": "crewmates",
+      "title": "A crewmate can carry on a long task in a fresh conversation",
+      "body": "A crewmate deep in a long task can now end its conversation and continue in a new one, carrying a short note of where it stands, instead of working on in a conversation grown too long. The task keeps its working copy, its approvals and the messages waiting for it, and the earlier conversation stays saved. The task's Activity says when it happens. A review never carries such a note from one round into the next.",
+      "noPicture": "No screen changes beyond one line in the task's Activity when a crewmate moves to its new conversation.",
+      "noDocsSite": "The docs site does not describe a crewmate's conversations or when they start again; what a person sees is the task's Activity line, which says it in plain words.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

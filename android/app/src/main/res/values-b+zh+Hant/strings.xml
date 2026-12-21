@@ -4510,6 +4510,8 @@
     <string name="resetRunEnded">此電腦上的 Infinitary 已重設，因此這次執行將徹底結束，下次 Infinitary 會開啟歡迎畫面。</string>
     <string name="resetScreenKeeps">你自己資料夾中的專案會保留所有檔案和提交。</string>
     <string name="resetScreenKept">沒有重設任何內容。</string>
+    <string name="restartHandoff">請求了新的對話，並帶著交接說明在其中繼續；之前的對話已保留</string>
+    <string name="restartHandoffDropped">交接到新對話已取消，因為本輪審查已結束，下一輪會開啟自己的對話</string>
     <string name="restartNotCarriedOn">應用程式重新開啟後未繼續。%1$s</string>
     <string name="restartReviewRound">新一輪審查開啟了新的對話；之前的對話已保留</string>
     <string name="riskBehavior">行為</string>

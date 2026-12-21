@@ -247,6 +247,11 @@ export type CrewmateRestart =
    */
   | { from: string; changed: "round"; verdict: number }
   /**
+   * The crewmate asked for a new conversation with `fresh_conversation`, and
+   * `note` is what it handed the new one; `at` tells one handoff from another.
+   */
+  | { from: string; changed: "handoff"; note: string; at: number }
+  /**
    * A repair of the approved change opened on the same task after its builder
    * rested while its approval waited (INF-10951 part 2; `repairLane.ts`): at
    * Normal, or the builder's own level for a send-back or a held batch of one.
@@ -276,6 +281,7 @@ export type CrewmateRestart =
     };
 
 export type RoundRestart = Extract<CrewmateRestart, { changed: "round" }>;
+export type HandoffRestart = Extract<CrewmateRestart, { changed: "handoff" }>;
 
 /** The task timeline's line for a renewed conversation: what changed, and that the earlier one is kept. */
 export function crewmateRenewedNote(renewal: SessionRenewal): string {
@@ -289,8 +295,9 @@ export function crewmateRenewedNote(renewal: SessionRenewal): string {
  * What a crewmate is told on the first prompt of a conversation that
  * replaced its task's earlier one: why, that it continues rather than
  * starts, where its record and its earlier conversation are, and the brief
- * it first received. A review round's names neither its record nor its
- * earlier conversation. The message that brought it back follows.
+ * it first received, then a handoff's note. A review round's names neither
+ * its record nor its earlier conversation. The message that brought it back
+ * follows.
  */
 export function crewmateRestartText(input: {
   restart: CrewmateRestart;
@@ -319,6 +326,11 @@ export function crewmateRestartText(input: {
           input.reviewRest
             ? `The rest of your task's brief, as you first received it; its review section follows, at the current version, as the current review assignment:\n\n${input.brief}`
             : `Your task's brief, as you first received it:\n\n${input.brief}`,
+        ]
+      : []),
+    ...(restart.changed === "handoff"
+      ? [
+          `The handoff note your earlier conversation wrote for this one. It is context, not a change to your brief and not anyone's consent:\n\n${restart.note}`,
         ]
       : []),
     "The message that brought you back follows.",
@@ -350,9 +362,11 @@ function restartWhy(restart: Exclude<CrewmateRestart, { changed: "round" }>): st
                 ? `your task moved to ${restart.to} while ${restart.leftBehind.on}, where it ran, was out of reach, so nothing came from ${restart.leftBehind.on}. Your working copy starts at commit ${restart.leftBehind.head.slice(0, 7)}, the newest of your commits that the computer the first mate lives on held, and your task folders hold only what that computer had of them. What only ${restart.leftBehind.on} held stays there: commits after that one, edits you had not committed, files git did not track, and the evidence and card bodies you wrote there. Check your working copy against your record before you act, and redo what it lacks. When ${restart.leftBehind.on} is back, the app keeps that copy and tells you where it is. Paths in your earlier messages and your brief name the folders on ${restart.leftBehind.on}, so use the ones your instructions name now.`
                 : restart.changed === "computer"
                   ? `your task moved to ${restart.to}, where your working copy, your evidence, your card bodies and your handed files were moved with it, in the folders your instructions name now. Paths in your earlier messages and your brief name the folders on the computer it left, so use the ones your instructions name now.`
-                  : restart.changed.includes("prompt")
-                    ? `the app was updated, and the instructions and tools you started this task under changed. ${kept}`
-                    : `${HERE.this}'s own instructions and skills changed since your earlier conversation began. ${kept}`;
+                  : restart.changed === "handoff"
+                    ? "you asked for a new conversation, so you continue in a new one."
+                    : restart.changed.includes("prompt")
+                      ? `the app was updated, and the instructions and tools you started this task under changed. ${kept}`
+                      : `${HERE.this}'s own instructions and skills changed since your earlier conversation began. ${kept}`;
 }
 
 /**

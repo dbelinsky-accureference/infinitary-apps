@@ -117,6 +117,10 @@ const CALLS: Record<string, { params: Record<string, unknown>; callback: string 
     callback: "onStartProgram",
   },
   note_progress: { params: { text: "Reproduced it" }, callback: "onProgress" },
+  fresh_conversation: {
+    params: { note: "Next: wire the flag in src/cli.ts." },
+    callback: "onFreshConversation",
+  },
   report: {
     params: { text: "Done and verified", summary: "The search reads keys." },
     callback: "onReport",

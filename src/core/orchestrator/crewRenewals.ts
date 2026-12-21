@@ -1,11 +1,12 @@
 import { englishOf, said } from "@shared/i18n/said";
 import { capWithOverflow } from "../overflow";
+import { FRESH_CONVERSATION_NOTE_LIMIT } from "../pi/crewmateTaskTools";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
-import type { RoundRestart } from "./crewSession";
+import type { HandoffRestart, RoundRestart } from "./crewSession";
 import { crashHeldWake, stuckWake } from "./outageWakes";
 import { crewRefusedCard } from "./refusedAccounts";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
@@ -24,6 +25,25 @@ const CONTEXT_RENEWED_NOTE =
 const RENEWAL_FAILED_LEADS = {
   context: "its conversation reached the model's context limit",
   round: "its review opened a new round",
+  handoff:
+    "it asked for a new conversation with a handoff note, which stays kept for its next open",
+} as const;
+
+// i18n-exempt: tool answers served to the crewmate, never shown to a person
+const HANDOFF_ANSWERS = {
+  accepted:
+    "Accepted. End your turn now: when it ends, a new conversation opens with your brief and this note, and this conversation's transcript stays saved. A message that arrives meanwhile waits for the new conversation.",
+  empty:
+    "The handoff note is empty, so nothing changed: write what the new conversation needs to carry on your task.",
+  stale: "This conversation is no longer your task's current one, so nothing changed.",
+  round:
+    "Your review's new round is still opening its own new conversation, so nothing changed: a round starts fresh by itself, and a handoff never crosses into it.",
+  verdict:
+    "This turn already reported your review verdict, which ends the round, and the next round opens a new conversation of its own, so nothing changed.",
+  unrecorded:
+    "This conversation is not on your task's record yet, so nothing changed: ask again once this turn has ended.",
+  again:
+    "This conversation already asked for a new conversation, so nothing changed: end your turn, and the new one opens with the first note.",
 } as const;
 
 /**
@@ -325,6 +345,36 @@ export class CrewRenewals {
     }
   }
 
+  /**
+   * A crewmate's own handoff (`fresh_conversation`; docs/review-handoffs.md,
+   * "A crewmate's own handoff to a new conversation"): accepted, its note is kept on the
+   * task's lane at once, and the end of the turn that asked opens the new
+   * conversation (`CrewTurns.afterTurn`). A refusal names why and changes
+   * nothing.
+   */
+  acceptHandoff(task: TaskRuntime, note: string): string {
+    const words = note.trim();
+    if (!words) return HANDOFF_ANSWERS.empty;
+    if (words.length > FRESH_CONVERSATION_NOTE_LIMIT)
+      // i18n-exempt: a tool answer served to the crewmate, never shown to a person
+      return `A handoff note holds at most ${FRESH_CONVERSATION_NOTE_LIMIT.toLocaleString("en-US")} characters, and this one has ${words.length.toLocaleString("en-US")}, so nothing changed: shorten it, pointing to files and records rather than copying them.`;
+    const record = this.core.options.tasks.get(task.id);
+    if (this.core.tasks.get(task.id) !== task || !record || TaskService.isClosed(record))
+      return HANDOFF_ANSWERS.stale;
+    if (this.core.sessions.roundRenewing(task.id)) return HANDOFF_ANSWERS.round;
+    if (task.turnReview) return HANDOFF_ANSWERS.verdict;
+    const from = this.core.sessions.conversationOf(task);
+    if (!from) return HANDOFF_ANSWERS.unrecorded;
+    if (this.core.sessions.handoffFrom(task.id, from)) return HANDOFF_ANSWERS.again;
+    this.core.sessions.queueHandoff(task.id, {
+      from,
+      changed: "handoff",
+      note: words,
+      at: this.core.now(),
+    });
+    return HANDOFF_ANSWERS.accepted;
+  }
+
   servedBrief(taskId: string): string | undefined {
     const briefed = this.core.options.tasks
       .timeline(taskId)
@@ -343,13 +393,18 @@ export class CrewRenewals {
    * marked full (`contextSpent`, from `deliverPendingToTask`), whose waking
    * rows go there instead. A reviewer's conversation renews at each review
    * round's boundary (docs/review-handoffs.md, "A new round, a new
-   * conversation"), and the turn's words go there. The earlier
-   * conversation's file stays. A reopen that waits for a model, or whose
+   * conversation"), and the turn's words go there; and a crewmate's
+   * conversation renews at the end of the turn that handed off (`handoff`,
+   * `acceptHandoff`), its note told once. The earlier conversation's file
+   * stays. A reopen that waits for a model, or whose
    * open was not accepted, leaves the restart on the task's lane for a later
    * open (`CrewSessions.waitingRestart`); any other failure is a note on the
    * task, and the first mate hears it as the failed turn it is.
    */
-  async renewConversation(task: TaskRuntime, renewal: "context" | RoundRestart): Promise<void> {
+  async renewConversation(
+    task: TaskRuntime,
+    renewal: "context" | RoundRestart | HandoffRestart,
+  ): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
     const changed = renewal === "context" ? renewal : renewal.changed;
     const from = this.core.options.tasks.get(task.id)?.sessionFile;

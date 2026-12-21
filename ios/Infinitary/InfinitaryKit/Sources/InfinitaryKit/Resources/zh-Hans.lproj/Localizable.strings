@@ -3989,6 +3989,8 @@
 "resetRunEnded" = "此电脑上的 Infinitary 已重置，因此这次运行将彻底结束，下次 Infinitary 会打开欢迎界面。";
 "resetScreenKeeps" = "你自己文件夹中的项目会保留所有文件和提交。";
 "resetScreenKept" = "没有重置任何内容。";
+"restartHandoff" = "请求了新的对话，并带着交接说明在其中继续；之前的对话已保留";
+"restartHandoffDropped" = "交接到新对话已取消，因为本轮审查已结束，下一轮会开启自己的对话";
 "restartNotCarriedOn" = "应用重新打开后未继续。%1$@";
 "restartReviewRound" = "新一轮审查开启了新的对话；之前的对话已保留";
 "riskBehavior" = "行为";

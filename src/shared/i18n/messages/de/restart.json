@@ -1,4 +1,6 @@
 {
+  "restartHandoff": "hat eine neue Unterhaltung angefordert und macht dort mit seiner Übergabenotiz weiter; die frühere bleibt erhalten",
+  "restartHandoffDropped": "seine Übergabe an eine neue Unterhaltung wurde verworfen, weil die Review-Runde zu Ende ist und die nächste Runde ihre eigene öffnet",
   "restartNotCarriedOn": "Hat nach dem erneuten Öffnen der App nicht weitergemacht. {reason}",
   "restartReviewRound": "eine neue Review-Runde hat eine neue Unterhaltung geöffnet; die frühere bleibt erhalten"
 }

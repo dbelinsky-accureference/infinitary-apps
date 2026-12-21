@@ -82,6 +82,16 @@ describe.each<Backend>(["pi", "claude", "antigravity"])("a %s crewmate", (backen
     expect(granted[0]?.tools).toEqual(served(spec.tools).filter(isBridgedAppTool));
   });
 
+  // Fork issue #14, change 2: fresh_conversation is available "with or without roles across
+  // supported crew modes and tool transports", so the switch never turns it into a command.
+  it("holds fresh_conversation as a tool whichever way the switch is set", async () => {
+    for (const on of [false, true]) {
+      const { spec } = await opened(backend, on);
+      expect(served(spec.tools), `switch ${on}`).toContain("fresh_conversation");
+      expect(served(spec.appCommands ?? []), `switch ${on}`).not.toContain("fresh_conversation");
+    }
+  });
+
   it("holds its bridged tools only as commands while the switch is on", async () => {
     const off = await opened(backend, false);
     const { spec, granted, brief } = await opened(backend, true);
@@ -121,7 +131,9 @@ it("keeps an unsafe data reader on its tools whatever the switch", async () => {
   const on = await opened("pi", true, true);
   expect(served(on.spec.tools)).toEqual(served(off.spec.tools));
   // A reader has no shell to hold commands, so it keeps its app tools as tools.
-  expect(served(on.spec.tools)).toEqual(expect.arrayContaining(["report", "emit_card"]));
+  expect(served(on.spec.tools)).toEqual(
+    expect.arrayContaining(["report", "emit_card", "fresh_conversation"]),
+  );
   expect(on.spec.appCommands).toBeUndefined();
   expect(on.spec.instructions.base).not.toContain("infinitary-task-axi");
 });

@@ -4856,6 +4856,8 @@
     <string name="resetRunEnded">O Infinitary foi redefinido aqui, então esta execução termina de vez, e o Infinitary abre na tela de boas-vindas na próxima vez.</string>
     <string name="resetScreenKeeps">Os projetos nas suas próprias pastas mantêm todos os arquivos e commits.</string>
     <string name="resetScreenKept">Nada foi redefinido.</string>
+    <string name="restartHandoff">pediu uma nova conversa e continua nela com sua nota de passagem; a anterior fica guardada</string>
+    <string name="restartHandoffDropped">a passagem para uma nova conversa foi descartada, porque a rodada de revisão terminou e a próxima rodada abre a sua</string>
     <string name="restartNotCarriedOn">Não continuou depois que o app foi reaberto. %1$s</string>
     <string name="restartReviewRound">uma nova rodada de revisão abriu uma nova conversa; a anterior fica guardada</string>
     <string name="riskBehavior">Comportamento</string>

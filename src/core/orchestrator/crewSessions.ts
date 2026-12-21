@@ -51,6 +51,7 @@ import {
   crewmateRenewedNote,
   crewmateResumeToken,
   crewmateSessionSpec,
+  type HandoffRestart,
 } from "./crewSession";
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
@@ -89,7 +90,7 @@ function distinctFrom(token: string | undefined, from: string): boolean {
 }
 
 /** The restarts that replace, at its next open, the conversation their row names. */
-const WAITING_RESTARTS = ["context", "refused", "crashed", "round", "repair"] as const;
+const WAITING_RESTARTS = ["context", "refused", "crashed", "round", "repair", "handoff"] as const;
 type WaitingRestart = Extract<CrewmateRestart, { changed: (typeof WAITING_RESTARTS)[number] }>;
 
 /**
@@ -556,6 +557,75 @@ export class CrewSessions {
       changed: "round",
       verdict,
     });
+  }
+
+  /**
+   * A crewmate's handoff (`fresh_conversation`), kept on its lane as it is
+   * accepted, so the conversation that opens next starts fresh with its note
+   * once, after a relaunch, a wait for a model or a failed open too.
+   */
+  queueHandoff(taskId: string, handoff: HandoffRestart): void {
+    const record = this.core.options.tasks.get(taskId);
+    if (!record) return;
+    this.recordRestart(
+      record.id,
+      record.key || record.id,
+      this.core.facts.machineOf(taskId),
+      handoff,
+    );
+  }
+
+  /**
+   * The restart rows on the task's lane, waiting or claimed by the turn
+   * that opens their conversation.
+   */
+  private restartRows(taskId: string): { row: InboxRow; restart: CrewmateRestart }[] {
+    const inbox = this.core.options.inbox;
+    return [...inbox.allFor(taskId), ...inbox.inFlight(taskId)].flatMap((row) =>
+      row.facts?.kind === "conversation-restart" ? [{ row, restart: row.facts.restart }] : [],
+    );
+  }
+
+  /** The handoff the conversation `from` asked for, still on the lane. */
+  handoffFrom(taskId: string, from: string | undefined): HandoffRestart | undefined {
+    if (from === undefined) return undefined;
+    for (const { restart } of this.restartRows(taskId))
+      if (restart.changed === "handoff" && restart.from === from) return restart;
+    return undefined;
+  }
+
+  /** The handoff the runtime's own conversation asked for, which its next idle boundary carries out. */
+  handedOff(task: TaskRuntime): HandoffRestart | undefined {
+    return this.handoffFrom(task.id, this.conversationOf(task));
+  }
+
+  /** What the runtime's conversation is recorded as, the token a restart's `from` names. */
+  conversationOf(task: TaskRuntime): string | undefined {
+    return (
+      crewmateResumeToken(task.session?.resume()) ??
+      this.core.options.tasks.get(task.id)?.sessionFile ??
+      undefined
+    );
+  }
+
+  /** Whether a new review round's conversation is queued, or claimed by the turn that opens it. */
+  roundRenewing(taskId: string): boolean {
+    return this.restartRows(taskId).some(({ restart }) => restart.changed === "round");
+  }
+
+  /**
+   * Takes a handoff no conversation opened with off the lane, with the
+   * timeline line saying why: a review round's verdict ends the round, and
+   * the next opens a conversation of its own, so a note never crosses rounds.
+   */
+  dropHandoff(taskId: string): void {
+    const waiting = this.restartRows(taskId).filter(
+      ({ row, restart }) => restart.changed === "handoff" && row.deliveredAt === null,
+    );
+    if (waiting.length === 0) return;
+    this.core.options.inbox.withdraw(waiting.map(({ row }) => row.id));
+    const { text, ...fact } = saidLine(said("restartHandoffDropped"));
+    this.core.options.tasks.note(taskId, text, { news: false, data: fact });
   }
 
   /**
@@ -1090,8 +1160,10 @@ export class CrewSessions {
       // A context or refusal restart is already on its lane (`restarting`).
       if (!restarting) this.recordRestart(task.id, task.key, machine, fresh);
       if (fresh.changed === "context") task.contextRecovered = true;
-      if (fresh.changed === "round") {
-        const { text, ...fact } = saidLine(said("restartReviewRound"));
+      if (fresh.changed === "round" || fresh.changed === "handoff") {
+        const { text, ...fact } = saidLine(
+          said(fresh.changed === "round" ? "restartReviewRound" : "restartHandoff"),
+        );
         this.core.options.tasks.note(task.id, text, { news: false, data: fact });
       }
     }

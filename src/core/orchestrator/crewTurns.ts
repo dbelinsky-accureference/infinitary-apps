@@ -893,11 +893,13 @@ export class CrewTurns {
     const quiet = task.quietLook !== undefined;
     task.quietLook = undefined;
     const { text: finalText, headline } = closingWords(this.core.options.tasks.get(task.id), task);
-    // A paused turn's last words are where it stopped, never its report.
+    // A paused turn's last words are where it stopped, and a handoff's say
+    // it handed off: neither is its report.
+    const handedOff = this.core.sessions.handedOff(task) !== undefined;
     const candidate =
       quiet || providerError || cut
         ? undefined
-        : paused
+        : paused || handedOff
           ? task.explicitReport
           : (task.explicitReport ?? finalText);
     // The tool's own headline belongs to the tool's report, never to a
@@ -1284,7 +1286,9 @@ export class CrewTurns {
     } else if (report && this.core.options.tasks.get(task.id)?.shape?.kind === "review") {
       // A reviewer's report settles its review (INF-1875): the typed review
       // record the turn reported is the verdict, recorded on the builder,
-      // and a pass closes the review.
+      // and a pass closes the review. A verdict ends its round, so a handoff
+      // the same turn asked for goes: the next round opens fresh by itself.
+      if (turnReview && handedOff) this.core.sessions.dropHandoff(task.id);
       void this.core.reviews.settleReview(task, report, turnReview);
     } else if (report && saved) {
       void saved.then((committed) => {
@@ -1324,6 +1328,12 @@ export class CrewTurns {
     const deliver = () => this.deliverPendingToTask(task, { announce: true });
     if (settleWaited || this.core.options.tasks.get(task.id)?.pendingSettle) {
       // The settle's own outcome speaks for this boundary.
+    } else if (this.core.sessions.handedOff(task)) {
+      // The handoff's new conversation takes this boundary ahead of a context
+      // recovery, which it already is, and ahead of a waiting switch or move,
+      // which runs at its first turn's end: a switch that opened first could
+      // open a conversation of its own and serve the brief a second time.
+      deliver();
     } else if (recoverContext) {
       void this.renewals.renewConversation(task, "context");
     } else if (this.core.options.tasks.get(task.id)?.shape?.model_switch) {
@@ -1482,6 +1492,11 @@ export class CrewTurns {
     );
   }
 
+  /** A crewmate's `fresh_conversation` (`CrewRenewals.acceptHandoff`); answers its tool text. */
+  handOff(task: TaskRuntime, note: string): string {
+    return this.renewals.acceptHandoff(task, note);
+  }
+
   /** A reopened crewmate takes what waits on its lane, or else a turn that carries on its work. */
   carryOn(task: TaskRuntime): void {
     if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
@@ -1523,11 +1538,19 @@ export class CrewTurns {
     const backlog = this.core.facts.inBacklog(task.id);
     const through = backlog || task.turn.stage === "stopped" ? (admitted ?? -1) : undefined;
     const rows = this.core.facts.deliverableRows(task.id, this.core.now(), through);
+    const announce =
+      options.announce === true && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""));
+    // The conversation that handed off takes no more turns: the next one
+    // opens with its note, and what waits goes there.
+    const handoff = this.core.sessions.handedOff(task);
+    if (handoff && (through === undefined || rows.length > 0)) {
+      if (announce) this.noteQueuedGuidance(task.id, true, []);
+      void this.renewals.renewConversation(task, handoff);
+      return;
+    }
     if (rows.length === 0) return;
     const pictures = this.core.facts.rowPictures(task.id, rows);
     if (pictures.blocked) return;
-    const announce =
-      options.announce === true && rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? ""));
     const renewal = task.contextSpent ? "context" : this.roundOpens(task.id);
     if (renewal) {
       if (announce) this.noteQueuedGuidance(task.id, true, []);

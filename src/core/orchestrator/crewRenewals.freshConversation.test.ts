@@ -1,0 +1,390 @@
+/**
+ * A crewmate's own handoff to a fresh conversation (fork issue #14, change
+ * 2: "Add one crew operation, `fresh_conversation`, taking a required,
+ * bounded, nonblank handoff note"; the goal: "the call renews the
+ * conversation, the fresh one opens with the brief and the note, the old file
+ * stays, and a review round's renewal refuses it"). Each case calls the tool
+ * as the task's newest conversation holds it, on a real CrewSupervisor
+ * through the crew harness (tests/helpers/crewHarness.ts).
+ */
+import { readFileSync } from "node:fs";
+import type { ModelSession, SessionSpec } from "@core/session/session";
+import type { Said } from "@shared/i18n/said";
+import { expect, it, vi } from "vitest";
+import {
+  endTurn,
+  fakeCrewmate,
+  fakeCrewTimersEachTest,
+  intentOf,
+  reboot,
+  setup,
+  tick,
+} from "../../../tests/helpers/crewHarness";
+import {
+  EARLIER_TRANSCRIPT,
+  freshConversation,
+  savedTranscript,
+} from "../../../tests/helpers/freshConversation";
+import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftModelWorld";
+import { InboxStore } from "../storage/inboxStore";
+import { legacyStateOf } from "../tasks/seedTask";
+import { TaskService } from "../tasks/taskService";
+import type { CrewmateSpec } from "./crewSession";
+import type { AccountAttachment } from "./crewSupervisorOptions";
+
+fakeCrewTimersEachTest();
+
+const GOAL = "Goal: add the export flag and document it";
+const NOTE =
+  "Done and verified: the parser accepts --export and its unit tests pass. Next: wire the flag in src/cli.ts and document it in docs/cli.md.";
+
+async function started() {
+  const first = savedTranscript("s1");
+  const crewmate = fakeCrewmate({ resume: { backend: "pi", sessionFile: first } });
+  const fresh = fakeCrewmate({
+    sessionId: "s2",
+    resume: { backend: "pi", sessionFile: savedTranscript("s2") },
+  });
+  const env = setup(crewmate, { crewmates: [fresh] });
+  const { taskId } = await env.supervisor.intake.commission({
+    title: "Add the export flag",
+    intent: intentOf("add the export flag and document it"),
+  });
+  await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+  return { env, crewmate, fresh, taskId, first };
+}
+
+it("opens one new conversation with the brief and the note once when the turn that asked ends, keeping the earlier one", async () => {
+  const { env, crewmate, fresh, taskId, first } = await started();
+
+  const answer = await freshConversation(env, taskId)(NOTE);
+  expect(answer).toMatch(/end your turn/i);
+  // The call is the turn's last action: nothing is torn down under it.
+  await tick();
+  expect(env.sessionSpecs).toHaveLength(1);
+  expect(crewmate.dispose).not.toHaveBeenCalled();
+
+  await endTurn(crewmate, taskId, "Handing off to a fresh conversation.");
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  expect(env.sessionSpecs).toHaveLength(2);
+  const opened = env.sessionSpecs[1]?.shape;
+  expect(opened?.turns === "rolling" && opened.record.resume).toBeUndefined();
+  const told = fresh.promptCalls[0] ?? "";
+  expect(told).toContain("you asked for a new conversation");
+  expect(told.split(GOAL)).toHaveLength(2);
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told.indexOf(GOAL)).toBeLessThan(told.indexOf(NOTE));
+  expect(told).toContain(`the transcript of your earlier conversation is saved at ${first}`);
+  // The old conversation takes no further turn, and its file stays as it was.
+  expect(crewmate.dispose).toHaveBeenCalled();
+  expect(crewmate.promptCalls).toHaveLength(1);
+  expect(readFileSync(first, "utf8")).toBe(EARLIER_TRANSCRIPT);
+  const sessions = env.tasks.archive.recordedSessions(taskId);
+  expect(sessions.map((session) => session.file)).toEqual(
+    expect.arrayContaining([first, env.tasks.get(taskId)?.sessionFile]),
+  );
+  expect(env.tasks.get(taskId)?.sessionFile).not.toBe(first);
+  // One Activity line says it, once the new conversation was accepted.
+  const said = env.tasks
+    .timeline(taskId)
+    .filter((event) => (event.data?.said as Said | undefined)?.m === "restartHandoff");
+  expect(said).toHaveLength(1);
+  // The handoff is no report: nobody is woken, and the task stays open.
+  expect(env.tasks.timeline(taskId).filter((event) => event.kind === "report")).toHaveLength(0);
+  expect(env.ops).toHaveLength(0);
+  expect(legacyStateOf(env.tasks.get(taskId))).toBe("running");
+  // The fresh conversation's first clean turn spends the note: none goes again.
+  await endTurn(fresh, taskId, "Wired the flag.");
+  await env.supervisor.steer.steerCrewmate(taskId, "Also add a line to the README.");
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(2));
+  expect(fresh.promptCalls[1]).not.toContain(NOTE);
+  expect(env.sessionSpecs).toHaveLength(2);
+});
+
+it("refuses a blank note, an oversized note and a second call from the same conversation, naming why", async () => {
+  const { env, crewmate, fresh, taskId } = await started();
+  const call = freshConversation(env, taskId);
+
+  expect(await call("   \n ")).toMatch(/note is empty/i);
+  const long = "x".repeat(12_001);
+  expect(await call(long)).toMatch(/12,000 characters.*12,001/);
+  expect(await call(NOTE)).toMatch(/end your turn/i);
+  expect(await call("A second note.")).toMatch(/already asked for a new conversation/i);
+
+  await endTurn(crewmate, taskId);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  const told = fresh.promptCalls[0] ?? "";
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told).not.toContain("A second note.");
+  expect(env.sessionSpecs).toHaveLength(2);
+});
+
+it("refuses a call from a conversation the task has already left", async () => {
+  const { env, crewmate, fresh, taskId } = await started();
+  const old = freshConversation(env, taskId);
+  await old(NOTE);
+  await endTurn(crewmate, taskId);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+
+  expect(await old("A late note from the old conversation.")).toMatch(/no longer/i);
+  await endTurn(fresh, taskId);
+  await tick();
+  expect(env.sessionSpecs).toHaveLength(2);
+});
+
+it("keeps a message that arrives after the handoff for the new conversation, delivered once", async () => {
+  const { env, crewmate, fresh, taskId } = await started();
+  await freshConversation(env, taskId)(NOTE);
+  const message = "Use --export=json as the flag's default.";
+
+  await env.supervisor.steer.steerCrewmate(taskId, message);
+  // It never reaches the conversation that is handing off.
+  expect(crewmate.steer).not.toHaveBeenCalled();
+  await endTurn(crewmate, taskId);
+
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  const told = fresh.promptCalls[0] ?? "";
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told.split(message)).toHaveLength(2);
+  expect(told.indexOf(NOTE)).toBeLessThan(told.indexOf(message));
+  await endTurn(fresh, taskId);
+  await tick();
+  expect(fresh.promptCalls).toHaveLength(1);
+  expect(crewmate.promptCalls.join("\n")).not.toContain(message);
+});
+
+it("opens the kept handoff fresh after a relaunch that came before its turn ended, once", async () => {
+  const { env, crewmate, taskId } = await started();
+  await endTurn(crewmate, taskId, "The parser accepts --export.");
+  const message = "Carry on with the CLI wiring.";
+  await env.supervisor.steer.steerCrewmate(taskId, message);
+  await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(2));
+  expect(await freshConversation(env, taskId)(NOTE)).toMatch(/end your turn/i);
+  // The app quits while the turn that asked is still running.
+  await env.supervisor.disposeAll();
+
+  const specs: CrewmateSpec[] = [];
+  const boot = fakeCrewmate({
+    sessionId: "s3",
+    resume: { backend: "pi", sessionFile: savedTranscript("s3") },
+  });
+  // As a launch does: the turn the quit cut is interrupted, and what it was taking goes again.
+  const tasks = new TaskService({ db: env.db, strict: true });
+  const inbox = new InboxStore(env.db);
+  inbox.resetInFlight();
+  const relaunched = reboot(
+    env,
+    vi.fn(async () => boot),
+    { specs, tasks, inbox },
+  );
+  relaunched.watch.announceCarryOn();
+  await relaunched.watch.sweepInbox(Date.now());
+  await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+  expect(specs).toHaveLength(1);
+  // A new conversation, not the one that asked for it.
+  expect(specs[0]?.resumeToken).toBeUndefined();
+  const told = boot.promptCalls[0] ?? "";
+  expect(told.split(GOAL)).toHaveLength(2);
+  expect(told.split(NOTE)).toHaveLength(2);
+  boot.emit({ type: "turn_end", taskId });
+  boot.finishPrompt();
+  await tick();
+  // The message the quit cut off goes again once its grace passes, once, into the new
+  // conversation, and the note does not go again.
+  vi.setSystemTime(Date.now() + 120_000);
+  await relaunched.watch.sweepInbox(Date.now());
+  await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(2));
+  expect((boot.promptCalls[1] ?? "").split(message)).toHaveLength(2);
+  expect(boot.promptCalls[1]).not.toContain(NOTE);
+  expect(boot.promptCalls.join("\n").split(message)).toHaveLength(2);
+  boot.emit({ type: "turn_end", taskId });
+  boot.finishPrompt();
+  await tick();
+  vi.setSystemTime(Date.now() + 120_000);
+  await relaunched.watch.sweepInbox(Date.now());
+  await tick();
+  expect(boot.promptCalls).toHaveLength(2);
+  expect(specs).toHaveLength(1);
+  await relaunched.disposeAll();
+});
+
+it("keeps the handoff when its new conversation fails to open, says so, and opens it fresh next with the note once", async () => {
+  const { env, crewmate, taskId } = await started();
+  const open = env.sessions.open as unknown as ReturnType<typeof vi.fn>;
+  open.mockImplementationOnce(async () => {
+    throw new Error("This model is not served here right now.");
+  });
+  await freshConversation(env, taskId)(NOTE);
+  await endTurn(crewmate, taskId);
+  await vi.waitFor(() =>
+    expect(
+      env.tasks.timeline(taskId).some((entry) => entry.text?.includes("could not open") === true),
+    ).toBe(true),
+  );
+  // The first mate hears why, and that the note is kept.
+  expect(env.ops.join("\n")).toContain("asked for a new conversation with a handoff note");
+  await env.supervisor.disposeAll();
+
+  const specs: CrewmateSpec[] = [];
+  const boot = fakeCrewmate({
+    sessionId: "s3",
+    resume: { backend: "pi", sessionFile: savedTranscript("s3") },
+  });
+  const relaunched = reboot(
+    env,
+    vi.fn(async () => boot),
+    { specs },
+  );
+  await relaunched.watch.sweepInbox(Date.now() + 60_000);
+  await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+  expect(specs[0]?.resumeToken).toBeUndefined();
+  expect((boot.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+  await relaunched.disposeAll();
+});
+
+it("keeps the handoff through a wait for a model, then opens it fresh with the note once", async () => {
+  const routing = realRouting();
+  let terraSignedIn = false;
+  const accountFor = (crew?: { model?: string }) =>
+    crew?.model === terra.id && !terraSignedIn ? undefined : "acct-codex";
+  const accounts: AccountAttachment = {
+    selectForSpawn: vi.fn(async (_task: string, _provider: string, crew?: { model?: string }) =>
+      accountFor(crew),
+    ),
+    pickForSpawn: vi.fn(async (_task: string, _provider: string, crew?: { model?: string }) => {
+      const accountId = accountFor(crew);
+      return { ...(accountId ? { accountId } : {}), record: () => {}, selected: () => {} };
+    }),
+    reselectForResume: vi.fn(async (_taskId: string, held: string | null) => ({
+      ...(held ? { accountId: held } : {}),
+      changed: false,
+    })),
+    labelOf: () => "personal",
+    servingState: () => `terra:${terraSignedIn}`,
+  };
+  const crewmate = fakeCrewmate({
+    model: sol,
+    resume: { backend: "pi", sessionFile: savedTranscript("s1") },
+  });
+  const fresh = fakeCrewmate({
+    model: terra,
+    sessionId: "s2",
+    resume: { backend: "pi", sessionFile: savedTranscript("s2") },
+  });
+  const env = setup(crewmate, { realRouter: routing.make, accounts, crewmates: [fresh] });
+  const { taskId } = await env.supervisor.intake.commission({
+    title: "Add the export flag",
+    intent: intentOf("add the export flag and document it"),
+  });
+  await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+  await freshConversation(env, taskId)(NOTE);
+  // Sol leaves every level, and Terra has no account yet.
+  routing.takeSolOffEveryLevel();
+  await endTurn(crewmate, taskId);
+  await tick();
+  expect(env.sessionSpecs).toHaveLength(1);
+  expect(waitNotes(env, taskId)).toHaveLength(1);
+  expect(
+    env.tasks.timeline(taskId).some((entry) => entry.text?.includes("could not open") === true),
+  ).toBe(false);
+
+  terraSignedIn = true;
+  await env.supervisor.watch.sweepInbox(Date.now() + 60_000);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  expect(env.sessionSpecs).toHaveLength(2);
+  const reopened = env.sessionSpecs[1]?.shape;
+  expect(reopened?.turns === "rolling" && reopened.record.resume).toBeUndefined();
+  expect((fresh.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+  await tick();
+  expect(fresh.promptCalls).toHaveLength(1);
+  await env.supervisor.disposeAll();
+});
+
+it("opens the handoff's conversation before a switch to another model asked in the same turn, which runs at its turn's end", async () => {
+  const grok = { provider: "xai", id: "grok-5" };
+  const codex = { provider: "openai-codex", id: "gpt-6.1-sol" };
+  const opened: { crewmate: ReturnType<typeof fakeCrewmate>; resumed?: string }[] = [];
+  const open = vi.fn(async (spec: SessionSpec) => {
+    const model = spec.model ?? grok;
+    const crewmate = fakeCrewmate({
+      model,
+      sessionId: `s${opened.length + 1}`,
+      resume: { backend: "pi", sessionFile: savedTranscript(`s${opened.length + 1}`) },
+    });
+    const shape = spec.shape;
+    opened.push({
+      crewmate,
+      ...(shape.turns === "rolling" && shape.record.resume
+        ? { resumed: shape.record.resume.sessionFile }
+        : {}),
+    });
+    return crewmate as ModelSession;
+  });
+  const env = setup(fakeCrewmate(), {
+    routedModel: grok,
+    movePick: (shape) => (shape.override_model_id ? codex : grok),
+    modelName: (model) => model.id,
+    open,
+  });
+  const { taskId } = await env.supervisor.intake.commission({
+    title: "Add the export flag",
+    intent: intentOf("add the export flag and document it"),
+  });
+  await vi.waitFor(() => expect(opened[0]?.crewmate.promptCalls).toHaveLength(1));
+  const first = env.tasks.get(taskId)?.sessionFile;
+  expect(
+    (
+      await env.supervisor.moves.requestMove(taskId, {
+        by: "captain",
+        model: "openai-codex/gpt-6.1-sol",
+      })
+    ).ok,
+  ).toBe(true);
+  await freshConversation(env, taskId)(NOTE);
+
+  await endTurn(opened[0]?.crewmate as ReturnType<typeof fakeCrewmate>, taskId);
+  await vi.waitFor(() => expect(opened[1]?.crewmate.promptCalls).toHaveLength(1));
+  // The handoff opens on the model the turn ran on; the switch still waits.
+  expect(opened[1]?.resumed).toBeUndefined();
+  expect(opened[1]?.crewmate.modelRef()).toEqual(grok);
+  expect(env.tasks.get(taskId)?.shape?.model_switch).toBeDefined();
+  expect((opened[1]?.crewmate.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+
+  await endTurn(opened[1]?.crewmate as ReturnType<typeof fakeCrewmate>, taskId);
+  await vi.waitFor(() => expect(env.tasks.get(taskId)?.model).toBe("openai-codex/gpt-6.1-sol"));
+  await tick();
+  // The switch carries the new conversation on, and the one that handed off is never opened again.
+  expect(opened.map((each) => each.resumed).filter((file) => file === first)).toEqual([]);
+  expect(opened).toHaveLength(3);
+  expect(opened[2]?.crewmate.modelRef()).toEqual(codex);
+  const told = opened
+    .slice(1)
+    .flatMap((each) => each.crewmate.promptCalls)
+    .join("\n");
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told.split(GOAL)).toHaveLength(2);
+  await env.supervisor.disposeAll();
+});
+
+it("opens one new conversation when the turn that handed off then fails at the context limit", async () => {
+  const { env, crewmate, fresh, taskId } = await started();
+  await freshConversation(env, taskId)(NOTE);
+  crewmate.emit({
+    type: "turn_failed",
+    taskId,
+    error: "This request exceeds the context window. Shorten it before trying again.",
+    contextOverflow: true,
+  });
+  await endTurn(crewmate, taskId);
+
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  await tick();
+  expect(env.sessionSpecs).toHaveLength(2);
+  const told = fresh.promptCalls[0] ?? "";
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told.split(GOAL)).toHaveLength(2);
+  await endTurn(fresh, taskId);
+  await tick();
+  expect(env.sessionSpecs).toHaveLength(2);
+  expect(fresh.promptCalls.join("\n").split(NOTE)).toHaveLength(2);
+});

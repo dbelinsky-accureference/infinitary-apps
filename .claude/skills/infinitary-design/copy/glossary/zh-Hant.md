@@ -97,6 +97,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Full access | 完整存取 | a Crew actions mode |
 | gate (the checks work passes before it merges) | 把關 | As in 不經過把關; 閘門 and 關卡 are avoided. |
 | Group Policy (Windows) | 群組原則 | Microsoft's own Taiwan name. |
+| handoff note (what a crewmate writes for its next conversation) | 交接說明 | |
 | harness (what the first mate and crew run in) | 執行環境 | Infinitary itself, as against the programs it runs models through. |
 | header (an extra request header) | 標頭 | Microsoft Taiwan's word. |
 | heartbeat (the metric a computer sends its collector) | 心跳 | The same word as the Heartbeat runbook. |

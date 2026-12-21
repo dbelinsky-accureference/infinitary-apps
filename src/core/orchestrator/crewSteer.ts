@@ -990,7 +990,12 @@ export class CrewSteer {
           this.recordSteer(taskId, message, source, "recorded-held", held);
           return "recorded-held";
         }
-        if (reviewBuilder || task.session.controlProfile.steer === "followup-queue") {
+        // A conversation that handed off reads no more: the next one takes it.
+        if (
+          reviewBuilder ||
+          task.session.controlProfile.steer === "followup-queue" ||
+          this.core.sessions.handedOff(task)
+        ) {
           const queued = enqueue();
           task.queuedSteers.push({ inboxId: queued, since: this.core.now() });
           this.recordSteer(taskId, message, source, "queued-next-turn", queued);

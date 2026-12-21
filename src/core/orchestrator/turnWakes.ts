@@ -220,8 +220,8 @@ export const reviewRoundOnce = (verdict: number) => `conversation-restart:round:
 
 /** The once-name of one renewal: a later renewal, from a different conversation, is a new fact. */
 export function conversationRestartOnce(restart: CrewmateRestart): string {
-  if (restart.changed === "repair")
-    return `conversation-restart:${restart.from}:repair:${restart.at}`;
+  if (restart.changed === "repair" || restart.changed === "handoff")
+    return `conversation-restart:${restart.from}:${restart.changed}:${restart.at}`;
   if (restart.changed === "round") return reviewRoundOnce(restart.verdict);
   const changed =
     typeof restart.changed === "string" ? restart.changed : [...restart.changed].sort().join("+");

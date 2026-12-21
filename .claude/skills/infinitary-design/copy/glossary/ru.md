@@ -113,6 +113,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | gate (what work passes before it merges) | контроль | Kept apart from "проверки" and "ревью". |
 | General (Settings section) | Основные | As macOS Russian names its General settings. |
 | Group Policy (Windows) | групповая политика | Windows' own Russian word. |
+| handoff note (what a crewmate writes for its next conversation) | заметка о передаче | |
 | harness (the program the crew runs in, which enforces its rules) | среда выполнения | "Infinitary — собственная среда выполнения". |
 | header (a request header) | заголовок | Only in the custom API form and the usage reporting form. |
 | heartbeat (a computer's regular report to the collector) | пульс | As Azure Monitor's Russian names it. |

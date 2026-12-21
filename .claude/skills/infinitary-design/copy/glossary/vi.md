@@ -103,6 +103,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Full access | Toàn quyền | a Crew actions mode |
 | gate (the checks work passes before it merges) | cổng kiểm duyệt | Kept apart from "các kiểm tra" (the checks). |
 | Group Policy (Windows) | Chính sách Nhóm | |
+| handoff note (what a crewmate writes for its next conversation) | ghi chú bàn giao | |
 | harness (the program the crew runs in, which enforces its rules) | môi trường chạy | "Infinitary là môi trường chạy của riêng nó". |
 | header (a request's) | tiêu đề (header) | |
 | heartbeat (a computer's regular report to the collector) | nhịp tim | |

@@ -1,4 +1,6 @@
 {
+  "restartHandoff": "새 대화를 요청해 인계 메모와 함께 그곳에서 이어가요. 이전 대화는 보관돼요",
+  "restartHandoffDropped": "검토 회차가 끝나고 다음 회차가 자기 대화를 열기 때문에 새 대화로의 인계는 취소됐어요",
   "restartNotCarriedOn": "앱을 다시 연 뒤 이어서 진행하지 않았습니다. {reason}",
   "restartReviewRound": "새 검토 회차가 새 대화를 열었어요. 이전 대화는 보관돼요"
 }

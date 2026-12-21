@@ -4161,6 +4161,8 @@ resetKeysDetail	preset
 resetRunEnded		
 resetScreenKeeps		
 resetScreenKept		
+restartHandoff		
+restartHandoffDropped		
 restartNotCarriedOn	reason	
 restartReviewRound		
 riskBehavior		

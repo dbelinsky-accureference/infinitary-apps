@@ -65,6 +65,7 @@ export function crewmateToolDelegate(): Required<
     onFollowup: answer("onFollowup", "filed"),
     onStartProgram: answer("onStartProgram", "started"),
     onProgress: answer("onProgress", "noted"),
+    onFreshConversation: answer("onFreshConversation", "handed off"),
     onReport: answer("onReport", "reported"),
     onReply: answer("onReply", "replied"),
     onReviseRequiredAction: answer("onReviseRequiredAction", "corrected"),

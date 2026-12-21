@@ -263,6 +263,7 @@ export class CrewToolHooks {
         ? { onStartProgram: (input) => this.programs.start(task, input) }
         : {}),
       onProgress: (text, plan) => this.core.reportIntake.noteProgress(task, text, plan),
+      onFreshConversation: (note) => this.core.turns.handOff(task, note),
       onReport: (text, summary, declared) => {
         if (!reader) return this.core.turns.recordReportFromSession(task, text, summary, declared);
         const refused = readerReportRefusal(declared);

@@ -4856,6 +4856,8 @@
     <string name="resetRunEnded">Infinitary se restableció aquí, así que esta ejecución termina definitivamente, e Infinitary se abrirá en la pantalla de bienvenida la próxima vez.</string>
     <string name="resetScreenKeeps">Los proyectos en tus propias carpetas conservan todos sus archivos y commits.</string>
     <string name="resetScreenKept">No se restableció nada.</string>
+    <string name="restartHandoff">pidió una nueva conversación y continúa en ella con su nota de traspaso; la anterior se conserva</string>
+    <string name="restartHandoffDropped">se descartó su traspaso a una nueva conversación, porque la ronda de revisión terminó y la siguiente ronda abre la suya</string>
     <string name="restartNotCarriedOn">No ha continuado tras reabrir la app. %1$s</string>
     <string name="restartReviewRound">una nueva ronda de revisión abrió una nueva conversación; la anterior se conserva</string>
     <string name="riskBehavior">Comportamiento</string>

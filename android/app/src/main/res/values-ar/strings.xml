@@ -5375,6 +5375,8 @@
     <string name="resetRunEnded">تمت إعادة تعيين Infinitary هنا، لذا ينتهي هذا التشغيل نهائيًا، وسيفتح Infinitary على شاشة الترحيب في المرة القادمة.</string>
     <string name="resetScreenKeeps">تحتفظ المشاريع الموجودة في مجلداتك بكل ملفاتها وإيداعاتها.</string>
     <string name="resetScreenKept">لم يُعَد تعيين أي شيء.</string>
+    <string name="restartHandoff">طلب محادثة جديدة ويتابع فيها مع ملاحظة التسليم؛ المحادثة السابقة محفوظة</string>
+    <string name="restartHandoffDropped">أُلغي تسليمه إلى محادثة جديدة، لأن جولة المراجعة انتهت والجولة التالية تفتح محادثتها الخاصة</string>
     <string name="restartNotCarriedOn">لم يتابع بعد إعادة فتح التطبيق. %1$s</string>
     <string name="restartReviewRound">فتحت جولة مراجعة جديدة محادثة جديدة؛ المحادثة السابقة محفوظة</string>
     <string name="riskBehavior">السلوك</string>

@@ -3989,6 +3989,8 @@
 "resetRunEnded" = "このコンピュータの Infinitary はリセットされたため、この実行は完全に終了します。次回、Infinitary はようこそ画面で開きます。";
 "resetScreenKeeps" = "ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。";
 "resetScreenKept" = "何もリセットしていません。";
+"restartHandoff" = "新しい会話を求め、引き継ぎメモを持ってそこで続けています。前の会話は保存されています";
+"restartHandoffDropped" = "レビューのラウンドが終わり、次のラウンドは自分の会話を開くため、新しい会話への引き継ぎは取りやめになりました";
 "restartNotCarriedOn" = "アプリを再び開いた後、続行していません。%1$@";
 "restartReviewRound" = "新しいレビューのラウンドで新しい会話が始まりました。前の会話は保存されています";
 "riskBehavior" = "動作";

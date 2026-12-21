@@ -476,6 +476,11 @@ export type CrewmateToolDelegate = {
    */
   onProgress?: (text: string, plan?: unknown, signal?: AbortSignal) => Awaitable<string>;
   /**
+   * The crewmate's handoff to a new conversation (`fresh_conversation`),
+   * with the note the new one reads. Returns the tool text, refusals included.
+   */
+  onFreshConversation?: (note: string, signal?: AbortSignal) => Awaitable<string>;
+  /**
    * The crewmate's explicit report for the turn in flight (WI-1), with its
    * own one-line headline when it gave one. Returns the tool text.
    */

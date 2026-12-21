@@ -60,6 +60,10 @@ export const START_PROGRAM_TOOL_NAME = "start_program";
 export const NOTE_PROGRESS_TOOL_NAME = "note_progress";
 export const REPORT_TOOL_NAME = "report";
 export const REPLY_TOOL_NAME = "reply";
+export const FRESH_CONVERSATION_TOOL_NAME = "fresh_conversation";
+
+/** The longest handoff note `fresh_conversation` keeps, in characters. */
+export const FRESH_CONVERSATION_NOTE_LIMIT = 12_000;
 
 /**
  * The thread answer (cards-as-threads phase 1, contract v4.1). Every card is
@@ -559,6 +563,33 @@ export const NOTE_PROGRESS_TOOL = crewmateTool({
 });
 
 /**
+ * A crewmate's handoff to a new conversation (docs/review-handoffs.md, "A
+ * crewmate's own handoff to a new conversation"). Its words say what the call
+ * does, never when to make it: that is the crewmate's own instructions' call.
+ */
+export const FRESH_CONVERSATION_TOOL = crewmateTool({
+  name: FRESH_CONVERSATION_TOOL_NAME,
+  label: "Fresh conversation",
+  description: [
+    "End this conversation and carry on your task in a new one.",
+    "When this turn ends, a new conversation opens with your brief and this note, once, and never reads this one, whose transcript stays saved and is named there.",
+    "Your task, working copy, approvals, waiting messages and review assignment stay; a message arriving meanwhile waits for the new one.",
+    "Make this your last action, then end your turn.",
+    "Refused, naming why, while a review round's new conversation is opening, after this turn's review verdict, or once this conversation asked.",
+  ].join(" "),
+  parameters: Type.Object({
+    note: Type.String({
+      description: `What the new conversation needs to carry on, at most ${FRESH_CONVERSATION_NOTE_LIMIT.toLocaleString("en-US")} characters; it is context, not a change to your brief or a consent.`,
+    }),
+  }),
+  bind: ({ onFreshConversation }) =>
+    onFreshConversation &&
+    (async (params, signal) => ({
+      text: await callWithSignal(onFreshConversation, [params.note], signal),
+    })),
+});
+
+/**
  * The crewmate's thread answer. Refusals come back as tool TEXT (an unknown
  * or foreign card, empty words, an over-long reply) rather than as throws:
  * a conversational miss is guidance, not a failure of the turn.
@@ -684,7 +715,8 @@ export function reviseRequiredActionToolFor(mode?: AppToolWordsMode) {
 /**
  * Every tool a crewmate can hold, in the order both runtimes serve them:
  * the card pair, the record pair, the report, the thread answer, the
- * read-only backlog, the knowledge pair (only a crewmate whose task has a
+ * handoff to a new conversation, the read-only backlog, the knowledge pair
+ * (only a crewmate whose task has a
  * project or the references grant, in an alpha or development build, has
  * it, on this Mac or a computer that runs work), the
  * live-build checks (only a crewmate on the personal workspace has them),
@@ -705,6 +737,7 @@ function buildCrewmateTools(mode: AppToolWordsMode) {
     NOTE_PROGRESS_TOOL,
     reportToolFor(mode),
     REPLY_TOOL,
+    FRESH_CONVERSATION_TOOL,
     reviseRequiredActionToolFor(mode),
     TASKS_QUERY_TOOL,
     KNOWLEDGE_TOOL,

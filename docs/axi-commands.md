@@ -264,7 +264,7 @@ The operation boundary, backend requirements and current limitations are owned b
 
 ## The bridged crewmate app-tool commands
 
-Six commands (`src/core/axi/appToolRegistry.ts`, `src/core/axi/appToolCommands.ts`) bridge 22 of the 25 crewmate app tools onto the task channel (`AxiChannel.grantAppTools`, granted after `openReads.serve` and `serveAnswerFiles` on the home in `CrewSessions` and on computers that run work in `SessionHost`); the three unsafe-data-reader tools (`web_read`, `integrations`, `use_integration`) stay tools because a reader has no shell, and panel tools stay home-only.
+Six commands (`src/core/axi/appToolRegistry.ts`, `src/core/axi/appToolCommands.ts`) bridge 22 of the 26 crewmate app tools onto the task channel (`AxiChannel.grantAppTools`, granted after `openReads.serve` and `serveAnswerFiles` on the home in `CrewSessions` and on computers that run work in `SessionHost`); the three unsafe-data-reader tools (`web_read`, `integrations`, `use_integration`) stay tools because a reader has no shell, `fresh_conversation` stays a tool so every crewmate, a reader included, holds it the same way (`docs/review-handoffs.md`), and panel tools stay home-only.
 Crewmates receive these as tools unless their runtime's switch serves them as commands ("The switch" below).
 
 | Command | Verbs (and the app tool each calls) |

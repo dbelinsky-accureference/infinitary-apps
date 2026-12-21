@@ -96,6 +96,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | Full access | 전체 권한 | a Crew actions mode |
 | gate | 관문 | What work passes before it merges; kept apart from 검사 |
 | Group Policy (Windows) | 그룹 정책 | Windows's own Korean name. |
+| handoff note (what a crewmate writes for its next conversation) | 인계 메모 | |
 | harness (what the first mate and crew run in) | 하네스 | The administrator guide's word, as Claude Code and Codex docs say it in Korean. |
 | header (a request header) | 헤더 | Only in the custom API form and the usage reporting form, where the person types header names |
 | heartbeat (a computer's periodic report) | 하트비트 | Plain loanword, as monitoring tools say. |

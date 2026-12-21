@@ -1,4 +1,6 @@
 {
+  "restartHandoff": "pediu uma nova conversa e continua nela com sua nota de passagem; a anterior fica guardada",
+  "restartHandoffDropped": "a passagem para uma nova conversa foi descartada, porque a rodada de revisão terminou e a próxima rodada abre a sua",
   "restartNotCarriedOn": "Não continuou depois que o app foi reaberto. {reason}",
   "restartReviewRound": "uma nova rodada de revisão abriu uma nova conversa; a anterior fica guardada"
 }

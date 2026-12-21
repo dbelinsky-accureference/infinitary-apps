@@ -4510,6 +4510,8 @@
     <string name="resetRunEnded">이 컴퓨터의 Infinitary가 재설정되어 이 실행은 완전히 끝나요. 다음에는 Infinitary가 시작 화면으로 열려요.</string>
     <string name="resetScreenKeeps">내 폴더에 있는 프로젝트는 모든 파일과 커밋이 그대로 남아요.</string>
     <string name="resetScreenKept">아무것도 재설정하지 않았어요.</string>
+    <string name="restartHandoff">새 대화를 요청해 인계 메모와 함께 그곳에서 이어가요. 이전 대화는 보관돼요</string>
+    <string name="restartHandoffDropped">검토 회차가 끝나고 다음 회차가 자기 대화를 열기 때문에 새 대화로의 인계는 취소됐어요</string>
     <string name="restartNotCarriedOn">앱을 다시 연 뒤 이어서 진행하지 않았습니다. %1$s</string>
     <string name="restartReviewRound">새 검토 회차가 새 대화를 열었어요. 이전 대화는 보관돼요</string>
     <string name="riskBehavior">동작</string>

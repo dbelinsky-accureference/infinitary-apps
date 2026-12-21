@@ -5029,6 +5029,8 @@
     <string name="resetRunEnded">Infinitary на этом компьютере сброшено, поэтому этот запуск завершается насовсем, а в следующий раз Infinitary откроется на экране приветствия.</string>
     <string name="resetScreenKeeps">Проекты в ваших собственных папках сохранят все файлы и коммиты.</string>
     <string name="resetScreenKept">Ничего не сброшено.</string>
+    <string name="restartHandoff">запрошен новый разговор, работа продолжается в нём с заметкой о передаче; прежний сохранён</string>
+    <string name="restartHandoffDropped">передача в новый разговор отменена: раунд ревью завершён, а следующий раунд открывает свой разговор</string>
     <string name="restartNotCarriedOn">Работа не продолжилась после повторного открытия приложения. %1$s</string>
     <string name="restartReviewRound">новый раунд ревью открыл новый разговор; прежний сохранён</string>
     <string name="riskBehavior">Поведение</string>

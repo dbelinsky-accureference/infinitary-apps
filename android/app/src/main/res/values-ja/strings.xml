@@ -4510,6 +4510,8 @@
     <string name="resetRunEnded">このコンピュータの Infinitary はリセットされたため、この実行は完全に終了します。次回、Infinitary はようこそ画面で開きます。</string>
     <string name="resetScreenKeeps">ご自身のフォルダにあるプロジェクトは、すべてのファイルとコミットがそのまま残ります。</string>
     <string name="resetScreenKept">何もリセットしていません。</string>
+    <string name="restartHandoff">新しい会話を求め、引き継ぎメモを持ってそこで続けています。前の会話は保存されています</string>
+    <string name="restartHandoffDropped">レビューのラウンドが終わり、次のラウンドは自分の会話を開くため、新しい会話への引き継ぎは取りやめになりました</string>
     <string name="restartNotCarriedOn">アプリを再び開いた後、続行していません。%1$s</string>
     <string name="restartReviewRound">新しいレビューのラウンドで新しい会話が始まりました。前の会話は保存されています</string>
     <string name="riskBehavior">動作</string>

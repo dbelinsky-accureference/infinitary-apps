@@ -238,6 +238,26 @@ describe("a crewmate tool on a computer that runs work", () => {
     ]);
   });
 
+  // Fork issue #14, change 2: fresh_conversation serves on a computer that runs work, and its
+  // note reaches the home, which keeps it with the task.
+  it("brings a handoff note to the home's fresh_conversation, and its answer back", async () => {
+    const heard: unknown[] = [];
+    const { computer, asked } = crossing(
+      {
+        onFreshConversation: (note) => {
+          heard.push(note);
+          return "Accepted. End your turn now.";
+        },
+      },
+      EVERY_CHANGE,
+    );
+    const note = "Done: the parser takes --export. Next: wire it in src/cli.ts.";
+
+    expect(await computer.onFreshConversation?.(note)).toBe("Accepted. End your turn now.");
+    expect(heard).toEqual([note]);
+    expect(asked).toEqual(["inf:work:fresh-conversation"]);
+  });
+
   // followup-build-rows.md, followup-offer.md, report-waits-on.md, tasks-tag.md, tasks-side-effect.md: a home without
   // the change would drop the field and act as if it were never given.
   it("refuses each newly carried field to an older home without asking it", async () => {

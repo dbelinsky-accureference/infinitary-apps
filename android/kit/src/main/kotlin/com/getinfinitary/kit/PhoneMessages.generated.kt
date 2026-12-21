@@ -4167,6 +4167,8 @@ object PhoneMessages {
     fun `resetRunEnded`(): String = PhoneWords.format("resetRunEnded", listOf())
     fun `resetScreenKeeps`(): String = PhoneWords.format("resetScreenKeeps", listOf())
     fun `resetScreenKept`(): String = PhoneWords.format("resetScreenKept", listOf())
+    fun `restartHandoff`(): String = PhoneWords.format("restartHandoff", listOf())
+    fun `restartHandoffDropped`(): String = PhoneWords.format("restartHandoffDropped", listOf())
     fun `restartNotCarriedOn`(`reason`: String): String = PhoneWords.format("restartNotCarriedOn", listOf(`reason`))
     fun `restartReviewRound`(): String = PhoneWords.format("restartReviewRound", listOf())
     fun `riskBehavior`(): String = PhoneWords.format("riskBehavior", listOf())

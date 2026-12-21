@@ -1,4 +1,6 @@
 {
+  "restartHandoff": "it asked for a new conversation and continues there with its handoff note; the earlier one is kept",
+  "restartHandoffDropped": "its handoff to a new conversation was dropped, because its review round ended and the next round opens its own",
   "restartNotCarriedOn": "Has not carried on after the app reopened. {reason}",
   "restartReviewRound": "a new review round opened a new conversation; the earlier one is kept"
 }
