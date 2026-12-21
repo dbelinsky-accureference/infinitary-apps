@@ -777,6 +777,7 @@ Priority never interrupts running work, and capacity, test gates and merge conse
 
 The first mate's and a crewmate's fixed prompts each have a budget derived from the smallest local window (`docs/orchestrator-contract.md`, "The fixed-context budget"), and each budget has two lines (INF-2930).
 `tests/helpers/promptBudget.ts` owns the budgets, the count and both lines; the two fixed-context tests and `scripts/prompt-budget.ts` read it.
+Each fixed-context test reads its seat's built-in prompts and the same seat with a runbook's role at its byte limit (`docs/runbooks.md`, "Roles").
 
 - **The hard line, one and a half times a crewmate's budget and a quarter over the first mate's raised one.**
   `tests/firstmate-fixed-context.test.ts` and `tests/crewmate-fixed-context.test.ts` fail only past it, naming each reading, its budget and its hard line.

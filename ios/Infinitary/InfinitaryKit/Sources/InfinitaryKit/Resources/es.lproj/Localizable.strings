@@ -751,6 +751,11 @@
 "cardConsentReads" = "Lee";
 "cardConsentReadsList" = "Lee %1$@";
 "cardConsentReadsNothing" = "No lee nada tuyo";
+"cardConsentReplaces" = "Reemplaza";
+"cardConsentReplacesBoth" = "Las reglas incluidas de tu primer oficial y de la tripulación";
+"cardConsentReplacesCrew" = "Las reglas incluidas de la tripulación";
+"cardConsentReplacesFirstmate" = "Las reglas incluidas de tu primer oficial";
+"cardConsentStartsOff" = "Solo cuando lo actives en Configuración → Manuales.";
 "cardConsentTurnBackOn" = "Puedes volver a activarlo.";
 "cardConsentTurnsOff" = "Desactiva";
 "cardConsentUses" = "Usa";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "Mientras está activo, muestra %1$@ en tus barras.";
 "settingsRunbooksPersonalPolicy" = "Sin usar: tu organización desactivó tus propios manuales, incluidas tus copias de manuales incluidos. Se usa en su lugar el manual incluido que tu copia reemplazó.";
 "settingsRunbooksReplacedByPolicy" = "Desactivado: tu organización mantiene activado el manual %1$@ en su lugar. No se puede cambiar aquí.";
+"settingsRunbooksRolesBoth" = "Mientras está activo, reemplaza las reglas incluidas de tu primer oficial y de la tripulación.";
+"settingsRunbooksRolesCrew" = "Mientras está activo, reemplaza las reglas incluidas de la tripulación.";
+"settingsRunbooksRolesFailed" = "Mientras no se pueda leer, se usan en su lugar las reglas incluidas.";
+"settingsRunbooksRolesFirstmate" = "Mientras está activo, reemplaza las reglas incluidas de tu primer oficial.";
+"settingsRunbooksRolesHeld" = "Sin usar: tu organización mantiene activado %1$@, y solo un manual puede reemplazar las reglas incluidas.";
+"settingsRunbooksRolesRefused" = "Solo un manual puede reemplazar las reglas incluidas. Desactiva primero %1$@.";
 "settingsRunbooksView" = "Ver";
 "settingsRunbooksViewLabel" = "Ver %1$@";
 "settingsRunbooksYours" = "Tuyos";

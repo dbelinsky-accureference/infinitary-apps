@@ -14,8 +14,10 @@ source:
     "e8f69a71c316a9d6"
   "#make-a-built-in-runbook-yours":
     "33383ed4e56637b8"
+  "#replace-the-built-in-rules":
+    "f9514f4d519917b9"
   "#add-a-runbook-someone-shared":
-    "6959af2be494a9d1"
+    "d84323f21785088a"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -146,14 +148,27 @@ Hãy nhờ thuyền phó sao chép một quy trình tích hợp sẵn, chẳng h
 Quy trình tích hợp sẵn vẫn giữ nguyên như cũ.
 Để quay lại, hãy tắt bản sao của bạn và bật quy trình tích hợp sẵn.
 
+## Thay thế các quy tắc có sẵn {#replace-the-built-in-rules}
+
+Một quy trình có thể mang theo quy tắc riêng cho thuyền phó, thủy thủ đoàn của bạn hoặc cả hai, thay cho các quy tắc đi kèm Infinitary.
+Hàng của nó dưới **Của bạn** cho biết nó thay thế quy tắc của ai.
+Một quy trình như vậy bắt đầu ở trạng thái tắt, kể cả ngay sau khi bạn thêm nó, và một bản cập nhật không bao giờ bật nó.
+
+Bật nó bằng công tắc của nó.
+Thuyền phó của bạn làm theo các quy tắc của quy trình đó khi đã xong việc đang làm, và mỗi thủy thủ bắt đầu sau đó cũng vậy.
+Mỗi lúc chỉ một quy trình được thay thế các quy tắc có sẵn, nên hãy tắt quy trình kia trước.
+
+Các quy tắc của quy trình đó thay đổi cách thuyền phó và thủy thủ đoàn làm việc, không bao giờ thay đổi những gì họ được phép làm hay điều gì được tính là bạn đã duyệt.
+Nếu Infinitary không đọc được quy trình, hàng của nó sẽ cho biết điều đó và các quy tắc có sẵn được dùng cho đến khi bạn sửa hoặc tắt nó.
+
 ## Thêm một quy trình người khác đã chia sẻ {#add-a-runbook-someone-shared}
 
 Hãy nhờ thuyền phó thêm một quy trình từ một địa chỉ web hoặc một thư mục, chẳng hạn “Thêm quy trình ở địa chỉ web hoặc thư mục mà ai đó đã chia sẻ.”
 
 Không có gì được thêm cho đến khi bạn trả lời thẻ của nó, có tiêu đề theo tên quy trình, chẳng hạn “Thêm Ghi chú phát hành?”.
-Thẻ nêu quy trình đến từ đâu, ai tạo ra nó, nó chạm tới những gì, và bất kỳ quy trình tích hợp sẵn nào nó sẽ tắt.
+Thẻ nêu quy trình đến từ đâu, ai tạo ra nó, nó chạm tới những gì, bất kỳ quy trình tích hợp sẵn nào nó sẽ tắt, và nó thay thế quy tắc có sẵn của ai.
 
-- **Thêm** thêm quy trình và bật nó.
+- **Thêm** thêm quy trình và bật nó, trừ khi nó thay thế các quy tắc có sẵn, như ở trên.
 - **Không thêm** từ chối nó và xóa những gì đã tải về.
 
 Một thẻ bạn để sang một bên vẫn giữ lời đề nghị đang chờ.

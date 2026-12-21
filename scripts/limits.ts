@@ -745,6 +745,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/quota/grpcWeb.ts": {
     MAX_FIELD_NUMBER: outside("none needed: the format's own bound; a bad message reads as protocol"),
   },
+  // A role replaces the built-in rules inside the prompt budget the fixed-context tests hold (docs/runbooks.md, "Roles").
+  "src/shared/runbooks.ts": {
+    RUNBOOK_ROLE_MAX_BYTES: record(
+      "the runbook is refused on admission in words naming the role file, its size and the limit, and the built-in rules serve; the runbook's author shortens the role",
+    ),
+  },
   // The approved hub allowance plan's bounds on an allowance reader's run (docs/quota.md, "An allowance reader").
   "src/shared/allowanceReader.ts": {
     ALLOWANCE_READER_TIME_LIMIT_MS: record(

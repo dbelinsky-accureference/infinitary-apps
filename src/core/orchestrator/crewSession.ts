@@ -54,6 +54,8 @@ export { type CrewmateComputers, type CrewmateProcedureFacts, crewmateProcedureF
 /** A crewmate as the supervisor starts it: the task's facts, and the callbacks its tools run on. */
 export type CrewmateSpec = CrewmateToolDelegate & {
   runbookText?: string;
+  /** The runbook crew role that replaces the built-in crew rules (docs/runbooks.md, "Roles"). */
+  role?: string;
   /** The crew's approval mode where it runs as it opens, which its instructions name (docs/managed-policy.md, "Approval modes"). */
   approvalMode?: ApprovalMode;
   /** The person's turned-on hooks for this task, run at its gate (docs/hooks.md). */
@@ -473,6 +475,7 @@ function servedCrewmateSpec(
       spec.ownBranch,
       spec.noRepositorySkills,
       spec.fenced ? undefined : spec.approvalMode,
+      spec.role,
     ) +
     (commandsNote ? `\n\n${commandsNote}` : "") +
     (spec.images && spec.onGenerateImage ? `\n\n${CREWMATE_PICTURES_LINE}` : "") +

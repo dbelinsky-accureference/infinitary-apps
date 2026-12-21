@@ -751,6 +751,11 @@
 "cardConsentReads" = "읽기";
 "cardConsentReadsList" = "읽기: %1$@";
 "cardConsentReadsNothing" = "내 데이터를 읽지 않아요";
+"cardConsentReplaces" = "대신하는 항목";
+"cardConsentReplacesBoth" = "일등항해사와 선원들의 기본 제공 규칙";
+"cardConsentReplacesCrew" = "선원들의 기본 제공 규칙";
+"cardConsentReplacesFirstmate" = "일등항해사의 기본 제공 규칙";
+"cardConsentStartsOff" = "설정 → 런북에서 켠 뒤에만 대신해요.";
 "cardConsentTurnBackOn" = "다시 켤 수 있어요.";
 "cardConsentTurnsOff" = "끄는 항목";
 "cardConsentUses" = "사용";
@@ -5779,6 +5784,12 @@
 "settingsRunbooksPanels" = "켜져 있는 동안 레일에 보여 주는 패널: %1$@";
 "settingsRunbooksPersonalPolicy" = "사용 안 함: 조직이 내 런북을 껐어요. 기본 제공 런북의 사본도 포함돼요. 사본이 대신하던 기본 제공 런북이 대신 사용돼요.";
 "settingsRunbooksReplacedByPolicy" = "꺼짐: 조직이 대신 %1$@ 런북을 켜 두었어요. 여기서는 바꿀 수 없어요.";
+"settingsRunbooksRolesBoth" = "켜져 있는 동안 일등항해사와 선원들의 기본 제공 규칙을 대신해요.";
+"settingsRunbooksRolesCrew" = "켜져 있는 동안 선원들의 기본 제공 규칙을 대신해요.";
+"settingsRunbooksRolesFailed" = "읽을 수 없는 동안에는 기본 제공 규칙이 대신 사용돼요.";
+"settingsRunbooksRolesFirstmate" = "켜져 있는 동안 일등항해사의 기본 제공 규칙을 대신해요.";
+"settingsRunbooksRolesHeld" = "사용 안 함: 조직이 %1$@ 런북을 켜 두었고, 기본 제공 규칙을 대신할 수 있는 런북은 하나뿐이에요.";
+"settingsRunbooksRolesRefused" = "기본 제공 규칙을 대신할 수 있는 런북은 하나뿐이에요. 먼저 %1$@ 런북을 꺼 주세요.";
 "settingsRunbooksView" = "보기";
 "settingsRunbooksViewLabel" = "%1$@ 보기";
 "settingsRunbooksYours" = "내 런북";

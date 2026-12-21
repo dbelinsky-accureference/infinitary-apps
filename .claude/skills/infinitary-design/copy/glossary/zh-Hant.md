@@ -43,6 +43,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | budget (an account's spending budget) | 預算 / 支出預算 | An amount in US dollars per day, week or month; kept apart from 額度 (a plan's allowance). |
 | builder (the crewmate whose change a review reads) | 建置者 | The crewmate whose change a review reads; 建置者的供應商. |
 | built in place | 就地建置 | Taiwan writes 建置 for build, not 構建. |
+| built-in rules (what a runbook may replace for the first mate or the crew) | 內建規則 | Same word as a built-in runbook (內建作業手冊). |
 | Calendar, Drive, Docs, Sheets (Google's products) | 日曆、雲端硬碟、文件、試算表 | Google's own Taiwan names; Gmail stays Gmail. |
 | call (one request an integration action sends) | 呼叫 | 「停止了這次呼叫」. |
 | Can run your first mate, Runs your first mate (a computer's switches) | 可以執行你的大副; 執行你的大副 | Same verb as the runner's fixed reason. |

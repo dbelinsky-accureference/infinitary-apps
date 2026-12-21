@@ -14,8 +14,10 @@ source:
     "e8f69a71c316a9d6"
   "#make-a-built-in-runbook-yours":
     "33383ed4e56637b8"
+  "#replace-the-built-in-rules":
+    "f9514f4d519917b9"
   "#add-a-runbook-someone-shared":
-    "6959af2be494a9d1"
+    "d84323f21785088a"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -146,14 +148,27 @@ Peça ao seu imediato para copiar um manual incluído, como “Copie Common work
 O manual incluído continua como estava.
 Para voltar atrás, desative sua cópia e ative o incluído.
 
+## Substituir as regras incluídas {#replace-the-built-in-rules}
+
+Um manual pode trazer as próprias regras para o seu imediato, a sua tripulação ou ambos, no lugar das que vêm com o Infinitary.
+A linha dele em **Seus** diz de quem são as regras que ele substitui.
+Um manual assim começa desativado, mesmo logo depois de você adicioná-lo, e uma atualização nunca o ativa.
+
+Ative-o pelo interruptor dele.
+Seu imediato passa a seguir as regras do manual assim que termina o que está fazendo, e o mesmo vale para cada tripulante que começar depois.
+Só um manual pode substituir as regras incluídas por vez, então desative o outro primeiro.
+
+As regras do manual mudam como seu imediato e sua tripulação trabalham, nunca o que eles podem fazer nem o que conta como a sua aprovação.
+Se o Infinitary não conseguir ler o manual, a linha dele avisa e as regras incluídas são usadas até você corrigi-lo ou desativá-lo.
+
 ## Adicionar um manual que alguém compartilhou {#add-a-runbook-someone-shared}
 
 Peça ao seu imediato para adicionar um manual de um endereço da web ou de uma pasta, como “Adicione o manual do endereço da web ou da pasta que alguém compartilhou.”
 
 Nada é adicionado até você responder ao cartão dele, que tem o nome do manual como título, como “Adicionar Release notes?”.
-O cartão diz de onde o manual vem, quem o criou, o que ele alcança e qualquer manual incluído que ele desativa.
+O cartão diz de onde o manual vem, quem o criou, o que ele alcança, qualquer manual incluído que ele desativa e de quem são as regras incluídas que ele substitui.
 
-- **Adicionar** adiciona o manual e o ativa.
+- **Adicionar** adiciona o manual e o ativa, a não ser que ele substitua as regras incluídas, como explicado acima.
 - **Não adicionar** recusa e apaga o que foi baixado.
 
 Um cartão que você deixa de lado mantém a oferta esperando.

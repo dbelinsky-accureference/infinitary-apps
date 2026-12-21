@@ -913,6 +913,10 @@
     <string name="cardConsentReads">Reads</string>
     <string name="cardConsentReadsList">Reads %1$s</string>
     <string name="cardConsentReadsNothing">Reads nothing of yours</string>
+    <string name="cardConsentReplaces">Replaces</string>
+    <string name="cardConsentReplacesBoth">The built-in rules of the first mate and the crew</string>
+    <string name="cardConsentReplacesCrew">The crew\'s built-in rules</string>
+    <string name="cardConsentReplacesFirstmate">The first mate\'s built-in rules</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Adding it agrees to its panel too. It runs no code of its own in the app and sends nothing off %2$s.</item>
         <item quantity="other">Adding it agrees to its panels too. They run no code of their own in the app and send nothing off %2$s.</item>
@@ -925,6 +929,7 @@
         <item quantity="one">Shows a panel</item>
         <item quantity="other">Shows panels</item>
     </plurals>
+    <string name="cardConsentStartsOff">Only once you turn it on in Settings → Runbooks.</string>
     <string name="cardConsentTurnBackOn">You can turn it back on.</string>
     <string name="cardConsentTurnsOff">Turns off</string>
     <string name="cardConsentUses">Uses</string>
@@ -6655,6 +6660,12 @@
     <string name="settingsRunbooksPanels">While it is on, it shows %1$s on your rails.</string>
     <string name="settingsRunbooksPersonalPolicy">Not used: your organization turned off your own runbooks, your copies of built-in runbooks included. A built-in runbook your copy replaced is used in its place.</string>
     <string name="settingsRunbooksReplacedByPolicy">Off: your organization keeps the %1$s runbook on in its place. It cannot be changed here.</string>
+    <string name="settingsRunbooksRolesBoth">While it is on, it replaces the built-in rules of the first mate and the crew.</string>
+    <string name="settingsRunbooksRolesCrew">While it is on, it replaces the crew\'s built-in rules.</string>
+    <string name="settingsRunbooksRolesFailed">While it cannot be read, the built-in rules are used in its place.</string>
+    <string name="settingsRunbooksRolesFirstmate">While it is on, it replaces the first mate\'s built-in rules.</string>
+    <string name="settingsRunbooksRolesHeld">Not used: your organization keeps %1$s on, and only one runbook may replace the built-in rules.</string>
+    <string name="settingsRunbooksRolesRefused">Only one runbook may replace the built-in rules. Turn off %1$s first.</string>
     <string name="settingsRunbooksView">View</string>
     <string name="settingsRunbooksViewLabel">View %1$s</string>
     <string name="settingsRunbooksYours">Yours</string>

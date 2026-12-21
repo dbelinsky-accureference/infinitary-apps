@@ -796,9 +796,14 @@ public enum PhoneMessages {
     public static func `cardConsentReads`() -> String { PhoneWords.format("cardConsentReads", []) }
     public static func `cardConsentReadsList`(`list`: String) -> String { PhoneWords.format("cardConsentReadsList", [`list`]) }
     public static func `cardConsentReadsNothing`() -> String { PhoneWords.format("cardConsentReadsNothing", []) }
+    public static func `cardConsentReplaces`() -> String { PhoneWords.format("cardConsentReplaces", []) }
+    public static func `cardConsentReplacesBoth`() -> String { PhoneWords.format("cardConsentReplacesBoth", []) }
+    public static func `cardConsentReplacesCrew`() -> String { PhoneWords.format("cardConsentReplacesCrew", []) }
+    public static func `cardConsentReplacesFirstmate`() -> String { PhoneWords.format("cardConsentReplacesFirstmate", []) }
     public static func `cardConsentRunbookPanels`(`count`: Int, `here`: String) -> String { PhoneWords.format("cardConsentRunbookPanels", [`count`, `here`]) }
     public static func `cardConsentRunbookPanelsThrough`(`count`: Int, `here`: String) -> String { PhoneWords.format("cardConsentRunbookPanelsThrough", [`count`, `here`]) }
     public static func `cardConsentShowsPanels`(`count`: Int) -> String { PhoneWords.format("cardConsentShowsPanels", [`count`]) }
+    public static func `cardConsentStartsOff`() -> String { PhoneWords.format("cardConsentStartsOff", []) }
     public static func `cardConsentTurnBackOn`() -> String { PhoneWords.format("cardConsentTurnBackOn", []) }
     public static func `cardConsentTurnsOff`() -> String { PhoneWords.format("cardConsentTurnsOff", []) }
     public static func `cardConsentUses`() -> String { PhoneWords.format("cardConsentUses", []) }
@@ -6001,6 +6006,12 @@ public enum PhoneMessages {
     public static func `settingsRunbooksPanels`(`panels`: String) -> String { PhoneWords.format("settingsRunbooksPanels", [`panels`]) }
     public static func `settingsRunbooksPersonalPolicy`() -> String { PhoneWords.format("settingsRunbooksPersonalPolicy", []) }
     public static func `settingsRunbooksReplacedByPolicy`(`name`: String) -> String { PhoneWords.format("settingsRunbooksReplacedByPolicy", [`name`]) }
+    public static func `settingsRunbooksRolesBoth`() -> String { PhoneWords.format("settingsRunbooksRolesBoth", []) }
+    public static func `settingsRunbooksRolesCrew`() -> String { PhoneWords.format("settingsRunbooksRolesCrew", []) }
+    public static func `settingsRunbooksRolesFailed`() -> String { PhoneWords.format("settingsRunbooksRolesFailed", []) }
+    public static func `settingsRunbooksRolesFirstmate`() -> String { PhoneWords.format("settingsRunbooksRolesFirstmate", []) }
+    public static func `settingsRunbooksRolesHeld`(`names`: String) -> String { PhoneWords.format("settingsRunbooksRolesHeld", [`names`]) }
+    public static func `settingsRunbooksRolesRefused`(`names`: String) -> String { PhoneWords.format("settingsRunbooksRolesRefused", [`names`]) }
     public static func `settingsRunbooksView`() -> String { PhoneWords.format("settingsRunbooksView", []) }
     public static func `settingsRunbooksViewLabel`(`name`: String) -> String { PhoneWords.format("settingsRunbooksViewLabel", [`name`]) }
     public static func `settingsRunbooksYours`() -> String { PhoneWords.format("settingsRunbooksYours", []) }
@@ -8158,9 +8169,14 @@ extension PhoneWords {
         "cardConsentReads": [],
         "cardConsentReadsList": ["list"],
         "cardConsentReadsNothing": [],
+        "cardConsentReplaces": [],
+        "cardConsentReplacesBoth": [],
+        "cardConsentReplacesCrew": [],
+        "cardConsentReplacesFirstmate": [],
         "cardConsentRunbookPanels": ["count", "here"],
         "cardConsentRunbookPanelsThrough": ["count", "here"],
         "cardConsentShowsPanels": ["count"],
+        "cardConsentStartsOff": [],
         "cardConsentTurnBackOn": [],
         "cardConsentTurnsOff": [],
         "cardConsentUses": [],
@@ -13363,6 +13379,12 @@ extension PhoneWords {
         "settingsRunbooksPanels": ["panels"],
         "settingsRunbooksPersonalPolicy": [],
         "settingsRunbooksReplacedByPolicy": ["name"],
+        "settingsRunbooksRolesBoth": [],
+        "settingsRunbooksRolesCrew": [],
+        "settingsRunbooksRolesFailed": [],
+        "settingsRunbooksRolesFirstmate": [],
+        "settingsRunbooksRolesHeld": ["names"],
+        "settingsRunbooksRolesRefused": ["names"],
         "settingsRunbooksView": [],
         "settingsRunbooksViewLabel": ["name"],
         "settingsRunbooksYours": [],

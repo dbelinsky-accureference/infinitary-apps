@@ -225,6 +225,10 @@
   "cardConsentReads": "Đọc",
   "cardConsentReadsList": "Đọc {list}",
   "cardConsentReadsNothing": "Không đọc gì của bạn",
+  "cardConsentReplaces": "Thay thế",
+  "cardConsentReplacesBoth": "Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn",
+  "cardConsentReplacesCrew": "Các quy tắc có sẵn của thủy thủ đoàn",
+  "cardConsentReplacesFirstmate": "Các quy tắc có sẵn của thuyền phó",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "Thêm quy trình này cũng đồng ý với các bảng đi kèm. Chúng không chạy mã riêng trong ứng dụng và không gửi gì ra khỏi {here}."
@@ -237,6 +241,7 @@
     "plural": "count",
     "other": "Hiển thị bảng"
   },
+  "cardConsentStartsOff": "Chỉ sau khi bạn bật mục này trong Cài đặt → Quy trình.",
   "cardConsentTurnBackOn": "Bạn có thể bật lại sau.",
   "cardConsentTurnsOff": "Tắt",
   "cardConsentUses": "Sử dụng",

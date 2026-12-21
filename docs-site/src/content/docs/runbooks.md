@@ -125,14 +125,27 @@ Ask your first mate to copy a built-in runbook, such as "Copy Common workflows a
 The built-in runbook stays as it was.
 To go back, turn your copy off and the built-in one on.
 
+## Replace the built-in rules
+
+A runbook can bring its own rules for your first mate, your crew or both, in place of the ones Infinitary comes with.
+Its row under **Yours** says whose rules it replaces.
+Such a runbook starts off, even right after you add it, and an update never turns it on.
+
+Turn it on with its switch.
+Your first mate follows its rules once it finishes what it is doing, and so does each crewmate that starts after it.
+Only one runbook can replace the built-in rules at a time, so turn the other one off first.
+
+Its rules change how your first mate and crew work, never what they may do or what counts as your approval.
+If Infinitary cannot read the runbook, its row says so and the built-in rules are used until you fix it or turn it off.
+
 ## Add a runbook someone shared
 
 Ask your first mate to add a runbook from a web address or a folder, such as "Add the runbook at a web address or folder someone shared."
 
 Nothing is added until you answer its card, titled with the runbook's name, such as "Add Release notes?".
-The card names where the runbook comes from, who made it, what it reaches, and any built-in runbook it turns off.
+The card names where the runbook comes from, who made it, what it reaches, any built-in runbook it turns off, and whose built-in rules it replaces.
 
-- **Add it** adds the runbook and turns it on.
+- **Add it** adds the runbook and turns it on, unless it replaces the built-in rules, as above.
 - **Don't add** turns it down and deletes what was fetched.
 
 A card you put aside keeps the offer waiting.

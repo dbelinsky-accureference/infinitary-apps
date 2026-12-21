@@ -751,6 +751,11 @@
 "cardConsentReads" = "Lit";
 "cardConsentReadsList" = "Lit %1$@";
 "cardConsentReadsNothing" = "Ne lit rien de vos données";
+"cardConsentReplaces" = "Remplace";
+"cardConsentReplacesBoth" = "Les règles intégrées de votre second et de l’équipage";
+"cardConsentReplacesCrew" = "Les règles intégrées de l’équipage";
+"cardConsentReplacesFirstmate" = "Les règles intégrées de votre second";
+"cardConsentStartsOff" = "Seulement une fois que vous l’activez dans Réglages → Procédures.";
 "cardConsentTurnBackOn" = "Vous pouvez la réactiver.";
 "cardConsentTurnsOff" = "Désactive";
 "cardConsentUses" = "Utilise";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "Tant qu’elle est activée, elle affiche %1$@ dans vos colonnes.";
 "settingsRunbooksPersonalPolicy" = "Non utilisée : votre organisation a désactivé vos propres procédures, y compris vos copies de procédures intégrées. La procédure intégrée que votre copie remplaçait est utilisée à sa place.";
 "settingsRunbooksReplacedByPolicy" = "Désactivée : votre organisation garde la procédure %1$@ activée à sa place. Cela ne peut pas être modifié ici.";
+"settingsRunbooksRolesBoth" = "Tant qu’elle est activée, elle remplace les règles intégrées de votre second et de l’équipage.";
+"settingsRunbooksRolesCrew" = "Tant qu’elle est activée, elle remplace les règles intégrées de l’équipage.";
+"settingsRunbooksRolesFailed" = "Tant qu’elle ne peut pas être lue, les règles intégrées sont utilisées à sa place.";
+"settingsRunbooksRolesFirstmate" = "Tant qu’elle est activée, elle remplace les règles intégrées de votre second.";
+"settingsRunbooksRolesHeld" = "Non utilisée : votre organisation garde %1$@ activée, et une seule procédure peut remplacer les règles intégrées.";
+"settingsRunbooksRolesRefused" = "Une seule procédure peut remplacer les règles intégrées. Désactivez d’abord %1$@.";
 "settingsRunbooksView" = "Voir";
 "settingsRunbooksViewLabel" = "Voir %1$@";
 "settingsRunbooksYours" = "Les vôtres";

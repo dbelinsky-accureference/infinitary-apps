@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { decode } from "@toon-format/toon";
@@ -27,12 +28,16 @@ import {
 } from "../src/core/pi/piResources";
 import { piToolsOf } from "../src/core/pi/toolSpec";
 import { CLAUDE_TOOL_DESCRIPTION_CAP } from "../src/core/prompts/cardContract";
+import { crewRunbookText, Runbooks } from "../src/core/runbooks/runbooks";
 import {
   type SelfSourceFacts,
   sourceContext,
   sourceIdentity,
 } from "../src/core/selfSource/resolve";
 import { bindTools } from "../src/core/session/tools";
+import { openInMemoryDatabase } from "../src/core/storage/db";
+import { SettingsStore } from "../src/core/storage/settingsStore";
+import { RUNBOOK_ROLE_MAX_BYTES } from "../src/shared/runbooks";
 import {
   appToolCommandLines,
   NON_BRIDGED_CREWMATE_TOOLS,
@@ -47,6 +52,8 @@ import {
   roomAtHardLine,
 } from "./helpers/promptBudget";
 import { intentsWithoutSentence, type ProtectedIntent } from "./helpers/protectedSentences";
+import { SUBAGENT, writeRoleRunbook } from "./helpers/roleRunbook";
+import { scratchDir } from "./helpers/scratchDirs";
 
 /**
  * The fixed part of every crewmate request: the served prompt (including the
@@ -117,6 +124,7 @@ const TASK_SOURCE: SelfSourceFacts = {
 function promptFor(
   runtime: CrewmateBackend | undefined,
   kind: CrewmateProcedureFacts | undefined,
+  served?: { runbookText: string; role: string },
 ): string {
   return `${buildCrewmateSystemPrompt(
     runtime,
@@ -129,11 +137,55 @@ function promptFor(
     TASK_COMPUTERS,
     true,
     true,
-    undefined,
+    served?.runbookText,
     "use",
     true,
     TASK_LANGUAGE,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    served?.role,
   )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}`;
+}
+
+/** The bundled runbooks beside a personal runbook whose crew role is at its byte limit, switched on. */
+function roleBooks(): Runbooks {
+  const personal = join(scratchDir("inf-role-budget-"), "runbooks");
+  const limit = RUNBOOK_ROLE_MAX_BYTES.crew;
+  writeRoleRunbook(personal, "forge", {
+    crew: SUBAGENT.repeat(Math.ceil(limit / SUBAGENT.length)).slice(0, limit),
+  });
+  const books = new Runbooks(
+    join(__dirname, "../resources/runbooks"),
+    new SettingsStore(openInMemoryDatabase()),
+    () => [],
+    personal,
+  );
+  books.set("forge", true);
+  return books;
+}
+
+/**
+ * What a crewmate is served while that role serves (docs/runbooks.md,
+ * "Roles"): the role and the guidance a role leaves on for a task of this kind.
+ */
+function roleServed(
+  books: Runbooks,
+  runtime: CrewmateBackend | undefined,
+  kind: CrewmateProcedureFacts | undefined,
+): { runbookText: string; role: string } {
+  const served = books.crew({
+    kind: kind?.delivery === "none" ? "research" : "implement",
+    place: "project",
+    delivery: kind?.delivery ?? "direct-pr",
+    care: kind?.rigor ?? "standard",
+    backend: runtime ?? "pi",
+    project: "alpha",
+  });
+  if (served.role === undefined) throw new Error("the crew role did not serve");
+  return { runbookText: crewRunbookText(served), role: served.role };
 }
 
 type Schema = { description?: string; properties?: Record<string, Schema> };
@@ -392,11 +444,15 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     // including the Careful case that outgrew the unchanged budget. INF-2930:
     // it fails only past the hard line; the prompt-budget check on main holds
     // the budget and files the trim.
+    const books = roleBooks();
     const rows = RUNTIMES.flatMap((runtime) =>
-      KINDS.map((kind) => ({
-        label: label(runtime, kind),
-        tokens: fixedTokens(promptFor(runtime, kind)),
-      })),
+      KINDS.flatMap((kind) => [
+        { label: label(runtime, kind), tokens: fixedTokens(promptFor(runtime, kind)) },
+        {
+          label: `${label(runtime, kind)} role at its byte limit`,
+          tokens: fixedTokens(promptFor(runtime, kind, roleServed(books, runtime, kind))),
+        },
+      ]),
     );
     expect(overLine("Crewmate", CREWMATE_BUDGET, rows)).toEqual([]);
   });

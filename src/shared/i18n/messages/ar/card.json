@@ -285,6 +285,10 @@
   "cardConsentReads": "يقرأ",
   "cardConsentReadsList": "يقرأ {list}",
   "cardConsentReadsNothing": "لا يقرأ شيئًا من بياناتك",
+  "cardConsentReplaces": "يستبدل",
+  "cardConsentReplacesBoth": "القواعد المضمّنة لنائب القبطان والطاقم",
+  "cardConsentReplacesCrew": "القواعد المضمّنة للطاقم",
+  "cardConsentReplacesFirstmate": "القواعد المضمّنة لنائب القبطان",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "zero": "إضافته موافقة على لوحاته أيضًا. لا تشغّل أي شيفرة خاصة بها في التطبيق ولا ترسل شيئًا خارج {here}.",
@@ -312,6 +316,7 @@
     "many": "يعرض لوحات",
     "other": "يعرض لوحات"
   },
+  "cardConsentStartsOff": "فقط بعد أن تشغّله من الإعدادات ← أدلة التشغيل.",
   "cardConsentTurnBackOn": "يمكنك تشغيله مجددًا.",
   "cardConsentTurnsOff": "يوقف",
   "cardConsentUses": "يستخدم",

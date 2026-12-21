@@ -249,6 +249,10 @@
   "cardConsentReads": "Lee",
   "cardConsentReadsList": "Lee {list}",
   "cardConsentReadsNothing": "No lee nada tuyo",
+  "cardConsentReplaces": "Reemplaza",
+  "cardConsentReplacesBoth": "Las reglas incluidas de tu primer oficial y de la tripulación",
+  "cardConsentReplacesCrew": "Las reglas incluidas de la tripulación",
+  "cardConsentReplacesFirstmate": "Las reglas incluidas de tu primer oficial",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Al agregarlo, también aceptas su panel. No ejecuta código propio en la app y no envía nada fuera de {here}.",
@@ -267,6 +271,7 @@
     "many": "Muestra paneles",
     "other": "Muestra paneles"
   },
+  "cardConsentStartsOff": "Solo cuando lo actives en Configuración → Manuales.",
   "cardConsentTurnBackOn": "Puedes volver a activarlo.",
   "cardConsentTurnsOff": "Desactiva",
   "cardConsentUses": "Usa",

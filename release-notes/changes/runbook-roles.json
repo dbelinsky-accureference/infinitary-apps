@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "runbook-roles",
+      "kind": "feature",
+      "area": "settings",
+      "title": "A runbook can replace the built-in rules of your first mate and crew",
+      "body": "A runbook can now bring its own rules for your first mate, your crew or both, in place of the ones Infinitary comes with. Its row in Settings → Runbooks says whose rules it replaces. It starts off, even right after you add it, and only its switch turns it on; only one such runbook can be on at a time. Its rules change how your first mate and crew work, never what they may do, and the built-in rules come back whenever it is off or cannot be read.",
+      "picture": {
+        "dark": "runbook-roles-dark.webp",
+        "light": "runbook-roles-light.webp",
+        "alt": "Settings, Runbooks: under Yours, the Forge runbook switched on, its row saying that while it is on it replaces the built-in rules of the first mate and the crew"
+      },
+      "docsSite": ["runbooks"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

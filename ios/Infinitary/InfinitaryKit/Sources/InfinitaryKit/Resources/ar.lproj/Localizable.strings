@@ -751,6 +751,11 @@
 "cardConsentReads" = "يقرأ";
 "cardConsentReadsList" = "يقرأ %1$@";
 "cardConsentReadsNothing" = "لا يقرأ شيئًا من بياناتك";
+"cardConsentReplaces" = "يستبدل";
+"cardConsentReplacesBoth" = "القواعد المضمّنة لنائب القبطان والطاقم";
+"cardConsentReplacesCrew" = "القواعد المضمّنة للطاقم";
+"cardConsentReplacesFirstmate" = "القواعد المضمّنة لنائب القبطان";
+"cardConsentStartsOff" = "فقط بعد أن تشغّله من الإعدادات ← أدلة التشغيل.";
 "cardConsentTurnBackOn" = "يمكنك تشغيله مجددًا.";
 "cardConsentTurnsOff" = "يوقف";
 "cardConsentUses" = "يستخدم";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "أثناء تشغيله، يعرض %1$@ على أشرطتك.";
 "settingsRunbooksPersonalPolicy" = "غير مستخدم: أوقفت مؤسستك أدلة التشغيل الخاصة بك، بما فيها نسخك من أدلة التشغيل المضمّنة. يُستخدم دليل التشغيل المضمّن الذي استبدلته نسختك مكانها.";
 "settingsRunbooksReplacedByPolicy" = "متوقف: تُبقي مؤسستك دليل التشغيل %1$@ قيد التشغيل مكانه. لا يمكن تغيير ذلك هنا.";
+"settingsRunbooksRolesBoth" = "أثناء تشغيله، يحل محل القواعد المضمّنة لنائب القبطان والطاقم.";
+"settingsRunbooksRolesCrew" = "أثناء تشغيله، يحل محل القواعد المضمّنة للطاقم.";
+"settingsRunbooksRolesFailed" = "ما دام لا يمكن قراءته، تُستخدم القواعد المضمّنة مكانه.";
+"settingsRunbooksRolesFirstmate" = "أثناء تشغيله، يحل محل القواعد المضمّنة لنائب القبطان.";
+"settingsRunbooksRolesHeld" = "غير مستخدم: تُبقي مؤسستك %1$@ قيد التشغيل، ولا يحل محل القواعد المضمّنة إلا دليل تشغيل واحد.";
+"settingsRunbooksRolesRefused" = "لا يحل محل القواعد المضمّنة إلا دليل تشغيل واحد. أوقف %1$@ أولًا.";
 "settingsRunbooksView" = "عرض";
 "settingsRunbooksViewLabel" = "عرض %1$@";
 "settingsRunbooksYours" = "أدلتك";

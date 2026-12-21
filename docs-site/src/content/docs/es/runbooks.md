@@ -14,8 +14,10 @@ source:
     "e8f69a71c316a9d6"
   "#make-a-built-in-runbook-yours":
     "33383ed4e56637b8"
+  "#replace-the-built-in-rules":
+    "f9514f4d519917b9"
   "#add-a-runbook-someone-shared":
-    "6959af2be494a9d1"
+    "d84323f21785088a"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -146,14 +148,27 @@ Pide a tu primer oficial que copie un manual incluido, como «Copia Common workf
 El manual incluido se queda como estaba.
 Para volver atrás, desactiva tu copia y activa el incluido.
 
+## Reemplazar las reglas incluidas {#replace-the-built-in-rules}
+
+Un manual puede traer sus propias reglas para tu primer oficial, tu tripulación o ambos, en lugar de las que vienen con Infinitary.
+Su fila en **Tuyos** dice de quién son las reglas que reemplaza.
+Un manual así empieza desactivado, incluso justo después de que lo agregues, y una actualización nunca lo activa.
+
+Actívalo con su interruptor.
+Tu primer oficial sigue las reglas del manual cuando termina lo que está haciendo, y también cada tripulante que empieza después.
+Solo un manual puede reemplazar las reglas incluidas a la vez, así que desactiva primero el otro.
+
+Las reglas del manual cambian cómo trabajan tu primer oficial y tu tripulación, nunca lo que pueden hacer ni lo que cuenta como tu aprobación.
+Si Infinitary no puede leer el manual, su fila lo dice y se usan las reglas incluidas hasta que lo corrijas o lo desactives.
+
 ## Agregar un manual que alguien compartió {#add-a-runbook-someone-shared}
 
 Pide a tu primer oficial que agregue un manual desde una dirección web o una carpeta, como «Agrega el manual de una dirección web o carpeta que alguien compartió».
 
 No se agrega nada hasta que respondes su tarjeta, titulada con el nombre del manual, como «¿Agregar Release notes?».
-La tarjeta nombra de dónde viene el manual, quién lo hizo, a qué llega y cualquier manual incluido que desactiva.
+La tarjeta nombra de dónde viene el manual, quién lo hizo, a qué llega, cualquier manual incluido que desactiva y de quién son las reglas incluidas que reemplaza.
 
-- **Agregar** agrega el manual y lo activa.
+- **Agregar** agrega el manual y lo activa, a menos que reemplace las reglas incluidas, como se explica arriba.
 - **No agregar** lo rechaza y borra lo que se obtuvo.
 
 Una tarjeta que apartas deja la oferta en espera.

@@ -8,7 +8,7 @@ import { isRunawayProviderError } from "@shared/plainProblem";
 import { backendForProvider, catalogEntry } from "@shared/providers";
 import { clockTime, type QuotaSnapshotView } from "@shared/quota";
 import type { ServedSequences } from "../personal/sequencesSkill";
-import { firstmatePromptSha, toolsFingerprint } from "../pi/piResources";
+import { type FirstmatePrefix, firstmatePromptSha, toolsFingerprint } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { summaryCompaction } from "../session/compaction";
 import type {
@@ -132,6 +132,12 @@ export class FirstmateSeat {
   toolsSha: string | null = null;
   /** The bound backend's served prompt sha (R2 contract stamp); it differs on Claude. */
   promptSha: string | null = null;
+  /**
+   * The bound session's prompt prefix and the served text it opened with
+   * (`ServedSequences.prefix`): a role turned on or off reopens the seat at
+   * an idle boundary (`admitTurn`), and a turn serves text of its own prefix.
+   */
+  private opened: { prefix: FirstmatePrefix; sequences: ServedSequences } | undefined;
   /**
    * The dev-only local seat (roadmap 1.7): the Firstmate's model and
    * runtime outright while set. It changes only through
@@ -380,8 +386,10 @@ export class FirstmateSeat {
         : this.recordedResume(binding.backend);
     const tools = this.host.tools(factory.controlProfile.toolAnswerWhole);
     this.toolsSha = toolsFingerprint(tools);
-    this.promptSha = firstmatePromptSha(binding.backend);
     const sequences = this.host.sequences();
+    const prefix = sequences.prefix ?? "builtin";
+    this.promptSha = firstmatePromptSha(binding.backend, prefix);
+    this.opened = { prefix, sequences };
     const session = await factory.open(
       seatSessionSpec({
         paths: this.options.paths,
@@ -389,6 +397,7 @@ export class FirstmateSeat {
         model,
         tools,
         instructions: { text: sequences.text, sha: sequences.sha },
+        prefix,
         ...(resume ? { resume } : {}),
         compaction: () => summaryCompaction(this.options.settings.getSummaryPoint()),
       }),
@@ -462,7 +471,13 @@ export class FirstmateSeat {
    * digest of the turns the new session has not seen.
    */
   serveInstructionsAt(session: ModelSession): void {
-    const sequences = this.host.sequences();
+    const now = this.host.sequences();
+    // A role switched since this turn's admission reopened the seat keeps
+    // the text its prefix opened with until the next idle boundary.
+    const sequences =
+      this.opened && (now.prefix ?? "builtin") !== this.opened.prefix
+        ? this.opened.sequences
+        : now;
     session.serveInstructions({ text: sequences.text, sha: sequences.sha });
     const renewal = session.takeRenewal();
     const seat = this.boundSeat;
@@ -676,6 +691,15 @@ export class FirstmateSeat {
     // idle boundary is where the rolling session moves onto it, or off it.
     while (this.seatChanged) {
       this.seatChanged = false;
+      this.detach();
+      const reopened = await this.ensureSession();
+      if (!reopened) return undefined;
+      session = reopened;
+    }
+    // A runbook's first mate role turned on or off, or stopped or started
+    // reading: the prompt's prefix changes only here, between turns, by
+    // opening the seat again on the record it resumes.
+    if (this.opened && (this.host.sequences().prefix ?? "builtin") !== this.opened.prefix) {
       this.detach();
       const reopened = await this.ensureSession();
       if (!reopened) return undefined;

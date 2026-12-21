@@ -14,10 +14,10 @@ The host does not decide which subject an ask belongs to.
 `SettingsStore` owns the saved on/off map; an absent entry is on, so an update's new built-ins start on, unless the manifest declares `startsOff`.
 A runbook that ships as an experiment, or one a new person need not meet while setting up, declares it, and stays off on a fresh install and after the update that brings it until its switch turns it on; turning it on saves the entry like any other switch.
 Settings → Runbooks sits immediately after Intelligence and shares its visibility rules.
-Built in lists the bundled runbooks; Yours lists installed and personal ones, including an unreadable folder with its reason and no switch.
+Built in lists the bundled runbooks; Yours lists installed and personal ones, including an unreadable folder with its reason and no switch, under the name its `runbook.json` gives or else its folder's name.
 Each valid row has its manifest's name and description, a keyboard-operable switch and save feedback.
 A built-in row and its panel titles show catalog words in the window's language (`runbookName`, `runbookDescription` and `runbookPanelTitles`, `src/shared/runbookWords.ts`), whose English `src/shared/runbookWords.test.ts` holds equal to each built-in's manifest; an installed or personal runbook, a copy of a built-in included, shows its own manifest's words.
-Runbook rows carry optional source and error fields (`runbookViewSchema`, `src/shared/runbooks.ts`).
+Runbook rows carry optional source, error and roles fields (`runbookViewSchema`, `src/shared/runbooks.ts`).
 A built-in's View button opens a fresh read-only copy in a private temporary folder, never the signed app's own files.
 Its label on pointer rest or keyboard focus tells the person to ask the first mate to customize it.
 Open folder creates the personal runbooks folder if needed and opens it through a local host request using `shell.openPath`; that request accepts only a built-in identity or the personal folder, never an arbitrary path.
@@ -35,7 +35,7 @@ What goes through the appended-instructions door at each idle boundary, with `in
 The first mate reads a guide whole with `app_state`'s named read `firstmate.guide` by the runbook's id or name (`Runbooks.firstmateGuide`), as it reads its own guides (`docs/orchestrator-contract.md`, "Guides read when their moment comes"); an off runbook's guide is refused, naming the guides that are on.
 A read of a built-in's id answers the on copy that replaces it while the built-in is off, and the copy's index line says so; with both on, the read answers the built-in and the copy's line names only the copy.
 The index lists them in list order - the shared `BUILTIN_RUNBOOK_ORDER` (Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Programs, Casual projects, Lessons, Batched pull requests, Pull request comments, Outside work items, Heartbeat, Computer cleanup, Moving secrets in, Moving from kunchenguid/firstmate, Feedback, Advanced architecture, Formal verification), then added and personal ones - and a guide names the runbook that holds a rule it relies on, never a place above or below it.
-Runbooks are outside the first mate's hard fixed-context budget; the model's physical context window still applies.
+Runbooks are outside the first mate's hard fixed-context budget, except a role ("Roles" below); the model's physical context window still applies.
 A switch affects the first mate's next idle boundary and newly opened crew conversations, not a prompt already running.
 No procedure is refused for exceeding the core budget.
 
@@ -132,6 +132,55 @@ An invalid personal folder supplies no guidance until repaired; the saved switch
 
 Under an administrator's `disablePersonalResources` key, personal runbooks, copies included, serve nothing: each one's row says why and offers no switch, turning one on and copying a built-in are refused, and a built-in that a turned-on copy replaced serves in its place, unless a runbook the policy locks on replaces it too, while the saved switches stay as they were (`docs/managed-policy.md`, "The skill and personal-resource keys").
 A task whose computer's own policy sets the key is served the same way, through `Runbooks.crew`'s `personal` option.
+
+## Roles
+
+A runbook may declare roles: its manifest's `roles` names a first mate role file, a crew role file or both, each a `.md` or `.txt` file in its folder.
+While that runbook is the role provider, its first mate role replaces the first mate's built-in rules and its crew role replaces the crew's; a side it does not declare keeps its built-in rules.
+The built-in rules are the judgment, workflow and voice the app ships; what a role never replaces is how the app works, the rails below, and no role changes a permission or what counts as merge consent.
+
+### Admission
+
+`checkRoles` (`src/core/runbooks/runbookRoles.ts`) checks the roles when the runbook is added and on every read, with the folder's own checks: a plain file inside the folder, never a link, never inside a panel's folder.
+`roles` takes only `firstmate` and `crew` and names at least one.
+A role is UTF-8 text with no control characters and is not empty.
+A `{{tool:name}}` placeholder names a tool of its side: a crew role's is rendered as every crew section's is, and a first mate role's names one of the first mate's tools.
+Each side has a byte limit, `RUNBOOK_ROLE_MAX_BYTES` in `src/shared/runbooks.ts`: 8,192 bytes for the first mate and 30,720 for the crew.
+A file over it is refused before it is read whole, in words naming the file, its size and the limit; nothing is cut.
+The limits are what each seat's prompt budget leaves once the rails, the tools and the rest of its served text are counted: `tests/firstmate-fixed-context.test.ts` and `tests/crewmate-fixed-context.test.ts` read each seat with a role at its limit beside its built-in readings, so both lines hold it (`docs/testing.md`, "The prompt budget's two lines").
+A role that needs more is shortened, and a budget is never raised for one.
+A first mate role beside `projects` is refused, since the first mate serves every project, and so is `roles` beside `replaces`.
+
+### Choosing the provider
+
+A runbook with roles starts off and is on only while it is the role provider.
+Only the person's own switch, in Settings → Runbooks or through the first mate's `app_change runbook`, chooses it, saved as the `runbook-roles` setting beside its switch.
+Adding it never turns it on, an update keeps the person's choice, and a fresh add or an update that drops its roles forgets it.
+The add's consent card says which built-in rules it replaces and that it starts off.
+Only one runbook may be the provider: turning on a second while one serves is refused before anything is saved, in words naming the one that serves.
+An organization's policy comes first: a runbook it locks on is the provider, two or more it locks on hold one another so the built-in rules serve, and the person's choice counts only while the policy does not keep it off and personal runbooks may serve there (`docs/managed-policy.md`).
+A provider that cannot be read, on admission or at a later read, leaves the built-in rules serving and promotes no other runbook.
+Its row in Settings → Runbooks says which rules it replaces, and whether it is held by the runbooks the policy keeps on or cannot be read; the first mate's served instructions say so once.
+A crew role serves only the projects its manifest's `projects` names, when it has the list, and an unsafe data reader always keeps the built-in rules.
+
+### What each seat is served
+
+The first mate's prompt is its persona line, the rails (`FIRSTMATE_RAILS`, `src/core/prompts/roleRails.ts`) and the tool-name rule its backend needs.
+The role, the guide index and any notice of a held or unreadable provider go through the appended-instructions door, with `instructions_sha` over their exact text, so an edit to the role reaches the next idle boundary.
+Turning a role on or off changes the prompt itself, so the seat opens again on the record it resumes at the next idle boundary, never inside a turn, and the session records the rails prompt's sha.
+Without a role the prompt and the served text are the built-in ones, byte for byte.
+
+A crewmate's prompt is its opening line and the crew rails (`crewRails`), then its role, then the sections of the on runbooks its facts select, then the facts its session supplies, such as its folders, computers, language and commands; its brief, its project's instructions and its skills are served as before.
+The runbook resources' sha covers the role, and a role reaches each crew conversation as it opens.
+
+The rails are built from the mechanical parts of the built-in texts, never a second copy: the card and hand-over contracts' parts tagged for `firstmate-rails` or `crew-rails` (`src/core/prompts/cardContract.ts`), the reply rule, and the lines on output, marks and wakes, the record, computers and folders, consent the host holds, checks, care and delivery facts, and routing.
+
+### Guides and built-ins under a role
+
+Each built-in runbook has a class, `BUILTIN_RUNBOOK_CLASS`: the rules ones (Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Casual projects and Outside work items) are the built-in rules a role replaces, and the rest are features.
+While a first mate role serves, a rules runbook's guide, or the guide of a runbook replacing one, is left out of the guide index and refused on every read, by id, name or the id it replaces; while a crew role serves a task's project, their crew sections are left out.
+Their switches stay as they are, and so do what the host reads from them: wakes, offers, card section asks, panels, skills and the naming rule.
+Each of the first mate's own guides has a class too, `FIRSTMATE_GUIDE_CLASS` (`src/core/prompts/firstmateGuides.ts`): a mechanics guide is read whole under a role, a mixed one only its mechanics, and a judgment one is refused.
 
 ## Card sections
 

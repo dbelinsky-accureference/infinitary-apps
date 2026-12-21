@@ -913,6 +913,10 @@
     <string name="cardConsentReads">Liest</string>
     <string name="cardConsentReadsList">Liest %1$s</string>
     <string name="cardConsentReadsNothing">Liest nichts von dir</string>
+    <string name="cardConsentReplaces">Ersetzt</string>
+    <string name="cardConsentReplacesBoth">Die mitgelieferten Regeln deines ersten Offiziers und der Crew</string>
+    <string name="cardConsentReplacesCrew">Die mitgelieferten Regeln der Crew</string>
+    <string name="cardConsentReplacesFirstmate">Die mitgelieferten Regeln deines ersten Offiziers</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Wenn du ihn hinzufügst, stimmst du auch seinem Panel zu. Es führt keinen eigenen Code in der App aus und sendet nichts von %2$s weg.</item>
         <item quantity="other">Wenn du ihn hinzufügst, stimmst du auch seinen Panels zu. Sie führen keinen eigenen Code in der App aus und senden nichts von %2$s weg.</item>
@@ -925,6 +929,7 @@
         <item quantity="one">Zeigt ein Panel</item>
         <item quantity="other">Zeigt Panels</item>
     </plurals>
+    <string name="cardConsentStartsOff">Erst wenn du ihn unter Einstellungen → Leitfäden einschaltest.</string>
     <string name="cardConsentTurnBackOn">Du kannst ihn wieder einschalten.</string>
     <string name="cardConsentTurnsOff">Schaltet aus</string>
     <string name="cardConsentUses">Nutzt</string>
@@ -6655,6 +6660,12 @@
     <string name="settingsRunbooksPanels">Solange er an ist, zeigt er %1$s auf deinen Leisten.</string>
     <string name="settingsRunbooksPersonalPolicy">Nicht verwendet: Deine Organisation hat deine eigenen Leitfäden ausgeschaltet, auch deine Kopien mitgelieferter Leitfäden. Ein mitgelieferter Leitfaden, den deine Kopie ersetzt hat, wird stattdessen verwendet.</string>
     <string name="settingsRunbooksReplacedByPolicy">Aus: Deine Organisation hält stattdessen den Leitfaden %1$s eingeschaltet. Das lässt sich hier nicht ändern.</string>
+    <string name="settingsRunbooksRolesBoth">Solange er an ist, ersetzt er die mitgelieferten Regeln deines ersten Offiziers und der Crew.</string>
+    <string name="settingsRunbooksRolesCrew">Solange er an ist, ersetzt er die mitgelieferten Regeln der Crew.</string>
+    <string name="settingsRunbooksRolesFailed">Solange er sich nicht lesen lässt, werden stattdessen die mitgelieferten Regeln verwendet.</string>
+    <string name="settingsRunbooksRolesFirstmate">Solange er an ist, ersetzt er die mitgelieferten Regeln deines ersten Offiziers.</string>
+    <string name="settingsRunbooksRolesHeld">Nicht verwendet: Deine Organisation hält %1$s eingeschaltet, und nur ein Leitfaden darf die mitgelieferten Regeln ersetzen.</string>
+    <string name="settingsRunbooksRolesRefused">Nur ein Leitfaden darf die mitgelieferten Regeln ersetzen. Schalte zuerst %1$s aus.</string>
     <string name="settingsRunbooksView">Ansehen</string>
     <string name="settingsRunbooksViewLabel">%1$s ansehen</string>
     <string name="settingsRunbooksYours">Deine</string>

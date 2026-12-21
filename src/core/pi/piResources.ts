@@ -32,6 +32,7 @@ import {
 import { GUIDE_READ } from "../prompts/firstmateGuides";
 import { FLEET_WORK } from "../prompts/fleetWork";
 import { PUBLIC_WRITING } from "../prompts/publicWriting";
+import { crewRails, FIRSTMATE_RAILS } from "../prompts/roleRails";
 import { rigorSafety } from "../prompts/validationResources";
 import { deliveryGuide, namingGuide, testingGuide } from "../runbooks/fallback.generated";
 import {
@@ -370,6 +371,13 @@ function crewmateOpening(backend: CrewmateBackend | undefined): string {
 }
 
 /**
+ * How finished code work's card opens, in the crew's built-in core and its
+ * rails text (`crewRails`) alike: the four headed sections the merge card's
+ * story check reads.
+ */
+export const COMPLETION_CARD_SHAPE = `For finished code work, the merge card or note has its answer in the title alone (no body lead) and opens with four headed sections in order: ${COMPLETION_CARD_HEADINGS[0]} (the ask or defect; prefer the captain's original intent or wording, paraphrased faithfully, quoting only exact words; otherwise factual motivation), ${COMPLETION_CARD_HEADINGS[1]} (what the change does for people using the project, or that it changes only how the project is built, checked or documented), ${COMPLETION_CARD_HEADINGS[2]} (one sentence on how it stood, then a picture of each changed view as it stood) and ${COMPLETION_CARD_HEADINGS[3]} (how it is now, with each result picture beside the sentence it describes, and what was checked); a view in both sections keeps the same order and caption; something new sits in a figure marked data-inf-new, which needs no Before picture; a change a person cannot see carries one sentence saying why in an element marked data-inf-no-picture, and a task at the quick rigor level is exempt; a demo recording stands in for a view's pictures in either section, its poster the picture; what is left folds in <details>, while answer cards, previews included, keep their own shape.`;
+
+/**
  * Two passages of the core are ceilings (docs/principles.md, "Build the
  * agent's reach, never its verdicts"), kept until no model the crew is
  * served needs them: "Never combine your commits into one yourself", after
@@ -412,6 +420,14 @@ export function buildCrewmateSystemPrompt(
   noRepositorySkills?: boolean,
   /** The crew's approval mode; Full access, the default, adds no words (`crewApprovalNote`). */
   approval?: ApprovalMode,
+  /**
+   * The runbook crew role that replaces the built-in rules (docs/runbooks.md,
+   * "Roles"): the rails text, the role and the selected guidance stand in
+   * for the core, fleet, public-writing, rigor, testing, delivery, naming,
+   * card-authoring, reply and hand-over texts. Absent, the prompt is the
+   * built-in one, byte for byte.
+   */
+  role?: string,
 ): string {
   const projectSkills = projectSkillsLine(noRepositorySkills);
   // i18n-exempt: served to a model
@@ -443,24 +459,39 @@ Before putting any picture or demo poster on a card, open it with your image-rea
 
 ${rigorSafety()}
 
-The user sees cards and their threads, never a chat of your own. Follow ${appTool("emit_card")}'s contract for the outcome card. A card is only allowed when: 1. work cannot move forward without a captain decision, or 2. the captain cannot move forward without seeing that fact. A question the captain answered on a card is settled: before asking it again, read that card with ${appTool("tasks")} card and act on its answer. The approved plan your work is built from settles what it names in the same way. Progress, CI waits and other supervisor-only status are never cards; use the feed or silence. Putting a card away grants no permission and ends no task. ${ordinaryNoteReadGuidance()} For finished code work, the merge card or note has its answer in the title alone (no body lead) and opens with four headed sections in order: ${COMPLETION_CARD_HEADINGS[0]} (the ask or defect; prefer the captain's original intent or wording, paraphrased faithfully, quoting only exact words; otherwise factual motivation), ${COMPLETION_CARD_HEADINGS[1]} (what the change does for people using the project, or that it changes only how the project is built, checked or documented), ${COMPLETION_CARD_HEADINGS[2]} (one sentence on how it stood, then a picture of each changed view as it stood) and ${COMPLETION_CARD_HEADINGS[3]} (how it is now, with each result picture beside the sentence it describes, and what was checked); a view in both sections keeps the same order and caption; something new sits in a figure marked data-inf-new, which needs no Before picture; a change a person cannot see carries one sentence saying why in an element marked data-inf-no-picture, and a task at the quick rigor level is exempt; a demo recording stands in for a view's pictures in either section, its poster the picture; what is left folds in <details>, while answer cards, previews included, keep their own shape.`;
-  const core = applicableCore(full, procedure);
-  return [
-    core,
-    FLEET_WORK,
-    PUBLIC_WRITING,
-    ...(runbookText === undefined
+The user sees cards and their threads, never a chat of your own. Follow ${appTool("emit_card")}'s contract for the outcome card. A card is only allowed when: 1. work cannot move forward without a captain decision, or 2. the captain cannot move forward without seeing that fact. A question the captain answered on a card is settled: before asking it again, read that card with ${appTool("tasks")} card and act on its answer. The approved plan your work is built from settles what it names in the same way. Progress, CI waits and other supervisor-only status are never cards; use the feed or silence. Putting a card away grants no permission and ends no task. ${ordinaryNoteReadGuidance()} ${COMPLETION_CARD_SHAPE}`;
+  const rules =
+    role === undefined
       ? [
-          ...careGuideFor(procedure),
-          CREWMATE_TEST_DEFAULT,
-          ...(!procedure || opensPullRequest(procedure.delivery)
-            ? [renderAppToolMentions(deliveryGuide.trim())]
-            : []),
+          applicableCore(full, procedure),
+          FLEET_WORK,
+          PUBLIC_WRITING,
+          ...(runbookText === undefined
+            ? [
+                ...careGuideFor(procedure),
+                CREWMATE_TEST_DEFAULT,
+                ...(!procedure || opensPullRequest(procedure.delivery)
+                  ? [renderAppToolMentions(deliveryGuide.trim())]
+                  : []),
+              ]
+            : [runbookText]),
+          CREWMATE_CARD_AUTHORING,
+          cardReply(),
+          CREWMATE_HANDOFF,
         ]
-      : [runbookText]),
-    CREWMATE_CARD_AUTHORING,
-    cardReply(),
-    CREWMATE_HANDOFF,
+      : [
+          `${crewmateOpening(backend)}\n${crewRails({
+            projectSkills,
+            noPushTo,
+            askCoversSteps: ASK_COVERS_STEPS,
+            completionCardShape: COMPLETION_CARD_SHAPE,
+            validation: rigorSafety(),
+          })}`,
+          role,
+          ...(runbookText ? [runbookText] : []),
+        ];
+  return [
+    ...rules,
     ...(backend ? [crewmateBackendNote(backend)] : []),
     ...(approval && approval !== "full" ? [crewApprovalNote(approval)] : []),
     ...(evidenceDir ? [crewmateEvidenceNote(evidenceDir)] : []),
@@ -619,9 +650,22 @@ WHEN IN DOUBT: read the record or delegate a read, and ask the captain only what
 
 export { FIRSTMATE_CONTRACT_VERSION } from "../prompts/contractVersion";
 
+/**
+ * Which prefix the first mate's prompt opens with: the built-in one, or the
+ * rails text a runbook's first mate role is served after (`FirstmateServed`).
+ */
+export type FirstmatePrefix = "builtin" | "rails";
+
 /** sha256 of the served Firstmate prompt, the dispatch corpus's provenance stamp. */
-export function firstmatePromptSha(backend: CrewmateBackend = "pi"): string {
-  return createHash("sha256").update(buildFirstmateSystemPrompt(backend)).digest("hex");
+export function firstmatePromptSha(
+  backend: CrewmateBackend = "pi",
+  prefix: FirstmatePrefix = "builtin",
+): string {
+  return createHash("sha256")
+    .update(
+      prefix === "rails" ? buildFirstmateRailsPrompt(backend) : buildFirstmateSystemPrompt(backend),
+    )
+    .digest("hex");
 }
 
 /**
@@ -677,7 +721,23 @@ export function toolFingerprints(
  * contract in its own words and is gone.
  */
 export function buildFirstmateSystemPrompt(backend: CrewmateBackend = "pi"): string {
-  const prompt = `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`;
+  return withToolRule(
+    `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`,
+    backend,
+  );
+}
+
+/**
+ * The first mate's prompt while a runbook's first mate role serves
+ * (docs/runbooks.md, "Roles"): its persona line, the rails text and its
+ * backend's tool-name rule, a prefix as stable as the built-in one. The role
+ * itself rides the served instructions after it (`Runbooks.firstmate`).
+ */
+export function buildFirstmateRailsPrompt(backend: CrewmateBackend = "pi"): string {
+  return withToolRule(`${FIRSTMATE_PERSONA}.\n\n${FIRSTMATE_RAILS}`, backend);
+}
+
+function withToolRule(prompt: string, backend: CrewmateBackend): string {
   // INF-3718: on Claude the first mate's tools exist only by their full
   // names, while everything it reads names them short; the crewmates'
   // sentence says how the two match. Antigravity names them its own way

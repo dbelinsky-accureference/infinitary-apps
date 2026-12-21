@@ -4,8 +4,10 @@ import * as m from "@shared/i18n/messages.generated";
 import { FIRSTMATE_SESSION_ID } from "@shared/observe";
 import type { AppPaths } from "../paths";
 import {
+  buildFirstmateRailsPrompt,
   buildFirstmateSystemPrompt,
   FIRSTMATE_CONTRACT_VERSION,
+  type FirstmatePrefix,
   firstmatePromptSha,
   toolFingerprints,
   toolsFingerprint,
@@ -282,10 +284,11 @@ export type ServedState = {
 export function firstmateContractStamp(
   tools: readonly BoundTool[],
   backend: SeatBackend = "pi",
+  prefix: FirstmatePrefix = "builtin",
 ): ContractStamp {
   return {
     version: FIRSTMATE_CONTRACT_VERSION,
-    promptSha: firstmatePromptSha(backend),
+    promptSha: firstmatePromptSha(backend, prefix),
     toolsSha: toolsFingerprint(tools),
     tools: toolFingerprints(tools),
   };
@@ -305,6 +308,8 @@ export type SeatSessionInput = {
   tools: readonly BoundTool[];
   /** The captain-owned instructions served after the prompt (docs/sequences.md); absent serves none. */
   instructions?: ServedInstructions;
+  /** The prompt's prefix: the rails text while a runbook's first mate role serves; absent, the built-in one. */
+  prefix?: FirstmatePrefix;
   resume?: SessionResume;
   /** The summary rule, read live (Settings → Intelligence); absent is the app's own. */
   compaction?: SessionSpec["compaction"];
@@ -332,7 +337,10 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
     model: input.model,
     thinking: { level: FIRSTMATE_OPERATIONAL_THINKING_LEVEL, perTurn: true },
     instructions: {
-      base: buildFirstmateSystemPrompt(binding.backend),
+      base:
+        input.prefix === "rails"
+          ? buildFirstmateRailsPrompt(binding.backend)
+          : buildFirstmateSystemPrompt(binding.backend),
       ...(input.instructions ? { served: input.instructions } : {}),
     },
     builtins: "none",
@@ -342,7 +350,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
       record: {
         dir: binding.backend === "claude" ? paths.firstmateClaudeDir : paths.firstmateSessionsDir,
         ...(input.resume ? { resume: input.resume } : {}),
-        stamp: firstmateContractStamp(tools, binding.backend),
+        stamp: firstmateContractStamp(tools, binding.backend, input.prefix),
       },
     },
     bounds: {

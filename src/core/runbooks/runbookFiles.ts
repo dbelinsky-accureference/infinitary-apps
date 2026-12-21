@@ -4,6 +4,7 @@ import { crewSectionsOf, type RunbookManifest, runbookManifestSchema } from "../
 import { findUnknownAppToolPlaceholders } from "../axi/appToolWords";
 import { readCardSections } from "./cardSections";
 import { readReaderOffers } from "./readerOffers";
+import { checkRoles } from "./runbookRoles";
 
 /** A declared path names a real child, never an absolute path or an escape. */
 export function runbookPath(root: string, file: string): string {
@@ -12,6 +13,29 @@ export function runbookPath(root: string, file: string): string {
   if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || resolve(file) === file)
     throw new Error("Runbook files must stay inside their folder.");
   return path;
+}
+
+/**
+ * A declared guidance file's path (`runbookPath`), refused when it is or
+ * holds a panel's source folder, which only the panel service reads.
+ * Admission and every later read of a role share it.
+ */
+export function runbookReference(
+  root: string,
+  manifest: Pick<RunbookManifest, "panels">,
+): (file: string) => string {
+  const panels = (manifest.panels ?? []).map((file) => runbookPath(root, file));
+  return (file) => {
+    const path = runbookPath(root, file);
+    if (
+      panels.some(
+        (panel) =>
+          path === panel || path.startsWith(`${panel}${sep}`) || panel.startsWith(`${path}${sep}`),
+      )
+    )
+      throw new Error("Runbook guidance and skills cannot include a panel's source folder.");
+    return path;
+  };
 }
 
 const GUIDANCE_FILES = new Set([
@@ -70,12 +94,7 @@ export function checkRunbookFiles(
     }
   };
   walk(root);
-  const reference = (file: string): string => {
-    const path = runbookPath(root, file);
-    if (inPanel(path) || panels.some((panel) => panel.startsWith(`${path}${sep}`)))
-      throw new Error("Runbook guidance and skills cannot include a panel's source folder.");
-    return path;
-  };
+  const reference = runbookReference(root, manifest);
   for (const file of [manifest.skills, manifest.parts]) {
     if (file && !lstatSync(reference(file)).isDirectory())
       throw new Error("Runbook skills and parts must be folders.");
@@ -115,6 +134,7 @@ export function checkRunbookFiles(
       throw new Error("A runbook section must be text.");
     if (crewFiles.has(file) && typeof body === "string") checkPlaceholders(body, path);
   }
+  checkRoles(root, manifest, reference);
   readCardSections(root, manifest);
   readReaderOffers(root, manifest);
   return { ...manifest, author: manifest.author, version: manifest.version };

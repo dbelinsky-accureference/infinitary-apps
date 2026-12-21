@@ -751,6 +751,11 @@
 "cardConsentReads" = "Читает";
 "cardConsentReadsList" = "Читает %1$@";
 "cardConsentReadsNothing" = "Ничего вашего не читает";
+"cardConsentReplaces" = "Заменяет";
+"cardConsentReplacesBoth" = "Встроенные правила вашего старпома и экипажа";
+"cardConsentReplacesCrew" = "Встроенные правила экипажа";
+"cardConsentReplacesFirstmate" = "Встроенные правила вашего старпома";
+"cardConsentStartsOff" = "Только после того, как вы включите его в разделе Настройки → Руководства.";
 "cardConsentTurnBackOn" = "Это можно снова включить.";
 "cardConsentTurnsOff" = "Выключает";
 "cardConsentUses" = "Использует";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "Пока руководство включено, оно показывает в ваших колонках: %1$@.";
 "settingsRunbooksPersonalPolicy" = "Не используется: ваша организация отключила ваши собственные руководства, включая копии встроенных руководств. Вместо копии используется встроенное руководство, которое она заменяла.";
 "settingsRunbooksReplacedByPolicy" = "Выключено: ваша организация держит включённым руководство «%1$@» вместо него. Здесь это изменить нельзя.";
+"settingsRunbooksRolesBoth" = "Пока руководство включено, оно заменяет встроенные правила вашего старпома и экипажа.";
+"settingsRunbooksRolesCrew" = "Пока руководство включено, оно заменяет встроенные правила экипажа.";
+"settingsRunbooksRolesFailed" = "Пока руководство нельзя прочитать, вместо него используются встроенные правила.";
+"settingsRunbooksRolesFirstmate" = "Пока руководство включено, оно заменяет встроенные правила вашего старпома.";
+"settingsRunbooksRolesHeld" = "Не используется: ваша организация держит включённым «%1$@», а заменять встроенные правила может только одно руководство.";
+"settingsRunbooksRolesRefused" = "Заменять встроенные правила может только одно руководство. Сначала выключите «%1$@».";
 "settingsRunbooksView" = "Просмотреть";
 "settingsRunbooksViewLabel" = "Просмотреть руководство %1$@";
 "settingsRunbooksYours" = "Ваши";

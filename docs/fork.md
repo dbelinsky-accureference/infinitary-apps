@@ -60,6 +60,12 @@ Once the push lands, the job marks the release it names as the fork's Latest on 
 Its `repository` is the fork, so Send Feedback files on the fork's own issues.
 It sets `activeMarks` to false, so an installed fork build sends no active mark with its update check and Settings → General → Sharing names no one it goes to (`docs/sharing.md`, "The update check's active mark").
 
+## A runbook's roles
+
+The fork lets a runbook replace the first mate's and the crew's built-in rules with roles of its own (`docs/runbooks.md`, "Roles").
+Upstream keeps the first mate's prompt one byte-stable text on every request (`docs/orchestrator-contract.md`, "Notes"); the fork's one exception is a first mate role, under which the prompt is the persona line, the rails and the tool-name rule, and it changes only at an idle boundary, where the seat opens again on the record it resumes.
+Without a role the prompt, the crew's prompt and the served text are upstream's, byte for byte.
+
 ## Taking a new upstream stable
 
 From a clone whose `origin` is the fork and `upstream` is `infinitary-labs/infinitary-apps` (`FORK_REMOTE` and `UPSTREAM_REMOTE` name other remotes):

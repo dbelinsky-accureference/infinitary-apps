@@ -225,6 +225,10 @@
   "cardConsentReads": "읽기",
   "cardConsentReadsList": "읽기: {list}",
   "cardConsentReadsNothing": "내 데이터를 읽지 않아요",
+  "cardConsentReplaces": "대신하는 항목",
+  "cardConsentReplacesBoth": "일등항해사와 선원들의 기본 제공 규칙",
+  "cardConsentReplacesCrew": "선원들의 기본 제공 규칙",
+  "cardConsentReplacesFirstmate": "일등항해사의 기본 제공 규칙",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "추가하면 패널에도 동의하게 돼요. 패널은 앱에서 자체 코드를 실행하지 않고 {here} 밖으로 아무것도 보내지 않아요."
@@ -237,6 +241,7 @@
     "plural": "count",
     "other": "표시하는 패널"
   },
+  "cardConsentStartsOff": "설정 → 런북에서 켠 뒤에만 대신해요.",
   "cardConsentTurnBackOn": "다시 켤 수 있어요.",
   "cardConsentTurnsOff": "끄는 항목",
   "cardConsentUses": "사용",

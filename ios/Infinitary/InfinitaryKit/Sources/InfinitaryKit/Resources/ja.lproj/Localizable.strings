@@ -751,6 +751,11 @@
 "cardConsentReads" = "読み取り";
 "cardConsentReadsList" = "読み取り: %1$@";
 "cardConsentReadsNothing" = "あなたのデータは読み取りません";
+"cardConsentReplaces" = "置き換える対象";
+"cardConsentReplacesBoth" = "一等航海士と乗組員の組み込みのルール";
+"cardConsentReplacesCrew" = "乗組員の組み込みのルール";
+"cardConsentReplacesFirstmate" = "一等航海士の組み込みのルール";
+"cardConsentStartsOff" = "設定 → ランブック でオンにしたときだけです。";
 "cardConsentTurnBackOn" = "あとでオンに戻せます。";
 "cardConsentTurnsOff" = "オフにする";
 "cardConsentUses" = "使用";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "オンの間、パネル列に %1$@ を表示します。";
 "settingsRunbooksPersonalPolicy" = "使用されません。組織があなた自身のランブックをオフにしています。組み込みランブックのコピーも含みます。コピーが置き換えていた組み込みランブックが代わりに使われます。";
 "settingsRunbooksReplacedByPolicy" = "オフ: 組織が代わりにランブック「%1$@」をオンにしています。ここでは変更できません。";
+"settingsRunbooksRolesBoth" = "オンの間、一等航海士と乗組員の組み込みのルールを置き換えます。";
+"settingsRunbooksRolesCrew" = "オンの間、乗組員の組み込みのルールを置き換えます。";
+"settingsRunbooksRolesFailed" = "読み込めない間は、代わりに組み込みのルールが使われます。";
+"settingsRunbooksRolesFirstmate" = "オンの間、一等航海士の組み込みのルールを置き換えます。";
+"settingsRunbooksRolesHeld" = "使用されません。組織が「%1$@」をオンにしていて、組み込みのルールを置き換えられるランブックは 1 つだけです。";
+"settingsRunbooksRolesRefused" = "組み込みのルールを置き換えられるランブックは 1 つだけです。先に「%1$@」をオフにしてください。";
 "settingsRunbooksView" = "表示";
 "settingsRunbooksViewLabel" = "%1$@ を表示";
 "settingsRunbooksYours" = "あなたのランブック";

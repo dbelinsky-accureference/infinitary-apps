@@ -113116,6 +113116,42 @@
                   "title"
                 ]
               }
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "sides": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "firstmate",
+                      "crew"
+                    ]
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "serving",
+                    "off",
+                    "held",
+                    "failed"
+                  ]
+                },
+                "heldBy": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "sides",
+                "state"
+              ]
             }
           },
           "required": [
@@ -113207,6 +113243,42 @@
                   "title"
                 ]
               }
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "sides": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "firstmate",
+                      "crew"
+                    ]
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "serving",
+                    "off",
+                    "held",
+                    "failed"
+                  ]
+                },
+                "heldBy": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "sides",
+                "state"
+              ]
             }
           },
           "required": [
@@ -113294,6 +113366,42 @@
                   "title"
                 ]
               }
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "sides": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "firstmate",
+                      "crew"
+                    ]
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "serving",
+                    "off",
+                    "held",
+                    "failed"
+                  ]
+                },
+                "heldBy": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "sides",
+                "state"
+              ]
             }
           },
           "required": [

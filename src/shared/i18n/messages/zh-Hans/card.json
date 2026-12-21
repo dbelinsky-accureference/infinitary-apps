@@ -225,6 +225,10 @@
   "cardConsentReads": "读取",
   "cardConsentReadsList": "读取{list}",
   "cardConsentReadsNothing": "不读取你的任何内容",
+  "cardConsentReplaces": "替换",
+  "cardConsentReplacesBoth": "大副和船员们的内置规则",
+  "cardConsentReplacesCrew": "船员们的内置规则",
+  "cardConsentReplacesFirstmate": "大副的内置规则",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "添加它即表示你也同意它的面板。面板不在应用中运行自己的代码，也不会把任何内容发出{here}。"
@@ -237,6 +241,7 @@
     "plural": "count",
     "other": "显示面板"
   },
+  "cardConsentStartsOff": "只有在 设置 → 操作手册 中开启后才会替换。",
   "cardConsentTurnBackOn": "你可以重新开启它。",
   "cardConsentTurnsOff": "关闭",
   "cardConsentUses": "使用",

@@ -14,8 +14,10 @@ source:
     "e8f69a71c316a9d6"
   "#make-a-built-in-runbook-yours":
     "33383ed4e56637b8"
+  "#replace-the-built-in-rules":
+    "f9514f4d519917b9"
   "#add-a-runbook-someone-shared":
-    "6959af2be494a9d1"
+    "d84323f21785088a"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -146,14 +148,27 @@ Demandez à votre second de copier une procédure intégrée, par exemple « Co
 La procédure intégrée reste telle qu’elle était.
 Pour revenir en arrière, désactivez votre copie et activez la procédure intégrée.
 
+## Remplacer les règles intégrées {#replace-the-built-in-rules}
+
+Une procédure peut apporter ses propres règles pour votre second, votre équipage ou les deux, à la place de celles fournies avec Infinitary.
+Sa ligne sous **Les vôtres** indique à qui appartiennent les règles qu’elle remplace.
+Une telle procédure démarre désactivée, même juste après que vous l’avez ajoutée, et une mise à jour ne l’active jamais.
+
+Activez-la avec son interrupteur.
+Votre second suit les règles de la procédure une fois qu’il a fini ce qu’il fait, tout comme chaque équipier qui démarre ensuite.
+Une seule procédure peut remplacer les règles intégrées à la fois, donc désactivez d’abord l’autre.
+
+Les règles de la procédure changent la façon dont votre second et votre équipage travaillent, jamais ce qu’ils ont le droit de faire ni ce qui compte comme votre approbation.
+Si Infinitary ne peut pas lire la procédure, sa ligne l’indique et les règles intégrées sont utilisées jusqu’à ce que vous la corrigiez ou la désactiviez.
+
 ## Ajouter une procédure que quelqu’un a partagée {#add-a-runbook-someone-shared}
 
 Demandez à votre second d’ajouter une procédure depuis une adresse web ou un dossier, par exemple « Ajoute la procédure à l’adresse web ou dans le dossier que quelqu’un a partagé. »
 
 Rien n’est ajouté tant que vous n’avez pas répondu à sa carte, intitulée du nom de la procédure, comme « Ajouter Notes de version ? ».
-La carte indique d’où vient la procédure, qui l’a créée, ce à quoi elle accède et toute procédure intégrée qu’elle désactive.
+La carte indique d’où vient la procédure, qui l’a créée, ce à quoi elle accède, toute procédure intégrée qu’elle désactive et à qui appartiennent les règles intégrées qu’elle remplace.
 
-- **L’ajouter** ajoute la procédure et l’active.
+- **L’ajouter** ajoute la procédure et l’active, sauf si elle remplace les règles intégrées, comme expliqué plus haut.
 - **Ne pas l’ajouter** la refuse et supprime ce qui a été récupéré.
 
 Une carte que vous mettez de côté garde l’offre en attente.

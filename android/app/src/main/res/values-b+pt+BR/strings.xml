@@ -953,6 +953,10 @@
     <string name="cardConsentReads">Lê</string>
     <string name="cardConsentReadsList">Lê %1$s</string>
     <string name="cardConsentReadsNothing">Não lê nada seu</string>
+    <string name="cardConsentReplaces">Substitui</string>
+    <string name="cardConsentReplacesBoth">As regras incluídas do seu imediato e da tripulação</string>
+    <string name="cardConsentReplacesCrew">As regras incluídas da tripulação</string>
+    <string name="cardConsentReplacesFirstmate">As regras incluídas do seu imediato</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Ao adicioná-lo, você também concorda com o painel dele. Ele não executa código próprio no app e não envia nada para fora de %2$s.</item>
         <item quantity="many">Ao adicioná-lo, você também concorda com os painéis dele. Eles não executam código próprio no app e não enviam nada para fora de %2$s.</item>
@@ -968,6 +972,7 @@
         <item quantity="many">Mostra painéis</item>
         <item quantity="other">Mostra painéis</item>
     </plurals>
+    <string name="cardConsentStartsOff">Só depois que você o ativar em Ajustes → Manuais.</string>
     <string name="cardConsentTurnBackOn">Você pode ativá-lo de novo.</string>
     <string name="cardConsentTurnsOff">Desativa</string>
     <string name="cardConsentUses">Usa</string>
@@ -6874,6 +6879,12 @@
     <string name="settingsRunbooksPanels">Enquanto estiver ativado, mostra %1$s nas suas barras laterais.</string>
     <string name="settingsRunbooksPersonalPolicy">Não usado: sua organização desativou seus próprios manuais, incluindo suas cópias de manuais incluídos. O manual incluído que sua cópia substituía é usado no lugar dela.</string>
     <string name="settingsRunbooksReplacedByPolicy">Desativado: sua organização mantém o manual %1$s ativado no lugar dele. Não é possível alterar isso aqui.</string>
+    <string name="settingsRunbooksRolesBoth">Enquanto estiver ativado, substitui as regras incluídas do seu imediato e da tripulação.</string>
+    <string name="settingsRunbooksRolesCrew">Enquanto estiver ativado, substitui as regras incluídas da tripulação.</string>
+    <string name="settingsRunbooksRolesFailed">Enquanto não puder ser lido, as regras incluídas são usadas no lugar dele.</string>
+    <string name="settingsRunbooksRolesFirstmate">Enquanto estiver ativado, substitui as regras incluídas do seu imediato.</string>
+    <string name="settingsRunbooksRolesHeld">Não usado: sua organização mantém %1$s ativado, e só um manual pode substituir as regras incluídas.</string>
+    <string name="settingsRunbooksRolesRefused">Só um manual pode substituir as regras incluídas. Desative %1$s primeiro.</string>
     <string name="settingsRunbooksView">Ver</string>
     <string name="settingsRunbooksViewLabel">Ver %1$s</string>
     <string name="settingsRunbooksYours">Seus</string>

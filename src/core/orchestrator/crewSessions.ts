@@ -220,6 +220,7 @@ export class CrewSessions {
       servedRunbooks = runbooksUnder(served.served, policy);
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
+        ...(served.role !== undefined ? { role: served.role } : {}),
       });
       runbookSkills = served.skills;
       // The host's wakes follow what this conversation was told (docs/forge.md,

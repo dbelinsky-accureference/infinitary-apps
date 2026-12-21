@@ -42,6 +42,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | budget (an account's spending budget) | 预算 / 支出预算 | An amount in US dollars per day, week or month; kept apart from 额度 (a plan's allowance). |
 | builder (the crewmate whose change a review reads) | 构建者 | The crewmate whose change a review reads; 服务商 as in 构建者的服务商. |
 | built in place | 就地构建 | |
+| built-in rules (what a runbook may replace for the first mate or the crew) | 内置规则 | Same word as a built-in runbook (内置操作手册). |
 | Calendar, Drive, Docs, Sheets (Google's products) | 日历、云端硬盘、文档、表格 | Google's own Simplified Chinese names; Gmail stays Gmail. |
 | call (one request an integration action sends) | 调用 | “停止了这次调用”. |
 | Can run your first mate, Runs your first mate (a computer's switches) | 可以运行你的大副; 运行你的大副 | Same verb as the runner's fixed reason. |

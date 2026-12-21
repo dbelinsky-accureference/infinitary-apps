@@ -249,6 +249,10 @@
   "cardConsentReads": "Lê",
   "cardConsentReadsList": "Lê {list}",
   "cardConsentReadsNothing": "Não lê nada seu",
+  "cardConsentReplaces": "Substitui",
+  "cardConsentReplacesBoth": "As regras incluídas do seu imediato e da tripulação",
+  "cardConsentReplacesCrew": "As regras incluídas da tripulação",
+  "cardConsentReplacesFirstmate": "As regras incluídas do seu imediato",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Ao adicioná-lo, você também concorda com o painel dele. Ele não executa código próprio no app e não envia nada para fora de {here}.",
@@ -267,6 +271,7 @@
     "many": "Mostra painéis",
     "other": "Mostra painéis"
   },
+  "cardConsentStartsOff": "Só depois que você o ativar em Ajustes → Manuais.",
   "cardConsentTurnBackOn": "Você pode ativá-lo de novo.",
   "cardConsentTurnsOff": "Desativa",
   "cardConsentUses": "Usa",

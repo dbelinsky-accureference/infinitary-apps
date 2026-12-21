@@ -261,6 +261,10 @@
   "cardConsentReads": "Читает",
   "cardConsentReadsList": "Читает {list}",
   "cardConsentReadsNothing": "Ничего вашего не читает",
+  "cardConsentReplaces": "Заменяет",
+  "cardConsentReplacesBoth": "Встроенные правила вашего старпома и экипажа",
+  "cardConsentReplacesCrew": "Встроенные правила экипажа",
+  "cardConsentReplacesFirstmate": "Встроенные правила вашего старпома",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Добавляя его, вы соглашаетесь и на его панель. Она не запускает в приложении собственный код, и данные не покидают {here}.",
@@ -282,6 +286,7 @@
     "many": "Показывает панели",
     "other": "Показывает панели"
   },
+  "cardConsentStartsOff": "Только после того, как вы включите его в разделе Настройки → Руководства.",
   "cardConsentTurnBackOn": "Это можно снова включить.",
   "cardConsentTurnsOff": "Выключает",
   "cardConsentUses": "Использует",

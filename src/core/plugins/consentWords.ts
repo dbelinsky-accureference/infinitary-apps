@@ -9,6 +9,7 @@ import {
   consentSummary,
   type PluginCapabilities,
 } from "@shared/plugins/manifest";
+import type { RunbookRoleSide } from "@shared/runbooks";
 import { READ_WORDS, viewWords } from "@shared/vocabulary";
 
 /**
@@ -31,12 +32,21 @@ export type ConsentSource = { author: string; spec: string; folder: boolean };
 /** One panel a runbook shows, by its title, with what it was checked to ask for. */
 export type ConsentPanel = { title: string; capabilities: PluginCapabilities };
 
+function replacesWords(
+  sides: readonly RunbookRoleSide[],
+): "cardConsentReplacesBoth" | "cardConsentReplacesCrew" | "cardConsentReplacesFirstmate" {
+  if (sides.length > 1) return "cardConsentReplacesBoth";
+  return sides[0] === "crew" ? "cardConsentReplacesCrew" : "cardConsentReplacesFirstmate";
+}
+
 /** A runbook's add card: its description, the rows, the quiet line and, with panels, Full details. */
 export function runbookConsentBody(input: {
   description: string;
   source: ConsentSource;
   projects: boolean;
   replacement?: string;
+  /** The sides whose built-in rules its roles replace (docs/runbooks.md, "Roles"). */
+  roles?: readonly RunbookRoleSide[];
   panels: readonly ConsentPanel[];
 }): string {
   const panels = input.panels.map((panel) => ({
@@ -59,6 +69,15 @@ export function runbookConsentBody(input: {
           row(
             said("cardConsentTurnsOff"),
             `<dd><b>${escapeHtml(input.replacement)}</b> ${saidMark(said("cardConsentTurnBackOn"), "span", 'class="inf-grants-quiet"')}</dd>`,
+          ),
+        ]
+      : []),
+    ...(input.roles?.length
+      ? [
+          // Adding it never turns its roles on: only the person's switch in Settings does.
+          row(
+            said("cardConsentReplaces"),
+            `<dd>${saidMark(said(replacesWords(input.roles)), "b")} ${saidMark(said("cardConsentStartsOff"), "span", 'class="inf-grants-quiet"')}</dd>`,
           ),
         ]
       : []),

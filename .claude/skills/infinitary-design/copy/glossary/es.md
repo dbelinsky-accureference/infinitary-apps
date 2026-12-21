@@ -39,6 +39,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | bring up to date | poner al día | "lo haya puesto al día"; used where English says rebase or resolve a conflict. |
 | builder (the crewmate whose change a review reads) | quien construyó el cambio | The crewmate whose change a review reads; "el proveedor de quien construyó el cambio". |
 | built in place, builds in place | construido en el lugar, construye en el lugar | Delivery with no working copy and no pull request. |
+| built-in rules (what a runbook may replace for the first mate or the crew) | reglas incluidas | Same adjective as a built-in runbook (manual incluido). |
 | Calendar, Drive, Docs, Sheets (Google's products) | Calendar, Drive, Documentos, Hojas de cálculo | Google's own Spanish names; Gmail stays Gmail. |
 | call (one request an integration action sends) | llamada | "{place} detuvo la llamada". |
 | Can run your first mate, Runs your first mate (a computer's switches) | Puede ejecutar a tu primer oficial; Ejecuta a tu primer oficial | Same verb as the runner's fixed reason. |

@@ -22,9 +22,27 @@ import { HELD_MERGE_GUIDE } from "./heldMergeGuide";
 export const ESCALATION_GUIDE =
   'Only when the user rejects a result in their own words - wrong, not good enough, try something better - or clicks "Try a premium model" or "Try a stronger model" on your card, spawn_crewmate again with escalate_from naming that task, their words verbatim as user_words, and the original goal. Words that keep the same work going on another model, without rejecting its result, are no escalation: switch it in place with update_task override_model_id. Offer exactly one extra, non-default, effect-free "Try a premium model" action if a premium model can serve and crew_status says premiumRetryEligible is true (the attempt neither ran at premium nor spent both escalation rounds). If premium is unavailable (quota/models line), say so and offer the hold\'s "Try a stronger model" instead; unknown quota is not zero. Omit premium when ineligible; never offer both. Set shape.premium_ask true only on the premium click; omit it for a stronger model. Carry the host\'s other hold ways as actions.';
 
-/** What a crewmate's filings ask of the first mate; the prompt keeps the waits every report may need. */
-export const FOLLOW_UPS_GUIDE =
-  'Search tasks first; drop a repeat as covered once its additions reach the kept goal. Otherwise start or queue one you would start yourself (update_task start_now, or start_policy when-ready with blocked_by), leave one planned with a verdict and priority only for the captain\'s call, or update_task drop. Optional ideas stay unfiled unless the captain picks them; offer worthwhile choices on one decision card. For "Take over: …", reuse an existing takeover, set branch_from to the origin, start now, hand files via steer_crewmate files_from, and link related and blocks from successor to origin; never block the successor on the origin. Merge wakes and settle_task results name "Continue: …" tasks that start themselves; drop one only when another task does its work. For a "Continue: …" filing, first link_tasks blocks from origin to filing, then set update_task start_policy when-ready with blocked_by. No message comes per filing. Link unstarted tasks the report says it covers to wait on it (link_tasks blocks, on request); after merge, drop one as covered only if its whole goal was met, removing blocks links first. Partial or unsure tasks stay with a verdict.';
+/**
+ * What a crewmate's filings ask of the first mate; the prompt keeps the waits
+ * every report may need. Its triage is judgment and its takeover and
+ * continuation steps are the host's mechanics, so a first mate role reads
+ * only the mechanics (`FIRSTMATE_GUIDE_CLASS`).
+ */
+const FOLLOW_UPS_PARTS: readonly { judgment?: true; text: string }[] = [
+  {
+    judgment: true,
+    text: "Search tasks first; drop a repeat as covered once its additions reach the kept goal. Otherwise start or queue one you would start yourself (update_task start_now, or start_policy when-ready with blocked_by), leave one planned with a verdict and priority only for the captain's call, or update_task drop. Optional ideas stay unfiled unless the captain picks them; offer worthwhile choices on one decision card.",
+  },
+  {
+    text: 'For "Take over: …", reuse an existing takeover, set branch_from to the origin, start now, hand files via steer_crewmate files_from, and link related and blocks from successor to origin; never block the successor on the origin. Merge wakes and settle_task results name "Continue: …" tasks that start themselves; drop one only when another task does its work. For a "Continue: …" filing, first link_tasks blocks from origin to filing, then set update_task start_policy when-ready with blocked_by. No message comes per filing.',
+  },
+  {
+    judgment: true,
+    text: "Link unstarted tasks the report says it covers to wait on it (link_tasks blocks, on request); after merge, drop one as covered only if its whole goal was met, removing blocks links first. Partial or unsure tasks stay with a verdict.",
+  },
+];
+
+export const FOLLOW_UPS_GUIDE = FOLLOW_UPS_PARTS.map(({ text }) => text).join(" ");
 
 /** Holds, reviews, rigor, waits between tasks and a branch the captain names, beyond the core's checks and merge rules; the prompt keeps that this guide holds them. */
 export const DELIVERY_GUIDE = [
@@ -59,6 +77,62 @@ export const FIRSTMATE_GUIDES = {
 } as const satisfies Record<string, string>;
 
 export type FirstmateGuideName = keyof typeof FIRSTMATE_GUIDES;
+
+/**
+ * Each guide's class (docs/runbooks.md, "Roles"): mechanics say how the app
+ * works and still serve a first mate role, judgment is the built-in rules a
+ * role replaces, and mixed serves a role its mechanics alone
+ * (`firstmateGuideText`).
+ */
+export const FIRSTMATE_GUIDE_CLASS = {
+  plans: "mechanics",
+  "start-plan": "mechanics",
+  escalation: "mechanics",
+  "follow-ups": "mixed",
+  tradeoffs: "mechanics",
+  questions: "mechanics",
+  figures: "mechanics",
+  delivery: "mechanics",
+  "outside-actions": "mechanics",
+} as const satisfies Record<FirstmateGuideName, "mechanics" | "judgment" | "mixed">;
+
+type GuideClass = typeof FIRSTMATE_GUIDE_CLASS;
+type MixedGuide = {
+  [K in keyof GuideClass]: GuideClass[K] extends "mixed" ? K : never;
+}[keyof GuideClass];
+
+/** Each mixed guide's mechanics, the part a first mate role reads. */
+const MIXED_MECHANICS: Record<MixedGuide, string> = {
+  "follow-ups": FOLLOW_UPS_PARTS.filter(({ judgment }) => !judgment)
+    .map(({ text }) => text)
+    .join(" "),
+};
+
+/**
+ * A guide as the first mate reads it, by name, any case: whole under the
+ * built-in rules, and under a first mate role its mechanics alone, or
+ * undefined for a guide the role replaces or a name that is no guide.
+ */
+export function firstmateGuideText(
+  name: string,
+  role: boolean,
+): { guide: FirstmateGuideName; text: string } | undefined {
+  const guide = name.trim().toLowerCase();
+  if (!Object.hasOwn(FIRSTMATE_GUIDES, guide)) return undefined;
+  const own = guide as FirstmateGuideName;
+  if (!role) return { guide: own, text: FIRSTMATE_GUIDES[own] };
+  const kind: string = FIRSTMATE_GUIDE_CLASS[own];
+  if (kind === "mechanics") return { guide: own, text: FIRSTMATE_GUIDES[own] };
+  if (kind === "mixed") return { guide: own, text: MIXED_MECHANICS[own as MixedGuide] };
+  return undefined;
+}
+
+/** The guides a first mate reads now: every guide, or under a role those it serves. */
+export function firstmateGuideNames(role: boolean): FirstmateGuideName[] {
+  return (Object.keys(FIRSTMATE_GUIDES) as FirstmateGuideName[]).filter(
+    (name) => firstmateGuideText(name, role) !== undefined,
+  );
+}
 
 /** How the prompt and the runbook index name the read that answers a guide. */
 export const GUIDE_READ = "firstmate.guide";

@@ -442,6 +442,12 @@ A profile updated from a version before that gets `computer-cleanup: true` added
 A new profile's fresh database skips it.
 An older build reads the row as before, but refuses the profile on its migration history ("Before services start"); removing that entry, or the row it added, undoes it.
 
+## A runbook's role choice
+
+The runbook a person chose to replace the built-in rules is saved as its id in the `runbook-roles` settings row (`SettingsStore.getRunbookRoleProvider`, `docs/runbooks.md`, "Roles"), beside the `runbooks` switches; no migration adds it, and a profile without it serves the built-in rules.
+A runbook with roles is on only while that row names it and its switch is on, so a switch saved before it declared roles never turns its roles on.
+An older build ignores the row and the manifest's `roles`, serving the runbook's other parts by its switch as before; the row is kept, so the choice comes back with a newer build.
+
 ## A project's working branch
 
 `repos.working_branch` stores the branch new work starts from, is brought up to date with, and is offered onto (`docs/forge.md`, "The working branch").

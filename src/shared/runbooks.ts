@@ -88,6 +88,48 @@ export const runbookSectionSchema = z.strictObject({
   asks: z.array(cardSectionAskSchema).max(8).optional(),
 });
 export type RunbookSection = z.infer<typeof runbookSectionSchema>;
+/**
+ * The two seats a runbook's roles replace the built-in rules of
+ * (docs/runbooks.md, "Roles"): the first mate's and the crew's.
+ */
+export const RUNBOOK_ROLE_SIDES = ["firstmate", "crew"] as const;
+export type RunbookRoleSide = (typeof RUNBOOK_ROLE_SIDES)[number];
+
+/**
+ * A role file's largest size in bytes, by side (docs/runbooks.md, "Roles").
+ * Each is what the seat's prompt budget (`tests/helpers/promptBudget.ts`)
+ * leaves once the rails text, the tool list and the rest of the seat's
+ * served text are counted, so a role at the limit keeps the seat inside the
+ * budget the built-in rules are held to; the fixed-context tests read the
+ * seat at this limit. A role or an update that would need more lowers a
+ * limit or trims a text, never raises a budget.
+ */
+export const RUNBOOK_ROLE_MAX_BYTES: Readonly<Record<RunbookRoleSide, number>> = {
+  firstmate: 8_192,
+  crew: 30_720,
+};
+
+/**
+ * The role files a runbook declares (docs/runbooks.md, "Roles"): each a
+ * plain-text file whose words replace the built-in rules of its side while
+ * the runbook is the selected role provider.
+ */
+export const runbookRolesSchema = z
+  .strictObject({
+    firstmate: z.string().min(1).optional(),
+    crew: z.string().min(1).optional(),
+  })
+  .refine((roles) => roles.firstmate !== undefined || roles.crew !== undefined, {
+    // i18n-exempt: an admission refusal, shown as the row's error as every runbook's refusal is
+    message: "A runbook's roles name a first mate role, a crew role or both.",
+  });
+export type RunbookRoles = z.infer<typeof runbookRolesSchema>;
+
+/** The sides a runbook's roles replace, in the order the row names them. */
+export function roleSidesOf(manifest: { roles?: RunbookRoles }): RunbookRoleSide[] {
+  return RUNBOOK_ROLE_SIDES.filter((side) => manifest.roles?.[side] !== undefined);
+}
+
 /** A runbook's id: its folder's name in lower-case words joined by hyphens. */
 export const runbookIdSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
@@ -127,6 +169,11 @@ export const runbookManifestSchema = z.strictObject({
    * with the choices its row gives the captain (docs/runbooks.md, "Reader offers").
    */
   readerOffers: z.array(readerOfferDeclarationSchema).max(8).optional(),
+  /**
+   * The role files that replace the built-in first mate's and crew's rules
+   * while this runbook is the selected role provider (docs/runbooks.md, "Roles").
+   */
+  roles: runbookRolesSchema.optional(),
 });
 export type RunbookManifest = z.infer<typeof runbookManifestSchema>;
 export const runbookViewSchema = z.strictObject({
@@ -159,6 +206,25 @@ export const runbookViewSchema = z.strictObject({
    * "Panels"), each by its panel id and title; absent when it lists none.
    */
   panels: z.array(z.strictObject({ id: z.string(), title: z.string() })).optional(),
+  /**
+   * Its roles (docs/runbooks.md, "Roles"): the sides whose built-in rules it
+   * replaces, whether they replace them now, and the runbook that keeps them
+   * from it. Absent for a runbook with no roles.
+   */
+  roles: z
+    .strictObject({
+      sides: z.array(z.enum(RUNBOOK_ROLE_SIDES)).min(1),
+      /**
+       * serving: its roles replace the built-in rules now. off: they do not,
+       * as its switch or the policy says. held: it is on, but the runbooks
+       * `heldBy` names, which the policy keeps on, keep its roles from
+       * serving. failed: it cannot be read, so the built-in rules serve.
+       */
+      state: z.enum(["serving", "off", "held", "failed"]),
+      /** The names of the runbooks that keep its roles from serving, when `state` is held. */
+      heldBy: z.array(z.string()).min(1).optional(),
+    })
+    .optional(),
 });
 export type RunbookView = z.infer<typeof runbookViewSchema>;
 export const runbookStateSchema = z.record(z.string(), z.boolean());

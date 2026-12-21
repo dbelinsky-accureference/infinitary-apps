@@ -18,7 +18,7 @@ import {
   unservableGrants,
 } from "@shared/plugins/manifest";
 import { panelCardsProblem } from "@shared/plugins/panelCards";
-import { runbookPanelId, runbookPanelSlice } from "@shared/runbooks";
+import { roleSidesOf, runbookPanelId, runbookPanelSlice } from "@shared/runbooks";
 import { zodRefusal } from "@shared/zodRefusal";
 import { compilePersonalModule, PERSONAL_ENTRY_FILES } from "../personal/compiler";
 import { errorText } from "../personal/errorText";
@@ -368,6 +368,7 @@ export class PluginInstaller {
           },
           projects: Boolean(manifest.projects),
           ...(replacement ? { replacement } : {}),
+          ...(manifest.roles ? { roles: roleSidesOf(manifest) } : {}),
           panels: panelGrants,
         }),
         actions: [
@@ -435,9 +436,12 @@ export class PluginInstaller {
     if (staged.kind === "runbook") {
       // An update keeps the same folder, so the kept scan would serve the replaced files.
       this.options.runbooks?.reread();
-      // A runbook the policy locks serves as locked, so its switch is left alone.
-      if (!this.options.runbooks?.locked(id)) this.options.runbooks?.set(id, true);
       const manifest = checkRunbookFiles(target);
+      // A runbook the policy locks serves as locked, so its switch is left alone. One with roles
+      // starts off and an update keeps its switch: only the person's own switch turns roles on.
+      if (!previous?.installedAt || !manifest.roles) this.options.runbooks?.forgetRoleChoice(id);
+      if (!this.options.runbooks?.locked(id) && !manifest.roles)
+        this.options.runbooks?.set(id, true);
       const replacement = this.options.runbooks?.addingTurnsOff(id, manifest.replaces)
         ? this.options.runbooks.builtins().find((book) => book.id === manifest.replaces)?.name
         : undefined;

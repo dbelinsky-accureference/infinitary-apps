@@ -993,6 +993,10 @@
     <string name="cardConsentReads">Читает</string>
     <string name="cardConsentReadsList">Читает %1$s</string>
     <string name="cardConsentReadsNothing">Ничего вашего не читает</string>
+    <string name="cardConsentReplaces">Заменяет</string>
+    <string name="cardConsentReplacesBoth">Встроенные правила вашего старпома и экипажа</string>
+    <string name="cardConsentReplacesCrew">Встроенные правила экипажа</string>
+    <string name="cardConsentReplacesFirstmate">Встроенные правила вашего старпома</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Добавляя его, вы соглашаетесь и на его панель. Она не запускает в приложении собственный код, и данные не покидают %2$s.</item>
         <item quantity="few">Добавляя его, вы соглашаетесь и на его панели. Они не запускают в приложении собственный код, и данные не покидают %2$s.</item>
@@ -1011,6 +1015,7 @@
         <item quantity="many">Показывает панели</item>
         <item quantity="other">Показывает панели</item>
     </plurals>
+    <string name="cardConsentStartsOff">Только после того, как вы включите его в разделе Настройки → Руководства.</string>
     <string name="cardConsentTurnBackOn">Это можно снова включить.</string>
     <string name="cardConsentTurnsOff">Выключает</string>
     <string name="cardConsentUses">Использует</string>
@@ -7093,6 +7098,12 @@
     <string name="settingsRunbooksPanels">Пока руководство включено, оно показывает в ваших колонках: %1$s.</string>
     <string name="settingsRunbooksPersonalPolicy">Не используется: ваша организация отключила ваши собственные руководства, включая копии встроенных руководств. Вместо копии используется встроенное руководство, которое она заменяла.</string>
     <string name="settingsRunbooksReplacedByPolicy">Выключено: ваша организация держит включённым руководство «%1$s» вместо него. Здесь это изменить нельзя.</string>
+    <string name="settingsRunbooksRolesBoth">Пока руководство включено, оно заменяет встроенные правила вашего старпома и экипажа.</string>
+    <string name="settingsRunbooksRolesCrew">Пока руководство включено, оно заменяет встроенные правила экипажа.</string>
+    <string name="settingsRunbooksRolesFailed">Пока руководство нельзя прочитать, вместо него используются встроенные правила.</string>
+    <string name="settingsRunbooksRolesFirstmate">Пока руководство включено, оно заменяет встроенные правила вашего старпома.</string>
+    <string name="settingsRunbooksRolesHeld">Не используется: ваша организация держит включённым «%1$s», а заменять встроенные правила может только одно руководство.</string>
+    <string name="settingsRunbooksRolesRefused">Заменять встроенные правила может только одно руководство. Сначала выключите «%1$s».</string>
     <string name="settingsRunbooksView">Просмотреть</string>
     <string name="settingsRunbooksViewLabel">Просмотреть руководство %1$s</string>
     <string name="settingsRunbooksYours">Ваши</string>

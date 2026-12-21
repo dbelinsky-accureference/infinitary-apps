@@ -751,6 +751,11 @@
 "cardConsentReads" = "讀取";
 "cardConsentReadsList" = "讀取%1$@";
 "cardConsentReadsNothing" = "不讀取你的任何內容";
+"cardConsentReplaces" = "取代";
+"cardConsentReplacesBoth" = "大副和船員的內建規則";
+"cardConsentReplacesCrew" = "船員的內建規則";
+"cardConsentReplacesFirstmate" = "大副的內建規則";
+"cardConsentStartsOff" = "只有在 設定 → 作業手冊 中開啟後才會取代。";
 "cardConsentTurnBackOn" = "你可以重新開啟它。";
 "cardConsentTurnsOff" = "關閉";
 "cardConsentUses" = "使用";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "開啟時，會在側欄上顯示 %1$@。";
 "settingsRunbooksPersonalPolicy" = "未使用：你的組織關閉了你自己的作業手冊，包括你複製的內建作業手冊。被你的副本取代的內建作業手冊會代替它使用。";
 "settingsRunbooksReplacedByPolicy" = "已關閉：你的組織保持「%1$@」作業手冊開啟以取代它。無法在此變更。";
+"settingsRunbooksRolesBoth" = "開啟時，會取代大副和船員的內建規則。";
+"settingsRunbooksRolesCrew" = "開啟時，會取代船員的內建規則。";
+"settingsRunbooksRolesFailed" = "無法讀取時，會改用內建規則。";
+"settingsRunbooksRolesFirstmate" = "開啟時，會取代大副的內建規則。";
+"settingsRunbooksRolesHeld" = "未使用：你的組織保持「%1$@」開啟，而只有一個作業手冊可以取代內建規則。";
+"settingsRunbooksRolesRefused" = "只有一個作業手冊可以取代內建規則。請先關閉「%1$@」。";
 "settingsRunbooksView" = "檢視";
 "settingsRunbooksViewLabel" = "檢視 %1$@";
 "settingsRunbooksYours" = "你的";

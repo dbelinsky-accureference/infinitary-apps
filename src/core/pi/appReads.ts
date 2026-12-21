@@ -26,7 +26,7 @@ import { DEFAULT_USAGE_WRAPPED_QUERY } from "@shared/usageWrapped";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
 import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
-import { FIRSTMATE_GUIDES, type FirstmateGuideName, GUIDE_READ } from "../prompts/firstmateGuides";
+import { firstmateGuideNames, firstmateGuideText, GUIDE_READ } from "../prompts/firstmateGuides";
 import type { Runbooks } from "../runbooks/runbooks";
 
 /**
@@ -55,7 +55,7 @@ export type ReadHost = {
   /** The window's installed keys (`HostCapabilities.installedKeys`); null or absent with no window open. */
   installedKeys?: () => KeymapSnapshot | null;
   /** The runbooks, which `runbooks.crew` and a runbook's `firstmate.guide` read; absent with none connected. */
-  runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide">;
+  runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide" | "roleServes">;
 };
 
 /**
@@ -264,19 +264,19 @@ export const APP_READS = {
     args: guideArgs,
     run: async (_dispatch, args, host) => {
       const { name } = guideArgs.parse(args);
-      const own = name.trim().toLowerCase();
-      if (Object.hasOwn(FIRSTMATE_GUIDES, own))
-        return { guide: own, text: FIRSTMATE_GUIDES[own as FirstmateGuideName] };
+      // A first mate role replaces the judgment guides; a mixed one answers its mechanics alone.
+      const role = host.runbooks?.roleServes("firstmate") === true;
+      const own = firstmateGuideText(name, role);
+      if (own) return own;
+      const guides = firstmateGuideNames(role).join(", ");
       if (!host.runbooks)
-        throw new Error(
-          `No guide "${name}". Guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}; runbooks are not connected.`,
-        );
+        throw new Error(`No guide "${name}". Guides: ${guides}; runbooks are not connected.`);
       try {
         const guide = host.runbooks.firstmateGuide(name);
         return { guide: guide.runbook, runbook: guide.name, text: guide.text };
       } catch (error) {
         throw new Error(
-          `${error instanceof Error ? error.message : String(error)} Your own guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}.`,
+          `${error instanceof Error ? error.message : String(error)} Your own guides: ${guides}.`,
         );
       }
     },

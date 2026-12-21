@@ -14,8 +14,10 @@ source:
     "e8f69a71c316a9d6"
   "#make-a-built-in-runbook-yours":
     "33383ed4e56637b8"
+  "#replace-the-built-in-rules":
+    "f9514f4d519917b9"
   "#add-a-runbook-someone-shared":
-    "6959af2be494a9d1"
+    "d84323f21785088a"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -146,14 +148,27 @@ Bitte deinen ersten Offizier, einen mitgelieferten Leitfaden zu kopieren, etwa �
 Der mitgelieferte Leitfaden bleibt, wie er war.
 Um zurückzugehen, schalte deine Kopie aus und den mitgelieferten wieder ein.
 
+## Die mitgelieferten Regeln ersetzen {#replace-the-built-in-rules}
+
+Ein Leitfaden kann eigene Regeln für deinen ersten Offizier, deine Crew oder beide mitbringen, anstelle der Regeln, die mit Infinitary kommen.
+Seine Zeile unter **Deine** sagt, wessen Regeln er ersetzt.
+Ein solcher Leitfaden startet ausgeschaltet, auch direkt nachdem du ihn hinzugefügt hast, und ein Update schaltet ihn nie ein.
+
+Schalte ihn mit seinem Schalter ein.
+Dein erster Offizier folgt den Regeln des Leitfadens, sobald er fertig ist mit dem, was er gerade tut, und ebenso jedes Crewmitglied, das danach startet.
+Nur ein Leitfaden kann zur selben Zeit die mitgelieferten Regeln ersetzen, also schalte zuerst den anderen aus.
+
+Die Regeln des Leitfadens ändern, wie dein erster Offizier und deine Crew arbeiten, aber nie, was sie tun dürfen oder was als deine Freigabe zählt.
+Kann Infinitary den Leitfaden nicht lesen, sagt seine Zeile das, und die mitgelieferten Regeln werden verwendet, bis du ihn reparierst oder ausschaltest.
+
 ## Einen Leitfaden hinzufügen, den jemand geteilt hat {#add-a-runbook-someone-shared}
 
 Bitte deinen ersten Offizier, einen Leitfaden von einer Webadresse oder aus einem Ordner hinzuzufügen, etwa „Füge den Leitfaden unter einer Webadresse oder in einem Ordner hinzu, den jemand geteilt hat.“
 
 Nichts wird hinzugefügt, bevor du die Karte beantwortest, die den Namen des Leitfadens im Titel trägt, etwa „Release-Notes hinzufügen?“.
-Die Karte nennt, woher der Leitfaden kommt, wer ihn erstellt hat, worauf er zugreift und welchen mitgelieferten Leitfaden er ausschaltet.
+Die Karte nennt, woher der Leitfaden kommt, wer ihn erstellt hat, worauf er zugreift, welchen mitgelieferten Leitfaden er ausschaltet und wessen mitgelieferte Regeln er ersetzt.
 
-- **Hinzufügen** fügt den Leitfaden hinzu und schaltet ihn ein.
+- **Hinzufügen** fügt den Leitfaden hinzu und schaltet ihn ein, es sei denn, er ersetzt die mitgelieferten Regeln, wie oben beschrieben.
 - **Nicht hinzufügen** lehnt ihn ab und löscht, was geholt wurde.
 
 Eine Karte, die du beiseitelegst, hält das Angebot bereit.

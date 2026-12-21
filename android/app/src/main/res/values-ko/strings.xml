@@ -873,6 +873,10 @@
     <string name="cardConsentReads">읽기</string>
     <string name="cardConsentReadsList">읽기: %1$s</string>
     <string name="cardConsentReadsNothing">내 데이터를 읽지 않아요</string>
+    <string name="cardConsentReplaces">대신하는 항목</string>
+    <string name="cardConsentReplacesBoth">일등항해사와 선원들의 기본 제공 규칙</string>
+    <string name="cardConsentReplacesCrew">선원들의 기본 제공 규칙</string>
+    <string name="cardConsentReplacesFirstmate">일등항해사의 기본 제공 규칙</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">추가하면 패널에도 동의하게 돼요. 패널은 앱에서 자체 코드를 실행하지 않고 %2$s 밖으로 아무것도 보내지 않아요.</item>
     </plurals>
@@ -882,6 +886,7 @@
     <plurals name="cardConsentShowsPanels">
         <item quantity="other">표시하는 패널</item>
     </plurals>
+    <string name="cardConsentStartsOff">설정 → 런북에서 켠 뒤에만 대신해요.</string>
     <string name="cardConsentTurnBackOn">다시 켤 수 있어요.</string>
     <string name="cardConsentTurnsOff">끄는 항목</string>
     <string name="cardConsentUses">사용</string>
@@ -6436,6 +6441,12 @@
     <string name="settingsRunbooksPanels">켜져 있는 동안 레일에 보여 주는 패널: %1$s</string>
     <string name="settingsRunbooksPersonalPolicy">사용 안 함: 조직이 내 런북을 껐어요. 기본 제공 런북의 사본도 포함돼요. 사본이 대신하던 기본 제공 런북이 대신 사용돼요.</string>
     <string name="settingsRunbooksReplacedByPolicy">꺼짐: 조직이 대신 %1$s 런북을 켜 두었어요. 여기서는 바꿀 수 없어요.</string>
+    <string name="settingsRunbooksRolesBoth">켜져 있는 동안 일등항해사와 선원들의 기본 제공 규칙을 대신해요.</string>
+    <string name="settingsRunbooksRolesCrew">켜져 있는 동안 선원들의 기본 제공 규칙을 대신해요.</string>
+    <string name="settingsRunbooksRolesFailed">읽을 수 없는 동안에는 기본 제공 규칙이 대신 사용돼요.</string>
+    <string name="settingsRunbooksRolesFirstmate">켜져 있는 동안 일등항해사의 기본 제공 규칙을 대신해요.</string>
+    <string name="settingsRunbooksRolesHeld">사용 안 함: 조직이 %1$s 런북을 켜 두었고, 기본 제공 규칙을 대신할 수 있는 런북은 하나뿐이에요.</string>
+    <string name="settingsRunbooksRolesRefused">기본 제공 규칙을 대신할 수 있는 런북은 하나뿐이에요. 먼저 %1$s 런북을 꺼 주세요.</string>
     <string name="settingsRunbooksView">보기</string>
     <string name="settingsRunbooksViewLabel">%1$s 보기</string>
     <string name="settingsRunbooksYours">내 런북</string>

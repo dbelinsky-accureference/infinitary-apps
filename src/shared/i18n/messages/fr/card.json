@@ -249,6 +249,10 @@
   "cardConsentReads": "Lit",
   "cardConsentReadsList": "Lit {list}",
   "cardConsentReadsNothing": "Ne lit rien de vos données",
+  "cardConsentReplaces": "Remplace",
+  "cardConsentReplacesBoth": "Les règles intégrées de votre second et de l’équipage",
+  "cardConsentReplacesCrew": "Les règles intégrées de l’équipage",
+  "cardConsentReplacesFirstmate": "Les règles intégrées de votre second",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "L’ajouter vaut aussi accord pour son panneau. Il n’exécute aucun code à lui dans l’app et n’envoie rien hors de {here}.",
@@ -267,6 +271,7 @@
     "many": "Affiche des panneaux",
     "other": "Affiche des panneaux"
   },
+  "cardConsentStartsOff": "Seulement une fois que vous l’activez dans Réglages → Procédures.",
   "cardConsentTurnBackOn": "Vous pouvez la réactiver.",
   "cardConsentTurnsOff": "Désactive",
   "cardConsentUses": "Utilise",

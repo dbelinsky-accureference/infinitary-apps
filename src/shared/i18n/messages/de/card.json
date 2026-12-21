@@ -237,6 +237,10 @@
   "cardConsentReads": "Liest",
   "cardConsentReadsList": "Liest {list}",
   "cardConsentReadsNothing": "Liest nichts von dir",
+  "cardConsentReplaces": "Ersetzt",
+  "cardConsentReplacesBoth": "Die mitgelieferten Regeln deines ersten Offiziers und der Crew",
+  "cardConsentReplacesCrew": "Die mitgelieferten Regeln der Crew",
+  "cardConsentReplacesFirstmate": "Die mitgelieferten Regeln deines ersten Offiziers",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Wenn du ihn hinzufügst, stimmst du auch seinem Panel zu. Es führt keinen eigenen Code in der App aus und sendet nichts von {here} weg.",
@@ -252,6 +256,7 @@
     "one": "Zeigt ein Panel",
     "other": "Zeigt Panels"
   },
+  "cardConsentStartsOff": "Erst wenn du ihn unter Einstellungen → Leitfäden einschaltest.",
   "cardConsentTurnBackOn": "Du kannst ihn wieder einschalten.",
   "cardConsentTurnsOff": "Schaltet aus",
   "cardConsentUses": "Nutzt",

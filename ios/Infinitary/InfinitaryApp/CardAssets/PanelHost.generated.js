@@ -28387,6 +28387,130 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Reads nothing of yours`;
   }
+  function cardConsentReplaces() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستبدل`;
+      case "de":
+        return `Ersetzt`;
+      case "es":
+        return `Reemplaza`;
+      case "fr":
+        return `Remplace`;
+      case "ja":
+        return `置き換える対象`;
+      case "ko":
+        return `대신하는 항목`;
+      case "pt-BR":
+        return `Substitui`;
+      case "ru":
+        return `Заменяет`;
+      case "vi":
+        return `Thay thế`;
+      case "zh-Hans":
+        return `替换`;
+      case "zh-Hant":
+        return `取代`;
+      case "en-XA":
+        return `[Ŕéþļáçéš ~~~]`;
+      case "ar-XB":
+        return `‮Replaces‬`;
+    }
+    return `Replaces`;
+  }
+  function cardConsentReplacesBoth() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القواعد المضمّنة لنائب القبطان والطاقم`;
+      case "de":
+        return `Die mitgelieferten Regeln deines ersten Offiziers und der Crew`;
+      case "es":
+        return `Las reglas incluidas de tu primer oficial y de la tripulación`;
+      case "fr":
+        return `Les règles intégrées de votre second et de l’équipage`;
+      case "ja":
+        return `一等航海士と乗組員の組み込みのルール`;
+      case "ko":
+        return `일등항해사와 선원들의 기본 제공 규칙`;
+      case "pt-BR":
+        return `As regras incluídas do seu imediato e da tripulação`;
+      case "ru":
+        return `Встроенные правила вашего старпома и экипажа`;
+      case "vi":
+        return `Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn`;
+      case "zh-Hans":
+        return `大副和船员们的内置规则`;
+      case "zh-Hant":
+        return `大副和船員的內建規則`;
+      case "en-XA":
+        return `[Ţĥé ƀûîļţ-îñ ŕûļéš öƒ ţĥé ƒîŕšţ ɱáţé áñð ţĥé çŕéŵ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The built-in rules of the first mate and the crew‬`;
+    }
+    return `The built-in rules of the first mate and the crew`;
+  }
+  function cardConsentReplacesCrew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القواعد المضمّنة للطاقم`;
+      case "de":
+        return `Die mitgelieferten Regeln der Crew`;
+      case "es":
+        return `Las reglas incluidas de la tripulación`;
+      case "fr":
+        return `Les règles intégrées de l’équipage`;
+      case "ja":
+        return `乗組員の組み込みのルール`;
+      case "ko":
+        return `선원들의 기본 제공 규칙`;
+      case "pt-BR":
+        return `As regras incluídas da tripulação`;
+      case "ru":
+        return `Встроенные правила экипажа`;
+      case "vi":
+        return `Các quy tắc có sẵn của thủy thủ đoàn`;
+      case "zh-Hans":
+        return `船员们的内置规则`;
+      case "zh-Hant":
+        return `船員的內建規則`;
+      case "en-XA":
+        return `[Ţĥé çŕéŵ'š ƀûîļţ-îñ ŕûļéš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The crew's built-in rules‬`;
+    }
+    return `The crew's built-in rules`;
+  }
+  function cardConsentReplacesFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القواعد المضمّنة لنائب القبطان`;
+      case "de":
+        return `Die mitgelieferten Regeln deines ersten Offiziers`;
+      case "es":
+        return `Las reglas incluidas de tu primer oficial`;
+      case "fr":
+        return `Les règles intégrées de votre second`;
+      case "ja":
+        return `一等航海士の組み込みのルール`;
+      case "ko":
+        return `일등항해사의 기본 제공 규칙`;
+      case "pt-BR":
+        return `As regras incluídas do seu imediato`;
+      case "ru":
+        return `Встроенные правила вашего старпома`;
+      case "vi":
+        return `Các quy tắc có sẵn của thuyền phó`;
+      case "zh-Hans":
+        return `大副的内置规则`;
+      case "zh-Hant":
+        return `大副的內建規則`;
+      case "en-XA":
+        return `[Ţĥé ƒîŕšţ ɱáţé'š ƀûîļţ-îñ ŕûļéš ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The first mate's built-in rules‬`;
+    }
+    return `The first mate's built-in rules`;
+  }
   function cardConsentRunbookPanels(input2) {
     formatNumber(input2.count);
     const here = input2.here;
@@ -28718,6 +28842,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       default:
         return `Shows panels`;
     }
+  }
+  function cardConsentStartsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فقط بعد أن تشغّله من الإعدادات ← أدلة التشغيل.`;
+      case "de":
+        return `Erst wenn du ihn unter Einstellungen → Leitfäden einschaltest.`;
+      case "es":
+        return `Solo cuando lo actives en Configuración → Manuales.`;
+      case "fr":
+        return `Seulement une fois que vous l’activez dans Réglages → Procédures.`;
+      case "ja":
+        return `設定 → ランブック でオンにしたときだけです。`;
+      case "ko":
+        return `설정 → 런북에서 켠 뒤에만 대신해요.`;
+      case "pt-BR":
+        return `Só depois que você o ativar em Ajustes → Manuais.`;
+      case "ru":
+        return `Только после того, как вы включите его в разделе Настройки → Руководства.`;
+      case "vi":
+        return `Chỉ sau khi bạn bật mục này trong Cài đặt → Quy trình.`;
+      case "zh-Hans":
+        return `只有在 设置 → 操作手册 中开启后才会替换。`;
+      case "zh-Hant":
+        return `只有在 設定 → 作業手冊 中開啟後才會取代。`;
+      case "en-XA":
+        return `[Öñļý öñçé ýöû ţûŕñ îţ öñ îñ Šéţţîñĝš → Ŕûñƀööķš. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only once you turn it on in Settings → Runbooks.‬`;
+    }
+    return `Only once you turn it on in Settings → Runbooks.`;
   }
   function cardConsentTurnBackOn() {
     switch (currentLanguage()) {
@@ -165431,6 +165586,194 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Off: your organization keeps the ${name} runbook on in its place. It cannot be changed here.`;
   }
+  function settingsRunbooksRolesBoth() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أثناء تشغيله، يحل محل القواعد المضمّنة لنائب القبطان والطاقم.`;
+      case "de":
+        return `Solange er an ist, ersetzt er die mitgelieferten Regeln deines ersten Offiziers und der Crew.`;
+      case "es":
+        return `Mientras está activo, reemplaza las reglas incluidas de tu primer oficial y de la tripulación.`;
+      case "fr":
+        return `Tant qu’elle est activée, elle remplace les règles intégrées de votre second et de l’équipage.`;
+      case "ja":
+        return `オンの間、一等航海士と乗組員の組み込みのルールを置き換えます。`;
+      case "ko":
+        return `켜져 있는 동안 일등항해사와 선원들의 기본 제공 규칙을 대신해요.`;
+      case "pt-BR":
+        return `Enquanto estiver ativado, substitui as regras incluídas do seu imediato e da tripulação.`;
+      case "ru":
+        return `Пока руководство включено, оно заменяет встроенные правила вашего старпома и экипажа.`;
+      case "vi":
+        return `Khi đang bật, mục này thay thế các quy tắc có sẵn của thuyền phó và thủy thủ đoàn.`;
+      case "zh-Hans":
+        return `开启时，会替换大副和船员们的内置规则。`;
+      case "zh-Hant":
+        return `開啟時，會取代大副和船員的內建規則。`;
+      case "en-XA":
+        return `[Ŵĥîļé îţ îš öñ, îţ ŕéþļáçéš ţĥé ƀûîļţ-îñ ŕûļéš öƒ ţĥé ƒîŕšţ ɱáţé áñð ţĥé çŕéŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮While it is on, it replaces the built-in rules of the first mate and the crew.‬`;
+    }
+    return `While it is on, it replaces the built-in rules of the first mate and the crew.`;
+  }
+  function settingsRunbooksRolesCrew() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أثناء تشغيله، يحل محل القواعد المضمّنة للطاقم.`;
+      case "de":
+        return `Solange er an ist, ersetzt er die mitgelieferten Regeln der Crew.`;
+      case "es":
+        return `Mientras está activo, reemplaza las reglas incluidas de la tripulación.`;
+      case "fr":
+        return `Tant qu’elle est activée, elle remplace les règles intégrées de l’équipage.`;
+      case "ja":
+        return `オンの間、乗組員の組み込みのルールを置き換えます。`;
+      case "ko":
+        return `켜져 있는 동안 선원들의 기본 제공 규칙을 대신해요.`;
+      case "pt-BR":
+        return `Enquanto estiver ativado, substitui as regras incluídas da tripulação.`;
+      case "ru":
+        return `Пока руководство включено, оно заменяет встроенные правила экипажа.`;
+      case "vi":
+        return `Khi đang bật, mục này thay thế các quy tắc có sẵn của thủy thủ đoàn.`;
+      case "zh-Hans":
+        return `开启时，会替换船员们的内置规则。`;
+      case "zh-Hant":
+        return `開啟時，會取代船員的內建規則。`;
+      case "en-XA":
+        return `[Ŵĥîļé îţ îš öñ, îţ ŕéþļáçéš ţĥé çŕéŵ'š ƀûîļţ-îñ ŕûļéš. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮While it is on, it replaces the crew's built-in rules.‬`;
+    }
+    return `While it is on, it replaces the crew's built-in rules.`;
+  }
+  function settingsRunbooksRolesFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما دام لا يمكن قراءته، تُستخدم القواعد المضمّنة مكانه.`;
+      case "de":
+        return `Solange er sich nicht lesen lässt, werden stattdessen die mitgelieferten Regeln verwendet.`;
+      case "es":
+        return `Mientras no se pueda leer, se usan en su lugar las reglas incluidas.`;
+      case "fr":
+        return `Tant qu’elle ne peut pas être lue, les règles intégrées sont utilisées à sa place.`;
+      case "ja":
+        return `読み込めない間は、代わりに組み込みのルールが使われます。`;
+      case "ko":
+        return `읽을 수 없는 동안에는 기본 제공 규칙이 대신 사용돼요.`;
+      case "pt-BR":
+        return `Enquanto não puder ser lido, as regras incluídas são usadas no lugar dele.`;
+      case "ru":
+        return `Пока руководство нельзя прочитать, вместо него используются встроенные правила.`;
+      case "vi":
+        return `Khi chưa đọc được mục này, các quy tắc có sẵn sẽ được dùng thay vào đó.`;
+      case "zh-Hans":
+        return `无法读取时，会改用内置规则。`;
+      case "zh-Hant":
+        return `無法讀取時，會改用內建規則。`;
+      case "en-XA":
+        return `[Ŵĥîļé îţ çáññöţ ƀé ŕéáð, ţĥé ƀûîļţ-îñ ŕûļéš áŕé ûšéð îñ îţš þļáçé. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮While it cannot be read, the built-in rules are used in its place.‬`;
+    }
+    return `While it cannot be read, the built-in rules are used in its place.`;
+  }
+  function settingsRunbooksRolesFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أثناء تشغيله، يحل محل القواعد المضمّنة لنائب القبطان.`;
+      case "de":
+        return `Solange er an ist, ersetzt er die mitgelieferten Regeln deines ersten Offiziers.`;
+      case "es":
+        return `Mientras está activo, reemplaza las reglas incluidas de tu primer oficial.`;
+      case "fr":
+        return `Tant qu’elle est activée, elle remplace les règles intégrées de votre second.`;
+      case "ja":
+        return `オンの間、一等航海士の組み込みのルールを置き換えます。`;
+      case "ko":
+        return `켜져 있는 동안 일등항해사의 기본 제공 규칙을 대신해요.`;
+      case "pt-BR":
+        return `Enquanto estiver ativado, substitui as regras incluídas do seu imediato.`;
+      case "ru":
+        return `Пока руководство включено, оно заменяет встроенные правила вашего старпома.`;
+      case "vi":
+        return `Khi đang bật, mục này thay thế các quy tắc có sẵn của thuyền phó.`;
+      case "zh-Hans":
+        return `开启时，会替换大副的内置规则。`;
+      case "zh-Hant":
+        return `開啟時，會取代大副的內建規則。`;
+      case "en-XA":
+        return `[Ŵĥîļé îţ îš öñ, îţ ŕéþļáçéš ţĥé ƒîŕšţ ɱáţé'š ƀûîļţ-îñ ŕûļéš. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮While it is on, it replaces the first mate's built-in rules.‬`;
+    }
+    return `While it is on, it replaces the first mate's built-in rules.`;
+  }
+  function settingsRunbooksRolesHeld(input2) {
+    const names = input2.names;
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير مستخدم: تُبقي مؤسستك ${names} قيد التشغيل، ولا يحل محل القواعد المضمّنة إلا دليل تشغيل واحد.`;
+      case "de":
+        return `Nicht verwendet: Deine Organisation hält ${names} eingeschaltet, und nur ein Leitfaden darf die mitgelieferten Regeln ersetzen.`;
+      case "es":
+        return `Sin usar: tu organización mantiene activado ${names}, y solo un manual puede reemplazar las reglas incluidas.`;
+      case "fr":
+        return `Non utilisée : votre organisation garde ${names} activée, et une seule procédure peut remplacer les règles intégrées.`;
+      case "ja":
+        return `使用されません。組織が「${names}」をオンにしていて、組み込みのルールを置き換えられるランブックは 1 つだけです。`;
+      case "ko":
+        return `사용 안 함: 조직이 ${names} 런북을 켜 두었고, 기본 제공 규칙을 대신할 수 있는 런북은 하나뿐이에요.`;
+      case "pt-BR":
+        return `Não usado: sua organização mantém ${names} ativado, e só um manual pode substituir as regras incluídas.`;
+      case "ru":
+        return `Не используется: ваша организация держит включённым «${names}», а заменять встроенные правила может только одно руководство.`;
+      case "vi":
+        return `Không dùng: tổ chức của bạn giữ ${names} bật, và chỉ một quy trình được thay thế các quy tắc có sẵn.`;
+      case "zh-Hans":
+        return `未使用：你的组织保持“${names}”开启，而只有一个操作手册可以替换内置规则。`;
+      case "zh-Hant":
+        return `未使用：你的組織保持「${names}」開啟，而只有一個作業手冊可以取代內建規則。`;
+      case "en-XA":
+        return `[Ñöţ ûšéð: ýöûŕ öŕĝáñîžáţîöñ ķééþš ${names} öñ, áñð öñļý öñé ŕûñƀööķ ɱáý ŕéþļáçé ţĥé ƀûîļţ-îñ ŕûļéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not used: your organization keeps ‬${names}‮ on, and only one runbook may replace the built-in rules.‬`;
+    }
+    return `Not used: your organization keeps ${names} on, and only one runbook may replace the built-in rules.`;
+  }
+  function settingsRunbooksRolesRefused(input2) {
+    const names = input2.names;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحل محل القواعد المضمّنة إلا دليل تشغيل واحد. أوقف ${names} أولًا.`;
+      case "de":
+        return `Nur ein Leitfaden darf die mitgelieferten Regeln ersetzen. Schalte zuerst ${names} aus.`;
+      case "es":
+        return `Solo un manual puede reemplazar las reglas incluidas. Desactiva primero ${names}.`;
+      case "fr":
+        return `Une seule procédure peut remplacer les règles intégrées. Désactivez d’abord ${names}.`;
+      case "ja":
+        return `組み込みのルールを置き換えられるランブックは 1 つだけです。先に「${names}」をオフにしてください。`;
+      case "ko":
+        return `기본 제공 규칙을 대신할 수 있는 런북은 하나뿐이에요. 먼저 ${names} 런북을 꺼 주세요.`;
+      case "pt-BR":
+        return `Só um manual pode substituir as regras incluídas. Desative ${names} primeiro.`;
+      case "ru":
+        return `Заменять встроенные правила может только одно руководство. Сначала выключите «${names}».`;
+      case "vi":
+        return `Chỉ một quy trình được thay thế các quy tắc có sẵn. Hãy tắt ${names} trước.`;
+      case "zh-Hans":
+        return `只有一个操作手册可以替换内置规则。请先关闭“${names}”。`;
+      case "zh-Hant":
+        return `只有一個作業手冊可以取代內建規則。請先關閉「${names}」。`;
+      case "en-XA":
+        return `[Öñļý öñé ŕûñƀööķ ɱáý ŕéþļáçé ţĥé ƀûîļţ-îñ ŕûļéš. Ţûŕñ öƒƒ ${names} ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only one runbook may replace the built-in rules. Turn off ‬${names}‮ first.‬`;
+    }
+    return `Only one runbook may replace the built-in rules. Turn off ${names} first.`;
+  }
   function settingsRunbooksView() {
     switch (currentLanguage()) {
       case "ar":
@@ -210921,9 +211264,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardConsentReads,
     cardConsentReadsList,
     cardConsentReadsNothing,
+    cardConsentReplaces,
+    cardConsentReplacesBoth,
+    cardConsentReplacesCrew,
+    cardConsentReplacesFirstmate,
     cardConsentRunbookPanels,
     cardConsentRunbookPanelsThrough,
     cardConsentShowsPanels,
+    cardConsentStartsOff,
     cardConsentTurnBackOn,
     cardConsentTurnsOff,
     cardConsentUses,
@@ -214973,6 +215321,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsRunbooksPanels,
     settingsRunbooksPersonalPolicy,
     settingsRunbooksReplacedByPolicy,
+    settingsRunbooksRolesBoth,
+    settingsRunbooksRolesCrew,
+    settingsRunbooksRolesFailed,
+    settingsRunbooksRolesFirstmate,
+    settingsRunbooksRolesHeld,
+    settingsRunbooksRolesRefused,
     settingsRunbooksView,
     settingsRunbooksViewLabel,
     settingsRunbooksYours,
@@ -216971,9 +217325,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardConsentReads": [],
     "cardConsentReadsList": ["list"],
     "cardConsentReadsNothing": [],
+    "cardConsentReplaces": [],
+    "cardConsentReplacesBoth": [],
+    "cardConsentReplacesCrew": [],
+    "cardConsentReplacesFirstmate": [],
     "cardConsentRunbookPanels": ["count", "here"],
     "cardConsentRunbookPanelsThrough": ["count", "here"],
     "cardConsentShowsPanels": ["count"],
+    "cardConsentStartsOff": [],
     "cardConsentTurnBackOn": [],
     "cardConsentTurnsOff": [],
     "cardConsentUses": [],
@@ -221023,6 +221382,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsRunbooksPanels": ["panels"],
     "settingsRunbooksPersonalPolicy": [],
     "settingsRunbooksReplacedByPolicy": ["name"],
+    "settingsRunbooksRolesBoth": [],
+    "settingsRunbooksRolesCrew": [],
+    "settingsRunbooksRolesFailed": [],
+    "settingsRunbooksRolesFirstmate": [],
+    "settingsRunbooksRolesHeld": ["names"],
+    "settingsRunbooksRolesRefused": ["names"],
     "settingsRunbooksView": [],
     "settingsRunbooksViewLabel": ["name"],
     "settingsRunbooksYours": [],

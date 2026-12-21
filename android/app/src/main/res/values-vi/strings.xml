@@ -873,6 +873,10 @@
     <string name="cardConsentReads">Đọc</string>
     <string name="cardConsentReadsList">Đọc %1$s</string>
     <string name="cardConsentReadsNothing">Không đọc gì của bạn</string>
+    <string name="cardConsentReplaces">Thay thế</string>
+    <string name="cardConsentReplacesBoth">Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn</string>
+    <string name="cardConsentReplacesCrew">Các quy tắc có sẵn của thủy thủ đoàn</string>
+    <string name="cardConsentReplacesFirstmate">Các quy tắc có sẵn của thuyền phó</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">Thêm quy trình này cũng đồng ý với các bảng đi kèm. Chúng không chạy mã riêng trong ứng dụng và không gửi gì ra khỏi %2$s.</item>
     </plurals>
@@ -882,6 +886,7 @@
     <plurals name="cardConsentShowsPanels">
         <item quantity="other">Hiển thị bảng</item>
     </plurals>
+    <string name="cardConsentStartsOff">Chỉ sau khi bạn bật mục này trong Cài đặt → Quy trình.</string>
     <string name="cardConsentTurnBackOn">Bạn có thể bật lại sau.</string>
     <string name="cardConsentTurnsOff">Tắt</string>
     <string name="cardConsentUses">Sử dụng</string>
@@ -6436,6 +6441,12 @@
     <string name="settingsRunbooksPanels">Khi đang bật, mục này hiển thị %1$s trên thanh bên của bạn.</string>
     <string name="settingsRunbooksPersonalPolicy">Không dùng: tổ chức của bạn đã tắt các quy trình của riêng bạn, kể cả bản sao quy trình có sẵn. Quy trình có sẵn mà bản sao đã thay thế sẽ được dùng thay vào đó.</string>
     <string name="settingsRunbooksReplacedByPolicy">Tắt: tổ chức của bạn giữ quy trình %1$s bật thay cho nó. Không thể thay đổi ở đây.</string>
+    <string name="settingsRunbooksRolesBoth">Khi đang bật, mục này thay thế các quy tắc có sẵn của thuyền phó và thủy thủ đoàn.</string>
+    <string name="settingsRunbooksRolesCrew">Khi đang bật, mục này thay thế các quy tắc có sẵn của thủy thủ đoàn.</string>
+    <string name="settingsRunbooksRolesFailed">Khi chưa đọc được mục này, các quy tắc có sẵn sẽ được dùng thay vào đó.</string>
+    <string name="settingsRunbooksRolesFirstmate">Khi đang bật, mục này thay thế các quy tắc có sẵn của thuyền phó.</string>
+    <string name="settingsRunbooksRolesHeld">Không dùng: tổ chức của bạn giữ %1$s bật, và chỉ một quy trình được thay thế các quy tắc có sẵn.</string>
+    <string name="settingsRunbooksRolesRefused">Chỉ một quy trình được thay thế các quy tắc có sẵn. Hãy tắt %1$s trước.</string>
     <string name="settingsRunbooksView">Xem</string>
     <string name="settingsRunbooksViewLabel">Xem %1$s</string>
     <string name="settingsRunbooksYours">Của bạn</string>

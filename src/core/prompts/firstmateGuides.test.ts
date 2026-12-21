@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { createAppTools } from "../pi/appTools";
 import { FIRSTMATE_PROMPT_CORE } from "../pi/piResources";
@@ -9,10 +10,12 @@ import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
 import {
   ESCALATION_GUIDE,
+  FIRSTMATE_GUIDE_CLASS,
   FIRSTMATE_GUIDES,
   FOLLOW_UPS_GUIDE,
   GUIDE_READ,
 } from "./firstmateGuides";
+import { FIRSTMATE_RAILS } from "./roleRails";
 
 /**
  * The rule (INF-10098, docs/orchestrator-contract.md, "Guides read when
@@ -155,5 +158,65 @@ describe("every guide the first mate is told of, its read answers whole", () => 
     expect(FOLLOW_UPS_GUIDE).toMatch(
       /^Search tasks first;.*Partial or unsure tasks stay with a verdict\.$/,
     );
+  });
+});
+
+// Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): each
+// built-in guide carries a class, enforced on the index and on every named read, aliases included.
+describe("the guides a first mate role still reads", () => {
+  function roleBooks(): Runbooks {
+    const personal = join(scratchDir("inf-guide-role-"), "runbooks");
+    const books = new Runbooks(root, new SettingsStore(openInMemoryDatabase()), () => [], personal);
+    writeRoleRunbook(personal);
+    books.set("forge", true);
+    return books;
+  }
+
+  it("answers each guide the rails name by its class, by any case, and names every one it answers", async () => {
+    const line = FIRSTMATE_RAILS.slice(
+      FIRSTMATE_RAILS.indexOf('{"name": "<guide>"}: ') + '{"name": "<guide>"}: '.length,
+      FIRSTMATE_RAILS.indexOf(" Your runbooks' guides"),
+    );
+    // "plans - …; tradeoffs, questions and figures - …": each moment's guide names lead its clause.
+    const named = line
+      .split("; ")
+      .flatMap((clause) => (clause.split(" - ")[0] ?? "").split(/, | and /));
+    const read = appState(roleBooks());
+    const answered: string[] = [];
+    for (const name of Object.keys(FIRSTMATE_GUIDES)) {
+      const answer = await read(name.toUpperCase());
+      if (/could not answer/.test(answer)) continue;
+      answered.push(name);
+      const { value } = JSON.parse(answer);
+      const kind: string = FIRSTMATE_GUIDE_CLASS[name as keyof typeof FIRSTMATE_GUIDE_CLASS];
+      if (kind === "mechanics")
+        expect(value).toEqual({
+          guide: name,
+          text: FIRSTMATE_GUIDES[name as keyof typeof FIRSTMATE_GUIDES],
+        });
+    }
+    expect(new Set(named)).toEqual(new Set(answered));
+    const classes: Record<string, string> = FIRSTMATE_GUIDE_CLASS;
+    expect(answered).toEqual(Object.keys(classes).filter((name) => classes[name] !== "judgment"));
+  });
+
+  it("answers the mixed follow-ups guide with its takeover and continuation steps alone", async () => {
+    const { value } = JSON.parse(await appState(roleBooks())(" Follow-Ups "));
+    expect(value.guide).toBe("follow-ups");
+    expect(value.text).toMatch(
+      /^For "Take over: …", reuse an existing takeover,.*No message comes per filing\.$/,
+    );
+    expect(FOLLOW_UPS_GUIDE).toContain(value.text);
+    expect(value.text).not.toContain("Search tasks first");
+    expect(value.text).not.toContain("Partial or unsure tasks stay with a verdict");
+  });
+
+  it("refuses a rules built-in's guide by its id and its name, naming the guides it still reads", async () => {
+    const read = appState(roleBooks());
+    for (const name of ["sequences", "Common workflows", "care"]) {
+      const answer = await read(name);
+      expect(answer).toMatch(new RegExp(`could not answer: No runbook guide "${name}" is on\\.`));
+      expect(answer).toContain("Your own guides: plans, start-plan, escalation, follow-ups,");
+    }
   });
 });

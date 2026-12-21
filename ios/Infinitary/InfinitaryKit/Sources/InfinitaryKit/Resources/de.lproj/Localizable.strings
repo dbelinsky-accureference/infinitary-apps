@@ -751,6 +751,11 @@
 "cardConsentReads" = "Liest";
 "cardConsentReadsList" = "Liest %1$@";
 "cardConsentReadsNothing" = "Liest nichts von dir";
+"cardConsentReplaces" = "Ersetzt";
+"cardConsentReplacesBoth" = "Die mitgelieferten Regeln deines ersten Offiziers und der Crew";
+"cardConsentReplacesCrew" = "Die mitgelieferten Regeln der Crew";
+"cardConsentReplacesFirstmate" = "Die mitgelieferten Regeln deines ersten Offiziers";
+"cardConsentStartsOff" = "Erst wenn du ihn unter Einstellungen → Leitfäden einschaltest.";
 "cardConsentTurnBackOn" = "Du kannst ihn wieder einschalten.";
 "cardConsentTurnsOff" = "Schaltet aus";
 "cardConsentUses" = "Nutzt";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "Solange er an ist, zeigt er %1$@ auf deinen Leisten.";
 "settingsRunbooksPersonalPolicy" = "Nicht verwendet: Deine Organisation hat deine eigenen Leitfäden ausgeschaltet, auch deine Kopien mitgelieferter Leitfäden. Ein mitgelieferter Leitfaden, den deine Kopie ersetzt hat, wird stattdessen verwendet.";
 "settingsRunbooksReplacedByPolicy" = "Aus: Deine Organisation hält stattdessen den Leitfaden %1$@ eingeschaltet. Das lässt sich hier nicht ändern.";
+"settingsRunbooksRolesBoth" = "Solange er an ist, ersetzt er die mitgelieferten Regeln deines ersten Offiziers und der Crew.";
+"settingsRunbooksRolesCrew" = "Solange er an ist, ersetzt er die mitgelieferten Regeln der Crew.";
+"settingsRunbooksRolesFailed" = "Solange er sich nicht lesen lässt, werden stattdessen die mitgelieferten Regeln verwendet.";
+"settingsRunbooksRolesFirstmate" = "Solange er an ist, ersetzt er die mitgelieferten Regeln deines ersten Offiziers.";
+"settingsRunbooksRolesHeld" = "Nicht verwendet: Deine Organisation hält %1$@ eingeschaltet, und nur ein Leitfaden darf die mitgelieferten Regeln ersetzen.";
+"settingsRunbooksRolesRefused" = "Nur ein Leitfaden darf die mitgelieferten Regeln ersetzen. Schalte zuerst %1$@ aus.";
 "settingsRunbooksView" = "Ansehen";
 "settingsRunbooksViewLabel" = "%1$@ ansehen";
 "settingsRunbooksYours" = "Deine";

@@ -953,6 +953,10 @@
     <string name="cardConsentReads">Lit</string>
     <string name="cardConsentReadsList">Lit %1$s</string>
     <string name="cardConsentReadsNothing">Ne lit rien de vos données</string>
+    <string name="cardConsentReplaces">Remplace</string>
+    <string name="cardConsentReplacesBoth">Les règles intégrées de votre second et de l’équipage</string>
+    <string name="cardConsentReplacesCrew">Les règles intégrées de l’équipage</string>
+    <string name="cardConsentReplacesFirstmate">Les règles intégrées de votre second</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">L’ajouter vaut aussi accord pour son panneau. Il n’exécute aucun code à lui dans l’app et n’envoie rien hors de %2$s.</item>
         <item quantity="many">L’ajouter vaut aussi accord pour ses panneaux. Ils n’exécutent aucun code à eux dans l’app et n’envoient rien hors de %2$s.</item>
@@ -968,6 +972,7 @@
         <item quantity="many">Affiche des panneaux</item>
         <item quantity="other">Affiche des panneaux</item>
     </plurals>
+    <string name="cardConsentStartsOff">Seulement une fois que vous l’activez dans Réglages → Procédures.</string>
     <string name="cardConsentTurnBackOn">Vous pouvez la réactiver.</string>
     <string name="cardConsentTurnsOff">Désactive</string>
     <string name="cardConsentUses">Utilise</string>
@@ -6874,6 +6879,12 @@
     <string name="settingsRunbooksPanels">Tant qu’elle est activée, elle affiche %1$s dans vos colonnes.</string>
     <string name="settingsRunbooksPersonalPolicy">Non utilisée : votre organisation a désactivé vos propres procédures, y compris vos copies de procédures intégrées. La procédure intégrée que votre copie remplaçait est utilisée à sa place.</string>
     <string name="settingsRunbooksReplacedByPolicy">Désactivée : votre organisation garde la procédure %1$s activée à sa place. Cela ne peut pas être modifié ici.</string>
+    <string name="settingsRunbooksRolesBoth">Tant qu’elle est activée, elle remplace les règles intégrées de votre second et de l’équipage.</string>
+    <string name="settingsRunbooksRolesCrew">Tant qu’elle est activée, elle remplace les règles intégrées de l’équipage.</string>
+    <string name="settingsRunbooksRolesFailed">Tant qu’elle ne peut pas être lue, les règles intégrées sont utilisées à sa place.</string>
+    <string name="settingsRunbooksRolesFirstmate">Tant qu’elle est activée, elle remplace les règles intégrées de votre second.</string>
+    <string name="settingsRunbooksRolesHeld">Non utilisée : votre organisation garde %1$s activée, et une seule procédure peut remplacer les règles intégrées.</string>
+    <string name="settingsRunbooksRolesRefused">Une seule procédure peut remplacer les règles intégrées. Désactivez d’abord %1$s.</string>
     <string name="settingsRunbooksView">Voir</string>
     <string name="settingsRunbooksViewLabel">Voir %1$s</string>
     <string name="settingsRunbooksYours">Les vôtres</string>

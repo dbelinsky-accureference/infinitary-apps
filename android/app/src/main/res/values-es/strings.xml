@@ -953,6 +953,10 @@
     <string name="cardConsentReads">Lee</string>
     <string name="cardConsentReadsList">Lee %1$s</string>
     <string name="cardConsentReadsNothing">No lee nada tuyo</string>
+    <string name="cardConsentReplaces">Reemplaza</string>
+    <string name="cardConsentReplacesBoth">Las reglas incluidas de tu primer oficial y de la tripulación</string>
+    <string name="cardConsentReplacesCrew">Las reglas incluidas de la tripulación</string>
+    <string name="cardConsentReplacesFirstmate">Las reglas incluidas de tu primer oficial</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Al agregarlo, también aceptas su panel. No ejecuta código propio en la app y no envía nada fuera de %2$s.</item>
         <item quantity="many">Al agregarlo, también aceptas sus paneles. No ejecutan código propio en la app y no envían nada fuera de %2$s.</item>
@@ -968,6 +972,7 @@
         <item quantity="many">Muestra paneles</item>
         <item quantity="other">Muestra paneles</item>
     </plurals>
+    <string name="cardConsentStartsOff">Solo cuando lo actives en Configuración → Manuales.</string>
     <string name="cardConsentTurnBackOn">Puedes volver a activarlo.</string>
     <string name="cardConsentTurnsOff">Desactiva</string>
     <string name="cardConsentUses">Usa</string>
@@ -6874,6 +6879,12 @@
     <string name="settingsRunbooksPanels">Mientras está activo, muestra %1$s en tus barras.</string>
     <string name="settingsRunbooksPersonalPolicy">Sin usar: tu organización desactivó tus propios manuales, incluidas tus copias de manuales incluidos. Se usa en su lugar el manual incluido que tu copia reemplazó.</string>
     <string name="settingsRunbooksReplacedByPolicy">Desactivado: tu organización mantiene activado el manual %1$s en su lugar. No se puede cambiar aquí.</string>
+    <string name="settingsRunbooksRolesBoth">Mientras está activo, reemplaza las reglas incluidas de tu primer oficial y de la tripulación.</string>
+    <string name="settingsRunbooksRolesCrew">Mientras está activo, reemplaza las reglas incluidas de la tripulación.</string>
+    <string name="settingsRunbooksRolesFailed">Mientras no se pueda leer, se usan en su lugar las reglas incluidas.</string>
+    <string name="settingsRunbooksRolesFirstmate">Mientras está activo, reemplaza las reglas incluidas de tu primer oficial.</string>
+    <string name="settingsRunbooksRolesHeld">Sin usar: tu organización mantiene activado %1$s, y solo un manual puede reemplazar las reglas incluidas.</string>
+    <string name="settingsRunbooksRolesRefused">Solo un manual puede reemplazar las reglas incluidas. Desactiva primero %1$s.</string>
     <string name="settingsRunbooksView">Ver</string>
     <string name="settingsRunbooksViewLabel">Ver %1$s</string>
     <string name="settingsRunbooksYours">Tuyos</string>

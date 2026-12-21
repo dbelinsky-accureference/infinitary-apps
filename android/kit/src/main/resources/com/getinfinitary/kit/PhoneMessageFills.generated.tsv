@@ -790,9 +790,14 @@ cardConsentReachesNamed
 cardConsentReads		
 cardConsentReadsList	list	
 cardConsentReadsNothing		
+cardConsentReplaces		
+cardConsentReplacesBoth		
+cardConsentReplacesCrew		
+cardConsentReplacesFirstmate		
 cardConsentRunbookPanels	count,here	count
 cardConsentRunbookPanelsThrough	count,here	count
 cardConsentShowsPanels	count	count
+cardConsentStartsOff		
 cardConsentTurnBackOn		
 cardConsentTurnsOff		
 cardConsentUses		
@@ -5995,6 +6000,12 @@ settingsRunbooksOpenFolder
 settingsRunbooksPanels	panels	
 settingsRunbooksPersonalPolicy		
 settingsRunbooksReplacedByPolicy	name	
+settingsRunbooksRolesBoth		
+settingsRunbooksRolesCrew		
+settingsRunbooksRolesFailed		
+settingsRunbooksRolesFirstmate		
+settingsRunbooksRolesHeld	names	
+settingsRunbooksRolesRefused	names	
 settingsRunbooksView		
 settingsRunbooksViewLabel	name	
 settingsRunbooksYours		

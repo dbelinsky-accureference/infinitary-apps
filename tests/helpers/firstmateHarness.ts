@@ -399,6 +399,8 @@ export function setup(
     integrations?: (supervisor: CrewSupervisor) => IntegrationsService;
     /** The home's system, whose words an offered card and a served line follow; a Mac's unless named. */
     platform?: string;
+    /** The runbooks the first mate is served (docs/runbooks.md); absent, the captain's sequences file. */
+    runbooks?: ConstructorParameters<typeof FirstmateAgent>[0]["runbooks"];
   } = {},
 ) {
   const paths = appPathsFor(scratchDir("infinitary-agent-"));
@@ -514,6 +516,7 @@ export function setup(
       ...(options.scheduler ? { scheduler: options.scheduler } : {}),
       ...(options.forges ? { forges: options.forges } : {}),
       ...(options.platform ? { platform: options.platform } : {}),
+      ...(options.runbooks ? { runbooks: options.runbooks } : {}),
       ...(options.integrations ? { integrations: options.integrations(supervisor) } : {}),
       flagDuplicate: (input) => supervisor.flagDuplicate(input),
       broadcastEvent: (event) => events.push(event),

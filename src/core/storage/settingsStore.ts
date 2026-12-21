@@ -100,7 +100,7 @@ import {
 } from "@shared/webSearch";
 import { usageWrappedSavedSchema } from "@shared/wrappedPicture";
 import { z } from "zod";
-import { runbookStateSchema } from "../../shared/runbooks";
+import { runbookIdSchema, runbookStateSchema } from "../../shared/runbooks";
 import { type SeatDigestEntry, seatDigestEntrySchema } from "../orchestrator/seatDigest";
 import type { AppDatabase } from "./db";
 
@@ -887,6 +887,21 @@ export class SettingsStore {
 
   setRunbookStates(states: Record<string, boolean>): void {
     this.set("runbooks", runbookStateSchema.parse(states));
+  }
+
+  /**
+   * The runbook the person chose, by turning it on, to replace the built-in
+   * rules with its roles (docs/runbooks.md, "Roles"): one id or none, so no
+   * saved switch alone, old or restored, makes a runbook's roles serve.
+   */
+  getRunbookRoleProvider(): string | undefined {
+    const parsed = runbookIdSchema.safeParse(this.get("runbook-roles"));
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  setRunbookRoleProvider(id: string | undefined): void {
+    if (id === undefined) this.remove("runbook-roles");
+    else this.set("runbook-roles", runbookIdSchema.parse(id));
   }
 
   /** Global instructions and skills for new crewmate sessions, off by default. */

@@ -31,6 +31,30 @@ import {
 } from "./settingRows";
 import { useSettingSave } from "./useSettingSave";
 
+/** What a runbook's roles replace, and why they do not now when they are held or it cannot be read. */
+function RolesLine({ roles }: { roles: NonNullable<RunbookView["roles"]> }) {
+  const replaces =
+    roles.sides.length > 1
+      ? m.settingsRunbooksRolesBoth()
+      : roles.sides[0] === "crew"
+        ? m.settingsRunbooksRolesCrew()
+        : m.settingsRunbooksRolesFirstmate();
+  return (
+    <div
+      data-runbook-roles={roles.state}
+      style={{ fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}
+    >
+      {replaces}
+      {roles.state === "held" && roles.heldBy ? (
+        <div data-policy-line="">
+          {m.settingsRunbooksRolesHeld({ names: formatList(roles.heldBy) })}
+        </div>
+      ) : null}
+      {roles.state === "failed" ? <div>{m.settingsRunbooksRolesFailed()}</div> : null}
+    </div>
+  );
+}
+
 export function RunbooksTab() {
   const saved = useSettingSave(() => window.infinitary.settings.getRunbooks());
   const thisMac = useShellStore((s) => s.thisMac);
@@ -73,8 +97,13 @@ export function RunbooksTab() {
         title={name}
         description={runbookDescription(book)}
         detail={
-          book.policyOff || replacedBy || book.panels?.length || (policy && locked) ? (
+          book.policyOff ||
+          replacedBy ||
+          book.panels?.length ||
+          book.roles ||
+          (policy && locked) ? (
             <>
+              {book.roles ? <RolesLine roles={book.roles} /> : null}
               {book.panels?.length ? (
                 <span data-runbook-panels="">
                   {m.settingsRunbooksPanels({

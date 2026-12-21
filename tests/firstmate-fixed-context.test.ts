@@ -9,7 +9,11 @@ import {
 } from "../src/core/pi/cardLint";
 import { OLLAMA_MIN_CONTEXT } from "../src/core/pi/ollamaProfile";
 import { LOCAL_CONTEXT_RESERVE, localInputFits } from "../src/core/pi/ollamaStream";
-import { buildFirstmateSystemPrompt, FIRSTMATE_PROMPT_CORE } from "../src/core/pi/piResources";
+import {
+  buildFirstmateRailsPrompt,
+  buildFirstmateSystemPrompt,
+  FIRSTMATE_PROMPT_CORE,
+} from "../src/core/pi/piResources";
 import { piToolsOf } from "../src/core/pi/toolSpec";
 import {
   CARD_REPLY,
@@ -20,6 +24,7 @@ import { FIRSTMATE_GUIDES, type FirstmateGuideName } from "../src/core/prompts/f
 import { Runbooks } from "../src/core/runbooks/runbooks";
 import { openInMemoryDatabase } from "../src/core/storage/db";
 import { SettingsStore } from "../src/core/storage/settingsStore";
+import { RUNBOOK_ROLE_MAX_BYTES } from "../src/shared/runbooks";
 import { firstmateTools } from "./helpers/firstmateTools";
 import {
   FIRSTMATE_BUDGET,
@@ -30,6 +35,8 @@ import {
   roomAtHardLine,
 } from "./helpers/promptBudget";
 import { intentsWithoutSentence, type ProtectedIntent } from "./helpers/protectedSentences";
+import { MAIN_SESSION, writeRoleRunbook } from "./helpers/roleRunbook";
+import { scratchDir } from "./helpers/scratchDirs";
 
 /**
  * The fixed part of every Firstmate request: the served prompt, the
@@ -70,6 +77,30 @@ async function fixedContext(includeRunbooks = true) {
   };
 }
 
+/**
+ * The fixed part while a runbook's first mate role at its byte limit serves
+ * (docs/runbooks.md, "Roles"): the rails prompt, then the served
+ * instructions that carry the guide index and the role.
+ */
+async function roleContext() {
+  const personal = join(scratchDir("inf-role-budget-"), "runbooks");
+  const limit = RUNBOOK_ROLE_MAX_BYTES.firstmate;
+  writeRoleRunbook(personal, "forge", {
+    firstmate: MAIN_SESSION.repeat(Math.ceil(limit / MAIN_SESSION.length)).slice(0, limit),
+  });
+  const roleBooks = new Runbooks(
+    join(__dirname, "../resources/runbooks"),
+    new SettingsStore(openInMemoryDatabase()),
+    () => [],
+    personal,
+  );
+  roleBooks.set("forge", true);
+  return {
+    systemPrompt: `${buildFirstmateRailsPrompt()}\n\n${roleBooks.firstmate().text}`,
+    tools: piToolsOf(await firstmateTools()),
+  };
+}
+
 /** A conversation of a given size, in the count the app's check gives a message. */
 function conversation(tokens: number): Parameters<typeof localInputFits>[0]["messages"][number] {
   return { role: "user", content: "x".repeat(tokens * 4), timestamp: 0 };
@@ -94,11 +125,15 @@ describe("the Firstmate's fixed context (contract v4.59)", () => {
     // INF-2930: it fails only past the hard line; the prompt-budget check on
     // main holds the budget and files the trim.
     const tokens = fixedTokens(await fixedContext(false));
+    const role = fixedTokens(await roleContext());
     expect(
       overLine(
         "First mate",
         FIXED_CONTEXT_BOUNDARY,
-        [{ label: "core", tokens }],
+        [
+          { label: "core", tokens },
+          { label: "role at its byte limit", tokens: role },
+        ],
         RAISED_HARD_LINE_FACTOR,
       ),
     ).toEqual([]);

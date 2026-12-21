@@ -228,6 +228,11 @@ export type ServedSequences = {
   sha: string;
   /** Present when the file exists but could not be served. */
   fallback?: SequencesFallback;
+  /**
+   * rails: a runbook's first mate role is in `text`, so the seat's prompt is
+   * the rails prefix (`buildFirstmateRailsPrompt`); absent, the built-in one.
+   */
+  prefix?: "rails";
 };
 
 export function sequencesSha(text: string): string {

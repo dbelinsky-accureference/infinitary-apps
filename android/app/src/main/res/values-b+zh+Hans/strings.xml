@@ -873,6 +873,10 @@
     <string name="cardConsentReads">读取</string>
     <string name="cardConsentReadsList">读取%1$s</string>
     <string name="cardConsentReadsNothing">不读取你的任何内容</string>
+    <string name="cardConsentReplaces">替换</string>
+    <string name="cardConsentReplacesBoth">大副和船员们的内置规则</string>
+    <string name="cardConsentReplacesCrew">船员们的内置规则</string>
+    <string name="cardConsentReplacesFirstmate">大副的内置规则</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">添加它即表示你也同意它的面板。面板不在应用中运行自己的代码，也不会把任何内容发出%2$s。</item>
     </plurals>
@@ -882,6 +886,7 @@
     <plurals name="cardConsentShowsPanels">
         <item quantity="other">显示面板</item>
     </plurals>
+    <string name="cardConsentStartsOff">只有在 设置 → 操作手册 中开启后才会替换。</string>
     <string name="cardConsentTurnBackOn">你可以重新开启它。</string>
     <string name="cardConsentTurnsOff">关闭</string>
     <string name="cardConsentUses">使用</string>
@@ -6436,6 +6441,12 @@
     <string name="settingsRunbooksPanels">开启时，会在侧栏上显示 %1$s。</string>
     <string name="settingsRunbooksPersonalPolicy">未使用：你的组织关闭了你自己的操作手册，包括你复制的内置操作手册。被你的副本替换的内置操作手册会代替它使用。</string>
     <string name="settingsRunbooksReplacedByPolicy">已关闭：你的组织保持“%1$s”操作手册开启以代替它。无法在此更改。</string>
+    <string name="settingsRunbooksRolesBoth">开启时，会替换大副和船员们的内置规则。</string>
+    <string name="settingsRunbooksRolesCrew">开启时，会替换船员们的内置规则。</string>
+    <string name="settingsRunbooksRolesFailed">无法读取时，会改用内置规则。</string>
+    <string name="settingsRunbooksRolesFirstmate">开启时，会替换大副的内置规则。</string>
+    <string name="settingsRunbooksRolesHeld">未使用：你的组织保持“%1$s”开启，而只有一个操作手册可以替换内置规则。</string>
+    <string name="settingsRunbooksRolesRefused">只有一个操作手册可以替换内置规则。请先关闭“%1$s”。</string>
     <string name="settingsRunbooksView">查看</string>
     <string name="settingsRunbooksViewLabel">查看 %1$s</string>
     <string name="settingsRunbooksYours">你的</string>

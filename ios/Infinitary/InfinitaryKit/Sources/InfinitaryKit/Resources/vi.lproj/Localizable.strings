@@ -751,6 +751,11 @@
 "cardConsentReads" = "Đọc";
 "cardConsentReadsList" = "Đọc %1$@";
 "cardConsentReadsNothing" = "Không đọc gì của bạn";
+"cardConsentReplaces" = "Thay thế";
+"cardConsentReplacesBoth" = "Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn";
+"cardConsentReplacesCrew" = "Các quy tắc có sẵn của thủy thủ đoàn";
+"cardConsentReplacesFirstmate" = "Các quy tắc có sẵn của thuyền phó";
+"cardConsentStartsOff" = "Chỉ sau khi bạn bật mục này trong Cài đặt → Quy trình.";
 "cardConsentTurnBackOn" = "Bạn có thể bật lại sau.";
 "cardConsentTurnsOff" = "Tắt";
 "cardConsentUses" = "Sử dụng";
@@ -5777,6 +5782,12 @@
 "settingsRunbooksPanels" = "Khi đang bật, mục này hiển thị %1$@ trên thanh bên của bạn.";
 "settingsRunbooksPersonalPolicy" = "Không dùng: tổ chức của bạn đã tắt các quy trình của riêng bạn, kể cả bản sao quy trình có sẵn. Quy trình có sẵn mà bản sao đã thay thế sẽ được dùng thay vào đó.";
 "settingsRunbooksReplacedByPolicy" = "Tắt: tổ chức của bạn giữ quy trình %1$@ bật thay cho nó. Không thể thay đổi ở đây.";
+"settingsRunbooksRolesBoth" = "Khi đang bật, mục này thay thế các quy tắc có sẵn của thuyền phó và thủy thủ đoàn.";
+"settingsRunbooksRolesCrew" = "Khi đang bật, mục này thay thế các quy tắc có sẵn của thủy thủ đoàn.";
+"settingsRunbooksRolesFailed" = "Khi chưa đọc được mục này, các quy tắc có sẵn sẽ được dùng thay vào đó.";
+"settingsRunbooksRolesFirstmate" = "Khi đang bật, mục này thay thế các quy tắc có sẵn của thuyền phó.";
+"settingsRunbooksRolesHeld" = "Không dùng: tổ chức của bạn giữ %1$@ bật, và chỉ một quy trình được thay thế các quy tắc có sẵn.";
+"settingsRunbooksRolesRefused" = "Chỉ một quy trình được thay thế các quy tắc có sẵn. Hãy tắt %1$@ trước.";
 "settingsRunbooksView" = "Xem";
 "settingsRunbooksViewLabel" = "Xem %1$@";
 "settingsRunbooksYours" = "Của bạn";

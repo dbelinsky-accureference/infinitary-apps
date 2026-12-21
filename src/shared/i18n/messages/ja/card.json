@@ -225,6 +225,10 @@
   "cardConsentReads": "読み取り",
   "cardConsentReadsList": "読み取り: {list}",
   "cardConsentReadsNothing": "あなたのデータは読み取りません",
+  "cardConsentReplaces": "置き換える対象",
+  "cardConsentReplacesBoth": "一等航海士と乗組員の組み込みのルール",
+  "cardConsentReplacesCrew": "乗組員の組み込みのルール",
+  "cardConsentReplacesFirstmate": "一等航海士の組み込みのルール",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "追加すると、そのパネルにも同意したことになります。パネルはアプリ内で独自のコードを実行せず、{here}の外には何も送りません。"
@@ -237,6 +241,7 @@
     "plural": "count",
     "other": "表示するパネル"
   },
+  "cardConsentStartsOff": "設定 → ランブック でオンにしたときだけです。",
   "cardConsentTurnBackOn": "あとでオンに戻せます。",
   "cardConsentTurnsOff": "オフにする",
   "cardConsentUses": "使用",

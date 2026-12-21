@@ -237,6 +237,10 @@
   "cardConsentReads": "Reads",
   "cardConsentReadsList": "Reads {list}",
   "cardConsentReadsNothing": "Reads nothing of yours",
+  "cardConsentReplaces": "Replaces",
+  "cardConsentReplacesBoth": "The built-in rules of the first mate and the crew",
+  "cardConsentReplacesCrew": "The crew's built-in rules",
+  "cardConsentReplacesFirstmate": "The first mate's built-in rules",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Adding it agrees to its panel too. It runs no code of its own in the app and sends nothing off {here}.",
@@ -252,6 +256,7 @@
     "one": "Shows a panel",
     "other": "Shows panels"
   },
+  "cardConsentStartsOff": "Only once you turn it on in Settings → Runbooks.",
   "cardConsentTurnBackOn": "You can turn it back on.",
   "cardConsentTurnsOff": "Turns off",
   "cardConsentUses": "Uses",

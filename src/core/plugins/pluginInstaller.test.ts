@@ -28,6 +28,7 @@ import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { fakeBinding, fakeSessionFactory } from "../../../tests/helpers/fakeSession";
 import { runbookGuidesRead } from "../../../tests/helpers/firstmateGuides";
+import { MAIN_SESSION, SUBAGENT } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { appPathsFor } from "../paths";
@@ -1267,6 +1268,86 @@ describe("adding runbooks through the panel installer's consent", () => {
       expect(h.books.list().find((book) => book.id === id)?.enabled).toBe(true);
       expect(h.books.list().find((book) => book.id === "sequences")?.enabled).toBe(true);
       expect(h.feed()).toEqual([runbookAddedLine("Studio workflows", "Studio")]);
+    } finally {
+      h.personal.dispose();
+    }
+  });
+  // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): an
+  // add, an update or an old switch never turns a runbook's roles on; only the person's switch does.
+  it("adds a runbook with roles turned off, says which rules it replaces, and keeps the person's choice only while it keeps its roles", async () => {
+    const id = "forge";
+    const h = await harness();
+    const manifest = (version: string, roles: boolean) =>
+      JSON.stringify({
+        id,
+        name: "Forge",
+        description: "Plans with the captain and reviews every part.",
+        author: "Forge",
+        version,
+        ...(roles ? { roles: { firstmate: "roles/main.md", crew: "roles/subagent.md" } } : {}),
+        ...(roles ? {} : { firstmate: "firstmate.json" }),
+      });
+    const add = async (dir: string) => {
+      await h.installer.install({ source: "path", spec: dir });
+      if (h.cards().some((card) => card.id === consentCardId(id)))
+        h.supervisor.cardActions.act(consentCardId(id), "add");
+      await h.settled();
+    };
+    const row = () => h.books.list().find((book) => book.id === id);
+    try {
+      const dir = h.plugin(id, {
+        "runbook.json": manifest("1.0.0", true),
+        "roles/main.md": MAIN_SESSION,
+        "roles/subagent.md": SUBAGENT,
+      });
+      await h.installer.install({ source: "path", spec: dir });
+      const card = h.cards().find((entry) => entry.id === consentCardId(id));
+      for (const words of [
+        m.cardConsentReplaces(),
+        m.cardConsentReplacesBoth(),
+        m.cardConsentStartsOff(),
+      ])
+        expect(card?.body).toContain(words);
+      h.supervisor.cardActions.act(consentCardId(id), "add");
+      await h.settled();
+      expect(row()).toMatchObject({
+        enabled: false,
+        roles: { sides: ["firstmate", "crew"], state: "off" },
+      });
+      expect(h.books.firstmate().prefix).toBeUndefined();
+
+      h.books.set(id, true);
+      expect(h.books.firstmate().text.startsWith(MAIN_SESSION)).toBe(true);
+
+      // An update that keeps its roles keeps the person's choice and serves the new role.
+      writeFileSync(join(dir, "runbook.json"), manifest("1.1.0", true));
+      writeFileSync(join(dir, "roles/main.md"), `${MAIN_SESSION}\n\nName the round.`);
+      await add(dir);
+      expect(row()).toMatchObject({ enabled: true, roles: { state: "serving" } });
+      expect(h.books.firstmate().text.startsWith(`${MAIN_SESSION}\n\nName the round.`)).toBe(true);
+
+      // An update that drops them forgets the choice, so a later version with roles starts off.
+      writeFileSync(join(dir, "runbook.json"), manifest("1.2.0", false));
+      writeFileSync(
+        join(dir, "firstmate.json"),
+        JSON.stringify("# Forge\n\nPlan each change with the captain."),
+      );
+      await add(dir);
+      expect(row()?.roles).toBeUndefined();
+      writeFileSync(join(dir, "runbook.json"), manifest("1.3.0", true));
+      await add(dir);
+      expect(row()).toMatchObject({ enabled: false, roles: { state: "off" } });
+      expect(h.books.firstmate().prefix).toBeUndefined();
+
+      // Removed while on and added again, it starts off.
+      h.books.set(id, true);
+      expect(await h.installer.install({ source: "path", spec: id, action: "remove" })).toContain(
+        "removed",
+      );
+      writeFileSync(join(dir, "runbook.json"), manifest("1.0.0", true));
+      await add(dir);
+      expect(row()).toMatchObject({ enabled: false, roles: { state: "off" } });
+      expect(h.books.firstmate().prefix).toBeUndefined();
     } finally {
       h.personal.dispose();
     }

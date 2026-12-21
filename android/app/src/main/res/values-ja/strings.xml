@@ -873,6 +873,10 @@
     <string name="cardConsentReads">読み取り</string>
     <string name="cardConsentReadsList">読み取り: %1$s</string>
     <string name="cardConsentReadsNothing">あなたのデータは読み取りません</string>
+    <string name="cardConsentReplaces">置き換える対象</string>
+    <string name="cardConsentReplacesBoth">一等航海士と乗組員の組み込みのルール</string>
+    <string name="cardConsentReplacesCrew">乗組員の組み込みのルール</string>
+    <string name="cardConsentReplacesFirstmate">一等航海士の組み込みのルール</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">追加すると、そのパネルにも同意したことになります。パネルはアプリ内で独自のコードを実行せず、%2$sの外には何も送りません。</item>
     </plurals>
@@ -882,6 +886,7 @@
     <plurals name="cardConsentShowsPanels">
         <item quantity="other">表示するパネル</item>
     </plurals>
+    <string name="cardConsentStartsOff">設定 → ランブック でオンにしたときだけです。</string>
     <string name="cardConsentTurnBackOn">あとでオンに戻せます。</string>
     <string name="cardConsentTurnsOff">オフにする</string>
     <string name="cardConsentUses">使用</string>
@@ -6436,6 +6441,12 @@
     <string name="settingsRunbooksPanels">オンの間、パネル列に %1$s を表示します。</string>
     <string name="settingsRunbooksPersonalPolicy">使用されません。組織があなた自身のランブックをオフにしています。組み込みランブックのコピーも含みます。コピーが置き換えていた組み込みランブックが代わりに使われます。</string>
     <string name="settingsRunbooksReplacedByPolicy">オフ: 組織が代わりにランブック「%1$s」をオンにしています。ここでは変更できません。</string>
+    <string name="settingsRunbooksRolesBoth">オンの間、一等航海士と乗組員の組み込みのルールを置き換えます。</string>
+    <string name="settingsRunbooksRolesCrew">オンの間、乗組員の組み込みのルールを置き換えます。</string>
+    <string name="settingsRunbooksRolesFailed">読み込めない間は、代わりに組み込みのルールが使われます。</string>
+    <string name="settingsRunbooksRolesFirstmate">オンの間、一等航海士の組み込みのルールを置き換えます。</string>
+    <string name="settingsRunbooksRolesHeld">使用されません。組織が「%1$s」をオンにしていて、組み込みのルールを置き換えられるランブックは 1 つだけです。</string>
+    <string name="settingsRunbooksRolesRefused">組み込みのルールを置き換えられるランブックは 1 つだけです。先に「%1$s」をオフにしてください。</string>
     <string name="settingsRunbooksView">表示</string>
     <string name="settingsRunbooksViewLabel">%1$s を表示</string>
     <string name="settingsRunbooksYours">あなたのランブック</string>

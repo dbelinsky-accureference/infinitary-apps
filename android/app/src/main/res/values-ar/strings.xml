@@ -1073,6 +1073,10 @@
     <string name="cardConsentReads">يقرأ</string>
     <string name="cardConsentReadsList">يقرأ %1$s</string>
     <string name="cardConsentReadsNothing">لا يقرأ شيئًا من بياناتك</string>
+    <string name="cardConsentReplaces">يستبدل</string>
+    <string name="cardConsentReplacesBoth">القواعد المضمّنة لنائب القبطان والطاقم</string>
+    <string name="cardConsentReplacesCrew">القواعد المضمّنة للطاقم</string>
+    <string name="cardConsentReplacesFirstmate">القواعد المضمّنة لنائب القبطان</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="zero">إضافته موافقة على لوحاته أيضًا. لا تشغّل أي شيفرة خاصة بها في التطبيق ولا ترسل شيئًا خارج %2$s.</item>
         <item quantity="one">إضافته موافقة على لوحته أيضًا. لا تشغّل أي شيفرة خاصة بها في التطبيق ولا ترسل شيئًا خارج %2$s.</item>
@@ -1097,6 +1101,7 @@
         <item quantity="many">يعرض لوحات</item>
         <item quantity="other">يعرض لوحات</item>
     </plurals>
+    <string name="cardConsentStartsOff">فقط بعد أن تشغّله من الإعدادات ← أدلة التشغيل.</string>
     <string name="cardConsentTurnBackOn">يمكنك تشغيله مجددًا.</string>
     <string name="cardConsentTurnsOff">يوقف</string>
     <string name="cardConsentUses">يستخدم</string>
@@ -7531,6 +7536,12 @@
     <string name="settingsRunbooksPanels">أثناء تشغيله، يعرض %1$s على أشرطتك.</string>
     <string name="settingsRunbooksPersonalPolicy">غير مستخدم: أوقفت مؤسستك أدلة التشغيل الخاصة بك، بما فيها نسخك من أدلة التشغيل المضمّنة. يُستخدم دليل التشغيل المضمّن الذي استبدلته نسختك مكانها.</string>
     <string name="settingsRunbooksReplacedByPolicy">متوقف: تُبقي مؤسستك دليل التشغيل %1$s قيد التشغيل مكانه. لا يمكن تغيير ذلك هنا.</string>
+    <string name="settingsRunbooksRolesBoth">أثناء تشغيله، يحل محل القواعد المضمّنة لنائب القبطان والطاقم.</string>
+    <string name="settingsRunbooksRolesCrew">أثناء تشغيله، يحل محل القواعد المضمّنة للطاقم.</string>
+    <string name="settingsRunbooksRolesFailed">ما دام لا يمكن قراءته، تُستخدم القواعد المضمّنة مكانه.</string>
+    <string name="settingsRunbooksRolesFirstmate">أثناء تشغيله، يحل محل القواعد المضمّنة لنائب القبطان.</string>
+    <string name="settingsRunbooksRolesHeld">غير مستخدم: تُبقي مؤسستك %1$s قيد التشغيل، ولا يحل محل القواعد المضمّنة إلا دليل تشغيل واحد.</string>
+    <string name="settingsRunbooksRolesRefused">لا يحل محل القواعد المضمّنة إلا دليل تشغيل واحد. أوقف %1$s أولًا.</string>
     <string name="settingsRunbooksView">عرض</string>
     <string name="settingsRunbooksViewLabel">عرض %1$s</string>
     <string name="settingsRunbooksYours">أدلتك</string>
