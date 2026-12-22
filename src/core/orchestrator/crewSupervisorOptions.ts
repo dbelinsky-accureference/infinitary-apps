@@ -730,6 +730,12 @@ export type CrewSupervisorOptions = {
     input: import("@shared/changePresentation").OpenChangeInput,
   ) => Promise<string>;
   /**
+   * Rewrite the Review log on the task's pull request after a review round
+   * or the builder's answer to one (`ChangePublication.refreshReviewLog`).
+   * Absent, the log changes only when the story is published again.
+   */
+  refreshReviewLog?: (taskId: string) => Promise<void>;
+  /**
    * show_merge_card's steps up to the card (INF-3717 piece 2): the story
    * prepared, pushed, proved, opened and published, or the first step
    * someone else supplies. The card itself goes up through the crewmate's

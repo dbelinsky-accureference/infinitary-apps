@@ -150,6 +150,26 @@ describe("a merge on GitHub", () => {
     });
   });
 
+  it("types GitHub's refusal of a merge commit itself, from the background merge and from its request", async () => {
+    const said = "Merge commits are not allowed on this branch.";
+    const { forge } = await stub(
+      background(() => ({ status: "failed", details: { message: said } })),
+      [],
+    );
+    await expect(forge.putIn(merging, "feedbeef", "merge")).rejects.toMatchObject({
+      name: "ForgeMergeCommitRefused",
+      failure: "refused",
+      message: `GitHub did not merge #23: ${said}`,
+    });
+    const { forge: refusing } = await stub({
+      [`PUT ${MERGE_ASYNC}`]: () => ({ status: 405, json: { message: said } }),
+    });
+    await expect(refusing.putIn(merging, "feedbeef", "merge")).rejects.toMatchObject({
+      name: "ForgeMergeCommitRefused",
+      failure: "refused",
+    });
+  });
+
   it("calls a merge still running when its reads end unknown, and one GitHub is still running the same", async () => {
     const sleeps: number[] = [];
     const routes: Record<string, Route> = background(
@@ -239,13 +259,37 @@ describe("a merge on GitHub", () => {
     expect(seen).toEqual([]);
   });
 
+  // docs/forge.md, "A merge past the branch rules".
+  it("sends a merge past the rules with the project's merge method and an ordinary merge's words", async () => {
+    const merged = () => ({ status: "merged", details: { sha: "merge01" } });
+    const { forge, seen } = await stub(background(merged));
+    const change = { ...merging, body: "Keeps the meter." };
+    await forge.putIn(change, "feedbeef", "merge");
+    await expect(forge.putInSkippingRules(change, "feedbeef", "merge")).resolves.toEqual({
+      status: "merged",
+      sha: "merge01",
+    });
+    const [ordinary, skipping] = seen.filter((call) => call.method === "PUT");
+    expect(ordinary?.body).toEqual({
+      sha: "feedbeef",
+      merge_method: "merge",
+      commit_title: "fix: meter",
+      commit_message: "Keeps the meter.",
+    });
+    expect(skipping?.body).toEqual({
+      ...(ordinary?.body as object),
+      merge_action: "direct_merge",
+      bypass_rules: true,
+    });
+  });
+
   it("says GitHub's reason when it refuses a request with only Bad Request as its message", async () => {
     // A merge past the rules has no older call to fall back to, so GitHub's
     // version refusal is the answer, with the reason it gave beside it.
     const { forge } = await stub({
       [`PUT ${MERGE_ASYNC}`]: () => ({ status: 400, json: VERSION_REFUSAL }),
     });
-    await expect(forge.putInSkippingRules(merging, "feedbeef")).rejects.toMatchObject({
+    await expect(forge.putInSkippingRules(merging, "feedbeef", "squash")).rejects.toMatchObject({
       failure: "refused",
       message: `GitHub answered 400 to PUT ${MERGE_ASYNC}: Bad Request: ${VERSION_REFUSAL.errors}`,
     });

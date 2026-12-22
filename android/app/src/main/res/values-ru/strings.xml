@@ -6893,6 +6893,11 @@
     <string name="settingsProjectsGroupNameDescription">Ваш проект сохраняет префикс задач %1$s и свою историю. Каждый репозиторий сохраняет своё имя.</string>
     <string name="settingsProjectsIntro">Добавьте проект здесь или попросите об этом старпома. Откройте проект, чтобы изменить, как он работает. В строке проекта указано только то, что настроено иначе, чем у нового: изменения нового проекта предлагаются пул-реквестами там, где он размещён, ждут вашего слова перед слиянием, проверяются с тщательностью «Стандартно», а сам проект работает на автоматически выбранном компьютере.</string>
     <string name="settingsProjectsLabel">Проекты</string>
+    <string name="settingsProjectsMergeMethod">Способ слияния</string>
+    <string name="settingsProjectsMergeMethodMerge">Коммит слияния</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">Пул-реквесты и пакеты сливаются коммитом слияния, который сохраняет каждый коммит, где проект это разрешает.</string>
+    <string name="settingsProjectsMergeMethodSquash">Слияние со сжатием</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">Пул-реквест сливается одним сжатым коммитом, где проект это разрешает.</string>
     <string name="settingsProjectsMoveChoose">Выберите проект</string>
     <string name="settingsProjectsMoveConfirm">Переместить</string>
     <string name="settingsProjectsMoveFailed">Не удалось переместить этот репозиторий.</string>

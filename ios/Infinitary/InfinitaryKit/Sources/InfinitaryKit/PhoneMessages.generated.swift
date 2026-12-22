@@ -5831,6 +5831,11 @@ public enum PhoneMessages {
     public static func `settingsProjectsGroupNameDescription`(`key`: String) -> String { PhoneWords.format("settingsProjectsGroupNameDescription", [`key`]) }
     public static func `settingsProjectsIntro`() -> String { PhoneWords.format("settingsProjectsIntro", []) }
     public static func `settingsProjectsLabel`() -> String { PhoneWords.format("settingsProjectsLabel", []) }
+    public static func `settingsProjectsMergeMethod`() -> String { PhoneWords.format("settingsProjectsMergeMethod", []) }
+    public static func `settingsProjectsMergeMethodMerge`() -> String { PhoneWords.format("settingsProjectsMergeMethodMerge", []) }
+    public static func `settingsProjectsMergeMethodMergeDescription`() -> String { PhoneWords.format("settingsProjectsMergeMethodMergeDescription", []) }
+    public static func `settingsProjectsMergeMethodSquash`() -> String { PhoneWords.format("settingsProjectsMergeMethodSquash", []) }
+    public static func `settingsProjectsMergeMethodSquashDescription`() -> String { PhoneWords.format("settingsProjectsMergeMethodSquashDescription", []) }
     public static func `settingsProjectsMoveChoose`() -> String { PhoneWords.format("settingsProjectsMoveChoose", []) }
     public static func `settingsProjectsMoveConfirm`() -> String { PhoneWords.format("settingsProjectsMoveConfirm", []) }
     public static func `settingsProjectsMoveFailed`() -> String { PhoneWords.format("settingsProjectsMoveFailed", []) }
@@ -13202,6 +13207,11 @@ extension PhoneWords {
         "settingsProjectsGroupNameDescription": ["key"],
         "settingsProjectsIntro": [],
         "settingsProjectsLabel": [],
+        "settingsProjectsMergeMethod": [],
+        "settingsProjectsMergeMethodMerge": [],
+        "settingsProjectsMergeMethodMergeDescription": [],
+        "settingsProjectsMergeMethodSquash": [],
+        "settingsProjectsMergeMethodSquashDescription": [],
         "settingsProjectsMoveChoose": [],
         "settingsProjectsMoveConfirm": [],
         "settingsProjectsMoveFailed": [],

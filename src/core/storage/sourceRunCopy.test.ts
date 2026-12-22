@@ -1,20 +1,31 @@
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
+import { UPSTREAM_VERSIONS } from "../../../tests/helpers/migrations";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
-import { DATABASE_VERSION, openDatabase, readDatabaseSnapshot } from "./db";
+import { DATABASE_VERSION, openDatabase, readDatabaseSnapshot, schemaHistoryKnown } from "./db";
 import { KnowledgeStore } from "./knowledgeStore";
 import { recordPersistedFormat } from "./savedDataCompatibility";
-import { formatChangeDue, keepRecordBeforeSourceRun, SOURCE_RUN_COPY_DIR } from "./sourceRunCopy";
+import {
+  FORK_SOURCE_RUN_COPY_DIR,
+  formatChangeDue,
+  keepRecordBeforeFork,
+  keepRecordBeforeSourceRun,
+  RECORD_FILES,
+  SOURCE_RUN_COPY_DIR,
+} from "./sourceRunCopy";
 
 /** A data folder the installed app left: its record with one task in it. */
 function installedFolder(): string {
@@ -28,6 +39,22 @@ function installedFolder(): string {
   db.close();
   return dir;
 }
+
+const versionsIn = (folder: string) =>
+  readDatabaseSnapshot(join(folder, "firstmate.db"), (db) =>
+    (db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map(
+      (row) => row.version,
+    ),
+  );
+
+/** Reads the copy without opening it as a record, which would write to it. */
+const taskTitleIn = (folder: string, id: string) =>
+  readDatabaseSnapshot(
+    join(folder, "firstmate.db"),
+    (db) =>
+      (db.prepare("SELECT title FROM tasks WHERE id = ?").get(id) as { title: string } | undefined)
+        ?.title,
+  );
 
 describe("the copy a run from source keeps before it opens the person's record", () => {
   // INF-5635's plan, piece 1: before pnpm dev first opens the installed app's
@@ -120,6 +147,101 @@ describe("the copy a run from source keeps before it opens the person's record",
     expect(formatChangeDue(dir)).toBe(false);
     expect(keepRecordBeforeSourceRun(dir, copyFileSync)).toBeNull();
     expect(appliedIn(join(dir, SOURCE_RUN_COPY_DIR))).toBe(DATABASE_VERSION - 1);
+  });
+
+  it("refreshes the kept copy before this build adds a fork migration, and keeps it when a newer upstream record is refused", () => {
+    const dir = scratchDir("infinitary-source-copy-fork-");
+    openDatabase(dir, DATABASE_VERSION).close();
+    recordPersistedFormat(dir);
+    const kept = keepRecordBeforeSourceRun(dir, copyFileSync) as string;
+    const upstream = openDatabase(dir, DATABASE_VERSION);
+    seedTask(new TaskService({ db: upstream, strict: true }), {
+      id: "upstream-task",
+      title: "Saved by upstream",
+      status: "completed",
+    });
+    upstream.close();
+    expect(keepRecordBeforeSourceRun(dir, copyFileSync)).toBe(kept);
+    expect(versionsIn(kept)).toEqual(UPSTREAM_VERSIONS);
+    expect(taskTitleIn(kept, "upstream-task")).toBe("Saved by upstream");
+
+    // Upstream migrates the record past what this build knows; this build refuses it.
+    const live = new Database(join(dir, "firstmate.db"));
+    live.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(DATABASE_VERSION + 1);
+    live.close();
+    expect(keepRecordBeforeSourceRun(dir, copyFileSync)).toBeNull();
+    expect(versionsIn(kept)).toEqual(UPSTREAM_VERSIONS);
+  });
+
+  // Upstream's own run from source replaces SOURCE_RUN_COPY_DIR with a record
+  // this fork migrated, which upstream then refuses; the copy from before the
+  // fork's migrations is kept where upstream never writes.
+  it("keeps the record from before the fork's migrations apart, until a record without them comes back", () => {
+    const dir = scratchDir("infinitary-source-copy-before-fork-");
+    openDatabase(dir, DATABASE_VERSION).close();
+    const kept = keepRecordBeforeFork(dir, copyFileSync) as string;
+    expect(kept).toBe(join(dir, FORK_SOURCE_RUN_COPY_DIR));
+    expect(versionsIn(kept)).toEqual(UPSTREAM_VERSIONS);
+
+    // This build migrates the record, and upstream's next run refuses it.
+    openDatabase(dir).close();
+    expect(keepRecordBeforeFork(dir, copyFileSync)).toBeNull();
+    const live = new Database(join(dir, "firstmate.db"));
+    live.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(DATABASE_VERSION + 1);
+    live.close();
+    expect(keepRecordBeforeFork(dir, copyFileSync)).toBeNull();
+    const upstreamCopy = join(dir, SOURCE_RUN_COPY_DIR);
+    rmSync(upstreamCopy, { recursive: true, force: true });
+    mkdirSync(upstreamCopy);
+    copyFileSync(join(dir, "firstmate.db"), join(upstreamCopy, "firstmate.db"));
+    expect(versionsIn(kept)).toEqual(UPSTREAM_VERSIONS);
+
+    // The person restores that copy and upstream saves a task in it; the next fork run keeps it again.
+    for (const file of readdirSync(kept)) copyFileSync(join(kept, file), join(dir, file));
+    rmSync(join(dir, "firstmate.db-wal"), { force: true });
+    const upstream = openDatabase(dir, DATABASE_VERSION);
+    seedTask(new TaskService({ db: upstream, strict: true }), {
+      id: "restored-task",
+      title: "Saved after going back",
+      status: "completed",
+    });
+    upstream.close();
+    expect(keepRecordBeforeFork(dir, copyFileSync)).toBe(kept);
+    expect(taskTitleIn(kept, "restored-task")).toBe("Saved after going back");
+  });
+
+  it("goes back to the record from before the fork's migrations after a fork run that ended before its log was saved into the database", () => {
+    const home = scratchDir("infinitary-source-copy-interrupted-");
+    openDatabase(home, DATABASE_VERSION).close();
+    recordPersistedFormat(home);
+    const kept = keepRecordBeforeFork(home, copyFileSync) as string;
+
+    // The folder as a fork run leaves it when it ends while its migration is only in the log.
+    const fork = openDatabase(home);
+    const dir = scratchDir("infinitary-source-copy-interrupted-folder-");
+    for (const file of RECORD_FILES) {
+      if (!existsSync(join(home, file))) continue;
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      copyFileSync(join(home, file), join(dir, file));
+    }
+    fork.close();
+    const upstreamOpens = () =>
+      readDatabaseSnapshot(join(dir, "firstmate.db"), (db) =>
+        schemaHistoryKnown(db, DATABASE_VERSION),
+      );
+    expect(existsSync(join(dir, "firstmate.db-wal"))).toBe(true);
+    expect(upstreamOpens()).toBe(false);
+
+    // Going back as the run's start line says: every record file out, then the copy's in.
+    const aside = scratchDir("infinitary-source-copy-aside-");
+    for (const file of RECORD_FILES) {
+      if (!existsSync(join(dir, file))) continue;
+      mkdirSync(dirname(join(aside, file)), { recursive: true });
+      renameSync(join(dir, file), join(aside, file));
+    }
+    for (const file of RECORD_FILES)
+      if (existsSync(join(kept, file))) copyFileSync(join(kept, file), join(dir, file));
+    expect(upstreamOpens()).toBe(true);
   });
 
   // The review of the copy-again rule (NEW-A): a record nothing will migrate,

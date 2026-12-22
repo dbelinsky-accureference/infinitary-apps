@@ -316,6 +316,7 @@ const CASES: WordsCases<FirstmateReportWakeKind> = {
               verdict: "findings",
               head: "4be7c1d90a2f",
               findings: ["F1 error the outage words lost a clause"],
+              blocking: 1,
             },
             {
               kind: "reply",

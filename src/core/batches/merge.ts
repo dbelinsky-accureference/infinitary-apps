@@ -9,13 +9,14 @@ import {
   withCredit,
 } from "@shared/batches";
 import type { Said } from "@shared/i18n/said";
-import type { RepoView } from "@shared/repos";
+import { mergeMethodOf, type RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import {
   type Forge,
   ForgeAllowanceSpent,
   type ForgeChange,
   ForgeError,
+  ForgeMergeCommitRefused,
   ForgeMergeUnconfirmed,
   ForgeWriteError,
   isTransientForgeFailure,
@@ -217,19 +218,17 @@ export class BatchMerges {
     // Every save below spreads `open`, so the waits for words stay off it once no member is
     // held; only waitForWords, which reads them from `record`, writes them back.
     const { waits, ...open } = followed.open as OpenBatch;
-    const ways = await this.ways(repo, forge);
+    const read = await this.ways(repo, forge, change.base);
     // The read keeps the allowed merges on the saved record; this pass's copy carries them too.
-    let record = ways ? { ...followed, ways } : followed;
+    let record = read ? { ...followed, ways: read } : followed;
+    const ways = read && open.mergeCommitRefused === open.head ? { ...read, merge: false } : read;
+    const outside = open.members.some((member) => member.fork !== undefined);
     const way = ways
-      ? mergeWayFor(
-          ways,
-          open.members.length,
-          open.members.some((member) => member.fork !== undefined),
-        )
+      ? mergeWayFor(ways, open.members.length, outside, mergeMethodOf(repo.mergeMethod))
       : undefined;
     // An outside pull request goes in only as a merge commit: once the project stops allowing
     // one, the combine leaves it out and its kept approval merges it alone, while the rest go on.
-    if (!way && ways && !ways.merge && open.members.some((member) => member.fork !== undefined))
+    if (!way && ways && !ways.merge && outside)
       return this.host.recombine(repo, this.host.save(repo.id, record), "none");
     if (!way) {
       const held = hold(record, {
@@ -294,6 +293,19 @@ export class BatchMerges {
       sha = answer?.sha;
       mergedHead = answer?.mergedHead;
     } catch (caught) {
+      // Nothing merged, so the next pass reads the checks, readiness and approvals again before
+      // it sends the next way. An outside pull request needs a merge commit, and with no other
+      // way the host's refusal holds the batch below.
+      if (
+        caught instanceof ForgeMergeCommitRefused &&
+        way === "merge" &&
+        ways &&
+        mergeWayFor({ ...ways, merge: false }, open.members.length, outside)
+      )
+        return this.host.save(repo.id, {
+          ...record,
+          open: { ...open, mergeCommitRefused: open.head },
+        });
       // An unbound post-write response is not a refusal, even on a version-holding host.
       const unbound = caught instanceof ForgeWriteError && caught.outcome === "uncertain";
       if (
@@ -600,10 +612,14 @@ export class BatchMerges {
     return saved;
   }
 
-  /** The merges the project allows, read now within a pass and kept for Settings. */
-  private async ways(repo: RepoView, forge: Forge): Promise<MergeWays | undefined> {
+  /** The merges the project allows onto `into`, read now within a pass and kept for Settings. */
+  private async ways(
+    repo: RepoView,
+    forge: Forge,
+    into: string | undefined,
+  ): Promise<MergeWays | undefined> {
     if (!forge.mergeWays) return undefined;
-    const ways = await forge.mergeWays();
+    const ways = await forge.mergeWays(into);
     const record = this.host.record(repo.id);
     if (JSON.stringify(record.ways) !== JSON.stringify(ways))
       this.host.save(repo.id, { ...record, ways });

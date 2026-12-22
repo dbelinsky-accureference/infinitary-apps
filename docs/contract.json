@@ -3969,6 +3969,13 @@
                 "choose"
               ]
             },
+            "mergeMethod": {
+              "type": "string",
+              "enum": [
+                "squash",
+                "merge"
+              ]
+            },
             "rigor": {
               "anyOf": [
                 {
@@ -4484,6 +4491,9 @@
                       ]
                     },
                     "queued": {
+                      "type": "string"
+                    },
+                    "mergeCommitRefused": {
                       "type": "string"
                     },
                     "unconfirmed": {
@@ -6487,6 +6497,13 @@
                   "choose"
                 ]
               },
+              "mergeMethod": {
+                "type": "string",
+                "enum": [
+                  "squash",
+                  "merge"
+                ]
+              },
               "rigor": {
                 "anyOf": [
                   {
@@ -7002,6 +7019,9 @@
                         ]
                       },
                       "queued": {
+                        "type": "string"
+                      },
+                      "mergeCommitRefused": {
                         "type": "string"
                       },
                       "unconfirmed": {
@@ -9058,6 +9078,13 @@
                   "choose"
                 ]
               },
+              "mergeMethod": {
+                "type": "string",
+                "enum": [
+                  "squash",
+                  "merge"
+                ]
+              },
               "rigor": {
                 "anyOf": [
                   {
@@ -9373,6 +9400,13 @@
               "ask",
               "recommend",
               "choose"
+            ]
+          },
+          "mergeMethod": {
+            "type": "string",
+            "enum": [
+              "squash",
+              "merge"
             ]
           },
           "rigor": {
@@ -9890,6 +9924,9 @@
                     ]
                   },
                   "queued": {
+                    "type": "string"
+                  },
+                  "mergeCommitRefused": {
                     "type": "string"
                   },
                   "unconfirmed": {
@@ -11781,6 +11818,13 @@
               "choose"
             ]
           },
+          "mergeMethod": {
+            "type": "string",
+            "enum": [
+              "squash",
+              "merge"
+            ]
+          },
           "rigor": {
             "anyOf": [
               {
@@ -12296,6 +12340,9 @@
                     ]
                   },
                   "queued": {
+                    "type": "string"
+                  },
+                  "mergeCommitRefused": {
                     "type": "string"
                   },
                   "unconfirmed": {
@@ -24413,6 +24460,13 @@
               "choose"
             ]
           },
+          "mergeMethod": {
+            "type": "string",
+            "enum": [
+              "squash",
+              "merge"
+            ]
+          },
           "rigor": {
             "anyOf": [
               {
@@ -24928,6 +24982,9 @@
                     ]
                   },
                   "queued": {
+                    "type": "string"
+                  },
+                  "mergeCommitRefused": {
                     "type": "string"
                   },
                   "unconfirmed": {
@@ -136739,6 +136796,11 @@
                               ]
                             }
                           },
+                          "published": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000
+                          },
                           "risk": {
                             "type": "object",
                             "properties": {
@@ -137242,6 +137304,9 @@
                     "type": "string"
                   },
                   "captainWordsFrom": {
+                    "type": "string"
+                  },
+                  "reviewAnswer": {
                     "type": "string"
                   },
                   "checkBack": {
@@ -140758,7 +140823,10 @@
                       },
                       "method": {
                         "type": "string",
-                        "const": "squash"
+                        "enum": [
+                          "squash",
+                          "merge"
+                        ]
                       }
                     },
                     "required": [

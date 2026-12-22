@@ -27,3 +27,27 @@ describe("a release source's tap", () => {
     expect(releaseSourceFor(repository, downloadBase, releasePage, null).tapBuilds).toBeNull();
   });
 });
+
+describe("a release source's feeds", () => {
+  it("sit below the download base when the file names no feed base", () => {
+    const source = releaseSourceFor(repository, downloadBase, releasePage, null);
+    expect(source.feedUrl).toBe(`${downloadBase}feeds/`);
+  });
+
+  it("sit below the feed base the file names, while downloads stay below the download base", () => {
+    const feedBase = "https://raw.githubusercontent.com/someone/infinitary-fork/fork-feed/";
+    const source = releaseSourceFor(repository, downloadBase, releasePage, null, feedBase);
+    expect(source).toMatchObject({ feedUrl: `${feedBase}feeds/`, downloadBase });
+  });
+
+  it.each([
+    "http://raw.githubusercontent.com/someone/infinitary-fork/fork-feed/",
+    "https://token@raw.githubusercontent.com/someone/infinitary-fork/fork-feed/",
+    "https://raw.githubusercontent.com/someone/infinitary-fork/fork-feed",
+    "https://raw.githubusercontent.com/someone/infinitary-fork/fork-feed/?ref=1",
+  ])("refuses the feed base %s", (feedBase) => {
+    expect(() => releaseSourceFor(repository, downloadBase, releasePage, null, feedBase)).toThrow(
+      "Invalid public download address",
+    );
+  });
+});

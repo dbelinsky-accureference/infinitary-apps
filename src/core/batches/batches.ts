@@ -1192,6 +1192,7 @@ export class Batches {
       number: pull.number,
       url: open.url ?? null,
       branch: open.branch,
+      base: pull.base,
       headSha: open.head,
       title: pull.title ?? this.stories.title(open.members),
     };
@@ -1540,7 +1541,7 @@ export class Batches {
     const repo = this.options.repos.get(repoId);
     const forge = repo ? this.options.forgeFor(repo) : undefined;
     if (!forge?.mergeWays) return undefined;
-    const ways = await forge.mergeWays();
+    const ways = await forge.mergeWays(repo?.workingBranch?.trim() || undefined);
     await this.write(repoId, (record) =>
       JSON.stringify(record.ways) === JSON.stringify(ways) ? record : { ...record, ways },
     );

@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "c5407f7e771166e3"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "b425bbbcb5d5f7b2"
   "#settings-from-a-projects-files":
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
@@ -85,7 +85,7 @@ Data Center 伺服器沒有自己的檢查記錄、執行紀錄或發行檔案�
 你的 Bitbucket 專案會從你所屬的工作區列出；工作區很多時，可能有些沒有被讀到，清單會註明這一點。
 Bitbucket 專案的變更會以 pull request 提出，和 GitHub、GitLab 一樣；在這之前加入的專案，從它的下一項任務起也會這樣運作。
 Bitbucket pull request 的說明會以文字承載變更故事，圖片則留在卡片上。
-Bitbucket 專案也可以選擇批次 pull request，它的合併會遵循它在 bitbucket.org 上主要分支的合併策略和合併佇列。
+Bitbucket 專案也可以選擇批次 pull request，它的合併會遵循在 bitbucket.org 上合併目標分支的合併策略和合併佇列。
 在 Bitbucket 專案上，船員也能讀取專案的 pipeline 和某個步驟的記錄、把發布檔案放進它的 Downloads，並在它的 pull request 有新留言時醒來，和 GitHub、GitLab 一樣；Bitbucket 不提供下載 pipeline 的成品。
 你的登入只留在這台電腦上。
 
@@ -236,6 +236,12 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 當專案的規則或它的第一個 pull request 表明合併要等一個人審查時，**合併需要審查** 會自動開啟，你也可以自己開啟或關閉它。
 開啟期間，每個 pull request 都以草稿形式開啟，合併卡片上的 **送交審查** 會把它標為可供審查。
 如果專案的託管服務不接受草稿，在你關閉此項之前 pull request 不會開啟。
+
+**合併方式** 決定 GitHub、GitLab 或 Bitbucket 上專案的 pull request 採用哪種合併。
+預設的 **壓縮合併** 在專案允許時把 pull request 合併為一個壓縮提交，否則以 rebase 合併或合併提交來合併。
+**合併提交** 在專案允許時以保留每個提交的合併提交來合併 pull request；否則以壓縮合併或 rebase 合併來合併，並告知船員是哪一種。
+批次 pull request 在兩種方式下都保留每項變更的提交：它以 rebase 合併或合併提交來合併，選 **合併提交** 時先用合併提交，只有一項變更的批次 pull request 可以用壓縮合併；專案一種都不允許時，批次 pull request 會等待。
+在 GitHub 專案上略過分支規則的合併會原樣傳送所選方式，在儲存庫或其規則不允許這種合併時會被拒絕。
 
 **決定卡片** 決定由誰回答這個存放庫裡船員的決定卡片。
 預設的 **問我** 會在每張卡片上等你。

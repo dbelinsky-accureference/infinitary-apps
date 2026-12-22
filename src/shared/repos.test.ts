@@ -137,6 +137,12 @@ describe("the delivery enum says only where a change lands", () => {
     expect(repoPolicyPatchSchema.safeParse({ delivery: "live" }).success).toBe(false);
     expect(repoPolicyPatchSchema.safeParse({ delivery: "local-only" }).success).toBe(true);
   });
+
+  it("takes a merge method of squash or merge, and no other", () => {
+    expect(repoPolicyPatchSchema.safeParse({ mergeMethod: "merge" }).success).toBe(true);
+    expect(repoPolicyPatchSchema.safeParse({ mergeMethod: "squash" }).success).toBe(true);
+    expect(repoPolicyPatchSchema.safeParse({ mergeMethod: "rebase" }).success).toBe(false);
+  });
 });
 
 describe("repoConfiguredEvent / repoPolicyOutcome", () => {

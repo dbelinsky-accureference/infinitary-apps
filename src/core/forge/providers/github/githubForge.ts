@@ -3,6 +3,7 @@ import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { settingFrom } from "@shared/envSettings";
 import { branchComparePage, forgePlace, GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
+import type { MergeMethod } from "@shared/mergeReview";
 import type { PullReviewer } from "@shared/pullReview";
 import type { NamingRule } from "../../../../shared/runbooks";
 import { requestAbort } from "../../../session/requestLimit";
@@ -18,12 +19,14 @@ import {
 } from "../../api";
 import {
   type Forge,
+  ForgeAllowanceSpent,
   ForgeBaseMoved,
   type ForgeChange,
   type ForgeChecks,
   type ForgeComment,
   ForgeError,
   type ForgeLocation,
+  ForgeMergeCommitRefused,
   ForgeMovedError,
   type ForgeProject,
   type ForgePull,
@@ -44,7 +47,7 @@ import { CODEOWNERS_PATHS, codeOwnersFor, parseCodeOwners } from "./codeOwners";
 import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
-import { failureOf } from "./failures";
+import { failureOf, MERGE_COMMIT_REFUSED } from "./failures";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
 import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
@@ -178,6 +181,23 @@ const TEAM_QUEUE_FILES: Record<string, readonly string[]> = {
   ".github/actions/infinitary-batch": ["action.yml", "compose.sh"],
   ".github/infinitary": ["rules.mjs", "message.mjs", "github.mjs"],
 };
+
+/**
+ * A read's `catch` that answers `none` where GitHub refuses this sign-in or
+ * has nothing to read, and passes on everything else, a spent allowance
+ * included: that says nothing about what is there.
+ */
+const unreadAs =
+  <T>(none: T) =>
+  (caught: unknown): T => {
+    if (
+      caught instanceof ForgeError &&
+      !(caught instanceof ForgeAllowanceSpent) &&
+      (caught.failure === "permission" || caught.failure === "not-found")
+    )
+      return none;
+    throw caught;
+  };
 
 export class GitHubForge implements Forge {
   readonly kind = "github" as const;
@@ -626,23 +646,7 @@ export class GitHubForge implements Forge {
         true,
       );
     const path = `${this.repoPath()}/pulls/${numbered(change)}/merge`;
-    // `sha` is GitHub's "match head commit" guard: the merge is refused if
-    // the change moved on after its checks were read.
-    const body = {
-      sha: headSha,
-      merge_method: way,
-      // A rebase merge writes no commit of its own: each change keeps its own.
-      ...(way === "rebase"
-        ? {}
-        : {
-            commit_title: requireNamed(
-              change.title ?? "",
-              "pull request title",
-              this.options.namingRule?.() ?? null,
-            ),
-            commit_message: change.squashMessage ?? change.body ?? "",
-          }),
-    };
+    const body = this.mergeBody(change, headSha, way);
     const first = await this.asyncMerge(`${path}-async`, body, {
       ordinary: true,
       direct: () => this.putInDirect(change, path, body),
@@ -667,15 +671,38 @@ export class GitHubForge implements Forge {
     if (reading?.status === "failed") {
       const said = reading.details?.message ?? "";
       const what = `GitHub did not merge ${this.label(change)}${said ? `: ${said}` : ""}`;
-      throw /^Base branch was modified\b/i.test(said)
-        ? new ForgeBaseMoved(what)
-        : new ForgeError("refused", what);
+      if (/^Base branch was modified\b/i.test(said)) throw new ForgeBaseMoved(what);
+      if (MERGE_COMMIT_REFUSED.test(said)) throw new ForgeMergeCommitRefused(what);
+      throw new ForgeError("refused", what);
     }
     // Still running when the reads ended: unknown, so the pull request is read before anything else.
     throw new ForgeError(
       "transient",
       `${this.place} had not finished merging ${this.label(change)} when the app stopped reading`,
     );
+  }
+
+  /**
+   * What a merge sends GitHub, the same for an ordinary merge and one past
+   * the rules: `sha` is GitHub's "match head commit" guard, so the merge is
+   * refused if the change moved on after its checks were read.
+   */
+  private mergeBody(change: ForgeChange, headSha: string, way: MergeWay) {
+    return {
+      sha: headSha,
+      merge_method: way,
+      // A rebase merge writes no commit of its own: each change keeps its own.
+      ...(way === "rebase"
+        ? {}
+        : {
+            commit_title: requireNamed(
+              change.title ?? "",
+              "pull request title",
+              this.options.namingRule?.() ?? null,
+            ),
+            commit_message: change.squashMessage ?? change.body ?? "",
+          }),
+    };
   }
 
   /** The direct merge (`PUT .../merge`), for a GitHub without the asynchronous one. */
@@ -1109,26 +1136,24 @@ export class GitHubForge implements Forge {
   }
 
   /**
-   * GitHub's asynchronous merge (`PUT .../merge-async`) with squash, the
-   * version guard, a direct merge and `bypass_rules`, then its result by
-   * the id GitHub returns. Sent once: a result the app could not read in
-   * time is unknown, never a reason to send again.
+   * GitHub's asynchronous merge (`PUT .../merge-async`) with the project's
+   * merge method, the version guard and commit words an ordinary merge
+   * sends, plus a direct merge and `bypass_rules`, then its result by the
+   * id GitHub returns. Sent once: a result the app could not read in time
+   * is unknown, never a reason to send again.
    */
-  async putInSkippingRules(change: ForgeChange, headSha: string): Promise<ForgeSkipMerge> {
+  async putInSkippingRules(
+    change: ForgeChange,
+    headSha: string,
+    method: MergeMethod,
+  ): Promise<ForgeSkipMerge> {
     this.requireMaintainer();
     const reading = await this.asyncMerge(
       `${this.repoPath()}/pulls/${numbered(change)}/merge-async`,
       {
-        sha: headSha,
-        merge_method: "squash",
+        ...this.mergeBody(change, headSha, method),
         merge_action: "direct_merge",
         bypass_rules: true,
-        commit_title: requireNamed(
-          change.title ?? "",
-          "pull request title",
-          this.options.namingRule?.() ?? null,
-        ),
-        commit_message: change.squashMessage ?? change.body ?? "",
       },
     );
     const message = reading?.details?.message ?? "";
@@ -1155,8 +1180,37 @@ export class GitHubForge implements Forge {
     });
   }
 
-  /** The repository's own merge buttons, narrowed by its default branch's rules. */
-  async mergeWays(): Promise<MergeWays> {
+  /**
+   * The repository's own merge buttons, narrowed by the rule sets and the
+   * classic protection of `into`, else the default branch.
+   */
+  async mergeWays(into?: string): Promise<MergeWays> {
+    const { buttons, defaultBranch } = await this.repositoryMerges();
+    const branch = into ?? defaultBranch;
+    // A project with no rules or protection, a plan without them, or a sign-in that may not
+    // read classic protection (it needs admin) answers none; a merge commit GitHub then refuses
+    // itself is typed (`ForgeMergeCommitRefused`). A spent allowance is no answer and stops.
+    const [rules, linear] = await Promise.all([
+      this.branchRules(branch).catch(unreadAs<ForgeRuleset[]>([])),
+      this.linearHistory(branch),
+    ]);
+    const ways = waysUnderRules(buttons, rules);
+    return linear ? { ...ways, merge: false } : ways;
+  }
+
+  async linearHistory(branch: string): Promise<boolean> {
+    const protection = (await this.request(
+      "GET",
+      `${this.repoPath()}/branches/${branch.split("/").map(encodeURIComponent).join("/")}/protection`,
+    ).catch(unreadAs(null))) as { required_linear_history?: { enabled?: boolean } } | null;
+    return protection?.required_linear_history?.enabled === true;
+  }
+
+  async mergeButtons(): Promise<MergeWays> {
+    return (await this.repositoryMerges()).buttons;
+  }
+
+  private async repositoryMerges(): Promise<{ buttons: MergeWays; defaultBranch: string }> {
     const repo = (await this.request("GET", this.repoPath())) as {
       default_branch?: string;
       allow_squash_merge?: boolean;
@@ -1174,23 +1228,14 @@ export class GitHubForge implements Forge {
         "permission",
         `${this.place} did not say which merges this project allows for this sign-in.`,
       );
-    // A project with no rules, or a plan without them, answers none.
-    const rules = await this.branchRules(repo.default_branch).catch((caught: unknown) => {
-      if (
-        caught instanceof ForgeError &&
-        (caught.failure === "permission" || caught.failure === "not-found")
-      )
-        return [] as ForgeRuleset[];
-      throw caught;
-    });
-    return waysUnderRules(
-      {
+    return {
+      buttons: {
         squash: repo.allow_squash_merge,
         merge: repo.allow_merge_commit,
         rebase: repo.allow_rebase_merge,
       },
-      rules,
-    );
+      defaultBranch: repo.default_branch,
+    };
   }
 
   checksReadRecord(): Promise<boolean> {
@@ -1203,29 +1248,19 @@ export class GitHubForge implements Forge {
 
   async teamQueueLeftovers(): Promise<TeamQueueLeftovers> {
     const branch = await this.defaultBranch();
-    const absent =
-      <T>(fallback: T) =>
-      (caught: unknown) => {
-        if (
-          caught instanceof ForgeError &&
-          (caught.failure === "not-found" || caught.failure === "permission")
-        )
-          return fallback;
-        throw caught;
-      };
     const files: string[] = [];
     for (const [folder, names] of Object.entries(TEAM_QUEUE_FILES)) {
       const listed = (await this.request(
         "GET",
         `${this.repoPath()}/contents/${folder}?ref=${encodeURIComponent(branch)}`,
-      ).catch(absent(null))) as { name?: string; type?: string }[] | null;
+      ).catch(unreadAs(null))) as { name?: string; type?: string }[] | null;
       if (!Array.isArray(listed)) continue;
       for (const name of names)
         if (listed.some((entry) => entry.type === "file" && entry.name === name))
           files.push(`${folder}/${name}`);
     }
     if (files.length === 0) return { files };
-    const rule = await this.ruleRequiring(branch, BATCH_CHECK).catch(absent(undefined));
+    const rule = await this.ruleRequiring(branch, BATCH_CHECK).catch(unreadAs(undefined));
     return { files, ...(rule ? { rule } : {}) };
   }
 

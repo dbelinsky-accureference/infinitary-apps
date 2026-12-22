@@ -1,5 +1,5 @@
 import type { ChangePresentationDraft } from "@shared/changePresentation";
-import type { MergeReview } from "@shared/mergeReview";
+import type { MergeMethod, MergeReview } from "@shared/mergeReview";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { expect, vi } from "vitest";
 import type { Batches } from "../../src/core/batches/batches";
@@ -66,8 +66,9 @@ export async function onGitHub(
     ...(shape ? { shape: { kind: "fix", kind_source: "none", ...shape } } : {}),
   });
   const task = harness.tasks.get("ab12cd34");
-  if (!task?.repoId) throw new Error("the task has no project");
-  harness.repos.configure(task.repoId, { origin: "https://github.com/x/y.git" });
+  const repoId = task?.repoId;
+  if (!task || !repoId) throw new Error("the task has no project");
+  harness.repos.configure(repoId, { origin: "https://github.com/x/y.git" });
   forge.change = {
     number: 23,
     url: "https://github.com/x/y/pull/23",
@@ -87,7 +88,11 @@ export async function onGitHub(
   } = { pull: openPull(), rules: [SKIPPABLE], send: { status: "merged" } };
   let sent = false;
   const putInSkippingRules = vi.fn(
-    async (_change: ForgeChange, _headSha: string): Promise<ForgeSkipMerge> => {
+    async (
+      _change: ForgeChange,
+      _headSha: string,
+      _method: MergeMethod,
+    ): Promise<ForgeSkipMerge> => {
       sent = true;
       host.markedAtSend = (harness.tasks.get(task.id)?.delivery?.mergeReviews ?? []).some(
         (item) => item.skips && item.sent !== undefined,
@@ -106,12 +111,18 @@ export async function onGitHub(
     putInSkippingRules,
   });
   const reviews = () => harness.tasks.get(task.id)?.delivery?.mergeReviews ?? [];
-  const skipInput = (overrides: { headSha?: string; method?: "squash" } = {}) => ({
+  const skipInput = ({
+    headSha = HEAD,
+    method = "squash",
+  }: {
+    headSha?: string;
+    method?: MergeMethod;
+  } = {}) => ({
     pull: 23,
-    skipRules: { headSha: HEAD, method: "squash" as const, ...overrides },
+    skipRules: { headSha, method },
   });
-  const prepareSkip = async (): Promise<MergeReview> => {
-    const answer = await harness.service.checkTool.checkForCrew(task.id, skipInput());
+  const prepareSkip = async (method: MergeMethod = "squash"): Promise<MergeReview> => {
+    const answer = await harness.service.checkTool.checkForCrew(task.id, skipInput({ method }));
     expect(answer).toContain("skipping the branch rules");
     const review = reviews().find((item) => item.skips);
     if (!review) throw new Error(`no review stored: ${answer}`);
@@ -128,6 +139,7 @@ export async function onGitHub(
     ...harness,
     forge,
     task,
+    repoId,
     host,
     putInSkippingRules,
     reviews,

@@ -9,7 +9,13 @@ import {
   type LocalPresentationDestination,
   type PresentationDestination,
 } from "@shared/presentationDestination";
-import { deliveryForRecord, opensPullRequest, type RepoView, reviewGateOn } from "@shared/repos";
+import {
+  deliveryForRecord,
+  mergeMethodOf,
+  opensPullRequest,
+  type RepoView,
+  reviewGateOn,
+} from "@shared/repos";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { branchWorkGoesInto } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
@@ -476,6 +482,12 @@ export class ChangePublication {
     return { ...completion, revision: shown };
   }
 
+  async refreshReviewLog(taskId: string): Promise<void> {
+    const located = this.context.locate(taskId, "open", "own");
+    if ("said" in located) return;
+    await this.options.presentations?.refreshReviewLog(taskId, located.forge);
+  }
+
   /**
    * The crewmate's open_change (git integration PR 1.2): offer the task's
    * branch as a proposed change where the project lives - a pull request
@@ -907,6 +919,12 @@ export class ChangePublication {
         });
       else if (!own) await this.selectOpened(record, forge, change, base);
       this.checks.noteChange(record.id, { change, forge });
+      // After the publication record names this change: the refresh finds each pull request by
+      // its record's branch and number, so the rounds move here from the task's other ones.
+      if (usesStory)
+        await presentations.refreshReviewLog(taskId, forge).catch((caught) => {
+          console.warn("[crew] the pull requests' Review logs could not be written:", caught);
+        });
       const next = [
         contributesUpstream(current.delivery?.contribution)
           ? CONTRIBUTION_DELIVERY_WORDS
@@ -1310,6 +1328,7 @@ export class ChangePublication {
       reviewOf(
         forge,
         { host: origin.host, owner: origin.owner, name: origin.name },
+        mergeMethodOf(repo?.mergeMethod),
         { ...change, number: change.number, base },
         this.context.now(),
         elsewhere ? { repoId: elsewhere.id } : {},

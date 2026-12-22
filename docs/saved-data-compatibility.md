@@ -39,7 +39,7 @@ The snapshot includes committed WAL state after an unclean shutdown; checking on
 `pnpm dev` opens the person's own folder, `<appData>/infinitary`, as the installed app does (`runFlavor`, `src/main/userDataDir.ts`).
 A newer source may migrate the record past what the installed app opens, and the guard above then refuses that app.
 So before a run from source first opens the record, and again before any run whose build would change how the record is saved, it keeps a copy to go back to in `before-source-run/` inside the folder (`keepRecordBeforeSourceRun`, `src/core/storage/sourceRunCopy.ts`): the database and its write-ahead log, the knowledge collection's, and the format marker, made while the run holds the single-instance lock and before services start.
-A build changes how the record is saved when it has a database migration the record or the knowledge collection has not had, or the record has no format marker yet (`formatChangeDue`); a database it cannot read is not one, since the guard refuses it and nothing migrates it, so it never replaces a good copy; a newer copy replaces the older one, so the copy is the record as it stood just before the newest such change.
+A build changes how the record is saved when it has a database migration the record or the knowledge collection has not had, or the record has no format marker yet (`formatChangeDue`); a database it cannot read, or whose history records a migration this build does not know, is not one, since the guard refuses it and nothing migrates it, so it never replaces a good copy; a newer copy replaces the older one, so the copy is the record as it stood just before the newest such change.
 A folder with no record yet keeps no copy.
 The copy is made beside its place and moved there whole, so a start that ends partway keeps the older copy and the next start copies again; while a build changes nothing in how the record is saved, no later run from source copies again.
 The run says in its terminal where the copy is and that going back means quitting Infinitary and copying those files back into the folder.
@@ -450,6 +450,30 @@ Null on every existing project, which keeps the host's default branch.
 A working branch a repository's own settings file sets lays over the column and never writes it ("Settings from a repository's own files").
 Dropping the column reverses it.
 An older build refuses the profile on its migration history ("Before services start").
+
+## The fork's migrations
+
+This fork's own database migrations live in `src/core/storage/forkMigrations.ts`, apart from upstream's numbered list.
+Each records its version from 1,000,001 up, after every upstream migration has run, so upstream's numbers stay the same and a new upstream migration is never skipped.
+A build without a fork migration, upstream's or an older fork's, refuses the profile on its migration history ("Before services start").
+A run from source keeps its copy before a fork migration as before any other.
+Before it adds the record's first fork migration, it also keeps the record in `before-fork-source-run/` (`keepRecordBeforeFork`), the newest record upstream's build still opens.
+Upstream's own run from source replaces `before-source-run/` whenever it would migrate the record, even with a record this fork already migrated and upstream then refuses, and it never writes `before-fork-source-run/`.
+The run says in its terminal where that copy is, and that going back means quitting Infinitary, moving every record file out of the folder (`RECORD_FILES`: the database, the knowledge collection's, each with its write-ahead log and shared-memory index, and the format marker), then copying the kept files in.
+Copying the kept files over the folder's would leave a log they lack, such as the one a fork run that ended before saving it into the database leaves, and the older build would replay the fork's migration from it and refuse the record.
+A record without the fork's migrations, such as that copy restored, is kept there again by the next fork run that migrates it.
+
+## A project's merge method
+
+`repos.merge_method` stores the merge a project prefers, `squash` or `merge` (`docs/forge.md`, "A project's merge method"), added by the first fork migration.
+Null on every existing project, which reads `squash`, so a project's merges take upstream's order until the captain chooses.
+The merges allowed are read on the branch a pull request merges into, not the default branch, for every project (`docs/forge.md`, "A project's merge method"), so a pull request into another branch can merge a way the default branch forbids, or be refused one it allows.
+A value this build does not know reads `squash` (`mergeMethodOf`).
+`RepoRegistry` is the only writer; no published view reads the column.
+A merge review and a kept approval already saved `method: "squash"`, which stays valid; a newer one may save `merge`.
+A review that skips the rules sends exactly its saved method; an ordinary one reads the project's method and the merges it allows again right before it is sent (`wayToSend`).
+An older build refuses the profile on its migration history, so a saved review that skips the rules with a merge commit is never sent as a squash.
+Going back to a build without it means restoring a copy of the record from before this build first opened it, such as `before-fork-source-run/`, in its place, as "The fork's migrations" says, never dropping the column and its migration's row: the saved reviews and cards would stay, and the older build would send a merge-commit review as a squash.
 
 ## A task's conversations
 
@@ -1103,6 +1127,12 @@ The history reads such a reread as an answer only when its review's newest verdi
 A proof or ship handoff before it, or a verdict that handed the builder nothing, means the report answered no finding, and the history keeps none of it.
 An older build's schema strips the span on read and shows no answer line, as before.
 No database migration or format revision change is needed; `reviewHistory.test.ts` holds a reread recorded the earlier way, with and without a line count.
+A reread whose report gave `review_answer` also keeps that answer as the handoff's optional `published`, and a typed review record keeps the reviewer's account of its findings as its optional `published`: the words the pull request's Review log publishes (`docs/forge.md`, "The Review log").
+A handoff or review saved before them has neither, and its round shows the log's fixed words for a missing account or answer.
+A verdict saved before reviews kept typed findings shows in the log with its verdict and "counts not recorded", never as a round that found nothing.
+An older build's schemas strip both on read, as they strip the span; no migration or format revision change is needed.
+A review's assignment keeps the branch the builder's working copy had checked out (`reviewBranch`), and each verdict carries it on its timeline event, so the Review log shows the round on that branch's change (`docs/forge.md`, "The Review log").
+A review assigned, or a verdict recorded, before then has none: its round goes by the version it read, and one at a version more than one change holds goes to the task's own change; no migration is needed.
 
 An earlier build queued every reread with the builder's report as its `excerpt`, a proof report included.
 A reread row still on a review's lane at the update keeps its payload, and is served by the rule the current build writes with: its report goes as an answer only when the review's newest verdict before the row was queued handed the builder fixes (`CrewFacts.deliverableRows`); otherwise it goes without it, as the current build would have queued it.

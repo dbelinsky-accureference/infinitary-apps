@@ -34,6 +34,7 @@ import {
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeAuthorization } from "../storage/taskRecords";
+import { seedTask } from "../tasks/seedTask";
 
 // Integration cohort (docs/test-cohorts.md): real git at the run's own
 // priority, the slowest test (a stale story merged under an override) 0.63 s
@@ -235,6 +236,7 @@ describe("shared story delivery boundaries", () => {
                 "Keeps the merge moving.\n\nBREAKING CHANGE: The story hold reads the override.",
             }),
             repaired,
+            "squash",
           );
           return;
         }
@@ -1133,6 +1135,24 @@ describe("shared story delivery boundaries", () => {
         branch: named,
         number: 1653,
       });
+
+      seedTask(at.tasks, {
+        id: "review",
+        title: "Review: translate task record details",
+        status: "idle",
+        parentId: "ab12cd34",
+        shape: { kind: "review", kind_source: "host:review", basis: "ab12cd34" },
+      });
+      seedDelivery(
+        at.tasks,
+        "ab12cd34",
+        { reviewVerdict: "pass", reviewSha: original },
+        { kind: "review", text: "review passed", data: { reviewTaskId: "review" } },
+      );
+      await at.service.publication.refreshReviewLog("ab12cd34");
+      expect(at.forge.change?.body).toContain(
+        "## Review log\n\n<details>\n<summary>Round 1: passed (counts not recorded)</summary>",
+      );
 
       // While the own branch stays checked out, the card calls say how to show the named branch's.
       const howTo = `${named}, the task's current change, keeps story revision 1; its merge card follows the branch the working copy has checked out. Check out ${named}`;

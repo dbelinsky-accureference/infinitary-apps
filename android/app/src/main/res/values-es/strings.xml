@@ -6680,6 +6680,11 @@
     <string name="settingsProjectsGroupNameDescription">Tu proyecto mantiene su clave %1$s y su historial. Cada repositorio mantiene su propio nombre.</string>
     <string name="settingsProjectsIntro">Agrega un proyecto aquí o pídeselo a tu primer oficial, y abre uno para cambiar cómo funciona. Una fila solo indica lo que difiere de un proyecto nuevo, que se ofrece como solicitudes de incorporación de cambios donde se aloja, espera tu palabra antes de fusionar, usa el cuidado Predeterminado y se ejecuta en una computadora elegida automáticamente.</string>
     <string name="settingsProjectsLabel">Proyectos</string>
+    <string name="settingsProjectsMergeMethod">Método de fusión</string>
+    <string name="settingsProjectsMergeMethodMerge">Confirmación de fusión</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">Las solicitudes de incorporación de cambios y los lotes se fusionan con una confirmación de fusión que conserva cada confirmación, donde el proyecto lo permite.</string>
+    <string name="settingsProjectsMergeMethodSquash">Combinar (squash)</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">Una solicitud de incorporación de cambios se fusiona como una sola confirmación combinada donde el proyecto lo permite.</string>
     <string name="settingsProjectsMoveChoose">Elige un proyecto</string>
     <string name="settingsProjectsMoveConfirm">Mover</string>
     <string name="settingsProjectsMoveFailed">No se pudo mover este repositorio.</string>

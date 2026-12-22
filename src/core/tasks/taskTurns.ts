@@ -62,6 +62,12 @@ export type ReportDeclaration = {
    */
   captainWordsFrom?: string;
   /**
+   * Its answer to a review's findings as the pull request's Review log
+   * publishes it (`review_answer`); the host keeps it on the reread that
+   * returns the report to the reviewer.
+   */
+  reviewAnswer?: string;
+  /**
    * Those words as the host read them there, with when he typed them: kept
    * on the report's event, and offered to work filed from the report as
    * its origin (docs/card-authoring.md "The You asked line").

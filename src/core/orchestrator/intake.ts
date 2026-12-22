@@ -723,6 +723,7 @@ export class TaskIntake {
         this.options.tasks.placement.setDevice(taskId, builder.deviceId ?? null);
         this.options.tasks.delivery.recordChangeEvidence(taskId, {
           headSha,
+          reviewBranch: facts.headBranch ?? facts.branch,
           ...(facts.changeReading ? { reviewChange: facts.changeReading } : {}),
           ...(facts.changeLines ? { reviewLines: facts.changeLines } : {}),
           ...(passedHead ? { passedHead } : {}),

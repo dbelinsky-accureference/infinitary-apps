@@ -90,11 +90,14 @@ check "a stable forge-patches holds changes nothing" "exit 0: forge-patches alre
 check "... and stays on its branch" "forge-patches $(git rev-parse v1.0.0)" "$(git branch --show-current) $(git rev-parse HEAD)"
 check "... but sends the fork the tag its build reads" "$(git rev-parse v1.0.0)" "$(git ls-remote origin refs/tags/v1.0.0 | cut -f1)"
 check "held names the newest stable a revision holds" v1.0.0 "$("$script" held HEAD)"
+check "version is an alpha of the next patch, numbered by the run" 1.0.1-alpha.7 "$("$script" version HEAD 7)"
+check "... and refuses a run that is not a number" "exit 1: fork-stable: 07 is not a run number." "$(outcome version HEAD 07)"
 
 # Another fork's pull request from a branch of the same name.
 echo "someone/apps forge-patches fork/take-v1.1.0 other/apps open https://github.com/someone/apps/pull/99" >> "$GH_PRS"
 check "take merges the newest stable" "exit 0: https://github.com/someone/apps/pull/2" "$(outcome take)"
 check "held skips alphas" v1.1.0 "$("$script" held v1.1.1-alpha.1)"
+check "version follows the newest stable a revision holds" 1.1.1-alpha.12 "$("$script" version v1.1.1-alpha.1 12)"
 check "take merges on a branch of its own" fork/take-v1.1.0 "$(git branch --show-current)"
 check "the merge's parents are forge-patches and the stable" \
   "$(git rev-parse origin/forge-patches) $(git rev-parse v1.1.0)" "$(git log -1 --format=%P)"

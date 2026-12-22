@@ -5613,6 +5613,11 @@
 "settingsProjectsGroupNameDescription" = "Dein Projekt behält sein Kürzel %1$@ und seinen Verlauf. Jedes Repository behält seinen eigenen Namen.";
 "settingsProjectsIntro" = "Füg hier ein Projekt hinzu oder frag deinen ersten Offizier, und öffne eines, um zu ändern, wie es arbeitet. Eine Zeile nennt nur, was anders eingestellt ist als bei einem neuen Projekt: Das wird als Pull Requests dort angeboten, wo es liegt, wartet vor dem Zusammenführen auf dein Wort, nutzt Sorgfalt Standard und läuft auf einem automatisch gewählten Computer.";
 "settingsProjectsLabel" = "Projekte";
+"settingsProjectsMergeMethod" = "Zusammenführungsmethode";
+"settingsProjectsMergeMethodMerge" = "Merge-Commit";
+"settingsProjectsMergeMethodMergeDescription" = "Pull Requests und Bündel werden mit einem Merge-Commit zusammengeführt, der jeden Commit behält, wo das Projekt es erlaubt.";
+"settingsProjectsMergeMethodSquash" = "Squash-Merge";
+"settingsProjectsMergeMethodSquashDescription" = "Ein Pull Request wird als ein einziger zusammengefasster Commit zusammengeführt, wo das Projekt es erlaubt.";
 "settingsProjectsMoveChoose" = "Projekt wählen";
 "settingsProjectsMoveConfirm" = "Verschieben";
 "settingsProjectsMoveFailed" = "Dieses Repository konnte nicht verschoben werden.";

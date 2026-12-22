@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "fork-update-feed",
+      "kind": "feature",
+      "area": "updates",
+      "title": "A copy built from this fork offers the fork's next build",
+      "body": "Copies built from this fork now carry a version that rises with each release of the fork. On an x64 Ubuntu package or on Windows, Check for updates finds the fork's newest build, which Install then puts in place. Their update channel is Alpha unless you chose another, and they turn on what an alpha copy turns on. A copy from one of the fork's earlier releases is never offered the fork's builds, so install the fork's newest over it by hand, and choose Alpha under Update channel if that copy was on Stable.",
+      "picture": {
+        "dark": "fork-update-feed-dark.webp",
+        "light": "fork-update-feed-light.webp",
+        "alt": "The Version row in Settings, General on a copy built from this fork at version 0.8.19-alpha.34, after Check for updates: version 0.8.19-alpha.35 is available, with an Install button"
+      },
+      "noDocsSite": "The docs site describes Infinitary's own builds; the fork's builds are described in docs/fork.md.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

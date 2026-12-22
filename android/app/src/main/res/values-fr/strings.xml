@@ -6680,6 +6680,11 @@
     <string name="settingsProjectsGroupNameDescription">Votre projet garde sa clé %1$s et son historique. Chaque dépôt garde son propre nom.</string>
     <string name="settingsProjectsIntro">Ajoutez un projet ici ou demandez-le à votre second, et ouvrez-en un pour changer son fonctionnement. Une ligne indique seulement ce qui diffère d’un nouveau projet, qui est proposé en demandes de tirage là où il est hébergé, attend votre accord avant de fusionner, prend le soin Par défaut et s’exécute sur un ordinateur choisi automatiquement.</string>
     <string name="settingsProjectsLabel">Projets</string>
+    <string name="settingsProjectsMergeMethod">Méthode de fusion</string>
+    <string name="settingsProjectsMergeMethodMerge">Commit de fusion</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">Les demandes de tirage et les lots sont fusionnés avec un commit de fusion qui garde chaque commit, là où le projet le permet.</string>
+    <string name="settingsProjectsMergeMethodSquash">Fusion écrasée (squash)</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">Une demande de tirage est fusionnée en un seul commit écrasé là où le projet le permet.</string>
     <string name="settingsProjectsMoveChoose">Choisir un projet</string>
     <string name="settingsProjectsMoveConfirm">Déplacer</string>
     <string name="settingsProjectsMoveFailed">Impossible de déplacer ce dépôt.</string>

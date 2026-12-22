@@ -6680,6 +6680,11 @@
     <string name="settingsProjectsGroupNameDescription">Seu projeto mantém a chave %1$s e o histórico. Cada repositório mantém o próprio nome.</string>
     <string name="settingsProjectsIntro">Adicione um projeto aqui ou peça ao seu imediato, e abra um para mudar como ele funciona. Uma linha mostra só o que está diferente de um projeto novo, que é oferecido como solicitações de pull onde fica, espera sua palavra antes de mesclar, usa o cuidado Padrão e roda em um computador escolhido automaticamente.</string>
     <string name="settingsProjectsLabel">Projetos</string>
+    <string name="settingsProjectsMergeMethod">Método de mesclagem</string>
+    <string name="settingsProjectsMergeMethodMerge">Commit de mesclagem</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">Solicitações de pull e lotes são mesclados com um commit de mesclagem que mantém cada commit, onde o projeto permite.</string>
+    <string name="settingsProjectsMergeMethodSquash">Mesclagem por squash</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">Uma solicitação de pull é mesclada como um único commit combinado onde o projeto permite.</string>
     <string name="settingsProjectsMoveChoose">Escolha um projeto</string>
     <string name="settingsProjectsMoveConfirm">Mover</string>
     <string name="settingsProjectsMoveFailed">Não foi possível mover este repositório.</string>

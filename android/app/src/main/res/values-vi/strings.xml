@@ -6254,6 +6254,11 @@
     <string name="settingsProjectsGroupNameDescription">Dự án của bạn vẫn giữ mã %1$s và lịch sử của nó. Mỗi kho lưu trữ giữ nguyên tên riêng.</string>
     <string name="settingsProjectsIntro">Thêm dự án tại đây hoặc nhờ thuyền phó, và mở một dự án để chỉnh cách vận hành. Mỗi dòng chỉ nêu những điểm khác với dự án mới: mặc định dự án mới được đề xuất dưới dạng pull request tại nơi lưu trữ, chờ bạn đồng ý trước khi gộp, dùng Độ kỹ lưỡng Mặc định và chạy trên máy tính được chọn tự động.</string>
     <string name="settingsProjectsLabel">Dự án</string>
+    <string name="settingsProjectsMergeMethod">Cách gộp</string>
+    <string name="settingsProjectsMergeMethodMerge">Commit gộp</string>
+    <string name="settingsProjectsMergeMethodMergeDescription">Pull request và lô được gộp bằng một commit gộp, giữ nguyên từng commit, khi dự án cho phép.</string>
+    <string name="settingsProjectsMergeMethodSquash">Gộp kiểu squash</string>
+    <string name="settingsProjectsMergeMethodSquashDescription">Pull request được gộp thành một commit duy nhất kiểu squash khi dự án cho phép.</string>
     <string name="settingsProjectsMoveChoose">Chọn một dự án</string>
     <string name="settingsProjectsMoveConfirm">Di chuyển</string>
     <string name="settingsProjectsMoveFailed">Không thể di chuyển kho lưu trữ này.</string>

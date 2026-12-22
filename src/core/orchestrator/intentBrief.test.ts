@@ -550,6 +550,7 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
       head: "fedcba9876543210fedcba9876543210fedcba98",
       lines: { added: 2933, deleted: 0 },
       findings: [],
+      blocking: 0,
     };
     const grown = { ...facts, history: [roundOne], changeLines: { added: 4621, deleted: 0 } };
     const codeRound = renderReviewBrief(intent, "direct-pr", grown);

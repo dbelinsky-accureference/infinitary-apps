@@ -1,7 +1,7 @@
 import { keepsCommits, type MergeWays, mergeWayFor } from "@shared/batches";
 import { describe, expect, it } from "vitest";
-import type { ForgeRuleset } from "./forge";
-import { waysUnderRules } from "./mergeWays";
+import { type ForgeChange, ForgeError, type ForgeRuleset } from "./forge";
+import { changeMergeWay, preferredMethodWords, waysUnderRules, wayToSend } from "./mergeWays";
 
 // Intent: the captain's approved plan for batches of their own, piece 1: "the merge-way
 // choice from host facts". A batch keeps one commit for each change, so the merges a
@@ -66,5 +66,47 @@ describe("the merges a project allows under its default branch's rules", () => {
     ]);
     expect(keepsCommits(ways)).toBe(false);
     expect(mergeWayFor(ways, 2)).toBeUndefined();
+  });
+});
+
+// docs/forge.md, "A project's merge method".
+describe("the merge one change takes, from the project's merge method", () => {
+  it("squashes first for a project that squashes, as before", () => {
+    expect(changeMergeWay(EVERY_WAY, "squash")).toBe("squash");
+    expect(changeMergeWay({ squash: false, rebase: true, merge: true }, "squash")).toBe("rebase");
+    expect(changeMergeWay({ squash: false, rebase: false, merge: true }, "squash")).toBe("merge");
+  });
+
+  it("takes a merge commit first for a project that merges with merge commits, then a squash, then a rebase", () => {
+    expect(changeMergeWay(EVERY_WAY, "merge")).toBe("merge");
+    expect(changeMergeWay({ squash: true, rebase: true, merge: false }, "merge")).toBe("squash");
+    expect(changeMergeWay({ squash: false, rebase: true, merge: false }, "merge")).toBe("rebase");
+    expect(changeMergeWay({ squash: false, rebase: false, merge: false }, "merge")).toBeUndefined();
+  });
+
+  it("picks the way the project's method prefers from the ways read, and refuses when none is allowed", async () => {
+    const change: ForgeChange = { number: 7, url: null, branch: "b", headSha: "a1" };
+    const forge = (ways: MergeWays) => ({
+      mergeWays: async () => ways,
+      place: "GitHub",
+      label: () => "#7",
+    });
+    await expect(wayToSend(forge(EVERY_WAY), change, "merge")).resolves.toBe("merge");
+    await expect(wayToSend(forge(EVERY_WAY), change, "squash")).resolves.toBe("squash");
+    await expect(
+      wayToSend(forge({ squash: false, rebase: false, merge: false }), change, "merge"),
+    ).rejects.toBeInstanceOf(ForgeError);
+  });
+
+  it("tells a merge-commit project its change merged another way only when it did", () => {
+    expect(preferredMethodWords("merge", "squash")).toBe(
+      "It merged as a squash: the project allows no merge commit.",
+    );
+    expect(preferredMethodWords("merge", "rebase")).toBe(
+      "It merged as a rebase merge: the project allows no merge commit.",
+    );
+    expect(preferredMethodWords("merge", "merge")).toBeUndefined();
+    expect(preferredMethodWords("squash", "rebase")).toBeUndefined();
+    expect(preferredMethodWords("merge", undefined)).toBeUndefined();
   });
 });

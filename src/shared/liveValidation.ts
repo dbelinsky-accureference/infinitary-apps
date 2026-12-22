@@ -175,6 +175,8 @@ export const validationReviewSchema = z.object({
   code: z.enum(["clear", "findings", "blocked"]),
   /** The findings the code judgment rests on (INF-1875): the verdict is this record, never a line of the report. */
   findings: z.array(reviewFindingSchema).max(100).optional(),
+  /** The reviewer's account of `findings` for the pull request's Review log, written to be published. */
+  published: words.optional(),
   /** The reviewer's risk of merging the change as it stands, recorded beside the checks and never a hold. */
   risk: z.object({ level: reviewRiskSchema, why: words }).optional(),
   coverage: z.enum(["complete", "missing"]),

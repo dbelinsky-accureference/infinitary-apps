@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "c5407f7e771166e3"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "b425bbbcb5d5f7b2"
   "#settings-from-a-projects-files":
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
@@ -85,7 +85,7 @@ Một máy chủ Data Center không tự giữ nhật ký kiểm tra, lần ch�
 Các dự án Bitbucket của bạn được liệt kê từ những workspace bạn thuộc về; khi có nhiều, một số có thể chưa được kiểm tra, và danh sách sẽ cho biết điều đó.
 Các thay đổi của một dự án Bitbucket được đề xuất dưới dạng pull request, như trên GitHub và GitLab; một dự án bạn đã thêm trước đây cũng hoạt động như vậy từ tác vụ tiếp theo của nó.
 Phần mô tả của một pull request Bitbucket mang bản mô tả dưới dạng văn bản, còn các ảnh của nó ở lại trên thẻ.
-Một dự án Bitbucket cũng có thể chọn pull request theo lô, và việc gộp của nó tuân theo các chiến lược gộp và hàng chờ gộp mà nhánh chính của nó có trên bitbucket.org.
+Một dự án Bitbucket cũng có thể chọn pull request theo lô, và việc gộp của nó tuân theo các chiến lược gộp và hàng chờ gộp mà nhánh đích được gộp vào có trên bitbucket.org.
 Trên một dự án Bitbucket, thủy thủ đoàn của bạn cũng có thể đọc các pipeline của dự án và nhật ký của một bước, đặt một tệp phát hành vào mục Downloads của nó, và được đánh thức khi có bình luận mới trên pull request của nó, như trên GitHub và GitLab; Bitbucket không cho tải xuống các artifact của một pipeline.
 Đăng nhập của bạn ở lại trên máy tính này.
 
@@ -236,6 +236,12 @@ Tắt nó đi, và công việc vượt qua các kiểm tra có thể được g
 **Gộp cần được rà soát** tự bật khi các quy tắc của dự án, hoặc pull request đầu tiên của dự án, cho thấy việc gộp phải chờ một người rà soát, và bạn có thể tự bật hoặc tắt nó.
 Khi tùy chọn này bật, mỗi pull request được mở dưới dạng bản nháp, và **Gửi đi rà soát** trên thẻ gộp của nó đánh dấu pull request là sẵn sàng để rà soát.
 Nơi máy chủ dự án từ chối bản nháp, pull request sẽ không mở cho đến khi bạn tắt tùy chọn này.
+
+**Cách gộp** quyết định pull request của một dự án trên GitHub, GitLab hoặc Bitbucket được gộp theo kiểu nào.
+**Gộp kiểu squash**, lựa chọn mặc định, gộp một pull request thành một commit đã squash khi dự án cho phép, và nếu không thì gộp kiểu rebase hoặc bằng commit gộp.
+**Commit gộp** gộp một pull request bằng một commit gộp giữ nguyên từng commit của nó khi dự án cho phép; nếu không thì gộp kiểu squash hoặc kiểu rebase, và thủy thủ đoàn được báo là kiểu nào.
+Một lô giữ commit của từng thay đổi trong cả hai trường hợp: nó được gộp kiểu rebase hoặc bằng commit gộp, với **Commit gộp** thì commit gộp trước, và một lô chỉ có một thay đổi có thể được gộp kiểu squash; khi dự án không cho phép kiểu nào trong số này, lô sẽ chờ.
+Một lần gộp bỏ qua các quy tắc của nhánh trong dự án GitHub gửi đúng cách gộp đã chọn, và bị từ chối khi kho lưu trữ hoặc các quy tắc của nó không cho phép lần gộp như vậy.
 
 **Thẻ quyết định** quyết định ai trả lời các thẻ quyết định của thủy thủ trong kho lưu trữ này.
 **Hỏi tôi**, lựa chọn mặc định, chờ bạn trên mọi thẻ.

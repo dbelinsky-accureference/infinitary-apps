@@ -55,9 +55,9 @@ import { BitbucketWorkflows } from "./workflows";
  * account (`./signIn.ts`). A proposed change is a pull request onto the
  * main branch, named `#N`; its checks are the build statuses on the
  * change's head, which every check service posts there, Bitbucket
- * Pipelines included; putting it in is Bitbucket's squash merge, or for
- * a batch of several its rebase merge or a merge commit, as the main
- * branch's merge strategies allow (`mergeWays`).
+ * Pipelines included; putting it in is the merge the project's merge
+ * method and the batch pick among those the destination branch's merge
+ * strategies allow (`mergeWays`): a squash, a rebase merge or a merge commit.
  *
  * Bitbucket's merge takes no version, so the app reads the branch just
  * before the merge and sends nothing if it moved; after the merge it reads
@@ -425,18 +425,19 @@ export class BitbucketForge implements Forge {
   }
 
   /**
-   * The merges the main branch allows, from its own merge strategies:
-   * a squash, a rebase merge (`rebase_merge`, which keeps each commit) or a
-   * merge commit. The fast-forward strategies are none of them, so a branch
-   * that allows only those allows no merge the app sends.
+   * The merges `into` allows, else the main branch, from its own merge
+   * strategies: a squash, a rebase merge (`rebase_merge`, which keeps each
+   * commit) or a merge commit. The fast-forward strategies are none of
+   * them, so a branch that allows only those allows no merge the app sends.
    */
-  async mergeWays(): Promise<MergeWays> {
-    const branch = await this.defaultBranch();
+  async mergeWays(into?: string): Promise<MergeWays> {
+    const branch = into ?? (await this.defaultBranch());
     const read = await this.read<{ merge_strategies?: unknown } | null>(
       `${this.repositoryPath()}/refs/branches/${encodeURIComponent(branch)}?fields=merge_strategies`,
     );
     const strategies = read?.merge_strategies;
-    if (!Array.isArray(strategies)) throw unreadableError(this.place, "the main branch's merges");
+    if (!Array.isArray(strategies))
+      throw unreadableError(this.place, `the ${into ?? "main"} branch's merges`);
     return {
       squash: strategies.includes(MERGE_STRATEGY.squash),
       rebase: strategies.includes(MERGE_STRATEGY.rebase),

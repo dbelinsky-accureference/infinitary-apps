@@ -12,6 +12,7 @@ import {
   presentationHtmlText as html,
   presentationMarkdownText as md,
   presentationCommandMarkdown,
+  presentationFold,
 } from "./presentationText";
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentUrl } from "./providers/gitlab/attachments";
@@ -97,13 +98,7 @@ export function tieredPresentationMarkdown(
       ].join("\n\n");
     })
     .join("\n\n");
-  // Bitbucket shows Markdown but no HTML, so its folds are plain sections.
-  const fold = (title: string, body: string) =>
-    !body
-      ? ""
-      : host === "bitbucket"
-        ? `### ${title}\n\n${body}`
-        : `<details>\n<summary>${title}</summary>\n\n${body}\n\n</details>`;
+  const fold = (title: string, body: string) => presentationFold(host, title, body);
   const actions = story.requiredActions
     .map((action) =>
       [

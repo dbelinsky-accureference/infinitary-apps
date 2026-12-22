@@ -20,6 +20,7 @@ import { tieredPresentationCardBody, tieredPresentationMarkdown } from "./presen
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentName, gitlabAttachmentUrl } from "./providers/gitlab/attachments";
 import type { RecordSectionLookup } from "./recordSections";
+import { besideReviewLog, withoutReviewLog } from "./reviewLog";
 import { storyLineBounds } from "./storyLines";
 
 export {
@@ -437,13 +438,15 @@ export function storyAlone(text: string, taskId: string, written: WrittenStories
 /**
  * INF-1365: the squash summary when the captain's words pass the saved story - the description's
  * own words around this task's story, never the story itself, whose evidence may be older than
- * the version merging. A description whose story cannot be found is kept as it is.
+ * the version merging, nor its Review log. A description whose story cannot be found keeps all
+ * of its words but the Review log.
  */
 export function messageWithoutPresentation(
   body: string,
   taskId: string,
   written: WrittenStories,
 ): string {
+  body = withoutReviewLog(body);
   const around = presentationAround(body, taskId, written);
   if (!around) return presentationLines(body).trim();
   return [around.above.trim(), around.below.trim()].filter(Boolean).join("\n\n");
@@ -471,7 +474,8 @@ const aroundWords = ({ above, below }: { above: string; below: string }) =>
 
 /**
  * INF-497: change one exact passage of the words around the story, in place.
- * The story's own region never moves or changes. A passage someone changed
+ * The story's own region never moves or changes, and the Review log is not
+ * among those words: it stays below them. A passage someone changed
  * since the crewmate read it is no longer there, so nothing is sent and the
  * answer quotes the words as they are now. On GitLab no line of the new words
  * starts a quick action (`/merge`, `/close`): only the captain's click merges.
@@ -483,7 +487,18 @@ export function replaceAroundPresentation(
   quickActions: boolean,
   written: WrittenStories,
 ): string {
-  body = presentationLines(body);
+  return besideReviewLog(presentationLines(body), (words) =>
+    replaceAround(words, around, taskId, quickActions, written),
+  );
+}
+
+function replaceAround(
+  body: string,
+  around: StoryAround,
+  taskId: string,
+  quickActions: boolean,
+  written: WrittenStories,
+): string {
   const bounds = presentationBounds(body, taskId, written);
   if (!bounds)
     throw new PresentationAroundError(

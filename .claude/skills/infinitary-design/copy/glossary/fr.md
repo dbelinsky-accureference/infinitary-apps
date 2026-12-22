@@ -169,7 +169,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | reach (another computer) | joindre | "Impossible de joindre {host}", "joint sur ce réseau"; never "atteindre". |
 | reading (of the allowance) | lecture | "la dernière lecture n’est plus à jour", "aucune lecture de l’allocation". |
 | Reasoning | Raisonnement | |
-| rebase merges, merge commits (the host's settings) | fusion par rebasage (rebase), commits de fusion | Named only as the settings where the project lives, with "rebase" beside it because that settings page is in English; the app's own action stays "mettre à jour". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | fusion par rebasage (rebase), commits de fusion | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice, with "rebase" beside it because that settings page is in English; the app's own action stays "mettre à jour". |
 | rebase, conflict (never said) | mettre à jour, ne s’accorde pas avec | "elle ne s’accorde pas avec un travail plus récent du projet". |
 | relay (Infinitary's push relay) | relais d’Infinitary | It passes sealed notifications and notes it cannot read; a sealed note is "note scellée". |
 | released (closed through an outside process) | publiée | "Publiée en dehors de cette tâche". |
@@ -199,6 +199,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | sign in / sign in again | se connecter / se reconnecter | |
 | sign-in | connexion | "votre connexion GitHub", "la connexion {place} de l’app". |
 | spending budget (a pay-per-use account's own amount per day, week or month) | budget de dépenses | "Budget" alone on the button, the row and the task's facts; the crew "répartit son travail" (paces) according to it. |
+| squash merges (the host's settings) | fusions écrasées (squash) | Named only as the setting where the project lives and the app's Merge method choice, with "squash" beside it because that settings page is in English. |
 | standing reply (your words kept on a task, which pass its holds) | réponse permanente | Feminine. |
 | start | démarrer | "Démarrée", "Démarrer un nouveau projet". |
 | starter | amorce | A sentence start the person finishes ("appuyez sur une amorce"). |

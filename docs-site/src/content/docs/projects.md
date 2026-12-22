@@ -58,7 +58,7 @@ A Data Center server keeps no check logs, runs or release files of its own: its 
 Your Bitbucket projects are listed from the workspaces you belong to; with many, some may not be checked, and the list says so.
 A Bitbucket project's changes are offered as pull requests, as on GitHub and GitLab; a project you added before this works the same way from its next task.
 A Bitbucket pull request's description carries the story as text, and its pictures stay on the card.
-A Bitbucket project can also choose batched pull requests, and its merges follow the strategies and merge queue its main branch has on bitbucket.org.
+A Bitbucket project can also choose batched pull requests, and its merges follow the strategies and merge queue the branch they merge into has on bitbucket.org.
 On a Bitbucket project your crew can also read the project's pipelines and a step's log, put a release file in its Downloads, and wake on new comments on its pull request, as on GitHub and GitLab; Bitbucket offers no download of a pipeline's artifacts.
 Your sign-in stays on this computer.
 
@@ -209,6 +209,12 @@ Turn it off, and work that passes the checks may merge without asking you.
 **Merges need a review** turns on by itself when the project's rules, or its first pull request, show that a merge waits for a person's review, and you can turn it on or off yourself.
 While it is on, each pull request opens as a draft, and **Send for review** on its merge card marks it ready for review.
 Where the project's host refuses drafts, the pull request does not open until you turn this off.
+
+**Merge method** decides which merge a project's pull requests take on GitHub, GitLab or Bitbucket.
+**Squash**, the default, merges a pull request as one squashed commit where the project allows it, and otherwise as a rebase merge or a merge commit.
+**Merge commit** merges a pull request with a merge commit, which keeps each of its commits, where the project allows one; otherwise it merges as a squash or a rebase merge, and the crew is told which.
+A batch keeps each change's commit either way: it merges as a rebase merge or with a merge commit, a merge commit first under **Merge commit**, and a batch of one change may merge as a squash; where the project allows none of these, the batch waits.
+A merge that skips a GitHub project's branch rules sends exactly the chosen method, and is refused where the repository or its rules allow no such merge.
 
 **Decision cards** decides who answers a crewmate's decision cards in this repository.
 **Ask me**, the default, waits for you on every card.

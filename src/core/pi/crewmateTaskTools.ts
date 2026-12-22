@@ -403,6 +403,12 @@ export function reportToolFor(mode?: AppToolWordsMode) {
           },
         ),
       ),
+      review_answer: Type.Optional(
+        Type.String({
+          description:
+            "Your answer to a review's findings as the pull request's Review log publishes it; public-writing rules apply (write for a stranger). The report itself stays private.",
+        }),
+      ),
       needs_firstmate: Type.Optional(
         Type.String({
           description:
@@ -497,6 +503,7 @@ export function reportToolFor(mode?: AppToolWordsMode) {
               ...(params.captain_words_from !== undefined
                 ? { captainWordsFrom: params.captain_words_from }
                 : {}),
+              ...(params.review_answer !== undefined ? { reviewAnswer: params.review_answer } : {}),
               ...(params.result !== undefined
                 ? { result: params.result as Record<string, unknown> }
                 : {}),

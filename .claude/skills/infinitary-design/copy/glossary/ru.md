@@ -200,7 +200,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Quick answer (a card's mark) | Быстрый ответ | The chip on a quick answer's card. |
 | rail | колонка | The side column; kept apart from "панель". |
 | Reasoning | Рассуждения | |
-| rebase merges, merge commits (the host's settings) | слияния с перебазированием, коммиты слияния | Named only as the settings where the project lives; the app's own action stays "обновить". |
+| rebase merges, merge commits (the host's settings, the Merge method choice) | слияния с перебазированием, коммиты слияния | Named only as the settings where the project lives and, for a merge commit, the app's Merge method choice; the app's own action stays "обновить". |
 | record (a Usage record) | запись | Kept apart from a task's "журнал". |
 | relay (Infinitary's push relay) | ретранслятор Infinitary | Masculine; it passes sealed notifications and notes it cannot read; a sealed note is "запечатанное сообщение". |
 | remote access | удалённый доступ | What `disableRemoteAccess` turns off: every connection from or to another device. |
@@ -230,6 +230,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | sign-in / sign in | вход / войти | "войти снова". |
 | skills (an agent's) | навыки | |
 | spending budget (a pay-per-use account's own amount per day, week or month) | бюджет расходов | «Бюджет» alone on the button, the row and the task's facts; the menu item says «Бюджет расходов» and the command «Задать бюджет расходов»; the crew «распределяет работу» (paces) within it. Kept apart from «лимит» (a plan's allowance). |
+| squash merges (the host's settings) | слияния со сжатием | Named only as the setting where the project lives and the app's Merge method choice. |
 | standing reply (your words kept on a task, which pass its holds) | постоянный ответ | |
 | start | запустить | |
 | starter | заготовка | A button that begins a sentence in the message box. |

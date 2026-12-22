@@ -8,8 +8,9 @@ import {
   reviewHandoffDataSchema,
   roundLinesSchema,
 } from "@shared/provenance";
-import { renderFinding } from "@shared/rigor";
+import { findingsBlock, renderFinding } from "@shared/rigor";
 import { roundLinesWords } from "@shared/vocabulary";
+import type { ReviewLogRound } from "../forge/reviewLog";
 import { withoutFirstmateHint } from "../overflow";
 import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -30,10 +31,16 @@ export type ReviewHistoryEntry =
       review: string;
       verdict: string;
       head?: string;
+      /** The branch whose checkout the round read; absent from a verdict saved before rounds named it. */
+      branch?: string;
       /** The change's lines at `head`, read with the review's assignment; absent when unread. */
       lines?: RoundLines;
       /** The round's typed findings, one line each. */
       findings: string[];
+      /** How many of `findings` block (`findingsBlock`), the rest being nits; absent when the record kept no typed findings for the round. */
+      blocking?: number;
+      /** The reviewer's account of the findings written for the pull request's Review log. */
+      published?: string;
     }
   | {
       kind: "answer";
@@ -48,7 +55,16 @@ export type ReviewHistoryEntry =
     }
   | { kind: "reply"; at: number; card: string; title?: string; words: string }
   /** The builder's answer to a round's findings, as the host returned it to the reviewer. */
-  | { kind: "response"; at: number; builder: string; words: string }
+  | {
+      kind: "response";
+      at: number;
+      /** The review task's key or id, whose newest round before it this answers. */
+      review: string;
+      builder: string;
+      words: string;
+      /** The builder's answer as it wrote it for the pull request's Review log. */
+      published?: string;
+    }
   | {
       kind: "permission";
       at: number;
@@ -120,6 +136,7 @@ export function reviewHistory(
     for (const event of verdicts) {
       if (event.data?.reviewTaskId !== review.id) continue;
       const head = event.data?.reviewSha;
+      const branch = event.data?.reviewBranch;
       const record = typed.findLast(
         (item) =>
           item.reviewer === review.id &&
@@ -127,14 +144,20 @@ export function reviewHistory(
           item.at <= event.at,
       );
       const lines = roundLinesSchema.safeParse(event.data?.reviewLines);
+      const findings = record && (record.findings ?? []);
       entries.push({
         kind: "round",
         at: event.at,
         review: review.key || review.id,
         verdict: event.data?.reviewVerdict as string,
         ...(typeof head === "string" ? { head } : {}),
+        ...(typeof branch === "string" ? { branch } : {}),
         ...(lines.success ? { lines: lines.data } : {}),
-        findings: (record?.findings ?? []).map(renderFinding),
+        findings: findings?.map(renderFinding) ?? [],
+        ...(findings
+          ? { blocking: findings.filter((finding) => findingsBlock([finding])).length }
+          : {}),
+        ...(record?.published ? { published: record.published } : {}),
       });
     }
   }
@@ -247,7 +270,16 @@ function builderAnswer(
       ? savedAnswer(event.text, handoff)
       : undefined);
   const words = span ? event.text.slice(span.from, span.to).trim() : "";
-  return words ? { kind: "response", at: event.at, builder: handoff.from, words } : undefined;
+  return words
+    ? {
+        kind: "response",
+        at: event.at,
+        review: review.key || review.id,
+        builder: handoff.from,
+        words,
+        ...(handoff.published ? { published: handoff.published } : {}),
+      }
+    : undefined;
 }
 
 function savedAnswer(
@@ -264,6 +296,39 @@ function savedAnswer(
       : "\nRead the builder's changed head",
   );
   return to >= lead.length ? { from: lead.length, to } : undefined;
+}
+
+/**
+ * The rounds a pull request's Review log shows, oldest first, those `shown`
+ * takes by the version and branch each read: each round's counts and the
+ * reviewer's words written for the log, with the builder's newest answer the
+ * host returned to its review after it. No other word of the history is
+ * published.
+ */
+export function reviewLogRounds(
+  entries: readonly ReviewHistoryEntry[],
+  shown: (round: { head?: string; branch?: string }) => boolean = () => true,
+): ReviewLogRound[] {
+  const rounds: { round: ReviewLogRound; read: { head?: string; branch?: string } }[] = [];
+  const newest = new Map<string, ReviewLogRound>();
+  for (const entry of entries) {
+    if (entry.kind === "round") {
+      const round: ReviewLogRound = {
+        review: entry.review,
+        verdict: entry.verdict,
+        ...(entry.blocking !== undefined
+          ? { counts: { blocking: entry.blocking, nits: entry.findings.length - entry.blocking } }
+          : {}),
+        ...(entry.published ? { findings: entry.published } : {}),
+      };
+      rounds.push({ round, read: entry });
+      newest.set(entry.review, round);
+    } else if (entry.kind === "response") {
+      const answered = newest.get(entry.review);
+      if (answered) answered.answer = entry.published ? { published: entry.published } : {};
+    }
+  }
+  return rounds.filter(({ read }) => shown(read)).map(({ round }) => round);
 }
 
 /**

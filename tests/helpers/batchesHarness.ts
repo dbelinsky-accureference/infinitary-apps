@@ -15,6 +15,7 @@ import type {
 } from "../../src/core/forge";
 import {
   ForgeError,
+  ForgeMergeCommitRefused,
   ForgeMergeUnconfirmed,
   ForgeWriteError,
   presentationBodyLimit,
@@ -137,6 +138,8 @@ function standInHost(ways: MergeWays) {
     notes: [] as { number: number; note: string }[],
     /** The host's own words for refusing the next merges. */
     refusal: undefined as string | undefined,
+    /** The host's own words for refusing a merge commit by a rule the app could not read. */
+    mergeCommitRefusal: undefined as string | undefined,
     /** The default branch has GitHub's merge queue: a merge request is taken into it, never merged at once. */
     mergeQueue: false,
     /** The pull requests that queue holds now. */
@@ -346,6 +349,8 @@ function standInHost(ways: MergeWays) {
         ...(change.squashMessage ? { body: change.squashMessage } : {}),
       });
       if (host.refusal) throw new ForgeError("refused", host.refusal);
+      if (host.mergeCommitRefusal && way === "merge")
+        throw new ForgeMergeCommitRefused(host.mergeCommitRefusal);
       const unconfirmed = host.unconfirmNext;
       if (unconfirmed) {
         host.unconfirmNext = undefined;
