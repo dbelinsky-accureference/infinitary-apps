@@ -212,9 +212,10 @@ export class CrewTurns {
    * The brief's own lane row that a quit or crash put back, while a renewed
    * conversation's reason this turn carries serves the brief whole: its words
    * would go twice. Plain words are spent unsent; a row with pictures, which
-   * only it holds, goes for them alone (`pictures`, under `BRIEF_PICTURES_LINE`),
-   * on this turn when their copies read back. One in this turn's words is left out only when the
-   * turn's rows can compose them again.
+   * only it holds, goes for them alone (`pictures`, under
+   * `BRIEF_PICTURES_LINE`), on this turn once their copies read back. One in
+   * this turn's words is left out only when the turn's rows can compose them
+   * again.
    */
   private briefAgain(
     taskId: string,
@@ -286,7 +287,8 @@ export class CrewTurns {
       this.core.options.inbox.ack([again.id]);
     const briefInTurn = again !== undefined && inboxIds.includes(again.id);
     // The brief's pictures go only once their copies read back; until then its row waits on
-    // the lane in the words it rides alone, as any message whose picture is unavailable does.
+    // the lane under the pictures line instead of the brief's words, as any message whose
+    // picture is unavailable waits (docs/inbox.md).
     const pictured =
       again?.pictures && !this.core.facts.rowPictures(task.id, [again.pictures]).blocked
         ? again.pictures
