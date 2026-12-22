@@ -1182,7 +1182,11 @@ export class CrewTurns {
       !declared?.needsFirstmate &&
       declared?.finished !== true
     ) {
-      void this.commitLiveTurn(task, report || "ongoing work turn", personal);
+      // The commit lands before the boundary's deferred work, such as a
+      // handoff's new conversation, takes the workspace.
+      void this.commitLiveTurn(task, report || "ongoing work turn", personal).then(() =>
+        this.afterTurn(task),
+      );
       return;
     }
     const saved =

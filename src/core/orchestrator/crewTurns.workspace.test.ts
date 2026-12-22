@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   completionBody,
+  endTurn,
   type FakeCrewmate,
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -25,6 +26,7 @@ import {
   syncCardId,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { freshConversation, savedTranscript } from "../../../tests/helpers/freshConversation";
 import { type HomeCopiesWorkspace, homeCopies, recordedCopy } from "../computers/homeCopies";
 import { KnowledgeService } from "../knowledge/knowledgeService";
 import { sha256 } from "../knowledge/sources";
@@ -363,6 +365,49 @@ describe("CrewSupervisor personal workspace (Step 4)", () => {
     expect(h.ops).toHaveLength(1);
     expect(h.live.ended).toContain(taskId);
     expect(crewmate.dispose).toHaveBeenCalled();
+  });
+
+  /**
+   * Fork issue #14, change 2: a crewmate's handoff serves in every mode, and
+   * a handoff is neither a completion nor a report. An ongoing task (the
+   * Lessons runbook's teacher, docs/lessons.md) commits each turn quietly.
+   */
+  it("commits an ongoing turn that handed off, then opens its new conversation with the note, routing nothing", async () => {
+    const NOTE =
+      "Lesson two is next: fractions with unlike denominators, from the plan in lessons/plan.md.";
+    const crewmate = fakeCrewmate({
+      resume: { backend: "pi", sessionFile: savedTranscript("p1") },
+    });
+    const fresh = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: savedTranscript("p2") },
+    });
+    const h = liveSetup(crewmate, { crewmates: [fresh] });
+    let landed = () => {};
+    h.personal.commitTurn.mockImplementationOnce(async (taskId: string, message: string) => {
+      await new Promise<void>((resolve) => {
+        landed = resolve;
+      });
+      h.commits.push({ taskId, message });
+      return { committed: true, sha: "abcdef0123456789", touched: ["lesson-card"], findings: [] };
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Fractions lessons",
+      intent: { goal: "g", userWords: "teach me fractions", kind: "personal-ui" },
+      shape: { ongoing: true },
+    });
+    await tick();
+    expect(await freshConversation(h, taskId)(NOTE)).toMatch(/end your turn/i);
+    await endTurn(crewmate, taskId, "Lesson one is on its card.");
+    await vi.waitFor(() => expect(h.personal.commitTurn).toHaveBeenCalledTimes(1));
+    expect(fresh.promptCalls).toEqual([]);
+
+    landed();
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+    expect(h.commits).toEqual([{ taskId, message: "ongoing work turn" }]);
+    expect(fresh.promptCalls[0]).toContain(NOTE);
+    expect(h.ops).toEqual([]);
+    expect(h.tasks.get(taskId)?.status).toBe("active");
   });
 
   it("keeps the task open and tells the Firstmate when the commit fails, and routes the report once a later one commits", async () => {
