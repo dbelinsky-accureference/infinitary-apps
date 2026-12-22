@@ -12,6 +12,8 @@ import {
   FORGE_AXI_COMMAND,
   TASK_AXI_COMMAND,
 } from "../src/core/axi/appToolRegistry";
+import { appCommandsNote } from "../src/core/axi/appToolSwitch";
+import { appTool, withAppToolWords } from "../src/core/axi/appToolWords";
 import { runTaskAxiCli } from "../src/core/axi/cli";
 import { claudeToolServer } from "../src/core/claude/claudeTaskTools";
 import { renderRigorSection } from "../src/core/orchestrator/intentBrief";
@@ -150,12 +152,20 @@ function promptFor(
   )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}`;
 }
 
+/**
+ * A paragraph of a crew role written for either words mode: it names an app
+ * tool by its placeholder, which the role's read renders in the session's words.
+ */
+const ROLE_PARAGRAPH = `${SUBAGENT} Note each round with {{tool:note_progress}}.\n\n`;
+
 /** The bundled runbooks beside a personal runbook whose crew role is at its byte limit, switched on. */
 function roleBooks(): Runbooks {
   const personal = join(scratchDir("inf-role-budget-"), "runbooks");
   const limit = RUNBOOK_ROLE_MAX_BYTES.crew;
+  // Whole paragraphs, then plain words to the limit, so no placeholder is cut in two.
+  const paragraphs = ROLE_PARAGRAPH.repeat(Math.floor(limit / ROLE_PARAGRAPH.length));
   writeRoleRunbook(personal, "forge", {
-    crew: SUBAGENT.repeat(Math.ceil(limit / SUBAGENT.length)).slice(0, limit),
+    crew: `${paragraphs}${SUBAGENT.repeat(2)}`.slice(0, limit),
   });
   const books = new Runbooks(
     join(__dirname, "../resources/runbooks"),
@@ -468,17 +478,29 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     expect(lineTokens).toBeGreaterThan(0);
     expect(lineTokens).toBeLessThan(600);
 
+    // As a session served commands is opened (crewAppCommands.ts, crewSession.ts): its prompt and
+    // role in command words, and the note for the commands it holds after the prompt.
+    const note = appCommandsNote(CREWMATE_TOOLS) ?? "";
+    for (const line of lines) expect(note).toContain(line);
     const books = roleBooks();
+    const spelled = appTool("note_progress", "commands");
     const commandTokens = (prompt: string) =>
-      Math.ceil((`${prompt}\n${block}`.length + JSON.stringify(readerTools).length) / 4);
-    const rows = RUNTIMES.flatMap((runtime) =>
-      KINDS.flatMap((kind) => [
-        { label: label(runtime, kind), tokens: commandTokens(promptFor(runtime, kind)) },
-        {
-          label: `${label(runtime, kind)} role at its byte limit`,
-          tokens: commandTokens(promptFor(runtime, kind, roleServed(books, runtime, kind))),
-        },
-      ]),
+      Math.ceil((`${prompt}\n\n${note}`.length + JSON.stringify(readerTools).length) / 4);
+    const rows = withAppToolWords("commands", () =>
+      RUNTIMES.flatMap((runtime) =>
+        KINDS.flatMap((kind) => {
+          const served = roleServed(books, runtime, kind);
+          expect(served.role).toContain(spelled);
+          expect(served.role).not.toContain("{{tool:");
+          return [
+            { label: label(runtime, kind), tokens: commandTokens(promptFor(runtime, kind)) },
+            {
+              label: `${label(runtime, kind)} role at its byte limit`,
+              tokens: commandTokens(promptFor(runtime, kind, served)),
+            },
+          ];
+        }),
+      ),
     );
     const over = rows.filter((row) => row.tokens > CREWMATE_BUDGET);
     expect(over).toEqual([]);
