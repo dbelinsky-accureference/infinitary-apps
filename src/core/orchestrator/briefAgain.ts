@@ -1,6 +1,6 @@
 import type { InboxRow } from "../storage/inboxStore";
 import type { CrewCore } from "./crewCore";
-import { BRIEF_PICTURES_LINE, oneRequestOfRows, type TypedWake } from "./wakes";
+import { BRIEF_PICTURES_LINE, leadingFirst, oneRequestOfRows, type TypedWake } from "./wakes";
 
 /**
  * A turn's lane with the brief's own row placed, when a quit or crash put that row back and a
@@ -30,9 +30,14 @@ export function placeBriefAgain(
   }
   if (pictured && !inTurn) core.options.inbox.markDelivered([pictured.id]);
   const others = rows?.filter((row) => row.id !== again?.id);
-  // They ride first and count against one model request's pictures with the turn's other
-  // rows: the rows past them wait, whole, for the next turn (`oneRequestOfRows`).
-  const turnRows = pictured ? oneRequestOfRows([pictured, ...(others ?? [])]) : others;
+  // In the order the turn reads them (`leadingFirst`), so the cut for one model request's
+  // pictures here, and one frame of a link's in `CrewTurns.turnInWords`, leave out only rows read
+  // after a renewed conversation's reason, which always rides its first turn. The brief's pictures
+  // ride next and count against that request with the turn's other rows: the rows past them wait,
+  // whole, for the next turn (`oneRequestOfRows`).
+  const turnRows = pictured
+    ? oneRequestOfRows(leadingFirst([pictured, ...(others ?? [])]))
+    : others && leadingFirst(others);
   const deferred = (others ?? []).filter((row) => !turnRows?.includes(row)).map((row) => row.id);
   if (deferred.length > 0) core.options.inbox.reparkUndelivered(deferred);
   return {

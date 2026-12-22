@@ -9,7 +9,7 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import type { ModelSession, SessionSpec } from "@core/session/session";
+import type { ControlProfile, ModelSession, SessionSpec } from "@core/session/session";
 import type { Said } from "@shared/i18n/said";
 import { expect, it, vi } from "vitest";
 import {
@@ -31,6 +31,7 @@ import {
 import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
 import { PNG_BASE64, pngImage, solidPng } from "../../../tests/helpers/images";
 import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftModelWorld";
+import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/antigravitySession";
 import { attachmentPath, keepImages } from "../attachments";
 import type { Router } from "../routing/router";
 import { InboxStore } from "../storage/inboxStore";
@@ -51,12 +52,19 @@ const NOTE =
 /** An outage as a provider words it: no refusal, so the retry backs off and spends no attempt. */
 const OUTAGE = "Codex error: An error occurred while processing your request. Please try again.";
 
-async function started(reader = false, extras: SetupExtras = {}, picture = false) {
+async function started(
+  reader = false,
+  extras: SetupExtras = {},
+  picture = false,
+  controlProfile?: ControlProfile,
+) {
   const first = savedTranscript("s1");
-  const crewmate = fakeCrewmate({ resume: { backend: "pi", sessionFile: first } });
+  const profile = controlProfile ? { controlProfile } : {};
+  const crewmate = fakeCrewmate({ resume: { backend: "pi", sessionFile: first }, ...profile });
   const fresh = fakeCrewmate({
     sessionId: "s2",
     resume: { backend: "pi", sessionFile: savedTranscript("s2") },
+    ...profile,
   });
   const env = setup(crewmate, { ...extras, crewmates: [fresh] });
   const intent = intentOf("add the export flag and document it");
@@ -508,11 +516,12 @@ function briefCopy(env: Env, taskId: string): string {
 }
 
 /** The app quits and launches again, as a launch does: the turn the quit cut goes again. */
-async function relaunchAfterQuit(env: Env) {
+async function relaunchAfterQuit(env: Env, controlProfile?: ControlProfile) {
   await env.supervisor.disposeAll();
   const boot = fakeCrewmate({
     sessionId: "s3",
     resume: { backend: "pi", sessionFile: savedTranscript("s3") },
+    ...(controlProfile ? { controlProfile } : {}),
   });
   const inbox = new InboxStore(env.db);
   inbox.resetInFlight();
@@ -542,7 +551,7 @@ async function handedOffWithBriefWaiting(
   taskId: string,
   relaunch: boolean,
 ) {
-  if (relaunch) return relaunchAfterQuit(env);
+  if (relaunch) return relaunchAfterQuit(env, crewmate.controlProfile);
   crewmate.emit({ type: "turn_failed", taskId, error: OUTAGE });
   await endTurn(crewmate, taskId);
   return { supervisor: env.supervisor, boot: fresh };
@@ -605,14 +614,27 @@ it.each(BRIEF_ROUTES)(
   },
 );
 
-it.each(BRIEF_ROUTES)(
-  "sends the brief's picture beside the restart and a message's four pictures next, whole, after $route",
-  async ({ relaunch }) => {
-    const { env, crewmate, fresh, taskId } = await started(false, {}, true);
-    await freshConversation(env, taskId)(NOTE);
+it.each(
+  BRIEF_ROUTES.flatMap((route) => [
+    { ...route, sent: "before", before: true },
+    { ...route, sent: "after", before: false },
+  ]),
+)(
+  "opens with the brief, the note and the brief's picture, and sends a message's four pictures next, whole, when it was queued $sent the call, after $route",
+  async ({ relaunch, before }) => {
+    // A backend that takes guidance only at its next turn keeps the message on the lane.
+    const { env, crewmate, fresh, taskId } = await started(
+      false,
+      {},
+      true,
+      ANTIGRAVITY_CONTROL_PROFILE,
+    );
     const line = "Match the dialog to these four states.";
     const four = [solidPng(200, 0, 0), solidPng(0, 200, 0), solidPng(0, 0, 200), solidPng(9, 9, 9)];
-    await env.supervisor.steer.steerFromCrewmateTab(taskId, line, { images: four });
+    const send = () => env.supervisor.steer.steerFromCrewmateTab(taskId, line, { images: four });
+    if (before) await send();
+    await freshConversation(env, taskId)(NOTE);
+    if (!before) await send();
     const { supervisor, boot } = await handedOffWithBriefWaiting(
       env,
       crewmate,
@@ -622,15 +644,20 @@ it.each(BRIEF_ROUTES)(
     );
     await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
     const told = boot.promptCalls[0] ?? "";
+    expect(told.split(GOAL)).toHaveLength(2);
     expect(told.split(NOTE)).toHaveLength(2);
     expect(told).toContain(BRIEF_PICTURES_LINE);
     expect(told).not.toContain(line);
     expect(boot.promptImageCalls[0]).toEqual([pngImage]);
     await endTurn(boot, taskId);
     await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(2));
-    expect((boot.promptCalls[1] ?? "").split(line)).toHaveLength(2);
+    const next = boot.promptCalls[1] ?? "";
+    expect(next.split(line)).toHaveLength(2);
+    expect(next).not.toContain(GOAL);
+    expect(next).not.toContain(NOTE);
     expect(boot.promptImageCalls[1]).toEqual(four);
-    expect(boot.promptCalls.join("\n").split(GOAL)).toHaveLength(2);
+    expect(crewmate.steer).not.toHaveBeenCalled();
+    expect(crewmate.promptCalls).toHaveLength(1);
     await supervisor.disposeAll();
   },
 );

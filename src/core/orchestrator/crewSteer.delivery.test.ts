@@ -30,6 +30,7 @@ import {
   sha256,
   through,
 } from "../../../tests/helpers/framedLink";
+import { freshConversation } from "../../../tests/helpers/freshConversation";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
@@ -283,6 +284,58 @@ describe("one delivery from a crewmate's lane", () => {
     }
     for (const n of [1, 2])
       expect(frames.filter((frame) => frame.text.includes(`Note ${n}.`))).toHaveLength(1);
+    await fresh.disposeAll();
+  });
+
+  // Fork issue #14, change 2: the same split on the first prompt of the conversation a handoff
+  // opens. The restart, which the turn reads first, stays in that prompt with the brief and the
+  // note, and the message read last waits for the next one.
+  it("keeps a handoff's restart in the first prompt its new conversation takes when one frame splits it", async () => {
+    const h = await running({ folders: () => undefined, takesResponses: () => true });
+    h.tasks.placement.setDevice(h.taskId, MINI);
+    await askPending(h);
+    h.crewmate.steer.mockRejectedValue(new Error("The turn did not take the steer."));
+    await fillFrame(h);
+    const handoff = "Done: presses one to nine count. Next: the long-press case in meter.ts.";
+    await freshConversation(h, h.taskId)(handoff);
+    await h.supervisor.disposeAll();
+
+    const boot = fakeCrewmate({
+      sessionId: "s2",
+      resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+    });
+    const frames: Frame[] = [];
+    through(boot, framedPlaced(h.taskId, frames));
+    const factory = {
+      backend: "claude" as const,
+      controlProfile: CLAUDE_CONTROL_PROFILE,
+      open: async () => boot,
+    };
+    const fresh = reboot(
+      h,
+      vi.fn(async () => boot),
+      {
+        machines: workComputer(MINI, "Studio Mac mini", {
+          folders: () => ({ work: "/tmp/wt", sessions: "/tmp/sessions" }),
+          factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
+          takesResponses: () => true,
+        }),
+      },
+    );
+    vi.setSystemTime(Date.now() + 3_600_000);
+    await fresh.watch.sweepTaskLane(h.taskId, Date.now());
+    await vi.waitFor(() => expect(frames).toHaveLength(1));
+    expect(frames[0]?.channel).toBe("inf:session:prompt");
+    expect(frames[0]?.text).toContain("you asked for a new conversation");
+    expect(frames[0]?.text.split(handoff)).toHaveLength(2);
+    expect(frames[0]?.text).toContain("make the meter count every press");
+    expect(frames[0]?.text).toContain("Note 1.");
+    expect(frames[0]?.text).not.toContain("Note 2.");
+    boot.finishPrompt();
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+    expect(frames[1]?.text).toContain("Note 2.");
+    expect(frames[1]?.text).not.toContain(handoff);
+    for (const frame of frames) expect(frame.bytes).toBeLessThanOrEqual(CONNECTION_MAX_FRAME_BYTES);
     await fresh.disposeAll();
   });
 
