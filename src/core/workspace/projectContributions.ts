@@ -83,9 +83,10 @@ export class ProjectContributions {
     await this.discover(record.repoId);
     await this.finishChoice(record.repoId);
     const prepared = tasks.get(taskId);
+    const begun = prepared && (prepared.branch || prepared.worktreeDir) ? prepared : undefined;
     if (
       prepared?.delivery?.publicationOrigin !== undefined &&
-      (prepared.branch || prepared.worktreeDir || prepared.delivery.prNumber !== undefined)
+      (begun || prepared.delivery.prNumber !== undefined)
     )
       return undefined;
     const selected = this.options.repos.get(record.repoId);
@@ -98,7 +99,7 @@ export class ProjectContributions {
       "--get",
       "remote.origin.pushurl",
     ]).catch(() => "");
-    if (prepared?.branch || prepared?.worktreeDir) await this.askRoute(selected, prepared);
+    if (begun) await this.askRoute(selected, begun);
     tasks.delivery.recordChangeEvidence(taskId, {
       contribution: route,
       publicationPushOrigin: contributionTransport(route.fork, preferredPush || selected?.origin),

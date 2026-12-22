@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { contributionOriginMatches } from "@shared/contributions";
@@ -26,12 +26,17 @@ import {
   resolveCommit,
   reviewDiffBase,
 } from "./changeReading";
-import { askCopyHooks, type CopyChange, type CopyHooks, recordChange } from "./copyHooks";
+import {
+  askCopyHooks,
+  type CopyChange,
+  type CopyHooks,
+  type CopyRecord,
+  recordChange,
+} from "./copyHooks";
+import { hasFirstCommit, initDefaultRepo } from "./defaultRepo";
 import { forgeAuthRequired } from "./forgeAuth";
 import {
-  APP_GIT_EMAIL,
   APP_GIT_IDENTITY,
-  APP_GIT_NAME,
   git,
   gitFailure,
   inheritWorktreeRemotes,
@@ -485,7 +490,7 @@ export class WorkspaceService {
      * reading compared with another; a read that only shows it skips the fetch.
      */
     fresh = true,
-    task?: { id: string; branch?: string | null; worktreeDir?: string | null },
+    task?: CopyRecord,
   ): Promise<string | null> {
     const working = defaultBranch ? undefined : this.options.workingBranch?.(repoDir)?.trim();
     const refreshes = !defaultBranch && fresh && (task !== undefined || !this.options.copyHooks);
@@ -711,32 +716,14 @@ export class WorkspaceService {
 
   /**
    * Makes the default repository, or finishes one an earlier launch stopped
-   * before its first commit (INF-3307): a `.git` with no commit has nothing a
-   * task's branch can start from. Each step is safe to run again.
+   * before its first commit, once the organization's hooks answered.
    */
   private async createDefaultRepo(dir: string, taskId: string | undefined): Promise<string> {
-    if (existsSync(join(dir, ".git"))) {
-      try {
-        await git(dir, ["rev-parse", "--verify", "HEAD^{commit}"]);
-        return dir;
-      } catch {
-        // No first commit yet: finish making it below.
-      }
-    }
+    if (await hasFirstCommit(dir)) return dir;
     if (taskId) await this.askBeforeChange({ operation: "prepare", taskId });
     else if (this.options.copyHooks)
       throw new Error("The default workspace is made only for the task that needs it.");
-    await mkdir(dir, { recursive: true });
-    await git(dir, ["init", "--initial-branch=main"]);
-    await git(dir, ["config", "user.name", APP_GIT_NAME]);
-    await git(dir, ["config", "user.email", APP_GIT_EMAIL]);
-    await writeFile(
-      join(dir, "README.md"),
-      "# Infinitary workspace\n\nThe app-managed default workspace. Tasks not tied to a registered repo run here, one git worktree per task.\n",
-    );
-    await git(dir, ["add", "-A"]);
-    await git(dir, ["commit", "-m", composedName("initialize default workspace", this.naming())]);
-    return dir;
+    return initDefaultRepo(dir, composedName("initialize default workspace", this.naming()));
   }
 
   /**

@@ -16,6 +16,7 @@ import { readingBatchBases } from "../batches/line";
 import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { readChangeReading } from "../workspace/changeReading";
+import type { CopyRecord } from "../workspace/copyHooks";
 import { readFilesTree } from "../workspace/git";
 
 /** Reads a version's change reading in a folder; null when it cannot be read. */
@@ -47,7 +48,7 @@ export function taskChangeReader(
         defaultBranch?: string,
         batchBases?: readonly string[],
         fresh?: boolean,
-        task?: { id: string; branch?: string | null; worktreeDir?: string | null },
+        task?: CopyRecord,
       ): Promise<string | null>;
       /** The ref a task's own branch is read at for a review (`WorkspaceService.taskReviewBase`). */
       taskReviewBase?(repoDir: string, taskId: string, fetch: boolean): Promise<string | undefined>;

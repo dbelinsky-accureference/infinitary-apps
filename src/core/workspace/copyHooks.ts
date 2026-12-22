@@ -24,16 +24,16 @@ export type CopyChange = {
   cwd?: string | null;
 };
 
+/** The working copy, branch and clone a task record names. */
+export type CopyRecord = {
+  id: string;
+  repoDir?: string | null;
+  branch?: string | null;
+  worktreeDir?: string | null;
+};
+
 /** The change `operation` makes to the working copy, branch and clone a task record names. */
-export const recordChange = (
-  operation: string,
-  record: {
-    id: string;
-    repoDir?: string | null;
-    branch?: string | null;
-    worktreeDir?: string | null;
-  },
-): CopyChange => ({
+export const recordChange = (operation: string, record: CopyRecord): CopyChange => ({
   operation,
   taskId: record.id,
   repoDir: record.repoDir,
