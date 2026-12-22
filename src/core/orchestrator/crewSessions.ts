@@ -779,8 +779,8 @@ export class CrewSessions {
     // A handoff's new conversation, whichever open serves it (a switch of
     // model included), opens only once the workspace commits of the turns
     // before it land, so its edits never enter them.
-    const asked = this.core.options.tasks.get(taskId);
-    if (asked && (restart ?? this.waitingRestart(asked))?.changed === "handoff")
+    const handing = this.core.options.tasks.get(taskId);
+    if (handing && (restart ?? this.waitingRestart(handing))?.changed === "handoff")
       await this.core.turns.landed(taskId);
     const record = this.core.options.tasks.get(taskId);
     if (!record) throw new Error(`Unknown task "${taskId}".`);
