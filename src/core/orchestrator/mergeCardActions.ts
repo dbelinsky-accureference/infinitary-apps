@@ -366,9 +366,7 @@ export class MergeCardActions {
             offered && offered !== assigned.head
               ? `, newer than ${offered.slice(0, 7)} on the merge card`
               : ""
-          }${assigned.uncommitted ? "; edits not yet committed are not in it" : ""}${
-            queued ? "; it waits in line and starts by itself once it can" : ""
-          }`,
+          }${assigned.uncommitted ? "; edits not yet committed are not in it" : ""}`,
           { news: true, data: { reviewTaskId: reviewId } },
         );
       this.toldBuilder(

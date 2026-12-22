@@ -41,12 +41,12 @@ export const AUTOMATIC_CREW_LIMIT: CrewLimit = { builders: "automatic", reviews:
 
 const GIB = 1024 ** 3;
 /**
- * Memory set aside per crewmate that is not a review. Its app, session and
- * heavy runs hold a few GB on average, but one build with its tests can peak
- * past 8 GB, and several crewmates build at once.
+ * Memory set aside per crewmate that is not a review: its session and heavy
+ * runs average under 2 GB, but one heavy run can peak past 8 GB, and several
+ * crewmates build at once.
  */
 const GIB_PER_BUILDER = 16;
-/** Memory set aside per review, which reads more than it builds. */
+/** Memory set aside per review, which runs on top of the crewmates above. */
 const GIB_PER_REVIEW = 32;
 const BUILDERS_FLOOR = 2;
 const REVIEWS_FLOOR = 1;

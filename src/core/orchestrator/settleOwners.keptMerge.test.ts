@@ -1234,7 +1234,7 @@ describe("CrewSupervisor", () => {
           .map((event) => event.text);
       await vi.waitFor(() =>
         expect(notes()).toContain(
-          `the app opened review ${review()?.key} of version ${APPROVED.slice(0, 7)}; it waits in line and starts by itself once it can`,
+          `the app opened review ${review()?.key} of version ${APPROVED.slice(0, 7)}`,
         ),
       );
       expect(notes().some((text) => text.startsWith("the app started review"))).toBe(false);

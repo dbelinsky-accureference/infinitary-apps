@@ -407,6 +407,48 @@ describe("a limit on running crewmates", () => {
     });
   });
 
+  it.each([
+    { where: "another computer's own memory", device: "mini", home: 128 * GIB, there: 16 * GIB },
+    {
+      where: "this computer's memory for another user on it",
+      device: "other-user",
+      home: 16 * GIB,
+      there: undefined,
+    },
+  ])("fits Automatic to $where", async ({ device, home, there }) => {
+    const h = setup(fakeCrewmate(), {
+      crewLimit: () => AUTOMATIC_CREW_LIMIT,
+      memoryOf: (deviceId) => (deviceId === null ? home : there),
+      onThisMac: (deviceId) => deviceId === "other-user",
+      machines: {
+        computers: () => [],
+        accountOf: () => undefined,
+        ready: () => true,
+        nameOf: (id: string) => id,
+      } as unknown as CrewMachines,
+      automatic: {
+        choose: async () => ({
+          computerId: device,
+          routed: { choice: { provider: "fm-mock", id: "mock-1" }, bucket: "high", rule: "R8" },
+        }),
+      },
+    });
+    const ledger = seedProject(h.db, {
+      id: "ledger",
+      name: "ledger",
+      path: scratchDir("infinitary-crew-limit-memory-"),
+      origin: "https://github.com/o/ledger.git",
+      runsOn: AUTOMATIC_COMPUTER,
+    });
+    running(h.tasks, "a", { repoId: ledger.id, deviceId: device });
+    running(h.tasks, "b", { repoId: ledger.id, deviceId: device });
+    queued(h.tasks, "c", { repoId: ledger.id });
+    await h.supervisor.starts.dispatchQueuedTask("c");
+    expect(h.tasks.get("c")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeCrewLimitWait", a: { count: "2", computer: device } },
+    });
+  });
+
   it("holds nothing on Automatic while a computer's memory is unknown", async () => {
     const { supervisor, tasks } = setup(fakeCrewmate(), {
       crewLimit: () => AUTOMATIC_CREW_LIMIT,

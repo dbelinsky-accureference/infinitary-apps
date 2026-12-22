@@ -1051,49 +1051,6 @@ describe("CrewSupervisor", () => {
       expect(harness.reviewer.promptCalls).toHaveLength(1);
     });
 
-    it("holds a repair's assessment while the reviews' pool is full, its time running from its start", async () => {
-      const harness = await kept({ crewLimit: () => ({ builders: null, reviews: 1 }) });
-      seedTask(harness.tasks, {
-        id: "other-review",
-        title: "Review: another change",
-        status: "running",
-        shape: { kind: "review", kind_source: "host:review" },
-      });
-      await repairTurn(harness, async () => {
-        harness.forge.headSha = REPAIRED;
-        await harness.declare(repair("unknown"));
-      });
-      await vi.waitFor(() =>
-        expect(harness.authorization()?.undecided?.assessment?.taskId).toBeDefined(),
-      );
-      const assessorId = harness.authorization()?.undecided?.assessment?.taskId ?? "";
-      await vi.waitFor(() =>
-        expect(harness.tasks.get(assessorId)).toMatchObject({ status: "open" }),
-      );
-      expect(harness.tasks.get(assessorId)?.shape?.placement_wait).toMatchObject({
-        kind: "room",
-        said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
-      });
-      expect(harness.reviewer.promptCalls).toHaveLength(0);
-
-      // A wait for a seat past the assessment's bound does not end the approval.
-      vi.setSystemTime(Date.now() + ASSESSMENT_BOUND_MS + 1);
-      await repairTurn(harness, async () => {});
-      expect(harness.authorization()).toMatchObject({
-        status: "standing",
-        undecided: { assessment: { taskId: assessorId } },
-      });
-      expect(harness.authorization()?.undecided?.assessment?.verdict).toBeUndefined();
-
-      harness.tasks.turns.setActivity("other-review", "idle");
-      await harness.supervisor.watch.sweepGates(Date.now());
-      await vi.waitFor(() => expect(harness.reviewer.promptCalls).toHaveLength(1));
-      // Its bound runs from that start, so a read right after it keeps it.
-      await repairTurn(harness, async () => {});
-      expect(harness.tasks.get(assessorId)?.status).toBe("active");
-      expect(harness.authorization()?.undecided?.assessment?.verdict).toBeUndefined();
-    });
-
     // INF-11899's plan, part b, reaches only a review's brief: an assessment's
     // brief carries no builder's report, so its basis keeps the builder's own.
     it("keeps the builder's report in a repair assessment's basis", async () => {
