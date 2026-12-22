@@ -9,7 +9,13 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { fakeCrewTimersEachTest } from "../../../tests/helpers/crewHarness";
-import { kept, REPAIRED, repair, repairTurn } from "../../../tests/helpers/crewHarnessGit";
+import {
+  APPROVED,
+  kept,
+  REPAIRED,
+  repair,
+  repairTurn,
+} from "../../../tests/helpers/crewHarnessGit";
 import { seedTask } from "../tasks/seedTask";
 import { ASSESSMENT_BOUND_MS } from "./mergeAuthorization";
 
@@ -57,6 +63,9 @@ describe("a kept merge's repair assessment at the reviews' limit", () => {
     harness.tasks.turns.setActivity("other-review", "idle");
     await harness.supervisor.watch.sweepGates(Date.now());
     await vi.waitFor(() => expect(harness.reviewer.promptCalls).toHaveLength(1));
+    const brief = harness.reviewer.promptCalls[0] ?? "";
+    for (const head of [APPROVED, REPAIRED]) expect(brief).toContain(head);
+    expect(brief).toContain("impact: none|changed-work|unknown");
     // Its bound runs from that start, so a read right after it keeps it.
     await repairTurn(harness, async () => {});
     expect(harness.tasks.get(assessorId)?.status).toBe("active");

@@ -103,6 +103,8 @@ export type ReviewsHost = {
     routed: RouteResult | undefined;
     fresh: boolean;
   }): Promise<unknown>;
+  /** Whether a queued task's start is being tried now (`CrewStarts.isDispatching`). */
+  isDispatching(taskId: string): boolean;
   /** The builder a review task reads: its parent, the one stored join. */
   reviewBuilderOf(record: TaskRecord | undefined): TaskRecord | undefined;
   /** The captain's model for a computer and level a spent allowance stopped, while it holds (`SpentStarts.held`). */
@@ -399,19 +401,13 @@ export class Reviews {
         !open.verdict &&
         review !== undefined &&
         !TaskService.isClosed(review) &&
-        this.host.now() - open.at <= ASSESSMENT_BOUND_MS
+        this.inTime(review, open.at)
       )
         return;
     } else if (open) {
       const assessor = this.options.tasks.get(open.taskId);
       const live = assessor !== undefined && !TaskService.isClosed(assessor);
-      // Its time runs from its start: a wait in line for a review seat does not count.
-      const waitsForSeat =
-        live && assessor.status === "open" && isCrewLimitWait(assessor.shape?.placement_wait);
-      if (
-        (live || this.preparingAssessments.has(open.taskId)) &&
-        (waitsForSeat || this.host.now() - (assessor?.startedAt ?? open.at) <= ASSESSMENT_BOUND_MS)
-      )
+      if ((live || this.preparingAssessments.has(open.taskId)) && this.inTime(assessor, open.at))
         return;
       this.repairDecided(builderId, open.taskId, "failed");
       if (live) void this.retireAssessments(builderId, "it ran past its time");
@@ -455,7 +451,7 @@ export class Reviews {
         // The builder's pictures ride its brief (its basis): a model that takes text only is skipped.
         const images = briefCarriesPictures(this.options.tasks, assessorId, asked);
         // A model a standing direction calls for reviews it (INF-5021). It
-        // runs on this Mac, and never waits: a wait would end the approval.
+        // runs on this Mac, and never waits for that model: such a wait would end the approval.
         const router = this.options.router;
         const pick = await reviewPick(
           this.options,
@@ -474,8 +470,8 @@ export class Reviews {
             started: "repair",
           },
         );
-        // A repair never waits: a model the direction says to wait for is
-        // kept as a preference, which routing passes over with its reason.
+        // So a model the direction says to wait for is kept as a preference,
+        // which routing passes over with its reason.
         preferred = pick && { ...pick, mode: "prefer" };
         const shape = preferred ? { ...asked, review_model: preferred.key } : asked;
         const create = async () => {
@@ -539,7 +535,7 @@ export class Reviews {
         );
       this.options.tasks.note(
         builder.id,
-        `An independent assessment of the repair to ${undecided.toHead} started: ${title}.`,
+        `An independent assessment of the repair to ${undecided.toHead} opened: ${title}.`,
         { news: true, data: { repairAssessment: assessorId } },
       );
       void this.host
@@ -556,6 +552,17 @@ export class Reviews {
           this.repairDecided(builderId, assessorId, "failed");
         });
     })();
+  }
+
+  /**
+   * Whether the reader a repair was assigned to at `assignedAt`, its review or
+   * its assessment, is within its bound. Its time runs from its start once
+   * that is later, so a wait in line for a review seat never counts.
+   */
+  private inTime(reader: TaskRecord | undefined, assignedAt: number): boolean {
+    if (reader?.status === "open" && isCrewLimitWait(reader.shape?.placement_wait)) return true;
+    if (reader && this.host.isDispatching(reader.id)) return true;
+    return this.host.now() - Math.max(assignedAt, reader?.startedAt ?? 0) <= ASSESSMENT_BOUND_MS;
   }
 
   /**
