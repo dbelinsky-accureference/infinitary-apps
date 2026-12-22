@@ -47,6 +47,7 @@ import {
   entryName,
   guideEntries,
   heldBy,
+  idHeldBy,
   inReach,
   mergedLocks,
   offered,
@@ -435,7 +436,11 @@ export class Runbooks {
       version: "1.0.0",
       replaces: id,
     });
-    if (this.entries.some((entry) => entry.manifest.id === copyId))
+    const scan = this.scan();
+    if (
+      scan.entries.some((entry) => entry.manifest.id === copyId) ||
+      idHeldBy(scan.failed.get(copyId), manifest.roles !== undefined)
+    )
       throw new Error("That runbook id is already in use. Choose another for your copy.");
     mkdirSync(this.personalRoot, { recursive: true });
     this.personalMade();

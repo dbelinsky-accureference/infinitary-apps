@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import careCarefulGuide from "../../../resources/runbooks/care/careful.json" with { type: "json" };
@@ -837,6 +837,26 @@ describe("what a role leaves to the built-ins", () => {
       expect(books.crew(code).role).toBeUndefined();
     },
   );
+
+  it("refuses a copy under the id of a role runbook that cannot be read, writing nothing", () => {
+    const added = writeRoleRunbook(
+      join(scratchDir("inf-runbook-roles-added-"), "plugins"),
+      "my-workflows",
+    );
+    const { settings, personal, books } = fixture({ installed: () => [added] });
+    books.set("my-workflows", true);
+    rmSync(join(added, "roles/main.md"));
+    books.reread();
+    expect(() => books.copy("sequences", "my-workflows", "My workflows")).toThrow(
+      "That runbook id is already in use. Choose another for your copy.",
+    );
+    expect(existsSync(join(personal, "my-workflows"))).toBe(false);
+    expect(settings.getRunbookStates()).toEqual({ "my-workflows": true });
+
+    writeFileSync(join(added, "roles/main.md"), MAIN_SESSION);
+    books.reread();
+    expect(books.firstmate().prefix).toBe("rails");
+  });
 
   it("withholds the rules built-ins' crew sections and keeps their skills and switches", () => {
     const { settings, personal, books } = fixture();
