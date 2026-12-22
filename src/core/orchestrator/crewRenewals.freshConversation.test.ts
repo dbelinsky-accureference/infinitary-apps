@@ -7,16 +7,19 @@
  * as the task's newest conversation holds it, on a real CrewSupervisor
  * through the crew harness (tests/helpers/crewHarness.ts).
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { ModelSession, SessionSpec } from "@core/session/session";
 import type { Said } from "@shared/i18n/said";
 import { expect, it, vi } from "vitest";
 import {
   endTurn,
+  type FakeCrewmate,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
   reboot,
+  type SetupExtras,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
@@ -25,6 +28,7 @@ import {
   freshConversation,
   savedTranscript,
 } from "../../../tests/helpers/freshConversation";
+import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
 import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftModelWorld";
 import type { Router } from "../routing/router";
 import { InboxStore } from "../storage/inboxStore";
@@ -32,6 +36,8 @@ import { legacyStateOf } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import type { CrewmateSpec } from "./crewSession";
 import type { AccountAttachment } from "./crewSupervisorOptions";
+import type { AccountServeability } from "./idleAccountHolds";
+import { PROVIDER_FAILED_RETRY_LINE } from "./wakes";
 
 fakeCrewTimersEachTest();
 
@@ -39,14 +45,14 @@ const GOAL = "Goal: add the export flag and document it";
 const NOTE =
   "Done and verified: the parser accepts --export and its unit tests pass. Next: wire the flag in src/cli.ts and document it in docs/cli.md.";
 
-async function started(reader = false) {
+async function started(reader = false, extras: SetupExtras = {}) {
   const first = savedTranscript("s1");
   const crewmate = fakeCrewmate({ resume: { backend: "pi", sessionFile: first } });
   const fresh = fakeCrewmate({
     sessionId: "s2",
     resume: { backend: "pi", sessionFile: savedTranscript("s2") },
   });
-  const env = setup(crewmate, { crewmates: [fresh] });
+  const env = setup(crewmate, { ...extras, crewmates: [fresh] });
   const intent = intentOf("add the export flag and document it");
   const { taskId } = await env.supervisor.intake.commission({
     title: "Add the export flag",
@@ -318,6 +324,135 @@ it("retries the new conversation's first turn that failed at the provider, in th
   expect((fresh.promptCalls[1] ?? "").split(NOTE)).toHaveLength(2);
   expect(env.sessionSpecs).toHaveLength(2);
   expect(env.tasks.get(taskId)?.sessionFile).not.toBe(first);
+  expect(crewmate.promptCalls).toHaveLength(1);
+});
+
+it.each([
+  ["while its backoff runs", true],
+  ["while its first request runs", false],
+])(
+  "retries the new conversation's first turn after a relaunch %s, in that conversation, with the note",
+  async (_, failed) => {
+    const { env, crewmate, fresh, taskId, first } = await started();
+    await freshConversation(env, taskId)(NOTE);
+    await endTurn(crewmate, taskId);
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+    const handedTo = env.tasks.get(taskId)?.sessionFile;
+    expect(handedTo).not.toBe(first);
+    if (failed) {
+      fresh.emit({ type: "turn_failed", taskId, error: OUTAGE });
+      await endTurn(fresh, taskId);
+    }
+    // The app quits, with nothing but the handoff's turn on the lane.
+    await env.supervisor.disposeAll();
+
+    const specs: CrewmateSpec[] = [];
+    const boot = fakeCrewmate({
+      sessionId: "s3",
+      resume: { backend: "pi", sessionFile: savedTranscript("s3") },
+    });
+    const tasks = new TaskService({ db: env.db, strict: true });
+    const inbox = new InboxStore(env.db);
+    inbox.resetInFlight();
+    const relaunched = reboot(
+      env,
+      vi.fn(async () => boot),
+      { specs, tasks, inbox },
+    );
+    relaunched.watch.announceCarryOn();
+    // Past the retry's longest backoff, the lane's sweep the minute ticker runs.
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await relaunched.watch.sweepInbox(Date.now());
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+    // The conversation the handoff opened, never the one that handed off, nor a third.
+    expect(specs.map((spec) => spec.resumeToken)).toEqual([handedTo]);
+    expect((boot.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+    expect(crewmate.promptCalls).toHaveLength(1);
+    await endTurn(boot, taskId);
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await relaunched.watch.sweepInbox(Date.now());
+    await tick();
+    expect(boot.promptCalls).toHaveLength(1);
+    await relaunched.disposeAll();
+  },
+);
+
+const SPENT_ACCOUNT = "acct-spent";
+
+/**
+ * One account whose spent allowance stands until the reset its refusal named,
+ * as the vault records it (`AccountVault.noteCutOff`, `AccountVault.cutOff`).
+ */
+function allowanceAccount(): SetupExtras {
+  let standing: { class: "no_headroom"; since: number; resetsAt: number } | undefined;
+  const accounts: AccountAttachment = {
+    selectForSpawn: () => SPENT_ACCOUNT,
+    reselectForResume: (_taskId, accountId) => ({
+      ...(accountId ? { accountId } : {}),
+      changed: false,
+    }),
+    labelOf: () => "Personal",
+  };
+  const serveability: AccountServeability = {
+    cutOff: (accountId) =>
+      accountId === SPENT_ACCOUNT && standing && standing.resetsAt > Date.now()
+        ? standing
+        : undefined,
+    providerName: () => "Codex",
+  };
+  return {
+    accounts,
+    // The model the harness's crewmates answer as, so the account binds to it.
+    routedModel: { provider: "fm-mock", id: "mock-1" },
+    serveability,
+    noteCutOff: (accountId, cutOff) => {
+      if (accountId !== SPENT_ACCOUNT || cutOff.class !== "no_headroom" || !cutOff.resetsAt) return;
+      standing = { class: "no_headroom", since: Date.now(), resetsAt: cutOff.resetsAt };
+    },
+  };
+}
+
+/** The session reads the prompt it was last handed, as Pi does once its conversation holds it. */
+function readPrompt(crewmate: FakeCrewmate): void {
+  const order = crewmate.promptOrders.at(-1);
+  crewmate.emit({
+    type: "input_read",
+    textSha256: createHash("sha256")
+      .update(crewmate.promptCalls.at(-1) ?? "")
+      .digest("hex"),
+    ...(order ? { order } : {}),
+  });
+}
+
+it("retries the new conversation's first turn once its account's spent allowance resets, there, without the note it holds", async () => {
+  const { env, crewmate, fresh, taskId } = await started(false, allowanceAccount());
+  // The account's watch hears its cut-off once, as the first mate's lane keeps it.
+  wakesThroughInbox(env);
+  await freshConversation(env, taskId)(NOTE);
+  await endTurn(crewmate, taskId);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  const handedTo = env.tasks.get(taskId)?.sessionFile;
+  // The new conversation takes the note, then the account's allowance runs out until its reset.
+  readPrompt(fresh);
+  const resetsAt = Date.now() + 10 * 60_000;
+  fresh.emit({
+    type: "turn_failed",
+    taskId,
+    error: "Codex said no.",
+    cutOff: { class: "no_headroom", resetsAt },
+  });
+  await endTurn(fresh, taskId);
+  env.supervisor.watch.reconcileIdle(Date.now());
+  await tick();
+  expect(fresh.promptCalls).toHaveLength(1);
+  // The reset passes: the account's own watch, with nothing else on the lane, sends the retry.
+  vi.setSystemTime(resetsAt);
+  env.supervisor.watch.reconcileIdle(Date.now());
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(2));
+  expect(fresh.promptCalls[1]).toContain(PROVIDER_FAILED_RETRY_LINE);
+  expect(fresh.promptCalls.join("\n").split(NOTE)).toHaveLength(2);
+  expect(env.tasks.get(taskId)?.sessionFile).toBe(handedTo);
+  expect(env.sessionSpecs).toHaveLength(2);
   expect(crewmate.promptCalls).toHaveLength(1);
 });
 

@@ -409,23 +409,27 @@ export class CrewFacts {
     // stopped a turn part way is a turn of its own, never a mid-turn steer.
     // A context, refusal or handoff restart that waited for a model, with no
     // crewmate here, is the turn of its own that opens its new conversation,
-    // its brief and guidance served (`CrewSessions.waitingRestart`).
-    // One whose new conversation is the idle crewmate's, and that a turn there
-    // released after a provider failure (`releaseAfterProviderFailure`), is
-    // that conversation's retry: nothing else would send it again. One a quit
-    // or a move put back still rides the message it leads.
-    const sessionFile = task ? undefined : this.core.options.tasks.get(taskId)?.sessionFile;
-    const opened = task && !running ? this.core.sessions.conversationOf(task) : undefined;
+    // its brief and guidance served (`CrewSessions.waitingRestart`). One whose
+    // new conversation is open, and that a turn there took and did not finish
+    // (a provider failure, a quit or a cut), is still that conversation's
+    // first turn: nothing else would send it again. Its last attempt is the
+    // lasting mark, since a relaunch leaves no crewmate holding it, and an
+    // outage's end or a move to another provider clears its failures.
+    const current = task
+      ? running
+        ? undefined
+        : this.core.sessions.conversationOf(task)
+      : (this.core.options.tasks.get(taskId)?.sessionFile ?? undefined);
     const waited = (row: InboxRow) =>
       row.facts?.kind === "conversation-restart" &&
-      (((row.facts.restart.changed === "context" ||
+      (row.facts.restart.changed === "context" ||
         row.facts.restart.changed === "refused" ||
         row.facts.restart.changed === "crashed" ||
         row.facts.restart.changed === "repair" ||
         row.facts.restart.changed === "handoff") &&
-        sessionFile !== undefined &&
-        row.facts.restart.from === sessionFile) ||
-        (opened !== undefined && row.failures > 0 && row.facts.restart.from !== opened));
+      current !== undefined &&
+      ((task === undefined && row.facts.restart.from === current) ||
+        (row.facts.restart.from !== current && row.lastAttemptAt !== null));
     const rest = rows.filter(
       (row) =>
         (row.facts?.kind !== "conversation-restart" || waited(row)) &&
