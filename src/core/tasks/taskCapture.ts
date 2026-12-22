@@ -1369,7 +1369,7 @@ const startFileSchema = z.strictObject({
 });
 
 /** A file the host keeps for a task's start: never pasted, and never a reference to one elsewhere. */
-export type StartFile = z.infer<typeof startFileSchema>;
+export type StartFile = z.infer<typeof startFileSchema> & { pasted?: never };
 
 function startFilesOf(event: TaskEvent): MessageFile[] {
   const files = event.data?.[START_FILES_KEY];

@@ -1,6 +1,11 @@
+import { join } from "node:path";
 import { REPAIR_ASSESSMENT_SOURCE } from "@shared/checkRepair";
 import { AUTOMATIC_CREW_LIMIT, type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
-import { AUTOMATIC_COMPUTER, placementSnapshotSchema } from "@shared/placement";
+import {
+  AUTOMATIC_COMPUTER,
+  placementNamedModelWait,
+  placementSnapshotSchema,
+} from "@shared/placement";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -12,6 +17,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { opus, realRouting, routedModels, sol } from "../../../tests/helpers/leftModelWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
 import type { CrewMachines } from "../placed/crewMachines";
 import { seedTask } from "../tasks/seedTask";
 import type { TaskService } from "../tasks/taskService";
@@ -236,6 +242,37 @@ describe("a limit on running crewmates", () => {
     expect([built, reviewed].sort()).toEqual([opus.id, sol.id].sort());
   });
 
+  it("keeps a waiting review for its named model when that stops being served before a seat frees", async () => {
+    const models = [sol, opus];
+    const routing = realRouting(models);
+    const h = setup(fakeCrewmate(), {
+      realRouter: routing.make,
+      crewLimit: () => ({ ...NO_CREW_LIMIT, reviews: 1 }),
+    });
+    const builder = await h.supervisor.intake.commission({
+      title: "Fix the meter test",
+      intent: intentOf("fix it"),
+    });
+    await builder.started;
+    await tick();
+    running(h.tasks, "other-review", { shape: REVIEW });
+    vi.mocked(h.workspace.branchHead).mockResolvedValue(HEAD);
+    const { taskId } = await h.supervisor.intake.commissionReview(
+      { title: "Review: Fix the meter test", intent: intentOf("fix it"), named: opus.id },
+      builder.taskId,
+    );
+    expect(h.tasks.get(taskId)?.shape?.placement_wait).toMatchObject({ kind: "room" });
+
+    models.splice(models.indexOf(opus), 1);
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(h.tasks.get(taskId)).toMatchObject({
+      status: "open",
+      shape: { placement_wait: { kind: "model", words: placementNamedModelWait(opus.id) } },
+    });
+  });
+
   it("holds a project's builder at the project's limit while another project's builder and its own review start", async () => {
     const h = harness({});
     const { supervisor, tasks } = h;
@@ -339,18 +376,42 @@ describe("a limit on running crewmates", () => {
       });
 
     /** A project on Automatic, which picks the second user, with one crewmate allowed at once. */
-    function twoUsers(compared: readonly string[] = [], known: Record<string, string> = {}) {
+    function twoUsers(
+      compared: readonly string[] = [],
+      known: Record<string, string> = {},
+      whileRouting: (tasks: TaskService) => void = () => {},
+    ) {
       const read = new Map<string, string>();
-      const h = setup(fakeCrewmate(), {
+      const work = scratchDir("infinitary-crew-limit-work-");
+      const crewmate = fakeCrewmate();
+      const h = setup(crewmate, {
+        routedModel: { provider: "fm-mock", id: "mock-1" },
         crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
         machines: {
           computers: () => ["first-user", "second-user"],
           accountOf: () => undefined,
           ready: () => true,
           nameOf: (id: string) => id,
-          placeOf: () => ({}),
+          placeOf: (id: string) => ({ who: id, where: `on ${id}` }),
           signInWait: () => undefined,
-          signInsOf: async () => undefined,
+          signInsOf: async () => {
+            whileRouting(h.tasks);
+            return undefined;
+          },
+          served: async () => ({ accounts: new Map([["fm-mock", "acct-there"]]) }),
+          folders: () => ({
+            work,
+            sessions: join(work, "sessions"),
+            evidence: join(work, "evidence"),
+            temp: join(work, "temp"),
+          }),
+          takesCheckDeclarations: () => true,
+          prepare: async (_computer: string, id: string) => ({ cwd: work, branch: `fm/${id}` }),
+          checkedOut: async () => null,
+          factories: () => ({
+            pi: { backend: "pi", controlProfile: PI_CONTROL_PROFILE, open: async () => crewmate },
+          }),
+          install: async () => ({ outcome: "skipped" }),
         } as unknown as CrewMachines,
         automatic: {
           choose: async (record) => {
@@ -405,6 +466,36 @@ describe("a limit on running crewmates", () => {
     it("share one limit when the captain named both, by the hardware each reads as the start is counted", async () => {
       const h = twoUsers([], { "first-user": hardware, "second-user": hardware });
       running(h.tasks, "first-user-builder", { repoId: h.ledger.id, deviceId: "first-user" });
+      queued(h.tasks, "second-user-builder", {
+        repoId: h.ledger.id,
+        shape: { kind: "fix", runs_on_ask: "second-user" },
+      });
+      await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
+    });
+
+    it("start one of two builders the captain named at once, one for each user", async () => {
+      const h = twoUsers([], { "first-user": hardware, "second-user": hardware });
+      for (const user of ["first-user", "second-user"])
+        queued(h.tasks, `${user}-builder`, {
+          repoId: h.ledger.id,
+          shape: { kind: "fix", runs_on_ask: user },
+        });
+      await Promise.all([
+        h.supervisor.starts.dispatchQueuedTask("first-user-builder"),
+        h.supervisor.starts.dispatchQueuedTask("second-user-builder"),
+      ]);
+      await tick();
+      expect(h.tasks.get("first-user-builder")?.status).toBe("active");
+      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
+    });
+
+    it("share one limit when the first user's crewmate goes back to work while the second user's start routes", async () => {
+      const h = twoUsers([], { "first-user": hardware, "second-user": hardware }, (tasks) =>
+        tasks.turns.setActivity("first-user-builder", "running"),
+      );
+      running(h.tasks, "first-user-builder", { repoId: h.ledger.id, deviceId: "first-user" });
+      h.tasks.turns.setActivity("first-user-builder", "idle");
       queued(h.tasks, "second-user-builder", {
         repoId: h.ledger.id,
         shape: { kind: "fix", runs_on_ask: "second-user" },

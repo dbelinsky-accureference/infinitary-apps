@@ -1362,7 +1362,6 @@ export class CrewStarts {
         return;
       }
       const target = selected ? selected.computerId : this.core.placement.placementOf(record);
-      await readCrewHardware(this.core, record, target);
       if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       const ready = !target || this.core.options.machines?.ready(target, taskId) === true;
       // One that waits for its own sign-in there tries nothing until it
@@ -1398,6 +1397,8 @@ export class CrewStarts {
               ...(avoidProvider ? { avoidProvider } : {}),
             })
           : undefined);
+      // After routing, so a crewmate that took a seat meanwhile is asked about too.
+      await readCrewHardware(this.core, record, target);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
       if (moved()) return this.dispatchOnce(taskId, options);

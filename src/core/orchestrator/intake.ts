@@ -851,7 +851,7 @@ export class TaskIntake {
           started: input.started,
           ...(input.words ? { words: input.words } : {}),
         });
-    // A critique never waits for a model: one a direction says to wait for stays a preference.
+    // A direction never makes a critique wait: the model it says to wait for stays a preference.
     const shape = pick ? { ...asked, review_model: pick.key } : asked;
     const unserved = (routed: RouteResult | undefined) =>
       !this.host.placement.startFindsModel(planner.deviceId ?? null, routed);
@@ -960,8 +960,8 @@ export class TaskIntake {
 
   /**
    * A review or critique never runs on another model than the one the
-   * captain named: it waits in line for a seat and never for a model, so
-   * nothing starts and the first mate asks, as a start's named-model wait does.
+   * captain named: as it is commissioned nothing starts and the first mate
+   * asks, as a start's named-model wait does.
    */
   private refuseUnservedName(
     builder: TaskRecord,

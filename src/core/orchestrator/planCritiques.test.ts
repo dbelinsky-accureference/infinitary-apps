@@ -159,6 +159,15 @@ async function planned(
   return { ...h, planner, critic, taskId, shown, critiques, resolved, press };
 }
 
+/** Another change's review at work, which fills a reviews' limit of one. */
+const takeReviewSeat = (tasks: Parameters<typeof seedTask>[0]) =>
+  seedTask(tasks, {
+    id: "other-review",
+    title: "Review: another change",
+    status: "running",
+    shape: { kind: "review", kind_source: "host:review" },
+  });
+
 describe("Critique on a ready plan card", () => {
   it("is offered after the plan's own choices, so the footer puts it left of the default", async () => {
     const h = await planned();
@@ -220,12 +229,7 @@ describe("Critique on a ready plan card", () => {
       routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
       crewLimit: () => ({ builders: null, reviews: 1 }),
     });
-    seedTask(h.tasks, {
-      id: "other-review",
-      title: "Review: another change",
-      status: "running",
-      shape: { kind: "review", kind_source: "host:review" },
-    });
+    takeReviewSeat(h.tasks);
     h.press("Look hard at part two");
     await tick();
     const [critique] = h.critiques();
@@ -251,6 +255,28 @@ describe("Critique on a ready plan card", () => {
     expect(brief).toContain("Look hard at part two");
   });
 
+  it("names the model its session opened on, not the one it was routed to at the press", async () => {
+    const opened = { provider: "fm-mock", id: "mock-2" };
+    const h = await planned(
+      PLAN,
+      {
+        routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
+        crewLimit: () => ({ builders: null, reviews: 1 }),
+      },
+      fakeCrewmate({ model: opened }),
+    );
+    takeReviewSeat(h.tasks);
+    h.press();
+    await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting()));
+
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await briefed(h.critic);
+    await vi.waitFor(() =>
+      expect(h.shown()?.body).toContain(m.cardPlanCritiqueRunning({ model: opened.id })),
+    );
+  });
+
   it("starts from the line on its planner's computer and another provider, once its project runs on Automatic", async () => {
     const routing = realRouting([sol, opus]);
     const compared: string[] = [];
@@ -265,12 +291,7 @@ describe("Critique on a ready plan card", () => {
       },
     });
     routing.placeHigh(opus);
-    seedTask(h.tasks, {
-      id: "other-review",
-      title: "Review: another change",
-      status: "running",
-      shape: { kind: "review", kind_source: "host:review" },
-    });
+    takeReviewSeat(h.tasks);
     h.press();
     await vi.waitFor(() => expect(h.critiques()[0]).toMatchObject({ status: "open" }));
 
@@ -288,12 +309,7 @@ describe("Critique on a ready plan card", () => {
       routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
       crewLimit: () => ({ builders: null, reviews: 1 }),
     });
-    seedTask(h.tasks, {
-      id: "other-review",
-      title: "Review: another change",
-      status: "running",
-      shape: { kind: "review", kind_source: "host:review" },
-    });
+    takeReviewSeat(h.tasks);
     h.press();
     await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting()));
 

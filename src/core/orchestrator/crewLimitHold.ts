@@ -22,16 +22,18 @@ const entryOf = (core: CrewCore, device: string | null) =>
     ? null
     : device;
 
-/** The crewmates that hold a seat in the start's own pool, on any computer. */
-const seated = (core: CrewCore, record: TaskRecord): TaskRecord[] =>
-  core.options.tasks
-    .listActive()
-    .filter((other) => other.id !== record.id && runs(other) && reviews(other) === reviews(record));
+/** The crewmates of `active` that hold a seat in the start's own pool, on any computer. */
+const seated = (active: readonly TaskRecord[], record: TaskRecord): TaskRecord[] =>
+  active.filter(
+    (other) => other.id !== record.id && runs(other) && reviews(other) === reviews(record),
+  );
 
 /**
  * Asks the start's computer, and each other one with a crewmate of its pool,
  * which hardware it is where that is not known yet, so `crewLimitWait` counts
- * two users of one computer together whoever chose them.
+ * two users of one computer together whoever chose them. Its own is asked for
+ * with no other seat taken too: a start on the same computer under another
+ * user can take one before this start is counted.
  */
 export async function readCrewHardware(
   core: CrewCore,
@@ -41,12 +43,10 @@ export async function readCrewHardware(
   const here = entryOf(core, computer);
   const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
   if (here === null || limit[reviews(record) ? "reviews" : "builders"] === null) return;
-  const others = seated(core, record).flatMap((other) => {
-    const entry = entryOf(core, other.deviceId ?? null);
-    return entry === null || entry === here ? [] : [entry];
-  });
-  if (others.length > 0)
-    await core.options.automaticPlacement?.readHardware?.([...new Set([here, ...others])]);
+  const others = seated(core.options.tasks.listActive(), record).flatMap(
+    (other) => entryOf(core, other.deviceId ?? null) ?? [],
+  );
+  await core.options.automaticPlacement?.readHardware?.([...new Set([here, ...others])]);
 }
 
 /**
@@ -72,11 +72,12 @@ export function crewLimitWait(
   }
   const inProject = review ? undefined : limit.projects?.[record.projectId];
   if (onComputer === null && inProject === undefined) return undefined;
+  const active = core.options.tasks.listActive();
   // A computer is its hardware, which every user of it shares: the identity it
   // last told placement, else the one saved with an Automatic choice that
   // compared it, and else a device's own entry.
   const identities = new Map<string, string>();
-  for (const task of [...core.options.tasks.listActive(), core.options.tasks.get(record.id)]) {
+  for (const task of [...active, core.options.tasks.get(record.id)]) {
     const snapshot = task?.placement?.snapshot;
     for (const { computerId, physicalComputerId } of snapshot
       ? [...snapshot.candidates, snapshot]
@@ -90,7 +91,7 @@ export function crewLimitWait(
   const machine = hardware(computer);
   let here = 0;
   let project = 0;
-  for (const other of seated(core, record)) {
+  for (const other of seated(active, record)) {
     if (hardware(other.deviceId ?? null) === machine) here += 1;
     if (other.projectId === record.projectId) project += 1;
   }
