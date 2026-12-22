@@ -181,7 +181,7 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // (frameLinkScript.ts, frameFormScript.ts).
   readBy(
     RAILS,
-    "A recorded task's key in a body's text links to that task by itself, and an <a data-inf-task=\"KEY\"> link opens it too. A checkbox marked data-inf-check-all, with no name, ticks or clears every named checkbox in its <fieldset>.",
+    "A recorded task's key in a body's text links to that task by itself, and an <a data-inf-task=\"KEY\"> link opens it too. A checkbox marked data-inf-check-all, with no name, ticks or clears the named checkboxes in its <fieldset>, or in the whole body when no <fieldset> holds it, other than write-in rows, disabled boxes and other Check all boxes.",
   ),
   mechanic(
     'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',

@@ -28,8 +28,9 @@
  * bridge draws nothing for it.
  *
  * A `data-inf-check-all` checkbox is the bridge's too: it ticks or clears
- * every named checkbox in its own fieldset, and shows ticked once all of
- * them are. It carries no name, so it is no question. The bridge, not a
+ * the named checkboxes in its own fieldset, or in the whole body when no
+ * fieldset holds it, other than write-in rows, disabled boxes and other
+ * Check all boxes, and shows ticked once all of them are. It carries no name, so it is no question. The bridge, not a
  * body script, runs it, so the host's gap checklist (docs/delivery-rigor.md)
  * carries no script of its own.
  */
