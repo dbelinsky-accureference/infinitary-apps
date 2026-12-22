@@ -870,6 +870,38 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
   });
 });
 
+describe("Which hardware a computer is", () => {
+  it("is asked once of each computer in reach, the same for two users of one, and unknown for one out of reach", async () => {
+    const asked: string[] = [];
+    const w = world(undefined, {
+      work: {
+        onWorkDevice: () => () => {},
+        inReach: (id: string) => id !== "away",
+        version: () => ({ contract: PLACEMENT_FACTS_SINCE }),
+        ask: async (id: string) => {
+          asked.push(id);
+          return {
+            ...facts,
+            physicalComputerId: (id === "other" ? "c" : "b").repeat(64),
+            signIns: { providers: [], accounts: [], quota: null, served: [] },
+          };
+        },
+      } as unknown as WorkDevices,
+    });
+    try {
+      await w.placement.readHardware(["first-user", "second-user", "other", "away"]);
+      expect(w.placement.hardwareOf("first-user")).toBe("b".repeat(64));
+      expect(w.placement.hardwareOf("second-user")).toBe("b".repeat(64));
+      expect(w.placement.hardwareOf("other")).toBe("c".repeat(64));
+      expect(w.placement.hardwareOf("away")).toBeUndefined();
+      await w.placement.readHardware(["first-user", "second-user"]);
+      expect(asked).toEqual(["first-user", "second-user", "other"]);
+    } finally {
+      w.dispose();
+    }
+  });
+});
+
 /** INF-1870: resolve current basis execution inside admission, not from the start's old record. */
 describe("Automatic starts beside their direct answered basis", () => {
   function basisWorld(afterFacts: () => void = () => {}, atAdmission: () => void = () => {}) {
@@ -1229,6 +1261,36 @@ describe("Automatic asks the decision model which computer starts a new task", (
       expect(w.tasks.timeline(task.id).map((event) => event.text)).toContain(
         "Automatic chose Mac mini: the decision model picked it, reading your standing directions (answered by jev/jev-1.13.0).",
       );
+    } finally {
+      w.dispose();
+    }
+  });
+
+  it("keeps why it picked a computer when a start held there binds it again", async () => {
+    const w = pickWorld({
+      allowed: () => true,
+      pick: async () => ({ computerId: macMini.id, mode: "start", source: "jev/jev-1.13.0" }),
+    });
+    try {
+      const task = w.task("held", "Continue: ship the ledger export");
+      expect(await w.start(task)).toMatchObject({ computerId: macMini.id });
+      // A start held before it began (a crew limit, a source not home) ends
+      // its reservation, and the ready sweep's start binds the same computer.
+      const first = w.tasks.get(task.id)?.placement?.snapshot;
+      w.tasks.placement.releasePlacement(task.id, first?.orderId ?? "", "ended");
+      expect(await w.start(task)).toMatchObject({ computerId: macMini.id });
+      const renewed = w.tasks.get(task.id)?.placement;
+      expect(renewed?.reservation).toBe("pending");
+      expect(renewed?.snapshot.orderId).not.toBe(first?.orderId);
+      expect(renewed?.snapshot.picked).toEqual({ source: "jev/jev-1.13.0" });
+      expect(
+        w.tasks
+          .timeline(task.id)
+          .filter((event) => event.text.startsWith("Automatic chose"))
+          .map((event) => event.text),
+      ).toEqual([
+        "Automatic chose Mac mini: the decision model picked it, reading your standing directions (answered by jev/jev-1.13.0).",
+      ]);
     } finally {
       w.dispose();
     }

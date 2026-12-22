@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "批評：%1$@で実行中。";
 "cardPlanCritiqueStarting" = "批評：開始中。";
 "cardPlanCritiqueStopped" = "批評：未実行。報告の前に止まりました。";
+"cardPlanCritiqueWaiting" = "批評：開始の順番を待っています。";
 "cardQuickAnswer" = "クイック回答";
 "cardReaderAsksTitle" = "%1$@ への書き込みと Web ページを許可しますか？";
 "cardReaderCallChanges" = "プロジェクトの外にあるものを変更します。";
@@ -3621,11 +3622,16 @@
 "phoneWorkspaceShow" = "表示";
 "phoneWorkspaceTabs" = "タブ";
 "placeAs" = " %1$@ として";
+"placeCrewLimitWait" = "乗組員の作業が終わるのを待っています: %1$@ はすでに上限いっぱいの乗組員 (%2$@) を動かしています。どれかが終わると自動で始まります。";
+"placeCrewLimitWaitHere" = "乗組員の作業が終わるのを待っています: このコンピューターはすでに上限いっぱいの乗組員 (%1$@) を動かしています。どれかが終わると自動で始まります。";
 "placeHere" = "ここで";
 "placeOn" = " %1$@ で";
 "placeOnOther" = "別のコンピューターで";
 "placeOther" = "別のコンピューター";
 "placePremiumModelWait" = "待機中: このタスクに指定されたモデル %1$@ が今はプレミアムに置かれていますが、プレミアムは頼まれていません。既存の作業は始まった場所に残ります。";
+"placeProjectCrewLimitWait" = "乗組員の作業が終わるのを待っています: %2$@ ではすでに上限いっぱいの乗組員 (%1$@) が作業しています。どれかが終わると自動で始まります。";
+"placeReviewLimitWait" = "レビューが終わるのを待っています: %1$@ はすでに上限いっぱいのレビュー (%2$@) を動かしています。どれかが終わると自動で始まります。";
+"placeReviewLimitWaitHere" = "レビューが終わるのを待っています: このコンピューターはすでに上限いっぱいのレビュー (%1$@) を動かしています。どれかが終わると自動で始まります。";
 "placeRunningAs" = "%1$@ として実行";
 "placeSignInWait" = "このコンピューターの %1$@ のサインインが使えなくなったため待機中です。再び使えるようになると自動で始まります。";
 "placeSourceHomeWait" = "%1$@ から %2$@ の作業が戻るのを待っています。その作業が保存されると自動で始まります。";
@@ -4492,6 +4498,13 @@
 "settingsCrewActionsDescription" = "あなたの承認なしに乗組員がどこまで行うかを決めます。「フルアクセス」はすべてのコマンドと編集を実行します。「自動レビュー」では、レビュー担当が組織のルールに照らして一つずつ先に確認します。「先に確認」は、コマンドや作業コピー外の編集を、カードであなたが承認してから実行します。";
 "settingsCrewActionsFull" = "フルアクセス";
 "settingsCrewActionsRunsAs" = "乗組員は、組織が許可するモードのうち最も近い「%1$@」で動きます。";
+"settingsCrewLimitAutomatic" = "自動（%1$@）";
+"settingsCrewLimitBuilders" = "乗組員";
+"settingsCrewLimitDescription" = "各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。自動は各コンピューターのメモリに合わせます。表示される数は一等航海士のコンピューターのものです。新しいものは、どれかが終わるまで順番を待ちます。";
+"settingsCrewLimitNone" = "上限なし";
+"settingsCrewLimitReviews" = "レビュー";
+"settingsCrewLimitSaveFailed" = "作業する乗組員の上限を保存できませんでした。もう一度お試しください。";
+"settingsCrewLimitTitle" = "同時に作業する乗組員";
 "settingsDecisionUseActionReviewName" = "乗組員の操作をレビュー";
 "settingsDecisionUseActionReviewReads" = "自動レビューでは、乗組員が実行しようとするコマンド、ウェブリクエスト、作業コピー外の編集を実行前に一つずつ確かめ、危険なものを止めます。その操作、タスクの目標、あなたの言葉、乗組員の最近の作業、組織のレビュールールを読み取ります。";
 "settingsDecisionUseCardReaderChoice" = "乗組員はどの確認が通らなかったかを見て、カードを書き直すかどうかを決めます。カードが止められることはありません。いつでもオフにできます。";
@@ -5389,6 +5402,7 @@
 "settingsPlacePath" = "設定 › %1$@ › %2$@";
 "settingsPlaceSection" = "設定 › %1$@";
 "settingsPlaceWordsCostLimit" = "支出, 予算, お金, コスト, ドル";
+"settingsPlaceWordsCrewLimit" = "並列, 同時, 上限, ワーカー, レビュー";
 "settingsPlaceWordsDiagnostics" = "クラッシュレポート, ログ, プライバシー, 共有";
 "settingsPlaceWordsDictation" = "音声, 声, マイク, 話す";
 "settingsPlaceWordsInbox" = "受信箱, メモ, コマンドライン, ターミナル";
@@ -5576,6 +5590,8 @@
 "settingsProjectsCostNone" = "上限なし";
 "settingsProjectsCostOwn" = "独自の金額";
 "settingsProjectsCostTitle" = "コスト上限";
+"settingsProjectsCrewLimit" = "同時に作業する乗組員";
+"settingsProjectsCrewLimitDescription" = "このプロジェクトの乗組員が同時に作業する上限です。すべてのコンピューターを合わせて数え、レビューは数えません。新しいものは、どれかが終わるまで順番を待ちます。";
 "settingsProjectsDecisionCards" = "判断カード";
 "settingsProjectsDecisionCardsAsk" = "毎回たずねる";
 "settingsProjectsDecisionCardsAskDescription" = "乗組員が求める判断は、すべてあなたの選択を待ちます。";

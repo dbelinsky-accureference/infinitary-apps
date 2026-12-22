@@ -6,6 +6,7 @@ import { COMPUTER, HERE } from "@shared/deviceNames";
 import { said, saidLine } from "@shared/i18n/said";
 import { levelModel, levelModels, levelName } from "@shared/levelWords";
 import { placementNamedModelWait, UNCOMPARED_WAIT } from "@shared/placement";
+import { isHostAssessment } from "@shared/planCritique";
 import type { TASK_CARD_VIA } from "@shared/provenance";
 import { catalogEntry } from "@shared/providers";
 import { opensPullRequest } from "@shared/repos";
@@ -39,6 +40,7 @@ import { type TaskBranchStem, taskBranchStem } from "../workspace/taskBranches";
 import type { DispatchBase, WorktreeAcquisition } from "../workspace/workspaceService";
 import { briefCarriesPictures, type CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
+import { CrewFull, heldForCrewLimit, readCrewHardware, stopForCrewLimit } from "./crewLimitHold";
 import type { TaskRuntime } from "./crewRuntime";
 import { CrewTurn } from "./crewTurn";
 import { handToFirstmate } from "./firstmateHandoff";
@@ -54,11 +56,12 @@ import {
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
+import { drawCritiqueStart } from "./planCritiques";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
 import { RequestedStarts } from "./requestedStarts";
-import { heldForSourceHome, SourceNotHome, stopForSourceHome } from "./sourceHomeHold";
+import { heldForSourceHome, holdStart, SourceNotHome, stopForSourceHome } from "./sourceHomeHold";
 import { noModelHere, noModelThere, SpentStarts } from "./spentStarts";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { StartsBehind } from "./startsBehind";
@@ -468,6 +471,14 @@ export class CrewStarts {
     // Whether the working copy begins at its branch_from source (the brief says so).
     let fromSource = false;
     try {
+      // A start born active, such as a review the host opened, takes its
+      // seat here; a queued start took its seat before its claim. Two born
+      // in one tick each count the other: with one seat for the two, both go
+      // back in line and the queue starts one at a time.
+      if (spec.fresh && record) {
+        await readCrewHardware(this.core, record, machine);
+        stopForCrewLimit(this.core, record, machine);
+      }
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
@@ -939,7 +950,13 @@ export class CrewStarts {
       const forge = caught instanceof ForgeAuthRequiredError;
       // Its answer named the task, or the captain started it from the
       // backlog: the working copy stays for the start that tries again.
-      const held = caught instanceof PremiumUnasked || caught instanceof SourceNotHome;
+      const heldOn =
+        caught instanceof PremiumUnasked ||
+        caught instanceof SourceNotHome ||
+        caught instanceof CrewFull
+          ? caught.wait
+          : undefined;
+      const held = heldOn !== undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
       if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
         await this.core.sessions.cleanupFailedSpawn(task);
@@ -957,14 +974,13 @@ export class CrewStarts {
         this.core.options.tasks.starts.returnStart(taskId, {
           kind: "retry",
           text: message,
-          ...((caught instanceof PremiumUnasked || caught instanceof SourceNotHome) &&
-          caught.wait.said
-            ? { said: caught.wait.said }
-            : {}),
+          ...(heldOn?.said ? { said: heldOn.said } : {}),
         });
         const now = this.core.options.tasks.get(taskId);
         if (now && caught instanceof SourceNotHome)
           heldForSourceHome(this.core, taskId, now, false, caught.wait);
+        else if (now && caught instanceof CrewFull)
+          holdStart(this.core, taskId, now, false, caught.wait);
         else if (now && caught instanceof PremiumUnasked)
           heldForPremium(this.core, taskId, now, false, caught.wait);
         return { taskId, crewmate: "queued" };
@@ -1104,8 +1120,10 @@ export class CrewStarts {
    * delivery tools and so must not be told to ship.
    */
   private queuedBrief(record: TaskRecord, shape: WorkShape): string {
-    // A review keeps the host's brief at its assigned head, through a retry.
-    if (shape.escalation || this.core.reviewBuilderOf(record)) return record.prompt;
+    // A review keeps the host's brief at its assigned head, through a retry,
+    // as a plan critique and a repair assessment keep theirs.
+    if (shape.escalation || this.core.reviewBuilderOf(record) || isHostAssessment(shape))
+      return record.prompt;
     // A folder repair is rendered again from its facts as they stand now: a
     // later refusal may have moved the version the folder must reach.
     const repo = record.repoId ? this.core.options.repos.get(record.repoId) : undefined;
@@ -1159,8 +1177,14 @@ export class CrewStarts {
       return await dispatch;
     } finally {
       if (this.dispatching.get(taskId) === dispatch) this.dispatching.delete(taskId);
+      if (!this.core.disposed()) drawCritiqueStart(this.core, taskId, this.core.tasks.get(taskId));
       this.startsBehind.startRan(taskId);
     }
+  }
+
+  /** Whether a queued task's start is being tried now: routed, held again or its working copy made. */
+  isDispatching(taskId: string): boolean {
+    return this.dispatching.has(taskId);
   }
 
   /** A start the first mate asked for, run behind its answer (`startsBehind.ts`). */
@@ -1348,8 +1372,8 @@ export class CrewStarts {
           this.settle.holdForSignIn(taskId, computerId ?? LOCAL_MACHINE_ID, host, place);
         return;
       }
-      if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       const target = selected ? selected.computerId : this.core.placement.placementOf(record);
+      if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       const ready = !target || this.core.options.machines?.ready(target, taskId) === true;
       // One that waits for its own sign-in there tries nothing until it
       // serves: known before routing once that computer said so, and after
@@ -1372,11 +1396,20 @@ export class CrewStarts {
           return;
         }
       }
+      // A review prefers a provider other than its builder's here too, as
+      // at its commission: one put back in line routes again on each start.
+      const basis = shape.kind === "review" ? shape.basis : undefined;
+      const avoidProvider = basis ? this.core.options.router?.servedProvider(basis) : undefined;
       const routed =
         selected?.routed ??
         (ready
-          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, { images })
+          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
+              images,
+              ...(avoidProvider ? { avoidProvider } : {}),
+            })
           : undefined);
+      // After routing, so a crewmate that took a seat meanwhile is asked about too.
+      await readCrewHardware(this.core, record, target);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
       if (moved()) return this.dispatchOnce(taskId, options);
@@ -1442,6 +1475,9 @@ export class CrewStarts {
       // again once a matching tag holds its merged work.
       const standing = this.core.options.tasks.get(taskId);
       if (!standing || !this.core.options.tasks.graph.tagStartable(standing)) return;
+      // Nothing awaits from this count to the claim, so two starts in one
+      // tick never both take the last seat.
+      if (heldForCrewLimit(this.core, taskId, record, ignoreAsk, target)) return;
       if (
         !this.core.options.tasks.starts.claimForDispatch(
           taskId,

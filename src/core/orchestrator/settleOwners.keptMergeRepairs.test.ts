@@ -1018,7 +1018,7 @@ describe("CrewSupervisor", () => {
           .some(
             (event) =>
               event.text ===
-              `An independent assessment of the repair to ${REPAIRED} started: Assess repair: Ship the meter.`,
+              `An independent assessment of the repair to ${REPAIRED} opened: Assess repair: Ship the meter.`,
           ),
       ).toBe(true);
       const brief = harness.reviewer.promptCalls[0] ?? "";

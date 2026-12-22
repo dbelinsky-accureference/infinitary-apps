@@ -943,6 +943,7 @@ public enum PhoneMessages {
     public static func `cardPlanCritiqueRunning`(`model`: String) -> String { PhoneWords.format("cardPlanCritiqueRunning", [`model`]) }
     public static func `cardPlanCritiqueStarting`() -> String { PhoneWords.format("cardPlanCritiqueStarting", []) }
     public static func `cardPlanCritiqueStopped`() -> String { PhoneWords.format("cardPlanCritiqueStopped", []) }
+    public static func `cardPlanCritiqueWaiting`() -> String { PhoneWords.format("cardPlanCritiqueWaiting", []) }
     public static func `cardQuickAnswer`() -> String { PhoneWords.format("cardQuickAnswer", []) }
     public static func `cardReaderAsksTitle`(`place`: String) -> String { PhoneWords.format("cardReaderAsksTitle", [`place`]) }
     public static func `cardReaderCallChanges`() -> String { PhoneWords.format("cardReaderCallChanges", []) }
@@ -3769,11 +3770,16 @@ public enum PhoneMessages {
     public static func `phoneWorkspaceShow`() -> String { PhoneWords.format("phoneWorkspaceShow", []) }
     public static func `phoneWorkspaceTabs`() -> String { PhoneWords.format("phoneWorkspaceTabs", []) }
     public static func `placeAs`(`user`: String) -> String { PhoneWords.format("placeAs", [`user`]) }
+    public static func `placeCrewLimitWait`(`computer`: String, `count`: String) -> String { PhoneWords.format("placeCrewLimitWait", [`computer`, `count`]) }
+    public static func `placeCrewLimitWaitHere`(`count`: String) -> String { PhoneWords.format("placeCrewLimitWaitHere", [`count`]) }
     public static func `placeHere`() -> String { PhoneWords.format("placeHere", []) }
     public static func `placeOn`(`computer`: String) -> String { PhoneWords.format("placeOn", [`computer`]) }
     public static func `placeOnOther`() -> String { PhoneWords.format("placeOnOther", []) }
     public static func `placeOther`() -> String { PhoneWords.format("placeOther", []) }
     public static func `placePremiumModelWait`(`model`: String) -> String { PhoneWords.format("placePremiumModelWait", [`model`]) }
+    public static func `placeProjectCrewLimitWait`(`count`: String, `project`: String) -> String { PhoneWords.format("placeProjectCrewLimitWait", [`count`, `project`]) }
+    public static func `placeReviewLimitWait`(`computer`: String, `count`: String) -> String { PhoneWords.format("placeReviewLimitWait", [`computer`, `count`]) }
+    public static func `placeReviewLimitWaitHere`(`count`: String) -> String { PhoneWords.format("placeReviewLimitWaitHere", [`count`]) }
     public static func `placeRunningAs`(`user`: String) -> String { PhoneWords.format("placeRunningAs", [`user`]) }
     public static func `placeSignInWait`(`provider`: String) -> String { PhoneWords.format("placeSignInWait", [`provider`]) }
     public static func `placeSourceHomeWait`(`computer`: String, `task`: String) -> String { PhoneWords.format("placeSourceHomeWait", [`computer`, `task`]) }
@@ -4687,6 +4693,13 @@ public enum PhoneMessages {
     public static func `settingsCrewActionsDescription`() -> String { PhoneWords.format("settingsCrewActionsDescription", []) }
     public static func `settingsCrewActionsFull`() -> String { PhoneWords.format("settingsCrewActionsFull", []) }
     public static func `settingsCrewActionsRunsAs`(`mode`: String) -> String { PhoneWords.format("settingsCrewActionsRunsAs", [`mode`]) }
+    public static func `settingsCrewLimitAutomatic`(`count`: String) -> String { PhoneWords.format("settingsCrewLimitAutomatic", [`count`]) }
+    public static func `settingsCrewLimitBuilders`() -> String { PhoneWords.format("settingsCrewLimitBuilders", []) }
+    public static func `settingsCrewLimitDescription`() -> String { PhoneWords.format("settingsCrewLimitDescription", []) }
+    public static func `settingsCrewLimitNone`() -> String { PhoneWords.format("settingsCrewLimitNone", []) }
+    public static func `settingsCrewLimitReviews`() -> String { PhoneWords.format("settingsCrewLimitReviews", []) }
+    public static func `settingsCrewLimitSaveFailed`() -> String { PhoneWords.format("settingsCrewLimitSaveFailed", []) }
+    public static func `settingsCrewLimitTitle`() -> String { PhoneWords.format("settingsCrewLimitTitle", []) }
     public static func `settingsDecisionUseActionReviewName`() -> String { PhoneWords.format("settingsDecisionUseActionReviewName", []) }
     public static func `settingsDecisionUseActionReviewReads`() -> String { PhoneWords.format("settingsDecisionUseActionReviewReads", []) }
     public static func `settingsDecisionUseCardReaderChoice`() -> String { PhoneWords.format("settingsDecisionUseCardReaderChoice", []) }
@@ -5600,6 +5613,7 @@ public enum PhoneMessages {
     public static func `settingsPlacePath`(`section`: String, `setting`: String) -> String { PhoneWords.format("settingsPlacePath", [`section`, `setting`]) }
     public static func `settingsPlaceSection`(`section`: String) -> String { PhoneWords.format("settingsPlaceSection", [`section`]) }
     public static func `settingsPlaceWordsCostLimit`() -> String { PhoneWords.format("settingsPlaceWordsCostLimit", []) }
+    public static func `settingsPlaceWordsCrewLimit`() -> String { PhoneWords.format("settingsPlaceWordsCrewLimit", []) }
     public static func `settingsPlaceWordsDiagnostics`() -> String { PhoneWords.format("settingsPlaceWordsDiagnostics", []) }
     public static func `settingsPlaceWordsDictation`() -> String { PhoneWords.format("settingsPlaceWordsDictation", []) }
     public static func `settingsPlaceWordsInbox`() -> String { PhoneWords.format("settingsPlaceWordsInbox", []) }
@@ -5794,6 +5808,8 @@ public enum PhoneMessages {
     public static func `settingsProjectsCostOwn`() -> String { PhoneWords.format("settingsProjectsCostOwn", []) }
     public static func `settingsProjectsCostTitle`() -> String { PhoneWords.format("settingsProjectsCostTitle", []) }
     public static func `settingsProjectsCount`(`count`: Int) -> String { PhoneWords.format("settingsProjectsCount", [`count`]) }
+    public static func `settingsProjectsCrewLimit`() -> String { PhoneWords.format("settingsProjectsCrewLimit", []) }
+    public static func `settingsProjectsCrewLimitDescription`() -> String { PhoneWords.format("settingsProjectsCrewLimitDescription", []) }
     public static func `settingsProjectsDecisionCards`() -> String { PhoneWords.format("settingsProjectsDecisionCards", []) }
     public static func `settingsProjectsDecisionCardsAsk`() -> String { PhoneWords.format("settingsProjectsDecisionCardsAsk", []) }
     public static func `settingsProjectsDecisionCardsAskDescription`() -> String { PhoneWords.format("settingsProjectsDecisionCardsAskDescription", []) }
@@ -8314,6 +8330,7 @@ extension PhoneWords {
         "cardPlanCritiqueRunning": ["model"],
         "cardPlanCritiqueStarting": [],
         "cardPlanCritiqueStopped": [],
+        "cardPlanCritiqueWaiting": [],
         "cardQuickAnswer": [],
         "cardReaderAsksTitle": ["place"],
         "cardReaderCallChanges": [],
@@ -11140,11 +11157,16 @@ extension PhoneWords {
         "phoneWorkspaceShow": [],
         "phoneWorkspaceTabs": [],
         "placeAs": ["user"],
+        "placeCrewLimitWait": ["computer", "count"],
+        "placeCrewLimitWaitHere": ["count"],
         "placeHere": [],
         "placeOn": ["computer"],
         "placeOnOther": [],
         "placeOther": [],
         "placePremiumModelWait": ["model"],
+        "placeProjectCrewLimitWait": ["count", "project"],
+        "placeReviewLimitWait": ["computer", "count"],
+        "placeReviewLimitWaitHere": ["count"],
         "placeRunningAs": ["user"],
         "placeSignInWait": ["provider"],
         "placeSourceHomeWait": ["computer", "task"],
@@ -12058,6 +12080,13 @@ extension PhoneWords {
         "settingsCrewActionsDescription": [],
         "settingsCrewActionsFull": [],
         "settingsCrewActionsRunsAs": ["mode"],
+        "settingsCrewLimitAutomatic": ["count"],
+        "settingsCrewLimitBuilders": [],
+        "settingsCrewLimitDescription": [],
+        "settingsCrewLimitNone": [],
+        "settingsCrewLimitReviews": [],
+        "settingsCrewLimitSaveFailed": [],
+        "settingsCrewLimitTitle": [],
         "settingsDecisionUseActionReviewName": [],
         "settingsDecisionUseActionReviewReads": [],
         "settingsDecisionUseCardReaderChoice": [],
@@ -12971,6 +13000,7 @@ extension PhoneWords {
         "settingsPlacePath": ["section", "setting"],
         "settingsPlaceSection": ["section"],
         "settingsPlaceWordsCostLimit": [],
+        "settingsPlaceWordsCrewLimit": [],
         "settingsPlaceWordsDiagnostics": [],
         "settingsPlaceWordsDictation": [],
         "settingsPlaceWordsInbox": [],
@@ -13165,6 +13195,8 @@ extension PhoneWords {
         "settingsProjectsCostOwn": [],
         "settingsProjectsCostTitle": [],
         "settingsProjectsCount": ["count"],
+        "settingsProjectsCrewLimit": [],
+        "settingsProjectsCrewLimitDescription": [],
         "settingsProjectsDecisionCards": [],
         "settingsProjectsDecisionCardsAsk": [],
         "settingsProjectsDecisionCardsAskDescription": [],

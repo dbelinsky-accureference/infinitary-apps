@@ -62,10 +62,27 @@ export function heldForSourceHome(
 ): boolean {
   const wait = stopped ?? sourceHomeWait(core, before);
   if (!wait) return false;
+  holdStart(core, taskId, before, ignoreAsk, wait);
+  return true;
+}
+
+/**
+ * Puts a start that cannot begin yet back in line on `wait`, saying the
+ * wait once: the ready sweep starts it again. `before` is the record as it
+ * stood before this attempt cleared its wait, which says whether this wait
+ * was already said.
+ */
+export function holdStart(
+  core: CrewCore,
+  taskId: string,
+  before: TaskRecord,
+  ignoreAsk: boolean,
+  wait: PlacementWait,
+): void {
   // A reservation whose preparation never began holds no room for a start
   // that cannot happen yet; one that may have begun is left for the start
   // that reconciles it.
-  const placement = before.placement;
+  const placement = core.options.tasks.get(taskId)?.placement;
   if (placement?.reservation === "pending" && !placement.preparationStarted)
     core.options.tasks.placement.releasePlacement(taskId, placement.snapshot.orderId, "ended");
   core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait.words, wait.said);
@@ -83,5 +100,4 @@ export function heldForSourceHome(
     });
   }
   core.facts.broadcastCrewCounts();
-  return true;
 }

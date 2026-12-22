@@ -486,6 +486,7 @@
   "cardPlanCritiqueRunning": "Критика: идёт на {model}.",
   "cardPlanCritiqueStarting": "Критика: запускается.",
   "cardPlanCritiqueStopped": "Критика: не выполнена, потому что остановилась до отчёта.",
+  "cardPlanCritiqueWaiting": "Критика: ждёт своей очереди.",
   "cardQuickAnswer": "Быстрый ответ",
   "cardReaderAsksTitle": "Разрешить запись на {place} и открытие веб-страниц?",
   "cardReaderCallChanges": "Меняет что-то за пределами вашего проекта.",

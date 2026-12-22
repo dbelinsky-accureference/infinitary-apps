@@ -115340,6 +115340,254 @@
         ]
       }
     },
+    "inf:settings:crew-limit:get": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "builders": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "const": "automatic"
+              }
+            ]
+          },
+          "reviews": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "const": "automatic"
+              }
+            ]
+          },
+          "projects": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "automatic": {
+            "type": "object",
+            "properties": {
+              "builders": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reviews": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "builders",
+              "reviews"
+            ]
+          }
+        },
+        "required": [
+          "builders",
+          "reviews",
+          "automatic"
+        ]
+      }
+    },
+    "inf:settings:crew-limit:set": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "builders": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "const": "automatic"
+                  }
+                ]
+              },
+              "reviews": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "const": "automatic"
+                  }
+                ]
+              },
+              "projects": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "builders": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "const": "automatic"
+              }
+            ]
+          },
+          "reviews": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string",
+                "const": "automatic"
+              }
+            ]
+          },
+          "projects": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "automatic": {
+            "type": "object",
+            "properties": {
+              "builders": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reviews": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "builders",
+              "reviews"
+            ]
+          }
+        },
+        "required": [
+          "builders",
+          "reviews",
+          "automatic"
+        ]
+      }
+    },
     "inf:settings:usage-connection:get": {
       "effect": "read",
       "reach": "views",
@@ -130149,6 +130397,7 @@
                       "project-batch-control",
                       "cost-limit",
                       "summary-point",
+                      "crew-limit",
                       "notifications",
                       "runbook",
                       "runbook-copy",
@@ -130836,6 +131085,7 @@
                       "project-batch-control",
                       "cost-limit",
                       "summary-point",
+                      "crew-limit",
                       "notifications",
                       "runbook",
                       "runbook-copy",
@@ -131763,6 +132013,7 @@
                       "project-batch-control",
                       "cost-limit",
                       "summary-point",
+                      "crew-limit",
                       "notifications",
                       "runbook",
                       "runbook-copy",
@@ -163867,6 +164118,7 @@
                       "project-batch-control",
                       "cost-limit",
                       "summary-point",
+                      "crew-limit",
                       "notifications",
                       "runbook",
                       "runbook-copy",
@@ -164554,6 +164806,7 @@
                       "project-batch-control",
                       "cost-limit",
                       "summary-point",
+                      "crew-limit",
                       "notifications",
                       "runbook",
                       "runbook-copy",
@@ -165341,6 +165594,7 @@
                       "project-batch-control",
                       "cost-limit",
                       "summary-point",
+                      "crew-limit",
                       "notifications",
                       "runbook",
                       "runbook-copy",

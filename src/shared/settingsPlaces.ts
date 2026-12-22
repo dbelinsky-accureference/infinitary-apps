@@ -276,6 +276,12 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
   },
   { section: "subscriptions", item: "usage-connection", title: m.settingsUsageConnectionTitle },
   { section: "subscriptions", item: "summary-point", title: m.settingsSummaryPointTitle },
+  {
+    section: "subscriptions",
+    item: "crew-limit",
+    title: m.settingsCrewLimitTitle,
+    words: m.settingsPlaceWordsCrewLimit,
+  },
   { section: "runbooks", item: "runbooks-folder", title: m.settingsRunbooksFolder },
   // The Infinitary command's box, which Settings titles so and the served words call the inbox.
   {

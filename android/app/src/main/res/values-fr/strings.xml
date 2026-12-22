@@ -1152,6 +1152,7 @@
     <string name="cardPlanCritiqueRunning">Critique : en cours sur %1$s.</string>
     <string name="cardPlanCritiqueStarting">Critique : en démarrage.</string>
     <string name="cardPlanCritiqueStopped">Critique : pas faite, car elle s’est arrêtée avant son rapport.</string>
+    <string name="cardPlanCritiqueWaiting">Critique : en attente de son tour pour démarrer.</string>
     <string name="cardQuickAnswer">Réponse rapide</string>
     <string name="cardReaderAsksTitle">Autoriser les écritures sur %1$s et des pages web ?</string>
     <string name="cardReaderCallChanges">Change quelque chose en dehors de votre projet.</string>
@@ -4338,11 +4339,16 @@
     <string name="phoneWorkspaceShow">Afficher</string>
     <string name="phoneWorkspaceTabs">Onglets</string>
     <string name="placeAs">sous l’utilisateur %1$s</string>
+    <string name="placeCrewLimitWait">En attente qu’un équipier termine : %1$s fait déjà tourner autant d’équipiers que sa limite le permet (%2$s). Elle démarre d’elle-même dès qu’un équipier termine.</string>
+    <string name="placeCrewLimitWaitHere">En attente qu’un équipier termine : cet ordinateur fait déjà tourner autant d’équipiers que sa limite le permet (%1$s). Elle démarre d’elle-même dès qu’un équipier termine.</string>
     <string name="placeHere">ici</string>
     <string name="placeOn">sur %1$s</string>
     <string name="placeOnOther">sur l’autre ordinateur</string>
     <string name="placeOther">L’autre ordinateur</string>
     <string name="placePremiumModelWait">En attente : %1$s, le modèle indiqué pour cette tâche, est désormais en Premium, et Premium n’a pas été demandé. Le travail existant reste là où il a commencé.</string>
+    <string name="placeProjectCrewLimitWait">En attente qu’un équipier termine : %2$s a déjà autant d’équipiers au travail que sa limite le permet (%1$s). Elle démarre d’elle-même dès qu’un équipier termine.</string>
+    <string name="placeReviewLimitWait">En attente qu’une revue se termine : %1$s fait déjà tourner autant de revues que sa limite le permet (%2$s). Elle démarre d’elle-même dès qu’une revue se termine.</string>
+    <string name="placeReviewLimitWaitHere">En attente qu’une revue se termine : cet ordinateur fait déjà tourner autant de revues que sa limite le permet (%1$s). Elle démarre d’elle-même dès qu’une revue se termine.</string>
     <string name="placeRunningAs">Sous l’utilisateur %1$s</string>
     <string name="placeSignInWait">En attente de la connexion %1$s sur cet ordinateur, qui ne fonctionne plus. Elle démarre d’elle-même dès que la connexion fonctionne à nouveau.</string>
     <string name="placeSourceHomeWait">En attente du retour du travail de %2$s depuis %1$s. Elle démarre d’elle-même dès que ce travail est enregistré.</string>
@@ -5444,6 +5450,13 @@
     <string name="settingsCrewActionsDescription">Ce que votre équipage fait sans votre accord. « Accès complet » exécute chaque commande et chaque modification. Avec « Revue automatique », un relecteur vérifie d’abord chacune selon les règles de votre organisation. « Demander d’abord » n’exécute une commande, ou une modification hors de la copie de travail, qu’après votre oui sur une carte.</string>
     <string name="settingsCrewActionsFull">Accès complet</string>
     <string name="settingsCrewActionsRunsAs">Votre équipage travaille en « %1$s », le mode le plus proche que votre organisation autorise.</string>
+    <string name="settingsCrewLimitAutomatic">Automatique (%1$s)</string>
+    <string name="settingsCrewLimitBuilders">Équipiers</string>
+    <string name="settingsCrewLimitDescription">Le nombre maximal d’équipiers, et de revues à côté, que chaque ordinateur fait tourner en même temps. Automatique suit la mémoire de chaque ordinateur ; le nombre affiché est celui de l’ordinateur de votre second. Un nouveau attend son tour jusqu’à ce qu’un autre termine.</string>
+    <string name="settingsCrewLimitNone">Sans limite</string>
+    <string name="settingsCrewLimitReviews">Revues</string>
+    <string name="settingsCrewLimitSaveFailed">La limite d’équipiers au travail n’a pas pu être enregistrée. Réessayez.</string>
+    <string name="settingsCrewLimitTitle">Équipiers au travail en même temps</string>
     <string name="settingsDecisionUseActionReviewName">Vérifier les actions de l’équipage</string>
     <string name="settingsDecisionUseActionReviewReads">En Revue automatique, chaque commande, requête web ou modification hors de la copie de travail qu’un équipier s’apprête à faire est vérifiée avant de s’exécuter, et une action risquée est arrêtée. Elle lit l’action, l’objectif de la tâche, vos mots, le travail récent de l’équipier et les règles de revue de votre organisation.</string>
     <string name="settingsDecisionUseCardReaderChoice">L’équipier voit quelles lectures n’ont pas réussi et décide s’il réécrit la carte ; une carte n’est jamais retenue. Désactivez-le à tout moment.</string>
@@ -6421,6 +6434,7 @@
     <string name="settingsPlacePath">Réglages › %1$s › %2$s</string>
     <string name="settingsPlaceSection">Réglages › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">dépenses, budget, argent, coût, dollars</string>
+    <string name="settingsPlaceWordsCrewLimit">parallèle, simultané, en même temps, limite, travailleurs, revues</string>
     <string name="settingsPlaceWordsDiagnostics">rapports de plantage, journaux, confidentialité, partage</string>
     <string name="settingsPlaceWordsDictation">voix, parole, micro, parler</string>
     <string name="settingsPlaceWordsInbox">boîte de réception, notes, ligne de commande, terminal</string>
@@ -6643,6 +6657,8 @@
         <item quantity="many">%1$s projets</item>
         <item quantity="other">%1$s projets</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">Équipiers au travail en même temps</string>
+    <string name="settingsProjectsCrewLimitDescription">Le nombre maximal d’équipiers de ce projet au travail en même temps, sur tous les ordinateurs ensemble. Les revues ne comptent pas. Un nouveau attend son tour jusqu’à ce qu’un autre termine.</string>
     <string name="settingsProjectsDecisionCards">Cartes de décision</string>
     <string name="settingsProjectsDecisionCardsAsk">Me demander</string>
     <string name="settingsProjectsDecisionCardsAskDescription">Chaque décision demandée par un équipier attend votre choix.</string>

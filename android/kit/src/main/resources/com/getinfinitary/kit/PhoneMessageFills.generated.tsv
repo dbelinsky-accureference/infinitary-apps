@@ -937,6 +937,7 @@ cardPlanCritiqueNoModel
 cardPlanCritiqueRunning	model	
 cardPlanCritiqueStarting		
 cardPlanCritiqueStopped		
+cardPlanCritiqueWaiting		
 cardQuickAnswer		
 cardReaderAsksTitle	place	
 cardReaderCallChanges		
@@ -3763,11 +3764,16 @@ phoneWorkStateWorking
 phoneWorkspaceShow		
 phoneWorkspaceTabs		
 placeAs	user	
+placeCrewLimitWait	computer,count	
+placeCrewLimitWaitHere	count	
 placeHere		
 placeOn	computer	
 placeOnOther		
 placeOther		
 placePremiumModelWait	model	
+placeProjectCrewLimitWait	count,project	
+placeReviewLimitWait	computer,count	
+placeReviewLimitWaitHere	count	
 placeRunningAs	user	
 placeSignInWait	provider	
 placeSourceHomeWait	computer,task	
@@ -4681,6 +4687,13 @@ settingsCrewActionsAuto
 settingsCrewActionsDescription		
 settingsCrewActionsFull		
 settingsCrewActionsRunsAs	mode	
+settingsCrewLimitAutomatic	count	
+settingsCrewLimitBuilders		
+settingsCrewLimitDescription		
+settingsCrewLimitNone		
+settingsCrewLimitReviews		
+settingsCrewLimitSaveFailed		
+settingsCrewLimitTitle		
 settingsDecisionUseActionReviewName		
 settingsDecisionUseActionReviewReads		
 settingsDecisionUseCardReaderChoice		
@@ -5594,6 +5607,7 @@ settingsPlaceMissing	setting
 settingsPlacePath	section,setting	
 settingsPlaceSection	section	
 settingsPlaceWordsCostLimit		
+settingsPlaceWordsCrewLimit		
 settingsPlaceWordsDiagnostics		
 settingsPlaceWordsDictation		
 settingsPlaceWordsInbox		
@@ -5788,6 +5802,8 @@ settingsProjectsCostNone
 settingsProjectsCostOwn		
 settingsProjectsCostTitle		
 settingsProjectsCount	count	count
+settingsProjectsCrewLimit		
+settingsProjectsCrewLimitDescription		
 settingsProjectsDecisionCards		
 settingsProjectsDecisionCardsAsk		
 settingsProjectsDecisionCardsAskDescription		

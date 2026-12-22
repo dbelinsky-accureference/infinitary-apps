@@ -22,6 +22,8 @@ source:
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
+  "#how-many-crewmates-run-at-once":
+    "fc1815a2f3404292"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -288,6 +290,18 @@ Um repositório pode definir seu próprio **Escopo**, **Cuidado**, **Exigir veri
 Assim que uma conta é limitada com **Usar em**, a página de um projeto em **Ajustes → Projetos** mostra uma linha **Contas**: as contas em que o trabalho dele pode rodar, neste computador e nos seus outros computadores.
 Para mudar, abra o menu da conta em **Ajustes → Inteligência** e escolha **Usar em**; veja [Escolher o que cada conta faz](/pt-br/subscriptions-and-quota/#choose-which-account-does-what).
 Se nenhuma conta puder rodar o projeto, o trabalho dele espera até que alguma possa.
+
+## Quantos tripulantes trabalham ao mesmo tempo {#how-many-crewmates-run-at-once}
+
+Um computador executa um número limitado de tripulantes ao mesmo tempo, para que as compilações e os testes deles tenham menos chance de esgotar a memória.
+**Tripulantes trabalhando ao mesmo tempo**, em **Ajustes → Inteligência**, define quantos tripulantes, e à parte quantas revisões, cada computador executa no máximo.
+Os dois começam em **Automático**, que segue a memória do computador: um tripulante a cada 16 GB e no mínimo dois, e uma revisão a cada 32 GB e no mínimo uma.
+Escolha um número em vez disso, ou **Sem limite**.
+
+Um projeto pode ter um limite próprio: **Tripulantes trabalhando ao mesmo tempo** na caixa **Projeto** da página dele, que começa em **Sem limite**.
+Ele conta os tripulantes do projeto em todos os seus computadores juntos e deixa de fora as revisões.
+
+Um tripulante novo acima de um limite espera na fila, diz o que espera e começa sozinho assim que outro termina.
 
 ## Remover um projeto {#remove-a-project}
 

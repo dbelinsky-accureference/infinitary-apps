@@ -15,6 +15,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import type { PlanCritique, PlanCritiqueRun } from "../storage/taskRecordTypes";
 import { TaskService } from "../tasks/taskService";
 import type { CardService } from "./cardService";
+import { refusedReviewStart } from "./carefulReview";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { placePlanStrips } from "./planPartsStrip";
@@ -111,10 +112,22 @@ export function withCritiqueAction<A extends { critique?: true }>(
 // i18n-exempt: the Critique line's markup attributes, never words
 const LINE_ATTRIBUTES = 'class="inf-plan-critique" data-inf-plan-critique';
 
-/** The card's one Critique line, in the app's words; empty while no critique was asked for. */
-export function critiqueLine(run: PlanCritiqueRun | undefined, version: string): string {
+/**
+ * The card's one Critique line, in the app's words; empty while no critique
+ * was asked for. `critique` is the run's own task, whose record says whether
+ * it still waits in line or its start was refused.
+ */
+export function critiqueLine(
+  run: PlanCritiqueRun | undefined,
+  version: string,
+  critique?: TaskRecord,
+): string {
   if (!run) return "";
   const fact = (() => {
+    if (run.state === "running" && critique?.status === "open")
+      return refusedReviewStart(critique) === undefined
+        ? said("cardPlanCritiqueWaiting")
+        : said("cardPlanCritiqueFailed");
     if (run.state === "running")
       return run.model
         ? said("cardPlanCritiqueRunning", { model: run.model })
@@ -154,6 +167,9 @@ export function planCritiqueOf(record: TaskRecord | undefined): PlanCritique | u
   return record?.delivery?.planCritique;
 }
 
+const critiqueTask = (tasks: Tasks, run: PlanCritiqueRun | undefined): TaskRecord | undefined =>
+  run?.reviewId ? tasks.get(run.reviewId) : undefined;
+
 type PlanCardInput = Parameters<typeof planCardVersion>[0] & Parameters<typeof isReadyPlanCard>[1];
 
 function readyVersion(tasks: Tasks, taskId: string, declared: PlanCardInput): string | undefined {
@@ -179,7 +195,7 @@ export function withPlanCritique<C extends { body: string; actions: EmittedActio
   return {
     ...card,
     actions: withCritiqueAction(card.actions, critiqueActionFor(run, version)),
-    body: withCritiqueLine(card.body, critiqueLine(run, version)),
+    body: withCritiqueLine(card.body, critiqueLine(run, version, critiqueTask(tasks, run))),
   };
 }
 
@@ -216,18 +232,26 @@ export function recordCritiqueRun(tasks: Tasks, plannerId: string, run: PlanCrit
   tasks.delivery.recordChangeEvidence(plannerId, { planCritique: { ...current, run } });
 }
 
-/** A critique routed to no model names the one its session opened on, while it still runs. */
-export function nameRunningModel(
-  tasks: Tasks,
-  cards: Pick<CardService, "get" | "put">,
-  plannerId: string,
+/**
+ * A plan critique's start was tried, at its commission or from the line: its
+ * planner's card says it waits, could not start, or runs on the model its
+ * session opened on, which can differ from the one it was routed to when it
+ * was commissioned. Any other task's start changes nothing.
+ */
+export function drawCritiqueStart(
+  core: Pick<CrewCore, "options" | "cards">,
   critiqueId: string,
-  model: string | undefined,
+  runtime: TaskRuntime | undefined,
 ): void {
-  const run = planCritiqueOf(tasks.get(plannerId))?.run;
-  if (!model || run?.state !== "running" || run.reviewId !== critiqueId || run.model) return;
-  recordCritiqueRun(tasks, plannerId, { ...run, model });
-  refreshPlanCard(tasks, cards, plannerId);
+  const { tasks, router } = core.options;
+  const critique = tasks.get(critiqueId);
+  if (!critique?.parentId || !isPlanCritique(critique.shape)) return;
+  const run = planCritiqueOf(tasks.get(critique.parentId))?.run;
+  const served = runtime?.session?.modelRef();
+  const model = served && (router?.modelLabel(served) ?? served.id);
+  if (model && run?.state === "running" && run.reviewId === critiqueId && run.model !== model)
+    recordCritiqueRun(tasks, critique.parentId, { ...run, model });
+  refreshPlanCard(tasks, core.cards, critique.parentId);
 }
 
 /**
@@ -249,7 +273,10 @@ export function refreshPlanCard(
   const card = cards.get(shown.cardId);
   if (!card || card.taskId !== plannerId) return;
   const actions = withCritiqueAction(card.actions, critiqueActionFor(run, shown.version));
-  const body = withCritiqueLine(card.body, critiqueLine(run, shown.version));
+  const body = withCritiqueLine(
+    card.body,
+    critiqueLine(run, shown.version, critiqueTask(tasks, run)),
+  );
   const sameActions =
     actions.length === card.actions.length &&
     actions.every(

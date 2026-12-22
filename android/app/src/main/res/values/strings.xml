@@ -1099,6 +1099,7 @@
     <string name="cardPlanCritiqueRunning">Critique: running on %1$s.</string>
     <string name="cardPlanCritiqueStarting">Critique: starting.</string>
     <string name="cardPlanCritiqueStopped">Critique: not run, because it stopped before it reported.</string>
+    <string name="cardPlanCritiqueWaiting">Critique: waiting in line to start.</string>
     <string name="cardQuickAnswer">Quick answer</string>
     <string name="cardReaderAsksTitle">Allow writes on %1$s and web pages?</string>
     <string name="cardReaderCallChanges">Changes something outside your project.</string>
@@ -4195,11 +4196,16 @@
     <string name="phoneWorkspaceShow">Show</string>
     <string name="phoneWorkspaceTabs">Tabs</string>
     <string name="placeAs">as %1$s</string>
+    <string name="placeCrewLimitWait">Waiting for a crewmate to finish: %1$s already runs as many crewmates as its limit allows (%2$s). It starts by itself once one finishes.</string>
+    <string name="placeCrewLimitWaitHere">Waiting for a crewmate to finish: this computer already runs as many crewmates as its limit allows (%1$s). It starts by itself once one finishes.</string>
     <string name="placeHere">here</string>
     <string name="placeOn">on %1$s</string>
     <string name="placeOnOther">on the other computer</string>
     <string name="placeOther">The other computer</string>
     <string name="placePremiumModelWait">Waiting: %1$s, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.</string>
+    <string name="placeProjectCrewLimitWait">Waiting for a crewmate to finish: %2$s already has as many crewmates running as its limit allows (%1$s). It starts by itself once one finishes.</string>
+    <string name="placeReviewLimitWait">Waiting for a review to finish: %1$s already runs as many reviews as its limit allows (%2$s). It starts by itself once one finishes.</string>
+    <string name="placeReviewLimitWaitHere">Waiting for a review to finish: this computer already runs as many reviews as its limit allows (%1$s). It starts by itself once one finishes.</string>
     <string name="placeRunningAs">Running as %1$s</string>
     <string name="placeSignInWait">Waiting for the %1$s sign-in on this computer, which no longer serves. It starts by itself once it serves again.</string>
     <string name="placeSourceHomeWait">Waiting for %2$s\'s work to come back from %1$s. It starts by itself once that work is saved.</string>
@@ -5254,6 +5260,13 @@
     <string name="settingsCrewActionsDescription">How much your crew does without your yes. Full access runs every command and edit. Automatic review has a reviewer check each one against your organization\'s rules first. Ask first runs a command, or an edit outside the working copy, only after your yes on a card.</string>
     <string name="settingsCrewActionsFull">Full access</string>
     <string name="settingsCrewActionsRunsAs">Your crew runs under %1$s, the nearest mode your organization allows.</string>
+    <string name="settingsCrewLimitAutomatic">Automatic (%1$s)</string>
+    <string name="settingsCrewLimitBuilders">Crewmates</string>
+    <string name="settingsCrewLimitDescription">The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer\'s memory; the number shown is for your first mate\'s computer. A new one waits in line until one finishes.</string>
+    <string name="settingsCrewLimitNone">No limit</string>
+    <string name="settingsCrewLimitReviews">Reviews</string>
+    <string name="settingsCrewLimitSaveFailed">The limit on running crewmates could not be saved. Try again.</string>
+    <string name="settingsCrewLimitTitle">Crewmates running at once</string>
     <string name="settingsDecisionUseActionReviewName">Review crew actions</string>
     <string name="settingsDecisionUseActionReviewReads">Under Automatic review, each command, web request or outside edit a crewmate is about to make is checked before it runs, and a risky one is stopped. It reads the action, the task\'s goal, your words, the crewmate\'s recent work and your organization\'s review rules.</string>
     <string name="settingsDecisionUseCardReaderChoice">The crewmate sees which readings did not pass and decides whether to rewrite the card; a card is never held back. Turn this off at any time.</string>
@@ -6215,6 +6228,7 @@
     <string name="settingsPlacePath">Settings › %1$s › %2$s</string>
     <string name="settingsPlaceSection">Settings › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">spending, budget, money, cost, dollars</string>
+    <string name="settingsPlaceWordsCrewLimit">parallel, concurrent, at once, limit, workers, reviews</string>
     <string name="settingsPlaceWordsDiagnostics">crash reports, logs, privacy, sharing</string>
     <string name="settingsPlaceWordsDictation">voice, speech, microphone, talk</string>
     <string name="settingsPlaceWordsInbox">inbox, notes, command line, terminal</string>
@@ -6430,6 +6444,8 @@
         <item quantity="one">%1$s project</item>
         <item quantity="other">%1$s projects</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">Crewmates running at once</string>
+    <string name="settingsProjectsCrewLimitDescription">The most of this project\'s crewmates that run at once, on all computers together. Reviews do not count. A new one waits in line until one finishes.</string>
     <string name="settingsProjectsDecisionCards">Decision cards</string>
     <string name="settingsProjectsDecisionCardsAsk">Ask me</string>
     <string name="settingsProjectsDecisionCardsAskDescription">Every decision a crewmate asks waits for your pick.</string>

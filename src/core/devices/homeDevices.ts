@@ -33,6 +33,7 @@ import {
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { ComputerResourcesView } from "@shared/resources";
 import type { SystemPackageKind } from "@shared/workUpdate";
+import { computerSizeStandIn } from "../browser/browserLimit";
 import { interfacesFromAddresses } from "../connection/addresses";
 import type { CoreEventSink } from "../events";
 import type { StepRunner } from "../freeze/passSteps";
@@ -247,7 +248,9 @@ export async function startHomeDevices(options: {
     changed: () => tasks.invalidatePresentation("load-line"),
     ...(options.step ? { step: options.step } : {}),
   });
+  const sizeStandIn = computerSizeStandIn(process.env, host.app.packaged);
   const computerResources = new ComputerResources({
+    ...(sizeStandIn ? { homeMemory: sizeStandIn.memoryBytes } : {}),
     work: workDevices,
     local: new ResourceSampler({
       ...(host.resourceMemory
