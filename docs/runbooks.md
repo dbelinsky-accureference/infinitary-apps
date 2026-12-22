@@ -142,9 +142,11 @@ The built-in rules are the judgment, workflow and voice the app ships; what a ro
 ### Admission
 
 `checkRoles` (`src/core/runbooks/runbookRoles.ts`) checks the roles when the runbook is added and on every read, with the folder's own checks: a plain file inside the folder, never a link, never inside a panel's folder.
+It runs before any other guidance file is read, so a role file that is also a crew section or a guide meets its byte limit first.
 `roles` takes only `firstmate` and `crew` and names at least one.
 A role is UTF-8 text with no control characters and is not empty.
 A `{{tool:name}}` placeholder names a tool of its side: a crew role's is rendered as every crew section's is, and a first mate role's names one of the first mate's tools.
+Every `{{tool:` opening must be a whole placeholder; one that is not, such as `{{tool:emit-card}}`, is refused in words quoting it, on either side.
 Each side has a byte limit, `RUNBOOK_ROLE_MAX_BYTES` in `src/shared/runbooks.ts`: 8,192 bytes for the first mate and 30,720 for the crew.
 A file over it is refused before it is read whole, in words naming the file, its size and the limit; nothing is cut.
 The limits are what each seat's prompt budget leaves once the rails, the tools and the rest of its served text are counted: `tests/firstmate-fixed-context.test.ts` and `tests/crewmate-fixed-context.test.ts` read each seat with a role at its limit beside its built-in readings, so both lines hold it (`docs/testing.md`, "The prompt budget's two lines").
@@ -155,11 +157,12 @@ A first mate role beside `projects` is refused, since the first mate serves ever
 
 A runbook with roles starts off and is on only while it is the role provider.
 Only the person's own switch, in Settings → Runbooks or through the first mate's `app_change runbook`, chooses it, saved as the `runbook-roles` setting beside its switch.
-Adding it never turns it on, an update keeps the person's choice, and a fresh add or an update that drops its roles forgets it.
-The add's consent card says which built-in rules it replaces and that it starts off.
-Only one runbook may be the provider: turning on a second while one serves is refused before anything is saved, in words naming the one that serves.
+Adding it never turns it on, an update keeps the person's choice, and a fresh add, a removal or an update that drops its roles forgets it.
+The add's consent card says which built-in rules it replaces and when they serve (`Runbooks.roleActivation`): only once the person turns it on, from the next turn for an update of the runbook they have on, at once when the organization's policy keeps it on, and not while the policy keeps it off.
+Only one runbook may be the provider: turning on a second while one serves is refused before anything is saved, on the row that asked, in words naming the one that serves; runbooks are told apart by id, never by name.
 An organization's policy comes first: a runbook it locks on is the provider, two or more it locks on hold one another so the built-in rules serve, and the person's choice counts only while the policy does not keep it off and personal runbooks may serve there (`docs/managed-policy.md`).
 A provider that cannot be read, on admission or at a later read, leaves the built-in rules serving and promotes no other runbook.
+Only an unreadable runbook whose manifest declares `roles` counts as a failed provider, and its id, name and sides come from the manifest its plain-file checks let through; any other unreadable runbook keeps its folder's name on its row and never touches the role choice.
 Its row in Settings → Runbooks says which rules it replaces, and whether it is held by the runbooks the policy keeps on or cannot be read; the first mate's served instructions say so once.
 A crew role serves only the projects its manifest's `projects` names, when it has the list, and an unsafe data reader always keeps the built-in rules.
 
@@ -169,18 +172,25 @@ The first mate's prompt is its persona line, the rails (`FIRSTMATE_RAILS`, `src/
 The role, the guide index and any notice of a held or unreadable provider go through the appended-instructions door, with `instructions_sha` over their exact text, so an edit to the role reaches the next idle boundary.
 Turning a role on or off changes the prompt itself, so the seat opens again on the record it resumes at the next idle boundary, never inside a turn, and the session records the rails prompt's sha.
 Without a role the prompt and the served text are the built-in ones, byte for byte.
+A guide read answers by the prompt its turn was served (`FirstmateSeat.servesRole`), never by a switch turned since the turn began.
 
 A crewmate's prompt is its opening line and the crew rails (`crewRails`), then its role, then the sections of the on runbooks its facts select, then the facts its session supplies, such as its folders, computers, language and commands; its brief, its project's instructions and its skills are served as before.
 The runbook resources' sha covers the role, and a role reaches each crew conversation as it opens.
+A policy notice later in that conversation selects its sections and wakes by the role the conversation was opened with (`TaskRuntime.crewRole`), never by a switch turned since.
+Under a crew role, the brief's answer-shape and basis sections keep only what the host does with a card, a report and an approval (the `answer-rails` and `basis-rails` parts), and leave how an answer and its plan read to the role; the brief takes the role the switches select as it is minted, just before its conversation opens.
 
-The rails are built from the mechanical parts of the built-in texts, never a second copy: the card and hand-over contracts' parts tagged for `firstmate-rails` or `crew-rails` (`src/core/prompts/cardContract.ts`), the reply rule, and the lines on output, marks and wakes, the record, computers and folders, consent the host holds, checks, care and delivery facts, and routing.
+The rails are built from the mechanical parts of the built-in texts, never a second copy: the card and hand-over contracts' parts tagged for `firstmate-rails` or `crew-rails` (`src/core/prompts/cardContract.ts`), the reply rule's mechanics (`cardReplyRails`), and the lines on output, marks and wakes, the record, computers and folders, consent the host holds, checks, care and delivery facts, and routing.
+A part only a rails reader reads, such as the reply rule's mechanical restatement, stays out of the full approved source the digests hold, so the built-in texts are unchanged by it.
+The rails name every attribute the card frame, its form readers and the card lint read from a body, `data-inf-expand` included, which `src/core/pi/piResources.roles.test.ts` checks against those readers' own source.
 
 ### Guides and built-ins under a role
 
 Each built-in runbook has a class, `BUILTIN_RUNBOOK_CLASS`: the rules ones (Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Casual projects and Outside work items) are the built-in rules a role replaces, and the rest are features.
-While a first mate role serves, a rules runbook's guide, or the guide of a runbook replacing one, is left out of the guide index and refused on every read, by id, name or the id it replaces; while a crew role serves a task's project, their crew sections are left out.
-Their switches stay as they are, and so do what the host reads from them: wakes, offers, card section asks, panels, skills and the naming rule.
+While a first mate role serves, a rules runbook's guide, or the guide of a runbook replacing one, is left out of the guide index and refused on every read, by id, name or the id it replaces.
+While a crew role serves a task's project, a rules runbook's own crew sections are left out (`isRulesBuiltin`); a runbook replacing one keeps its crew sections, since they are its author's workflow, not the built-in rules.
+Their switches stay as they are, and so do what the host reads from them: wakes, offers, card section asks, panels, skills and the naming rule; a section left out still asks for its wakes and card sections.
 Each of the first mate's own guides has a class too, `FIRSTMATE_GUIDE_CLASS` (`src/core/prompts/firstmateGuides.ts`): a mechanics guide is read whole under a role, a mixed one only its mechanics, and a judgment one is refused.
+The delivery, tradeoffs, figures and follow-ups guides are mixed: under a role, delivery keeps its fields, waits and holds and leaves how to act on a captain's decision or an unstarted dependency to the role, and tradeoffs and figures keep the markup the frame draws and leave which headings a chart names and how a figure uses its accent and type sizes to the role.
 
 ## Card sections
 
