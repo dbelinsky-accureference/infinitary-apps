@@ -41,8 +41,7 @@ export const entryName = ({ manifest, source }: RunbookEntry): string =>
  * the first mate's notice give, the reason, where it was found, and whether
  * its manifest, read through the folder's plain-file checks, declares roles.
  * A scan keeps one only when no folder read before it gave a runbook that
- * id; one that declares roles keeps every later folder with that id out of
- * the scan (`admitRunbookFolders`), so none takes its place or its row.
+ * id, and it holds that id as `idHeldBy` says.
  */
 export type FailedRunbook = {
   name: string;
@@ -50,6 +49,18 @@ export type FailedRunbook = {
   source: "installed" | "personal";
   roles: boolean;
 };
+
+/**
+ * Whether the unreadable runbook `failure` holds its id against a readable
+ * runbook with that id, which declares roles when `roles` is true: it does
+ * when either declares roles, since the role choice never serves a runbook
+ * whose id failed (`selectRoleProvider`, `pinnedProvider`), so such a copy
+ * could be turned on while serving nothing and, once the first is repaired,
+ * hand that choice to a runbook whose own row was never turned on. A copy
+ * without roles behind a failure without roles still serves.
+ */
+export const idHeldBy = (failure: FailedRunbook | undefined, roles: boolean): boolean =>
+  failure !== undefined && (failure.roles || roles);
 
 /**
  * none: the built-in rules serve. serving: `entry`'s roles serve. held: the

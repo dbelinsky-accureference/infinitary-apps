@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import careCarefulGuide from "../../../resources/runbooks/care/careful.json" with { type: "json" };
@@ -794,23 +794,49 @@ describe("what a role leaves to the built-ins", () => {
     },
   );
 
-  it("keeps a role runbook behind an unreadable one with its id out of the choice, through its repair", () => {
-    const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
-    const { settings, personal, books } = fixture({ installed: () => [added] });
-    writeRoleRunbook(personal, "forge", { firstmate: OTHER_MAIN, crew: OTHER_SUB });
-    rmSync(join(added, "roles/main.md"));
-    books.reread();
-    expect(books.list().filter(({ id }) => id === "forge")).toEqual([]);
-    expect(row(books, "forge")?.error).toBeDefined();
-    expect(() => books.set("forge", true)).toThrow("This runbook is not available.");
-    expect(settings.getRunbookStates()).toEqual({});
+  // The first folder found with an id holds it while it cannot be read, by a missing role file
+  // or by a manifest that cannot say whether it declares roles.
+  it.each([
+    ["added", "its role file is missing", "roles/main.md", undefined],
+    ["added", "its manifest is missing", "runbook.json", undefined],
+    ["added", "its manifest cannot be read", "runbook.json", "{"],
+    ["personal", "its role file is missing", "roles/main.md", undefined],
+    ["personal", "its manifest is missing", "runbook.json", undefined],
+    ["personal", "its manifest cannot be read", "runbook.json", "{"],
+  ] as const)(
+    "keeps a role runbook behind an unreadable %s one with its id out of the choice, through its repair, when %s",
+    (where, _how, file, broken) => {
+      let installed: string[] = [];
+      const { settings, personal, books } = fixture({ installed: () => installed });
+      const first =
+        where === "added"
+          ? writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"))
+          : writeRoleRunbook(personal);
+      installed = where === "added" ? [first] : [];
+      // A personal folder sorted after the first, whose runbook takes the same id.
+      writeBook(
+        personal,
+        "forge-local",
+        { id: "forge", name: "Forge local", roles: { firstmate: "main.md", crew: "subagent.md" } },
+        { "main.md": OTHER_MAIN, "subagent.md": OTHER_SUB },
+      );
+      const path = join(first, file);
+      const kept = readFileSync(path);
+      if (broken === undefined) rmSync(path);
+      else writeFileSync(path, broken);
+      books.reread();
+      expect(books.list().filter(({ id }) => id === "forge")).toEqual([]);
+      expect(row(books, "forge")?.error).toBeDefined();
+      expect(() => books.set("forge", true)).toThrow("This runbook is not available.");
+      expect(settings.getRunbookStates()).toEqual({});
 
-    writeFileSync(join(added, "roles/main.md"), MAIN_SESSION);
-    books.reread();
-    expect(row(books, "forge")?.enabled).toBe(false);
-    expect(books.firstmate().prefix).toBeUndefined();
-    expect(books.crew(code).role).toBeUndefined();
-  });
+      writeFileSync(path, kept);
+      books.reread();
+      expect(row(books, "forge")?.enabled).toBe(false);
+      expect(books.firstmate().prefix).toBeUndefined();
+      expect(books.crew(code).role).toBeUndefined();
+    },
+  );
 
   it("withholds the rules built-ins' crew sections and keeps their skills and switches", () => {
     const { settings, personal, books } = fixture();
