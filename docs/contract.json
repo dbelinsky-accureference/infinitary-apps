@@ -113882,6 +113882,13 @@
                 "if": {
                   "type": "string",
                   "maxLength": 8192
+                },
+                "system": {
+                  "type": "string",
+                  "enum": [
+                    "other",
+                    "mixed"
+                  ]
                 }
               },
               "required": [
@@ -114520,6 +114527,13 @@
                 "if": {
                   "type": "string",
                   "maxLength": 8192
+                },
+                "system": {
+                  "type": "string",
+                  "enum": [
+                    "other",
+                    "mixed"
+                  ]
                 }
               },
               "required": [
@@ -178192,6 +178206,10 @@
                 "refused": {
                   "type": "string",
                   "const": "preparation-unknown"
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
                 }
               },
               "required": [

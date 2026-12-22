@@ -1,0 +1,5 @@
+Adds the administrator policy key `requireHookAnswers` (`docs/managed-policy.md`), `everywhere` or `windows`: optional in a source's values and null in what the sources come to, in `inf:policy:get`, the push `inf:policy` and the work request `inf:work:policy`.
+An older side leaves it out, which reads as not required, and lists the key among those it does not apply.
+Each computer requires answers by its own policy alone, never by a value another computer sends.
+It adds the optional `system` of an organization hook's row in `inf:settings:hooks:get` and `inf:settings:hooks:change`, `other` or `mixed` while answers are required on the computer that answers; an older view leaves it out and shows the row as it shows one while answers are not required.
+It adds the optional `message` of the `preparation-unknown` answer to `inf:working-copy:prepare`, the words of what refused a try before it changed anything, such as the organization's hooks; an older home reads the answer as it did, and an older computer never sends it.

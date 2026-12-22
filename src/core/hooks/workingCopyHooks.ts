@@ -13,7 +13,6 @@ import { requiresHookAnswers } from "./requiredAnswers";
  * crewmate's call would be.
  */
 
-
 export type WorkingCopyChannel = Extract<WorkOrderChannel, `inf:working-copy:${string}`>;
 
 /**
