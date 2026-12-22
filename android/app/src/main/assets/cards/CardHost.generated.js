@@ -141285,6 +141285,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `web reads`;
   }
+  function settingsHooksCallsWorkingCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التغييرات في نسخة العمل لمهمة`;
+      case "de":
+        return `Änderungen an der Arbeitskopie einer Aufgabe`;
+      case "es":
+        return `cambios en la copia de trabajo de una tarea`;
+      case "fr":
+        return `modifications de la copie de travail d’une tâche`;
+      case "ja":
+        return `タスクの作業コピーへの変更`;
+      case "ko":
+        return `작업의 작업 사본에 대한 변경`;
+      case "pt-BR":
+        return `mudanças na cópia de trabalho de uma tarefa`;
+      case "ru":
+        return `изменения рабочей копии задачи`;
+      case "vi":
+        return `thay đổi trên bản sao làm việc của một tác vụ`;
+      case "zh-Hans":
+        return `对任务工作副本的更改`;
+      case "zh-Hant":
+        return `對任務工作副本的變更`;
+      case "en-XA":
+        return `[çĥáñĝéš ţö á ţášķ'š ŵöŕķîñĝ çöþý ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮changes to a task's working copy‬`;
+    }
+    return `changes to a task's working copy`;
+  }
   function settingsHooksCallsWrite() {
     switch (currentLanguage()) {
       case "ar":
@@ -141944,33 +141975,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsHooksOrganizationClaudeNote() {
     switch (currentLanguage()) {
       case "ar":
-        return `عند فرد طاقم يعمل على Claude، يُترك الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة إلى Claude Code: فهو يجيب عنه بقواعده الخاصة، ويشغّله بجانب خطافاتك، ولا يكتب أي سطر في المخطط الزمني للمهمة.`;
+        return `عند فرد طاقم يعمل على Claude، يُترك الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة إلى Claude Code: فهو يجيب عنه بقواعده الخاصة، ويشغّله بجانب خطافاتك، ولا يكتب أي سطر في المخطط الزمني للمهمة. وما دامت إجابات الخطافات مطلوبة، يشغّله Infinitary أيضًا.`;
       case "de":
-        return `Bei einem Claude-Crewmitglied bleibt ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, Claude Code überlassen: Es beantwortet ihn nach seinen eigenen Regeln, führt ihn neben deinen Hooks aus und schreibt keine Zeile in den Verlauf der Aufgabe.`;
+        return `Bei einem Claude-Crewmitglied bleibt ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, Claude Code überlassen: Es beantwortet ihn nach seinen eigenen Regeln, führt ihn neben deinen Hooks aus und schreibt keine Zeile in den Verlauf der Aufgabe. Solange Hook-Antworten erforderlich sind, führt Infinitary ihn zusätzlich aus.`;
       case "es":
-        return `En un tripulante de Claude, un hook que también tienen los ajustes administrados de Claude Code queda en manos de Claude Code: lo responde según sus propias reglas, lo ejecuta junto a tus hooks y no escribe ninguna línea en la cronología de la tarea.`;
+        return `En un tripulante de Claude, un hook que también tienen los ajustes administrados de Claude Code queda en manos de Claude Code: lo responde según sus propias reglas, lo ejecuta junto a tus hooks y no escribe ninguna línea en la cronología de la tarea. Mientras las respuestas de hooks sean obligatorias, Infinitary también lo ejecuta.`;
       case "fr":
-        return `Sur un équipier Claude, un hook que les réglages gérés de Claude Code contiennent aussi est laissé à Claude Code : il y répond selon ses propres règles, l’exécute à côté de vos hooks et n’écrit aucune ligne dans la chronologie de la tâche.`;
+        return `Sur un équipier Claude, un hook que les réglages gérés de Claude Code contiennent aussi est laissé à Claude Code : il y répond selon ses propres règles, l’exécute à côté de vos hooks et n’écrit aucune ligne dans la chronologie de la tâche. Tant que les réponses de hooks sont obligatoires, Infinitary l’exécute aussi.`;
       case "ja":
-        return `Claude の乗組員では、Claude Code 自身の管理設定にも含まれるフックは Claude Code に任されます。Claude Code は独自のルールでそのフックに応答し、自分のフックと並行して実行し、タスクのタイムラインには何も書きません。`;
+        return `Claude の乗組員では、Claude Code 自身の管理設定にも含まれるフックは Claude Code に任されます。Claude Code は独自のルールでそのフックに応答し、自分のフックと並行して実行し、タスクのタイムラインには何も書きません。フックの応答が必須の間は、Infinitary も実行します。`;
       case "ko":
-        return `Claude 선원에서는 Claude Code 자체의 관리 설정에도 있는 훅을 Claude Code에 맡겨요. Claude Code는 자체 규칙으로 그 훅에 답하고, 내 훅과 나란히 실행하며, 작업 타임라인에는 아무 줄도 남기지 않아요.`;
+        return `Claude 선원에서는 Claude Code 자체의 관리 설정에도 있는 훅을 Claude Code에 맡겨요. Claude Code는 자체 규칙으로 그 훅에 답하고, 내 훅과 나란히 실행하며, 작업 타임라인에는 아무 줄도 남기지 않아요. 훅 응답이 필수인 동안에는 Infinitary도 그 훅을 실행해요.`;
       case "pt-BR":
-        return `Em um tripulante do Claude, um hook que as configurações gerenciadas do próprio Claude Code também têm fica a cargo do Claude Code: ele responde a esse hook pelas próprias regras, executa-o junto com os seus hooks e não escreve nenhuma linha na linha do tempo da tarefa.`;
+        return `Em um tripulante do Claude, um hook que as configurações gerenciadas do próprio Claude Code também têm fica a cargo do Claude Code: ele responde a esse hook pelas próprias regras, executa-o junto com os seus hooks e não escreve nenhuma linha na linha do tempo da tarefa. Enquanto as respostas de hooks forem obrigatórias, o Infinitary também o executa.`;
       case "ru":
-        return `У члена экипажа на Claude хук, который есть и в управляемых настройках самого Claude Code, остаётся за Claude Code: он отвечает на него по своим правилам, запускает его рядом с вашими хуками и не пишет ни строки в хронологию задачи.`;
+        return `У члена экипажа на Claude хук, который есть и в управляемых настройках самого Claude Code, остаётся за Claude Code: он отвечает на него по своим правилам, запускает его рядом с вашими хуками и не пишет ни строки в хронологию задачи. Пока ответы хуков обязательны, Infinitary тоже запускает его.`;
       case "vi":
-        return `Với thủy thủ chạy Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ được để cho Claude Code: nó trả lời hook đó theo quy tắc riêng, chạy hook song song với hook của bạn và không ghi dòng nào vào dòng thời gian của nhiệm vụ.`;
+        return `Với thủy thủ chạy Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ được để cho Claude Code: nó trả lời hook đó theo quy tắc riêng, chạy hook song song với hook của bạn và không ghi dòng nào vào dòng thời gian của tác vụ. Khi câu trả lời hook là bắt buộc, Infinitary cũng chạy hook đó.`;
       case "zh-Hans":
-        return `在 Claude 船员上，Claude Code 自己的托管设置中也有的钩子交给 Claude Code：它按自己的规则答复该钩子，与你的钩子并行运行，并且不在任务时间线上写任何一行。`;
+        return `在 Claude 船员上，Claude Code 自己的托管设置中也有的钩子交给 Claude Code：它按自己的规则答复该钩子，与你的钩子并行运行，并且不在任务时间线上写任何一行。钩子答复为必需时，Infinitary 也会运行它。`;
       case "zh-Hant":
-        return `在 Claude 船員上，Claude Code 自己的受管設定中也有的 Hook 交給 Claude Code：它依自己的規則回應該 Hook，與你的 Hook 並行執行，且不在任務時間軸上寫任何一行。`;
+        return `在 Claude 船員上，Claude Code 自己的受管設定中也有的 Hook 交給 Claude Code：它依自己的規則回應該 Hook，與你的 Hook 並行執行，且不在任務時間軸上寫任何一行。Hook 回應為必要時，Infinitary 也會執行它。`;
       case "en-XA":
-        return `[Öñ á Çļáûðé çŕéŵɱáţé, á ĥööķ ţĥáţ Çļáûðé Çöðé'š öŵñ ɱáñáĝéð šéţţîñĝš áļšö ĥöļð îš ļéƒţ ţö Çļáûðé Çöðé: îţ áñšŵéŕš ţĥáţ ĥööķ ƀý îţš öŵñ ŕûļéš, ŕûñš îţ ƀéšîðé ýöûŕ ĥööķš áñð ŵŕîţéš ñö ļîñé öñ ţĥé ţášķ'š ţîɱéļîñé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Öñ á Çļáûðé çŕéŵɱáţé, á ĥööķ ţĥáţ Çļáûðé Çöðé'š öŵñ ɱáñáĝéð šéţţîñĝš áļšö ĥöļð îš ļéƒţ ţö Çļáûðé Çöðé: îţ áñšŵéŕš ţĥáţ ĥööķ ƀý îţš öŵñ ŕûļéš, ŕûñš îţ ƀéšîðé ýöûŕ ĥööķš áñð ŵŕîţéš ñö ļîñé öñ ţĥé ţášķ'š ţîɱéļîñé. Ŵĥîļé ĥööķ áñšŵéŕš áŕé ŕéǫûîŕéð, Îñƒîñîţáŕý ŕûñš îţ áš ŵéļļ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮On a Claude crewmate, a hook that Claude Code's own managed settings also hold is left to Claude Code: it answers that hook by its own rules, runs it beside your hooks and writes no line on the task's timeline.‬`;
+        return `‮On a Claude crewmate, a hook that Claude Code's own managed settings also hold is left to Claude Code: it answers that hook by its own rules, runs it beside your hooks and writes no line on the task's timeline. While hook answers are required, Infinitary runs it as well.‬`;
     }
-    return `On a Claude crewmate, a hook that Claude Code's own managed settings also hold is left to Claude Code: it answers that hook by its own rules, runs it beside your hooks and writes no line on the task's timeline.`;
+    return `On a Claude crewmate, a hook that Claude Code's own managed settings also hold is left to Claude Code: it answers that hook by its own rules, runs it beside your hooks and writes no line on the task's timeline. While hook answers are required, Infinitary runs it as well.`;
+  }
+  function settingsHooksOrganizationMixedSystems() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل برامج مكتوبة لأكثر من نظام، لذا يوقف كل استدعاء يشمله.`;
+      case "de":
+        return `Er führt Programme für mehr als ein System aus, deshalb stoppt er jeden Aufruf, den er abdeckt.`;
+      case "es":
+        return `Ejecuta programas escritos para más de un sistema, así que detiene cada llamada que cubre.`;
+      case "fr":
+        return `Il exécute des programmes écrits pour plus d’un système, il arrête donc chaque appel qu’il couvre.`;
+      case "ja":
+        return `複数のシステム向けのプログラムを実行するため、対象のすべての呼び出しを停止します。`;
+      case "ko":
+        return `둘 이상의 시스템용 프로그램을 실행해서 해당하는 모든 호출을 멈춰요.`;
+      case "pt-BR":
+        return `Ele executa programas escritos para mais de um sistema, então para toda chamada que cobre.`;
+      case "ru":
+        return `Он запускает программы, написанные для нескольких систем, поэтому останавливает каждый вызов, который охватывает.`;
+      case "vi":
+        return `Nó chạy chương trình viết cho nhiều hơn một hệ thống, nên nó dừng mọi lệnh gọi mà nó áp dụng.`;
+      case "zh-Hans":
+        return `它运行为多个系统编写的程序，所以会停止它涵盖的每次调用。`;
+      case "zh-Hant":
+        return `它執行為多個系統撰寫的程式，所以會停止它涵蓋的每次呼叫。`;
+      case "en-XA":
+        return `[Îţ ŕûñš þŕöĝŕáɱš ŵŕîţţéñ ƒöŕ ɱöŕé ţĥáñ öñé šýšţéɱ, šö îţ šţöþš éṽéŕý çáļļ îţ çöṽéŕš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It runs programs written for more than one system, so it stops every call it covers.‬`;
+    }
+    return `It runs programs written for more than one system, so it stops every call it covers.`;
   }
   function settingsHooksOrganizationNote() {
     switch (currentLanguage()) {
@@ -142002,6 +142064,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮These run before your own hooks on every crewmate call, whether or not Hooks is on. Only your organization can change them.‬`;
     }
     return `These run before your own hooks on every crewmate call, whether or not Hooks is on. Only your organization can change them.`;
+  }
+  function settingsHooksOrganizationOtherSystem() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كُتب لنظام آخر، لذا لا يشغّله هذا الحاسوب.`;
+      case "de":
+        return `Er ist für ein anderes System geschrieben, deshalb führt dieser Computer ihn nicht aus.`;
+      case "es":
+        return `Está escrito para otro sistema, así que esta computadora no lo ejecuta.`;
+      case "fr":
+        return `Il est écrit pour un autre système, cet ordinateur ne l’exécute donc pas.`;
+      case "ja":
+        return `別のシステム向けに書かれているため、このコンピューターでは実行しません。`;
+      case "ko":
+        return `다른 시스템용으로 작성되어 이 컴퓨터에서는 실행하지 않아요.`;
+      case "pt-BR":
+        return `Ele foi escrito para outro sistema, então este computador não o executa.`;
+      case "ru":
+        return `Он написан для другой системы, поэтому этот компьютер его не запускает.`;
+      case "vi":
+        return `Nó được viết cho hệ thống khác, nên máy tính này không chạy nó.`;
+      case "zh-Hans":
+        return `它是为其他系统编写的，所以这台电脑不运行它。`;
+      case "zh-Hant":
+        return `它是為其他系統撰寫的，所以這台電腦不執行它。`;
+      case "en-XA":
+        return `[Îţ îš ŵŕîţţéñ ƒöŕ áñöţĥéŕ šýšţéɱ, šö ţĥîš çöɱþûţéŕ ðöéš ñöţ ŕûñ îţ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It is written for another system, so this computer does not run it.‬`;
+    }
+    return `It is written for another system, so this computer does not run it.`;
   }
   function settingsHooksOrganizationRuns() {
     switch (currentLanguage()) {
@@ -152796,33 +152889,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsPolicyHooksRun() {
     switch (currentLanguage()) {
       case "ar":
-        return `تعمل قبل كل استدعاء من أفراد الطاقم أو بعده، قبل خطافاتك الخاصة. تسرد الإعدادات، عام كل واحد منها. على Claude، يعمل الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة وفق قواعد Claude Code بدلًا من ذلك.`;
+        return `تعمل قبل كل استدعاء من أفراد الطاقم أو بعده، قبل خطافاتك الخاصة. تسرد الإعدادات، عام كل واحد منها. على Claude، يعمل الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة وفق قواعد Claude Code، ولا يشغّله Infinitary أيضًا إلا ما دامت إجابات الخطافات مطلوبة.`;
       case "de":
-        return `Sie laufen vor oder nach jedem Aufruf eines Crewmitglieds, vor deinen eigenen Hooks. Einstellungen, Allgemein listet jeden auf. Auf Claude läuft ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, stattdessen nach den Regeln von Claude Code.`;
+        return `Sie laufen vor oder nach jedem Aufruf eines Crewmitglieds, vor deinen eigenen Hooks. Einstellungen, Allgemein listet jeden auf. Auf Claude läuft ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, nach den Regeln von Claude Code, und Infinitary führt ihn nur dann zusätzlich aus, solange Hook-Antworten erforderlich sind.`;
       case "es":
-        return `Se ejecutan antes o después de cada llamada de un tripulante, antes que tus propios hooks. Ajustes, General enumera cada uno. En Claude, uno que también tienen los ajustes administrados de Claude Code se ejecuta en cambio según las reglas de Claude Code.`;
+        return `Se ejecutan antes o después de cada llamada de un tripulante, antes que tus propios hooks. Ajustes, General enumera cada uno. En Claude, uno que también tienen los ajustes administrados de Claude Code se ejecuta según las reglas de Claude Code, e Infinitary también lo ejecuta solo mientras las respuestas de hooks sean obligatorias.`;
       case "fr":
-        return `Ils s’exécutent avant ou après chaque appel d’un équipier, avant vos propres hooks. Réglages, Général les liste un par un. Sur Claude, un hook que les réglages gérés de Claude Code contiennent aussi s’exécute plutôt selon les règles de Claude Code.`;
+        return `Ils s’exécutent avant ou après chaque appel d’un équipier, avant vos propres hooks. Réglages, Général les liste un par un. Sur Claude, un hook que les réglages gérés de Claude Code contiennent aussi s’exécute selon les règles de Claude Code, et Infinitary ne l’exécute aussi que tant que les réponses de hooks sont obligatoires.`;
       case "ja":
-        return `乗組員の呼び出しの前後に、自分のフックより先に実行されます。設定の「一般」にそれぞれが表示されます。 Claude では、Claude Code 自身の管理設定にも含まれるフックは、代わりに Claude Code のルールで実行されます。`;
+        return `乗組員の呼び出しの前後に、自分のフックより先に実行されます。設定の「一般」にそれぞれが表示されます。 Claude では、Claude Code 自身の管理設定にも含まれるフックは Claude Code のルールで実行され、Infinitary も実行するのはフックの応答が必須の間だけです。`;
       case "ko":
-        return `선원의 각 호출 전이나 후에, 내 훅보다 먼저 실행돼요. 설정의 일반에서 하나씩 볼 수 있어요. Claude에서는 Claude Code 자체의 관리 설정에도 있는 훅이 대신 Claude Code의 규칙대로 실행돼요.`;
+        return `선원의 각 호출 전이나 후에, 내 훅보다 먼저 실행돼요. 설정의 일반에서 하나씩 볼 수 있어요. Claude에서는 Claude Code 자체의 관리 설정에도 있는 훅이 Claude Code의 규칙대로 실행되고, Infinitary는 훅 응답이 필수인 동안에만 그 훅을 함께 실행해요.`;
       case "pt-BR":
-        return `Eles são executados antes ou depois de cada chamada de um tripulante, antes dos seus próprios hooks. Ajustes, Geral lista cada um. No Claude, um que as configurações gerenciadas do próprio Claude Code também têm é executado pelas regras do Claude Code.`;
+        return `Eles são executados antes ou depois de cada chamada de um tripulante, antes dos seus próprios hooks. Ajustes, Geral lista cada um. No Claude, um que as configurações gerenciadas do próprio Claude Code também têm é executado pelas regras do Claude Code, e o Infinitary também o executa só enquanto as respostas de hooks forem obrigatórias.`;
       case "ru":
-        return `Они запускаются до или после каждого вызова члена экипажа, раньше ваших собственных хуков. Каждый указан в разделе «Настройки», «Общие». На Claude хук, который есть и в управляемых настройках самого Claude Code, запускается по правилам Claude Code.`;
+        return `Они запускаются до или после каждого вызова члена экипажа, раньше ваших собственных хуков. Каждый указан в разделе «Настройки», «Общие». На Claude хук, который есть и в управляемых настройках самого Claude Code, запускается по правилам Claude Code, а Infinitary тоже запускает его, только пока ответы хуков обязательны.`;
       case "vi":
-        return `Chúng chạy trước hoặc sau mỗi lệnh gọi của thủy thủ, trước hook của riêng bạn. Cài đặt, Chung liệt kê từng hook. Trên Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ chạy theo quy tắc của Claude Code thay vào đó.`;
+        return `Chúng chạy trước hoặc sau mỗi lệnh gọi của thủy thủ, trước hook của riêng bạn. Cài đặt, Chung liệt kê từng hook. Trên Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ chạy theo quy tắc của Claude Code, và Infinitary chỉ chạy thêm hook đó khi câu trả lời hook là bắt buộc.`;
       case "zh-Hans":
-        return `它们在每次船员调用之前或之后运行，先于你自己的钩子。设置的“通用”中逐个列出。在 Claude 上，Claude Code 自己的托管设置中也有的钩子改为按 Claude Code 的规则运行。`;
+        return `它们在每次船员调用之前或之后运行，先于你自己的钩子。设置的“通用”中逐个列出。在 Claude 上，Claude Code 自己的托管设置中也有的钩子按 Claude Code 的规则运行，只有在钩子答复为必需时 Infinitary 才也运行它。`;
       case "zh-Hant":
-        return `它們在每次船員呼叫之前或之後執行，先於你自己的 Hook。設定的「一般」中逐一列出。在 Claude 上，Claude Code 自己的受管設定中也有的 Hook 改為依 Claude Code 的規則執行。`;
+        return `它們在每次船員呼叫之前或之後執行，先於你自己的 Hook。設定的「一般」中逐一列出。在 Claude 上，Claude Code 自己的受管設定中也有的 Hook 依 Claude Code 的規則執行，只有在 Hook 回應為必要時 Infinitary 才也執行它。`;
       case "en-XA":
-        return `[Ţĥéý ŕûñ ƀéƒöŕé öŕ áƒţéŕ éáçĥ çŕéŵɱáţé çáļļ, áĥéáð öƒ ýöûŕ öŵñ ĥööķš. Šéţţîñĝš, Ĝéñéŕáļ ļîšţš éáçĥ öñé. Öñ Çļáûðé, öñé ţĥáţ Çļáûðé Çöðé'š öŵñ ɱáñáĝéð šéţţîñĝš áļšö ĥöļð ŕûñš ûñðéŕ Çļáûðé Çöðé'š ŕûļéš îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥéý ŕûñ ƀéƒöŕé öŕ áƒţéŕ éáçĥ çŕéŵɱáţé çáļļ, áĥéáð öƒ ýöûŕ öŵñ ĥööķš. Šéţţîñĝš, Ĝéñéŕáļ ļîšţš éáçĥ öñé. Öñ Çļáûðé, öñé ţĥáţ Çļáûðé Çöðé'š öŵñ ɱáñáĝéð šéţţîñĝš áļšö ĥöļð ŕûñš ûñðéŕ Çļáûðé Çöðé'š ŕûļéš, áñð Îñƒîñîţáŕý ŕûñš îţ áš ŵéļļ öñļý ŵĥîļé ĥööķ áñšŵéŕš áŕé ŕéǫûîŕéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮They run before or after each crewmate call, ahead of your own hooks. Settings, General lists each one. On Claude, one that Claude Code's own managed settings also hold runs under Claude Code's rules instead.‬`;
+        return `‮They run before or after each crewmate call, ahead of your own hooks. Settings, General lists each one. On Claude, one that Claude Code's own managed settings also hold runs under Claude Code's rules, and Infinitary runs it as well only while hook answers are required.‬`;
     }
-    return `They run before or after each crewmate call, ahead of your own hooks. Settings, General lists each one. On Claude, one that Claude Code's own managed settings also hold runs under Claude Code's rules instead.`;
+    return `They run before or after each crewmate call, ahead of your own hooks. Settings, General lists each one. On Claude, one that Claude Code's own managed settings also hold runs under Claude Code's rules, and Infinitary runs it as well only while hook answers are required.`;
   }
   function settingsPolicyIntro() {
     switch (currentLanguage()) {
@@ -153947,6 +154040,161 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Off. Crewmates get no skills from a project's own folders. Its AGENTS.md or CLAUDE.md still loads.‬`;
     }
     return `Off. Crewmates get no skills from a project's own folders. Its AGENTS.md or CLAUDE.md still loads.`;
+  }
+  function settingsPolicyRequireHookAnswers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إجابات الخطافات المطلوبة`;
+      case "de":
+        return `Erforderliche Hook-Antworten`;
+      case "es":
+        return `Respuestas de hooks obligatorias`;
+      case "fr":
+        return `Réponses de hooks obligatoires`;
+      case "ja":
+        return `必須のフックの応答`;
+      case "ko":
+        return `필수 훅 응답`;
+      case "pt-BR":
+        return `Respostas de hooks obrigatórias`;
+      case "ru":
+        return `Обязательные ответы хуков`;
+      case "vi":
+        return `Câu trả lời hook bắt buộc`;
+      case "zh-Hans":
+        return `必需的钩子答复`;
+      case "zh-Hant":
+        return `必要的 Hook 回應`;
+      case "en-XA":
+        return `[Ŕéǫûîŕéð ĥööķ áñšŵéŕš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Required hook answers‬`;
+    }
+    return `Required hook answers`;
+  }
+  function settingsPolicyRequireHookAnswersEverywhere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل حاسوب`;
+      case "de":
+        return `Jeder Computer`;
+      case "es":
+        return `Todas las computadoras`;
+      case "fr":
+        return `Tous les ordinateurs`;
+      case "ja":
+        return `すべてのコンピューター`;
+      case "ko":
+        return `모든 컴퓨터`;
+      case "pt-BR":
+        return `Todos os computadores`;
+      case "ru":
+        return `Каждый компьютер`;
+      case "vi":
+        return `Mọi máy tính`;
+      case "zh-Hans":
+        return `每台电脑`;
+      case "zh-Hant":
+        return `每台電腦`;
+      case "en-XA":
+        return `[Éṽéŕý çöɱþûţéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮Every computer‬`;
+    }
+    return `Every computer`;
+  }
+  function settingsPolicyRequireHookAnswersEverywhereMeans() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `باستثناء قراءة الملفات والبحث فيها وأدوات Infinitary الخاصة، يحتاج كل استدعاء من أفراد الطاقم وكل تغيير في نسخة العمل لمهمة إلى إجابة سليمة من خطاف للمؤسسة يشمله. وبدونها يتوقف.`;
+      case "de":
+        return `Außer beim Lesen und Durchsuchen von Dateien und bei den eigenen Werkzeugen von Infinitary braucht jeder Aufruf eines Crewmitglieds und jede Änderung an der Arbeitskopie einer Aufgabe eine saubere Antwort von einem Hook der Organisation, der ihn abdeckt. Ohne sie stoppt er.`;
+      case "es":
+        return `Salvo las lecturas y búsquedas de archivos y las herramientas propias de Infinitary, cada llamada de un tripulante y cada cambio en la copia de trabajo de una tarea necesita una respuesta limpia de un hook de la organización que la cubra. Sin ella, se detiene.`;
+      case "fr":
+        return `Hors lectures et recherches de fichiers et outils propres à Infinitary, chaque appel d’un équipier et chaque modification de la copie de travail d’une tâche a besoin d’une réponse nette d’un hook de l’organisation qui le couvre. Sans elle, il s’arrête.`;
+      case "ja":
+        return `ファイルの読み取りと検索、Infinitary 独自のツールを除き、乗組員の呼び出しとタスクの作業コピーへの変更には、それを対象とする組織のフックからの明確な応答が必要です。応答がなければ停止します。`;
+      case "ko":
+        return `파일 읽기와 검색, Infinitary 자체 도구를 빼고, 선원의 각 호출과 작업의 작업 사본에 대한 각 변경에는 그것에 해당하는 조직 훅의 깨끗한 응답이 필요해요. 응답이 없으면 멈춰요.`;
+      case "pt-BR":
+        return `Exceto leituras e buscas de arquivos e as ferramentas do próprio Infinitary, cada chamada de um tripulante e cada mudança na cópia de trabalho de uma tarefa precisa de uma resposta limpa de um hook da organização que a cubra. Sem ela, para.`;
+      case "ru":
+        return `Кроме чтения и поиска файлов и собственных инструментов Infinitary, каждому вызову члена экипажа и каждому изменению рабочей копии задачи нужен чистый ответ хука организации, который его охватывает. Без него он останавливается.`;
+      case "vi":
+        return `Trừ việc đọc và tìm kiếm tệp cùng công cụ riêng của Infinitary, mỗi lệnh gọi của thủy thủ và mỗi thay đổi trên bản sao làm việc của một tác vụ cần một câu trả lời rõ ràng từ hook của tổ chức áp dụng cho nó. Nếu không có, nó dừng lại.`;
+      case "zh-Hans":
+        return `除读取和搜索文件以及 Infinitary 自己的工具外，每次船员调用和对任务工作副本的每次更改，都需要涵盖它的组织钩子给出明确答复。没有答复就会停止。`;
+      case "zh-Hant":
+        return `除讀取和搜尋檔案以及 Infinitary 自己的工具外，每次船員呼叫和對任務工作副本的每次變更，都需要涵蓋它的組織 Hook 給出明確回應。沒有回應就會停止。`;
+      case "en-XA":
+        return `[Éẋçéþţ ƒîļé ŕéáðš, ƒîļé šéáŕçĥéš áñð Îñƒîñîţáŕý'š öŵñ ţööļš, éáçĥ çŕéŵɱáţé çáļļ áñð éáçĥ çĥáñĝé ţö á ţášķ'š ŵöŕķîñĝ çöþý ñééðš á çļéáñ áñšŵéŕ ƒŕöɱ áñ öŕĝáñîžáţîöñ ĥööķ ţĥáţ çöṽéŕš îţ. Ŵîţĥöûţ öñé, îţ šţöþš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Except file reads, file searches and Infinitary's own tools, each crewmate call and each change to a task's working copy needs a clean answer from an organization hook that covers it. Without one, it stops.‬`;
+    }
+    return `Except file reads, file searches and Infinitary's own tools, each crewmate call and each change to a task's working copy needs a clean answer from an organization hook that covers it. Without one, it stops.`;
+  }
+  function settingsPolicyRequireHookAnswersWindows() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حواسيب Windows فقط`;
+      case "de":
+        return `Nur Windows-Computer`;
+      case "es":
+        return `Solo computadoras con Windows`;
+      case "fr":
+        return `Ordinateurs Windows uniquement`;
+      case "ja":
+        return `Windows コンピューターのみ`;
+      case "ko":
+        return `Windows 컴퓨터만`;
+      case "pt-BR":
+        return `Só computadores com Windows`;
+      case "ru":
+        return `Только компьютеры с Windows`;
+      case "vi":
+        return `Chỉ máy tính Windows`;
+      case "zh-Hans":
+        return `仅 Windows 电脑`;
+      case "zh-Hant":
+        return `僅 Windows 電腦`;
+      case "en-XA":
+        return `[Ŵîñðöŵš çöɱþûţéŕš öñļý ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Windows computers only‬`;
+    }
+    return `Windows computers only`;
+  }
+  function settingsPolicyRequireHookAnswersWindowsMeans() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `على حاسوب Windows، باستثناء قراءة الملفات والبحث فيها وأدوات Infinitary الخاصة، يحتاج كل استدعاء من أفراد الطاقم وكل تغيير في نسخة العمل لمهمة إلى إجابة سليمة من خطاف للمؤسسة يشمله. وبدونها يتوقف. لا تتأثر الحواسيب الأخرى.`;
+      case "de":
+        return `Auf einem Windows-Computer braucht jeder Aufruf eines Crewmitglieds und jede Änderung an der Arbeitskopie einer Aufgabe, außer beim Lesen und Durchsuchen von Dateien und bei den eigenen Werkzeugen von Infinitary, eine saubere Antwort von einem Hook der Organisation, der ihn abdeckt. Ohne sie stoppt er. Andere Computer sind nicht betroffen.`;
+      case "es":
+        return `En una computadora con Windows, salvo las lecturas y búsquedas de archivos y las herramientas propias de Infinitary, cada llamada de un tripulante y cada cambio en la copia de trabajo de una tarea necesita una respuesta limpia de un hook de la organización que la cubra. Sin ella, se detiene. Las demás computadoras no se ven afectadas.`;
+      case "fr":
+        return `Sur un ordinateur Windows, hors lectures et recherches de fichiers et outils propres à Infinitary, chaque appel d’un équipier et chaque modification de la copie de travail d’une tâche a besoin d’une réponse nette d’un hook de l’organisation qui le couvre. Sans elle, il s’arrête. Les autres ordinateurs ne sont pas concernés.`;
+      case "ja":
+        return `Windows コンピューターでは、ファイルの読み取りと検索、Infinitary 独自のツールを除き、乗組員の呼び出しとタスクの作業コピーへの変更には、それを対象とする組織のフックからの明確な応答が必要です。応答がなければ停止します。ほかのコンピューターには影響しません。`;
+      case "ko":
+        return `Windows 컴퓨터에서는 파일 읽기와 검색, Infinitary 자체 도구를 빼고, 선원의 각 호출과 작업의 작업 사본에 대한 각 변경에 그것에 해당하는 조직 훅의 깨끗한 응답이 필요해요. 응답이 없으면 멈춰요. 다른 컴퓨터에는 영향이 없어요.`;
+      case "pt-BR":
+        return `Em um computador com Windows, exceto leituras e buscas de arquivos e as ferramentas do próprio Infinitary, cada chamada de um tripulante e cada mudança na cópia de trabalho de uma tarefa precisa de uma resposta limpa de um hook da organização que a cubra. Sem ela, para. Os outros computadores não são afetados.`;
+      case "ru":
+        return `На компьютере с Windows, кроме чтения и поиска файлов и собственных инструментов Infinitary, каждому вызову члена экипажа и каждому изменению рабочей копии задачи нужен чистый ответ хука организации, который его охватывает. Без него он останавливается. Другие компьютеры это не затрагивает.`;
+      case "vi":
+        return `Trên máy tính Windows, trừ việc đọc và tìm kiếm tệp cùng công cụ riêng của Infinitary, mỗi lệnh gọi của thủy thủ và mỗi thay đổi trên bản sao làm việc của một tác vụ cần một câu trả lời rõ ràng từ hook của tổ chức áp dụng cho nó. Nếu không có, nó dừng lại. Các máy tính khác không bị ảnh hưởng.`;
+      case "zh-Hans":
+        return `在 Windows 电脑上，除读取和搜索文件以及 Infinitary 自己的工具外，每次船员调用和对任务工作副本的每次更改，都需要涵盖它的组织钩子给出明确答复。没有答复就会停止。其他电脑不受影响。`;
+      case "zh-Hant":
+        return `在 Windows 電腦上，除讀取和搜尋檔案以及 Infinitary 自己的工具外，每次船員呼叫和對任務工作副本的每次變更，都需要涵蓋它的組織 Hook 給出明確回應。沒有回應就會停止。其他電腦不受影響。`;
+      case "en-XA":
+        return `[Öñ á Ŵîñðöŵš çöɱþûţéŕ, éẋçéþţ ƒîļé ŕéáðš, ƒîļé šéáŕçĥéš áñð Îñƒîñîţáŕý'š öŵñ ţööļš, éáçĥ çŕéŵɱáţé çáļļ áñð éáçĥ çĥáñĝé ţö á ţášķ'š ŵöŕķîñĝ çöþý ñééðš á çļéáñ áñšŵéŕ ƒŕöɱ áñ öŕĝáñîžáţîöñ ĥööķ ţĥáţ çöṽéŕš îţ. Ŵîţĥöûţ öñé, îţ šţöþš. Öţĥéŕ çöɱþûţéŕš áŕé ñöţ áƒƒéçţéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮On a Windows computer, except file reads, file searches and Infinitary's own tools, each crewmate call and each change to a task's working copy needs a clean answer from an organization hook that covers it. Without one, it stops. Other computers are not affected.‬`;
+    }
+    return `On a Windows computer, except file reads, file searches and Infinitary's own tools, each crewmate call and each change to a task's working copy needs a clean answer from an organization hook that covers it. Without one, it stops. Other computers are not affected.`;
   }
   function settingsPolicyRunbook(input2) {
     const name = input2.name;
@@ -195321,6 +195569,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `waiting for its batch`;
   }
+  function taskCopyKeptHooksRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها.`;
+      case "de":
+        return `Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt.`;
+      case "es":
+        return `Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación.`;
+      case "fr":
+        return `Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression.`;
+      case "ja":
+        return `作業コピーを残しました: 組織のフックが削除を拒否しました。`;
+      case "ko":
+        return `작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요.`;
+      case "pt-BR":
+        return `Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela.`;
+      case "ru":
+        return `Рабочая копия сохранена: хуки организации отказали в её удалении.`;
+      case "vi":
+        return `Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó.`;
+      case "zh-Hans":
+        return `已保留工作副本：组织的钩子拒绝了删除。`;
+      case "zh-Hant":
+        return `已保留工作副本：組織的 Hook 拒絕了刪除。`;
+      case "en-XA":
+        return `[Ŵöŕķîñĝ çöþý ķéþţ: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţš ŕéɱöṽáļ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Working copy kept: the organization's hooks refused its removal.‬`;
+    }
+    return `Working copy kept: the organization's hooks refused its removal.`;
+  }
   function taskFilesListen() {
     switch (currentLanguage()) {
       case "ar":
@@ -214012,6 +214291,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsHooksCallsSearch,
     settingsHooksCallsShell,
     settingsHooksCallsWeb,
+    settingsHooksCallsWorkingCopy,
     settingsHooksCallsWrite,
     settingsHooksChangedNote,
     settingsHooksDescription,
@@ -214034,7 +214314,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsHooksNotRunWorkingCopyFile,
     settingsHooksOrganization,
     settingsHooksOrganizationClaudeNote,
+    settingsHooksOrganizationMixedSystems,
     settingsHooksOrganizationNote,
+    settingsHooksOrganizationOtherSystem,
     settingsHooksOrganizationRuns,
     settingsHooksOrganizationStops,
     settingsHooksProblemArgs,
@@ -214411,6 +214693,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPolicyRepositorySkills,
     settingsPolicyRepositorySkillsBehind,
     settingsPolicyRepositorySkillsOff,
+    settingsPolicyRequireHookAnswers,
+    settingsPolicyRequireHookAnswersEverywhere,
+    settingsPolicyRequireHookAnswersEverywhereMeans,
+    settingsPolicyRequireHookAnswersWindows,
+    settingsPolicyRequireHookAnswersWindowsMeans,
     settingsPolicyRunbook,
     settingsPolicyRunbooks,
     settingsPolicyRunbooksMissing,
@@ -215663,6 +215950,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskBrowserStoppedQuit,
     taskBrowserStoppedTaskClosed,
     taskChecksWaitingForBatch,
+    taskCopyKeptHooksRefused,
     taskFilesListen,
     taskFilesNone,
     taskFilesOpenPicture,
@@ -220062,6 +220350,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsHooksCallsSearch": [],
     "settingsHooksCallsShell": [],
     "settingsHooksCallsWeb": [],
+    "settingsHooksCallsWorkingCopy": [],
     "settingsHooksCallsWrite": [],
     "settingsHooksChangedNote": [],
     "settingsHooksDescription": [],
@@ -220084,7 +220373,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsHooksNotRunWorkingCopyFile": [],
     "settingsHooksOrganization": [],
     "settingsHooksOrganizationClaudeNote": [],
+    "settingsHooksOrganizationMixedSystems": [],
     "settingsHooksOrganizationNote": [],
+    "settingsHooksOrganizationOtherSystem": [],
     "settingsHooksOrganizationRuns": [],
     "settingsHooksOrganizationStops": [],
     "settingsHooksProblemArgs": [],
@@ -220461,6 +220752,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPolicyRepositorySkills": [],
     "settingsPolicyRepositorySkillsBehind": ["computer"],
     "settingsPolicyRepositorySkillsOff": [],
+    "settingsPolicyRequireHookAnswers": [],
+    "settingsPolicyRequireHookAnswersEverywhere": [],
+    "settingsPolicyRequireHookAnswersEverywhereMeans": [],
+    "settingsPolicyRequireHookAnswersWindows": [],
+    "settingsPolicyRequireHookAnswersWindowsMeans": [],
     "settingsPolicyRunbook": ["name"],
     "settingsPolicyRunbooks": [],
     "settingsPolicyRunbooksMissing": ["items"],
@@ -221713,6 +222009,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskBrowserStoppedQuit": [],
     "taskBrowserStoppedTaskClosed": [],
     "taskChecksWaitingForBatch": [],
+    "taskCopyKeptHooksRefused": [],
     "taskFilesListen": [],
     "taskFilesNone": [],
     "taskFilesOpenPicture": ["alt"],

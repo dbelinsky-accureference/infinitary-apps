@@ -7867,6 +7867,7 @@
     <string name="taskBrowserStoppedQuit">parou quando o Infinitary foi fechado</string>
     <string name="taskBrowserStoppedTaskClosed">parou quando a tarefa foi encerrada</string>
     <string name="taskChecksWaitingForBatch">aguardando seu lote</string>
+    <string name="taskCopyKeptHooksRefused">Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela.</string>
     <string name="taskFilesListen">Ouvir</string>
     <string name="taskFilesNone">Nenhum cartão desta tarefa tem ainda um arquivo, imagem, gravação ou clipe de som.</string>
     <string name="taskFilesOpenPicture">Abrir imagem: %1$s</string>

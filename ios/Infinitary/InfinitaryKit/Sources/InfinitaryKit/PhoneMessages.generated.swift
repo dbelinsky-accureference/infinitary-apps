@@ -6934,6 +6934,7 @@ public enum PhoneMessages {
     public static func `taskBrowserStoppedQuit`() -> String { PhoneWords.format("taskBrowserStoppedQuit", []) }
     public static func `taskBrowserStoppedTaskClosed`() -> String { PhoneWords.format("taskBrowserStoppedTaskClosed", []) }
     public static func `taskChecksWaitingForBatch`() -> String { PhoneWords.format("taskChecksWaitingForBatch", []) }
+    public static func `taskCopyKeptHooksRefused`() -> String { PhoneWords.format("taskCopyKeptHooksRefused", []) }
     public static func `taskFilesListen`() -> String { PhoneWords.format("taskFilesListen", []) }
     public static func `taskFilesNone`() -> String { PhoneWords.format("taskFilesNone", []) }
     public static func `taskFilesOpenPicture`(`alt`: String) -> String { PhoneWords.format("taskFilesOpenPicture", [`alt`]) }
@@ -14304,6 +14305,7 @@ extension PhoneWords {
         "taskBrowserStoppedQuit": [],
         "taskBrowserStoppedTaskClosed": [],
         "taskChecksWaitingForBatch": [],
+        "taskCopyKeptHooksRefused": [],
         "taskFilesListen": [],
         "taskFilesNone": [],
         "taskFilesOpenPicture": ["alt"],

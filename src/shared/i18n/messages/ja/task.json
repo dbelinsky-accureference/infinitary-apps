@@ -18,6 +18,7 @@
   "taskBrowserStoppedQuit": "Infinitary の終了時に停止しました",
   "taskBrowserStoppedTaskClosed": "タスクの終了とともに停止しました",
   "taskChecksWaitingForBatch": "一括プルリクエスト待ち",
+  "taskCopyKeptHooksRefused": "作業コピーを残しました: 組織のフックが削除を拒否しました。",
   "taskFilesListen": "聴く",
   "taskFilesNone": "このタスクのカードには、まだファイル、画像、録画、サウンドクリップがありません。",
   "taskFilesOpenPicture": "画像を開く: {alt}",

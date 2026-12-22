@@ -8101,6 +8101,7 @@
     <string name="taskBrowserStoppedQuit">остановлен при выходе из Infinitary</string>
     <string name="taskBrowserStoppedTaskClosed">остановлен при закрытии задачи</string>
     <string name="taskChecksWaitingForBatch">ждёт своего пакета</string>
+    <string name="taskCopyKeptHooksRefused">Рабочая копия сохранена: хуки организации отказали в её удалении.</string>
     <string name="taskFilesListen">Слушать</string>
     <string name="taskFilesNone">Ни в одной карточке этой задачи пока нет файла, изображения, записи или звукового фрагмента.</string>
     <string name="taskFilesOpenPicture">Открыть изображение: %1$s</string>

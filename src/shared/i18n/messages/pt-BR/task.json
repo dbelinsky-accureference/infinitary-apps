@@ -18,6 +18,7 @@
   "taskBrowserStoppedQuit": "parou quando o Infinitary foi fechado",
   "taskBrowserStoppedTaskClosed": "parou quando a tarefa foi encerrada",
   "taskChecksWaitingForBatch": "aguardando seu lote",
+  "taskCopyKeptHooksRefused": "Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela.",
   "taskFilesListen": "Ouvir",
   "taskFilesNone": "Nenhum cartão desta tarefa tem ainda um arquivo, imagem, gravação ou clipe de som.",
   "taskFilesOpenPicture": "Abrir imagem: {alt}",

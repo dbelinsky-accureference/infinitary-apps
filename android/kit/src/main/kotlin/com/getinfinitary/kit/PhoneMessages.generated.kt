@@ -6934,6 +6934,7 @@ object PhoneMessages {
     fun `taskBrowserStoppedQuit`(): String = PhoneWords.format("taskBrowserStoppedQuit", listOf())
     fun `taskBrowserStoppedTaskClosed`(): String = PhoneWords.format("taskBrowserStoppedTaskClosed", listOf())
     fun `taskChecksWaitingForBatch`(): String = PhoneWords.format("taskChecksWaitingForBatch", listOf())
+    fun `taskCopyKeptHooksRefused`(): String = PhoneWords.format("taskCopyKeptHooksRefused", listOf())
     fun `taskFilesListen`(): String = PhoneWords.format("taskFilesListen", listOf())
     fun `taskFilesNone`(): String = PhoneWords.format("taskFilesNone", listOf())
     fun `taskFilesOpenPicture`(`alt`: String): String = PhoneWords.format("taskFilesOpenPicture", listOf(`alt`))

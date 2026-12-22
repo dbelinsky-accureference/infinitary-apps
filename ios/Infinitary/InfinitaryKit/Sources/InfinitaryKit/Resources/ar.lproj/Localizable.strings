@@ -6695,6 +6695,7 @@
 "taskBrowserStoppedQuit" = "توقف عند إغلاق Infinitary";
 "taskBrowserStoppedTaskClosed" = "أُوقف عند إغلاق المهمة";
 "taskChecksWaitingForBatch" = "بانتظار دفعتها";
+"taskCopyKeptHooksRefused" = "تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها.";
 "taskFilesListen" = "استمع";
 "taskFilesNone" = "لا تحمل أي بطاقة لهذه المهمة ملفًا أو صورة أو تسجيلًا أو مقطعًا صوتيًا بعد.";
 "taskFilesOpenPicture" = "فتح الصورة: %1$@";

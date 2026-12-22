@@ -7633,6 +7633,7 @@
     <string name="taskBrowserStoppedQuit">stopped when Infinitary quit</string>
     <string name="taskBrowserStoppedTaskClosed">stopped when the task closed</string>
     <string name="taskChecksWaitingForBatch">waiting for its batch</string>
+    <string name="taskCopyKeptHooksRefused">Working copy kept: the organization\'s hooks refused its removal.</string>
     <string name="taskFilesListen">Listen</string>
     <string name="taskFilesNone">No card of this task holds a file, picture, recording or sound clip yet.</string>
     <string name="taskFilesOpenPicture">Open picture: %1$s</string>

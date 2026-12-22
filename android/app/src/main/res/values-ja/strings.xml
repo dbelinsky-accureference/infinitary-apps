@@ -7399,6 +7399,7 @@
     <string name="taskBrowserStoppedQuit">Infinitary の終了時に停止しました</string>
     <string name="taskBrowserStoppedTaskClosed">タスクの終了とともに停止しました</string>
     <string name="taskChecksWaitingForBatch">一括プルリクエスト待ち</string>
+    <string name="taskCopyKeptHooksRefused">作業コピーを残しました: 組織のフックが削除を拒否しました。</string>
     <string name="taskFilesListen">聴く</string>
     <string name="taskFilesNone">このタスクのカードには、まだファイル、画像、録画、サウンドクリップがありません。</string>
     <string name="taskFilesOpenPicture">画像を開く: %1$s</string>

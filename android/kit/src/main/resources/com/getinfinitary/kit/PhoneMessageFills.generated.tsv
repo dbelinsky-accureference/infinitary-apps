@@ -6928,6 +6928,7 @@ taskBrowserStoppedIdle
 taskBrowserStoppedQuit		
 taskBrowserStoppedTaskClosed		
 taskChecksWaitingForBatch		
+taskCopyKeptHooksRefused		
 taskFilesListen		
 taskFilesNone		
 taskFilesOpenPicture	alt	

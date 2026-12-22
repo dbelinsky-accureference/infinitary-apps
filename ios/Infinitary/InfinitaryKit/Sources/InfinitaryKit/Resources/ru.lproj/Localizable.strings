@@ -6695,6 +6695,7 @@
 "taskBrowserStoppedQuit" = "остановлен при выходе из Infinitary";
 "taskBrowserStoppedTaskClosed" = "остановлен при закрытии задачи";
 "taskChecksWaitingForBatch" = "ждёт своего пакета";
+"taskCopyKeptHooksRefused" = "Рабочая копия сохранена: хуки организации отказали в её удалении.";
 "taskFilesListen" = "Слушать";
 "taskFilesNone" = "Ни в одной карточке этой задачи пока нет файла, изображения, записи или звукового фрагмента.";
 "taskFilesOpenPicture" = "Открыть изображение: %1$@";

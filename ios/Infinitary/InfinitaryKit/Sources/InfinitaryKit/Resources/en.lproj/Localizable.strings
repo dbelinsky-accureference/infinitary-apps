@@ -6695,6 +6695,7 @@
 "taskBrowserStoppedQuit" = "stopped when Infinitary quit";
 "taskBrowserStoppedTaskClosed" = "stopped when the task closed";
 "taskChecksWaitingForBatch" = "waiting for its batch";
+"taskCopyKeptHooksRefused" = "Working copy kept: the organization's hooks refused its removal.";
 "taskFilesListen" = "Listen";
 "taskFilesNone" = "No card of this task holds a file, picture, recording or sound clip yet.";
 "taskFilesOpenPicture" = "Open picture: %1$@";

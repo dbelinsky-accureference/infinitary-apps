@@ -185,9 +185,14 @@ describe("the home's working-copy changes while hook answers are required", () =
     expect(h.tasks.get(taskId)?.status).toBe("dropped");
     expect(readFileSync(join(worktreeDir, "meter.ts"), "utf8")).toBe("export const meter = 1;\n");
     expect(h.branches()).toContain(branch);
-    expect(
-      h.tasks.timeline(taskId).filter((event) => event.text.startsWith("working copy kept")),
-    ).toMatchObject([{ data: { kept: true, reason: expect.stringContaining(REFUSAL) } }]);
+    expect(h.tasks.timeline(taskId).filter((event) => event.data?.kept === true)).toMatchObject([
+      {
+        data: {
+          said: { m: "taskCopyKeptHooksRefused" },
+          reason: expect.stringContaining(REFUSAL),
+        },
+      },
+    ]);
   });
 
   it("merges nothing into the project when the hook refuses a land", async () => {
