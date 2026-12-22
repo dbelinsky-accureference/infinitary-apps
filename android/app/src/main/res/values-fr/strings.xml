@@ -6088,6 +6088,7 @@
     <string name="settingsHooksCallsSearch">recherches de fichiers</string>
     <string name="settingsHooksCallsShell">commandes shell</string>
     <string name="settingsHooksCallsWeb">lectures web</string>
+    <string name="settingsHooksCallsWorkingCopy">modifications de la copie de travail d’une tâche</string>
     <string name="settingsHooksCallsWrite">nouveaux fichiers</string>
     <string name="settingsHooksChangedNote">Ce hook a changé depuis que vous l’avez activé. La copie que vous avez approuvée, ci-dessous, continue de s’exécuter jusqu’à ce que vous le réactiviez.</string>
     <string name="settingsHooksDescription">Exécutez vos propres hooks Claude Code avant et après chaque appel d’un équipier, sur tous les modèles. Un hook peut arrêter un appel ou faire échouer son résultat. Rien ne s’exécute tant que vous n’activez pas un hook ci-dessous.</string>

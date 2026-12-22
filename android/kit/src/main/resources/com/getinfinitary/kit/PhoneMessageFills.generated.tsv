@@ -5269,6 +5269,7 @@ settingsHooksCallsRead
 settingsHooksCallsSearch		
 settingsHooksCallsShell		
 settingsHooksCallsWeb		
+settingsHooksCallsWorkingCopy		
 settingsHooksCallsWrite		
 settingsHooksChangedNote		
 settingsHooksDescription		

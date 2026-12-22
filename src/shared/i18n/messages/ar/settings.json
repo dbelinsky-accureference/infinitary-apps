@@ -1069,6 +1069,7 @@
   "settingsHooksCallsSearch": "البحث في الملفات",
   "settingsHooksCallsShell": "أوامر shell",
   "settingsHooksCallsWeb": "قراءة الويب",
+  "settingsHooksCallsWorkingCopy": "التغييرات في نسخة العمل لمهمة",
   "settingsHooksCallsWrite": "الملفات الجديدة",
   "settingsHooksChangedNote": "تغيّر هذا الخطاف منذ أن شغّلته. تبقى النسخة التي وافقت عليها، أدناه، تعمل حتى تشغّله مجددًا.",
   "settingsHooksDescription": "شغّل خطافات Claude Code الخاصة بك قبل كل استدعاء من أفراد الطاقم وبعده، على كل نموذج. يمكن للخطاف أن يوقف الاستدعاء أو أن يجعل نتيجته فاشلة. لا يعمل شيء حتى تشغّل خطافًا أدناه.",

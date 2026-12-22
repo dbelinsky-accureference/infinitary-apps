@@ -1,4 +1,4 @@
-import type { HookRun } from "@shared/hooks";
+import { type HookRun, WORKING_COPY_TOOL } from "@shared/hooks";
 import type { EffectivePolicy } from "@shared/managedPolicy";
 import type { WorkOrderChannel } from "@shared/work";
 import { beforeCall } from "./hookStep";
@@ -13,8 +13,6 @@ import { requiresHookAnswers } from "./requiredAnswers";
  * crewmate's call would be.
  */
 
-/** The tool name a hook's matcher and input read for the app's own change to a working copy. */
-export const WORKING_COPY_TOOL = "WorkingCopy";
 
 export type WorkingCopyChannel = Extract<WorkOrderChannel, `inf:working-copy:${string}`>;
 

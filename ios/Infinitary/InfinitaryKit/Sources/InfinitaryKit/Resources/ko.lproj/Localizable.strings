@@ -5066,6 +5066,7 @@
 "settingsHooksCallsSearch" = "파일 검색";
 "settingsHooksCallsShell" = "셸 명령";
 "settingsHooksCallsWeb" = "웹 읽기";
+"settingsHooksCallsWorkingCopy" = "작업의 작업 사본에 대한 변경";
 "settingsHooksCallsWrite" = "새 파일";
 "settingsHooksChangedNote" = "이 훅은 켠 뒤로 변경되었어요. 다시 켜기 전까지는 아래에 있는 승인한 사본이 계속 실행돼요.";
 "settingsHooksDescription" = "모든 모델에서 선원의 각 호출 전후에 직접 만든 Claude Code 훅을 실행해요. 훅은 호출을 멈추거나 결과를 실패로 처리할 수 있어요. 아래에서 훅을 켜기 전에는 아무것도 실행되지 않아요.";

@@ -4348,6 +4348,7 @@
   {"said":{"m":"settingsHooksCallsSearch"},"words":"file searches"},
   {"said":{"m":"settingsHooksCallsShell"},"words":"shell commands"},
   {"said":{"m":"settingsHooksCallsWeb"},"words":"web reads"},
+  {"said":{"m":"settingsHooksCallsWorkingCopy"},"words":"changes to a task's working copy"},
   {"said":{"m":"settingsHooksCallsWrite"},"words":"new files"},
   {"said":{"m":"settingsHooksChangedNote"},"words":"This hook changed since you turned it on. The copy you approved, below, keeps running until you turn it on again."},
   {"said":{"m":"settingsHooksDescription"},"words":"Run your own Claude Code hooks before and after each crewmate call, on every model. A hook can stop a call or fail its result. Nothing runs until you turn on a hook below."},

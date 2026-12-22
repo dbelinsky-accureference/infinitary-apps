@@ -5680,6 +5680,7 @@
     <string name="settingsHooksCallsSearch">搜索文件</string>
     <string name="settingsHooksCallsShell">shell 命令</string>
     <string name="settingsHooksCallsWeb">读取网页</string>
+    <string name="settingsHooksCallsWorkingCopy">对任务工作副本的更改</string>
     <string name="settingsHooksCallsWrite">新建文件</string>
     <string name="settingsHooksChangedNote">这个钩子在你打开后已更改。在你重新打开之前，下方你批准的副本会继续运行。</string>
     <string name="settingsHooksDescription">在每个模型上，于每次船员调用前后运行你自己的 Claude Code 钩子。钩子可以停止一次调用，或把它的结果判为失败。在你于下方打开某个钩子之前，什么都不会运行。</string>

@@ -5884,6 +5884,7 @@
     <string name="settingsHooksCallsSearch">Dateien durchsuchen</string>
     <string name="settingsHooksCallsShell">Shell-Befehle</string>
     <string name="settingsHooksCallsWeb">Webseiten lesen</string>
+    <string name="settingsHooksCallsWorkingCopy">Änderungen an der Arbeitskopie einer Aufgabe</string>
     <string name="settingsHooksCallsWrite">neue Dateien</string>
     <string name="settingsHooksChangedNote">Dieser Hook hat sich geändert, seit du ihn eingeschaltet hast. Die Fassung, die du freigegeben hast, unten, läuft weiter, bis du ihn wieder einschaltest.</string>
     <string name="settingsHooksDescription">Führ deine eigenen Claude-Code-Hooks vor und nach jedem Aufruf eines Crewmitglieds aus, auf jedem Modell. Ein Hook kann einen Aufruf stoppen oder sein Ergebnis als fehlgeschlagen werten. Nichts läuft, bis du unten einen Hook einschaltest.</string>

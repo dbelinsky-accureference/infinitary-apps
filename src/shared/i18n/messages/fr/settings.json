@@ -1012,6 +1012,7 @@
   "settingsHooksCallsSearch": "recherches de fichiers",
   "settingsHooksCallsShell": "commandes shell",
   "settingsHooksCallsWeb": "lectures web",
+  "settingsHooksCallsWorkingCopy": "modifications de la copie de travail d’une tâche",
   "settingsHooksCallsWrite": "nouveaux fichiers",
   "settingsHooksChangedNote": "Ce hook a changé depuis que vous l’avez activé. La copie que vous avez approuvée, ci-dessous, continue de s’exécuter jusqu’à ce que vous le réactiviez.",
   "settingsHooksDescription": "Exécutez vos propres hooks Claude Code avant et après chaque appel d’un équipier, sur tous les modèles. Un hook peut arrêter un appel ou faire échouer son résultat. Rien ne s’exécute tant que vous n’activez pas un hook ci-dessous.",

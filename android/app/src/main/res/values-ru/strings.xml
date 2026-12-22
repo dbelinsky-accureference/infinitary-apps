@@ -6292,6 +6292,7 @@
     <string name="settingsHooksCallsSearch">поиск по файлам</string>
     <string name="settingsHooksCallsShell">команды оболочки</string>
     <string name="settingsHooksCallsWeb">чтение веб-страниц</string>
+    <string name="settingsHooksCallsWorkingCopy">изменения рабочей копии задачи</string>
     <string name="settingsHooksCallsWrite">новые файлы</string>
     <string name="settingsHooksChangedNote">Этот хук изменился с тех пор, как вы его включили. Одобренная вами копия, показанная ниже, продолжает работать, пока вы не включите его снова.</string>
     <string name="settingsHooksDescription">Запускайте собственные хуки Claude Code до и после каждого вызова члена экипажа, на любой модели. Хук может остановить вызов или признать его результат неудачным. Ничего не запускается, пока вы не включите хук ниже.</string>

@@ -5884,6 +5884,7 @@
     <string name="settingsHooksCallsSearch">file searches</string>
     <string name="settingsHooksCallsShell">shell commands</string>
     <string name="settingsHooksCallsWeb">web reads</string>
+    <string name="settingsHooksCallsWorkingCopy">changes to a task\'s working copy</string>
     <string name="settingsHooksCallsWrite">new files</string>
     <string name="settingsHooksChangedNote">This hook changed since you turned it on. The copy you approved, below, keeps running until you turn it on again.</string>
     <string name="settingsHooksDescription">Run your own Claude Code hooks before and after each crewmate call, on every model. A hook can stop a call or fail its result. Nothing runs until you turn on a hook below.</string>

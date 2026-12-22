@@ -6088,6 +6088,7 @@
     <string name="settingsHooksCallsSearch">búsquedas de archivos</string>
     <string name="settingsHooksCallsShell">comandos de shell</string>
     <string name="settingsHooksCallsWeb">lecturas web</string>
+    <string name="settingsHooksCallsWorkingCopy">cambios en la copia de trabajo de una tarea</string>
     <string name="settingsHooksCallsWrite">archivos nuevos</string>
     <string name="settingsHooksChangedNote">Este hook cambió desde que lo activaste. La copia que aprobaste, abajo, se sigue ejecutando hasta que lo vuelvas a activar.</string>
     <string name="settingsHooksDescription">Ejecuta tus propios hooks de Claude Code antes y después de cada llamada de un tripulante, en cualquier modelo. Un hook puede detener una llamada o dar su resultado por fallido. No se ejecuta nada hasta que actives un hook abajo.</string>

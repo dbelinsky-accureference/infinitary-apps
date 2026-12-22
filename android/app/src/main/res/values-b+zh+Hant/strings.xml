@@ -5680,6 +5680,7 @@
     <string name="settingsHooksCallsSearch">搜尋檔案</string>
     <string name="settingsHooksCallsShell">Shell 指令</string>
     <string name="settingsHooksCallsWeb">讀取網頁</string>
+    <string name="settingsHooksCallsWorkingCopy">對任務工作副本的變更</string>
     <string name="settingsHooksCallsWrite">新增檔案</string>
     <string name="settingsHooksChangedNote">這個 Hook 在你開啟後已變更。在你重新開啟之前，下方你核准的副本會繼續執行。</string>
     <string name="settingsHooksDescription">在每個模型上，於每次船員呼叫前後執行你自己的 Claude Code Hook。Hook 可以停止一次呼叫，或把它的結果判為失敗。在你於下方開啟某個 Hook 之前，什麼都不會執行。</string>

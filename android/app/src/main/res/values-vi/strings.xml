@@ -5680,6 +5680,7 @@
     <string name="settingsHooksCallsSearch">tìm tệp</string>
     <string name="settingsHooksCallsShell">lệnh shell</string>
     <string name="settingsHooksCallsWeb">đọc web</string>
+    <string name="settingsHooksCallsWorkingCopy">thay đổi trên bản làm việc của một nhiệm vụ</string>
     <string name="settingsHooksCallsWrite">tệp mới</string>
     <string name="settingsHooksChangedNote">Hook này đã thay đổi từ khi bạn bật nó. Bản sao bạn đã duyệt, ở bên dưới, vẫn tiếp tục chạy cho đến khi bạn bật lại.</string>
     <string name="settingsHooksDescription">Chạy hook Claude Code của riêng bạn trước và sau mỗi lệnh gọi của thủy thủ, trên mọi mô hình. Một hook có thể dừng lệnh gọi hoặc đánh dấu kết quả của nó là thất bại. Không có gì chạy cho đến khi bạn bật một hook bên dưới.</string>

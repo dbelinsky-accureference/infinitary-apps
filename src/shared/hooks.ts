@@ -258,3 +258,6 @@ export const savedHooksSchema = z.object({
   written: z.array(z.unknown()),
 });
 export type SavedHooks = { enabled: boolean; approved: ApprovedHook[]; written: WrittenHook[] };
+
+/** The tool name a hook's matcher and input read for the app's own change to a working copy (docs/hooks.md, "Working-copy calls"). */
+export const WORKING_COPY_TOOL = "WorkingCopy";

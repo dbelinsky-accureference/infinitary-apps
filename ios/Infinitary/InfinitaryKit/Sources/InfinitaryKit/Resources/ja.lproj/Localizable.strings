@@ -5066,6 +5066,7 @@
 "settingsHooksCallsSearch" = "ファイルの検索";
 "settingsHooksCallsShell" = "シェルコマンド";
 "settingsHooksCallsWeb" = "Web の読み取り";
+"settingsHooksCallsWorkingCopy" = "タスクの作業コピーへの変更";
 "settingsHooksCallsWrite" = "新しいファイル";
 "settingsHooksChangedNote" = "このフックは、オンにした後で変更されました。もう一度オンにするまでは、下に示す承認済みのコピーが引き続き実行されます。";
 "settingsHooksDescription" = "乗組員の呼び出しの前後に、自分の Claude Code フックをどのモデルでも実行します。フックは呼び出しを止めたり、その結果を失敗にしたりできます。下でフックをオンにするまで、何も実行されません。";

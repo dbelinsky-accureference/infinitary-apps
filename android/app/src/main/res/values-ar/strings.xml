@@ -6700,6 +6700,7 @@
     <string name="settingsHooksCallsSearch">البحث في الملفات</string>
     <string name="settingsHooksCallsShell">أوامر shell</string>
     <string name="settingsHooksCallsWeb">قراءة الويب</string>
+    <string name="settingsHooksCallsWorkingCopy">التغييرات في نسخة العمل لمهمة</string>
     <string name="settingsHooksCallsWrite">الملفات الجديدة</string>
     <string name="settingsHooksChangedNote">تغيّر هذا الخطاف منذ أن شغّلته. تبقى النسخة التي وافقت عليها، أدناه، تعمل حتى تشغّله مجددًا.</string>
     <string name="settingsHooksDescription">شغّل خطافات Claude Code الخاصة بك قبل كل استدعاء من أفراد الطاقم وبعده، على كل نموذج. يمكن للخطاف أن يوقف الاستدعاء أو أن يجعل نتيجته فاشلة. لا يعمل شيء حتى تشغّل خطافًا أدناه.</string>

@@ -1,4 +1,10 @@
-import type { FoundHook, HookNotRun, HookState, OrganizationHookProblem } from "@shared/hooks";
+import {
+  type FoundHook,
+  type HookNotRun,
+  type HookState,
+  type OrganizationHookProblem,
+  WORKING_COPY_TOOL,
+} from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 
 /** Settings → General's Hooks words (`HooksRow.tsx`, docs/hooks.md). */
@@ -29,6 +35,8 @@ function callWords(name: string): string {
     case "WebFetch":
     case "WebSearch":
       return m.settingsHooksCallsWeb();
+    case WORKING_COPY_TOOL:
+      return m.settingsHooksCallsWorkingCopy();
     default:
       return name.startsWith("mcp__infinitary__") ? m.settingsHooksCallsApp() : name;
   }
