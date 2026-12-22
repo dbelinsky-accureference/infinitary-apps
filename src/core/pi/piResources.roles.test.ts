@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { MAIN_SESSION, SUBAGENT } from "../../../tests/helpers/roleRunbook";
+import { SUBAGENT } from "../../../tests/helpers/roleRunbook";
 import {
   CREWMATE_CARD_AUTHORING,
   CREWMATE_HANDOFF,
