@@ -1,6 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
 import { mockModelsJson } from "../../../tests/e2e/mockModels";
 import { startMockProvider } from "../../../tests/e2e/mockProvider";
@@ -12,6 +11,7 @@ import { SEQUENCES_SEED, sequencesSha } from "../personal/sequencesSkill";
 import { Runbooks } from "../runbooks/runbooks";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
+import { catalogRefreshesSettled, createModelRuntime } from "./modelRuntime";
 import {
   buildFirstmateRailsPrompt,
   buildFirstmateSystemPrompt,
@@ -60,9 +60,10 @@ describe("the served sequences (contract v4.6)", () => {
     const seed = SEQUENCES_SEED.trim();
     const edited = `${seed}\n\n## chore - small mechanical work\n- implement: one step, no plan.`;
     try {
-      const runtime = await ModelRuntime.create({
+      const runtime = await createModelRuntime({
         authPath: join(store, "auth.json"),
         modelsPath: join(store, "models.json"),
+        catalogBaseUrl: `http://127.0.0.1:${provider.port}`,
       });
       const session = await createPiSessionFactory({ agentDir: join(root, "pi-agent") }).open(
         seatSpec({
@@ -113,6 +114,7 @@ describe("the served sequences (contract v4.6)", () => {
         },
       ]);
     } finally {
+      await catalogRefreshesSettled();
       await provider.close();
       rmSync(root, { recursive: true, force: true });
     }
@@ -144,9 +146,10 @@ describe("the served sequences (contract v4.6)", () => {
     );
     books.set("forge", true);
     try {
-      const runtime = await ModelRuntime.create({
+      const runtime = await createModelRuntime({
         authPath: join(store, "auth.json"),
         modelsPath: join(store, "models.json"),
+        catalogBaseUrl: `http://127.0.0.1:${provider.port}`,
       });
       const first = books.firstmate();
       expect(first.prefix).toBe("rails");
@@ -188,6 +191,7 @@ describe("the served sequences (contract v4.6)", () => {
         { ...stamp, instructions_sha: edited.sha },
       ]);
     } finally {
+      await catalogRefreshesSettled();
       await provider.close();
       rmSync(root, { recursive: true, force: true });
     }
