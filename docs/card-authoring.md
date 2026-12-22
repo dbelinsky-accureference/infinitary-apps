@@ -1490,6 +1490,7 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   A past card's own strip draws no model chip and no mark.
 - **What the crewmate writes.**
   The quick crewmate's brief (`renderAnswerShapeSection`) asks for the answer in the card's first sentence, a closing line beginning "Quick answer." when the answer stops short, and no card at all when its sources hold no meaningful answer, which goes to the first mate as a report and starts research at once.
+  Under a crew role the brief leaves the first sentence and the closing line to the role and keeps the rest (`docs/runbooks.md`, "Roles").
 
 Tests: `cardService.test.ts` "marks a crewmate's card from a quick answer task, and no research or step card", `ResponseCard.test.tsx` "draws the Quick answer mark after the kind chip only on a quick answer's card", `intentBrief.test.ts` "a quick answer's instructions".
 

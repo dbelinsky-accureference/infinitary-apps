@@ -50,6 +50,7 @@ The dominant-effort rule applies only after retrieval is excluded.
 A retrieval crewmate's brief tells it to answer the question as asked first, saying how sure it is, and to stop at that boundary: a short answer ends with its "Quick answer." line and makes Look deeper the default, and an answer its sources cannot give goes to research with no card (`renderAnswerShapeSection`, INF-4344).
 A goal that asks for something done - a comment or story published, something sent, merged, built or changed, or a merge card shown - is never retrieval, research, plan or reproduce, even when reading comes first or the goal names the state it wants: it delivers a change (`RETRIEVAL_BOUNDARY`, INF-6952); a quick answer that receives one anyway shows no card and hands it back (`QUICK_ANSWER_ACT_WORDS`).
 A reply its sources cannot solve goes the same way: one sentence of what they establish, then a hand-off to the first mate, never another line restating the records (INF-4583).
+Under a crew role the brief keeps that reach, the stop and every hand-off, and leaves how the card and its replies are worded, its first sentence, its "Quick answer." line and a reply's one sentence included, to the role (`docs/runbooks.md`, "Roles").
 R10 requests low for retrieval; for work the first mate commissioned the kind never decides the deliverable, which only the typed `read-only` constraint makes an answer (`docs/delivery-rigor.md`, "The deliverable axis").
 An older task's saved classification is not rewritten.
 

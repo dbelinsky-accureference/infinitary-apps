@@ -760,7 +760,7 @@ export const UNSAFE_DATA_READER_WORDS = [
  * first mate starts the research step.
  */
 export const LOOK_DEEPER_LABEL = "Look deeper";
-/** The words the app's own mark on a quick answer's card says, and the crewmate's closing line begins with. */
+/** The words the app's own mark on a quick answer's card says, and the crewmate's closing line begins with when no crew role serves its task. */
 export const QUICK_ANSWER_MARK = "Quick answer";
 /** What a quick answer may read: what the app reads now, never the web (the captain's "No" to one web page). */
 export const QUICK_ANSWER_REACH_WORDS =
