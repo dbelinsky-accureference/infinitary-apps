@@ -301,7 +301,8 @@ export type SetupExtras = {
    * computers that run work on the list (docs/helper.md,
    * "Automatic starts"); nothing asks those computers anything here.
    */
-  automatic?: Pick<AutomaticPlacement, "choose">;
+  automatic?: Pick<AutomaticPlacement, "choose"> &
+    Partial<Pick<AutomaticPlacement, "hardwareOf" | "readHardware">>;
   reasoningChoice?: import("@core/routing/router").Router["reasoningChoice"];
   accounts?: AccountAttachment;
   routedModel?: { provider: string; id: string };

@@ -870,6 +870,38 @@ describe("AutomaticPlacement's word on a computer a started task cannot move to"
   });
 });
 
+describe("Which hardware a computer is", () => {
+  it("is asked once of each computer in reach, the same for two users of one, and unknown for one out of reach", async () => {
+    const asked: string[] = [];
+    const w = world(undefined, {
+      work: {
+        onWorkDevice: () => () => {},
+        inReach: (id: string) => id !== "away",
+        version: () => ({ contract: PLACEMENT_FACTS_SINCE }),
+        ask: async (id: string) => {
+          asked.push(id);
+          return {
+            ...facts,
+            physicalComputerId: (id === "other" ? "c" : "b").repeat(64),
+            signIns: { providers: [], accounts: [], quota: null, served: [] },
+          };
+        },
+      } as unknown as WorkDevices,
+    });
+    try {
+      await w.placement.readHardware(["first-user", "second-user", "other", "away"]);
+      expect(w.placement.hardwareOf("first-user")).toBe("b".repeat(64));
+      expect(w.placement.hardwareOf("second-user")).toBe("b".repeat(64));
+      expect(w.placement.hardwareOf("other")).toBe("c".repeat(64));
+      expect(w.placement.hardwareOf("away")).toBeUndefined();
+      await w.placement.readHardware(["first-user", "second-user"]);
+      expect(asked).toEqual(["first-user", "second-user", "other"]);
+    } finally {
+      w.dispose();
+    }
+  });
+});
+
 /** INF-1870: resolve current basis execution inside admission, not from the start's old record. */
 describe("Automatic starts beside their direct answered basis", () => {
   function basisWorld(afterFacts: () => void = () => {}, atAdmission: () => void = () => {}) {

@@ -306,10 +306,10 @@ describe("a limit on running crewmates", () => {
     expect(tasks.get("here")?.status).toBe("open");
   });
 
-  it("counts two users of one remote computer against one limit, by the hardware placement read there", async () => {
+  describe("two users of one remote computer", () => {
     const hardware = "b".repeat(64);
     let orders = 0;
-    const placed = (computerId: string) =>
+    const placed = (computerId: string, compared: readonly string[] = []) =>
       placementSnapshotSchema.parse({
         version: 1,
         at: Date.now(),
@@ -317,48 +317,100 @@ describe("a limit on running crewmates", () => {
         computerName: computerId,
         physicalComputerId: hardware,
         orderId: `order-${++orders}`,
-        demand: { cpu: 0.5, memoryBytes: 2 * 1024 ** 3 },
+        demand: { cpu: 0.5, memoryBytes: 2 * GIB },
         model: { provider: "fm-mock", id: "mock-1" },
         acceptedFallback: false,
         requirements: { tools: [] },
-        candidateCount: 1,
-        candidates: [],
+        candidateCount: Math.max(1, compared.length),
+        candidates: compared.map((id) => ({
+          computerId: id,
+          name: id,
+          physicalComputerId: hardware,
+          rejections: [],
+          missingTools: [],
+          reading: { status: "unknown", reason: "missing" },
+          factsAgeMs: 0,
+          capacity: null,
+          reserved: { cpu: 0, memoryBytes: 0 },
+          remaining: null,
+          model: null,
+          preferenceRank: null,
+        })),
       });
-    const h = setup(fakeCrewmate(), {
-      crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
-      machines: {
-        computers: () => [],
-        accountOf: () => undefined,
-        ready: () => true,
-        nameOf: (id: string) => id,
-      } as unknown as CrewMachines,
-      automatic: {
-        choose: async (record) => {
-          h.tasks.placement.commitPlacement(record.id, () => placed("second-user"));
-          return {
-            computerId: "second-user",
-            routed: { choice: { provider: "fm-mock", id: "mock-1" }, bucket: "high", rule: "R8" },
-          };
+
+    /** A project on Automatic, which picks the second user, with one crewmate allowed at once. */
+    function twoUsers(compared: readonly string[] = [], known: Record<string, string> = {}) {
+      const read = new Map<string, string>();
+      const h = setup(fakeCrewmate(), {
+        crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+        machines: {
+          computers: () => ["first-user", "second-user"],
+          accountOf: () => undefined,
+          ready: () => true,
+          nameOf: (id: string) => id,
+          placeOf: () => ({}),
+          signInWait: () => undefined,
+          signInsOf: async () => undefined,
+        } as unknown as CrewMachines,
+        automatic: {
+          choose: async (record) => {
+            h.tasks.placement.commitPlacement(record.id, () => placed("second-user", compared));
+            return {
+              computerId: "second-user",
+              routed: { choice: { provider: "fm-mock", id: "mock-1" }, bucket: "high", rule: "R8" },
+            };
+          },
+          hardwareOf: (id) => read.get(id),
+          readHardware: async (ids) => {
+            for (const id of ids) if (known[id]) read.set(id, known[id]);
+          },
         },
-      },
-    });
-    const ledger = seedProject(h.db, {
-      id: "ledger",
-      name: "ledger",
-      path: scratchDir("infinitary-crew-limit-hardware-"),
-      origin: "https://github.com/o/ledger.git",
-      runsOn: AUTOMATIC_COMPUTER,
-    });
-    running(h.tasks, "first-user-builder", { repoId: ledger.id });
-    h.tasks.placement.commitPlacement("first-user-builder", () => placed("first-user"));
-    queued(h.tasks, "second-user-builder", { repoId: ledger.id });
-    await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
-    expect(h.tasks.get("second-user-builder")).toMatchObject({
+      });
+      const ledger = seedProject(h.db, {
+        id: "ledger",
+        name: "ledger",
+        path: scratchDir("infinitary-crew-limit-hardware-"),
+        origin: "https://github.com/o/ledger.git",
+        runsOn: AUTOMATIC_COMPUTER,
+      });
+      return { ...h, ledger };
+    }
+    const waitsForSecondUser = {
       status: "open",
       startPolicy: "when-ready",
+      shape: {
+        placement_wait: {
+          said: { m: "placeCrewLimitWait", a: { count: "1", computer: "second-user" } },
+        },
+      },
+    };
+
+    it("share one limit when Automatic chose both", async () => {
+      const h = twoUsers();
+      running(h.tasks, "first-user-builder", { repoId: h.ledger.id });
+      h.tasks.placement.commitPlacement("first-user-builder", () => placed("first-user"));
+      queued(h.tasks, "second-user-builder", { repoId: h.ledger.id });
+      await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
     });
-    expect(h.tasks.get("second-user-builder")?.shape?.placement_wait).toMatchObject({
-      said: { m: "placeCrewLimitWait", a: { count: "1", computer: "second-user" } },
+
+    it("share one limit when the captain named one and Automatic, which compared both, chose the other", async () => {
+      const h = twoUsers(["first-user", "second-user"]);
+      running(h.tasks, "first-user-builder", { repoId: h.ledger.id, deviceId: "first-user" });
+      queued(h.tasks, "second-user-builder", { repoId: h.ledger.id });
+      await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
+    });
+
+    it("share one limit when the captain named both, by the hardware each reads as the start is counted", async () => {
+      const h = twoUsers([], { "first-user": hardware, "second-user": hardware });
+      running(h.tasks, "first-user-builder", { repoId: h.ledger.id, deviceId: "first-user" });
+      queued(h.tasks, "second-user-builder", {
+        repoId: h.ledger.id,
+        shape: { kind: "fix", runs_on_ask: "second-user" },
+      });
+      await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
     });
   });
 

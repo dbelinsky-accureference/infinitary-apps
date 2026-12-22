@@ -40,7 +40,7 @@ import { type TaskBranchStem, taskBranchStem } from "../workspace/taskBranches";
 import type { DispatchBase, WorktreeAcquisition } from "../workspace/workspaceService";
 import { briefCarriesPictures, type CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
-import { CrewFull, heldForCrewLimit, stopForCrewLimit } from "./crewLimitHold";
+import { CrewFull, heldForCrewLimit, readCrewHardware, stopForCrewLimit } from "./crewLimitHold";
 import type { TaskRuntime } from "./crewRuntime";
 import { CrewTurn } from "./crewTurn";
 import { handToFirstmate } from "./firstmateHandoff";
@@ -474,7 +474,10 @@ export class CrewStarts {
       // seat here; a queued start took its seat before its claim. Two born
       // in one tick each count the other: with one seat for the two, both go
       // back in line and the queue starts one at a time.
-      if (spec.fresh && record) stopForCrewLimit(this.core, record, machine);
+      if (spec.fresh && record) {
+        await readCrewHardware(this.core, record, machine);
+        stopForCrewLimit(this.core, record, machine);
+      }
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
@@ -1351,8 +1354,9 @@ export class CrewStarts {
           this.settle.holdForSignIn(taskId, computerId ?? LOCAL_MACHINE_ID, host, place);
         return;
       }
-      if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       const target = selected ? selected.computerId : this.core.placement.placementOf(record);
+      await readCrewHardware(this.core, record, target);
+      if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       const ready = !target || this.core.options.machines?.ready(target, taskId) === true;
       // One that waits for its own sign-in there tries nothing until it
       // serves: known before routing once that computer said so, and after
