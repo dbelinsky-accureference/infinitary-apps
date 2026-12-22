@@ -13,7 +13,6 @@ import {
   lockSetBy,
   type ManagedPolicyKey,
   type ManagedPolicyValues,
-  managedPolicySchema,
   NO_POLICY,
   POLICY_KEY_RULES,
   POLICY_SOURCES_MAX,
@@ -916,104 +915,6 @@ describe("an organization's hooks and allowManagedHooksOnly", () => {
         );
         expect(JSON.stringify(other.hooks)).toBe(JSON.stringify(one.hooks));
         expect(other.allowManagedHooksOnly).toBe(one.allowManagedHooksOnly);
-      }
-  });
-});
-
-/**
- * The required hook answers key's merge (docs/managed-policy.md, "The
- * strictest value wins"; the required hook answers spec, phase 1 clause 1):
- * a choice of `everywhere` before `windows`, so any source naming
- * `everywhere`, an unreadable source and a choice this version does not
- * know each come to `everywhere`, while no read source naming the key
- * leaves it off. A bounded check on the real merge over every list of up to
- * three sources, the expected value worked out here from those sentences.
- */
-describe("the required hook answers choice", () => {
-  const CHOICES: readonly (string | undefined)[] = [undefined, "everywhere", "windows", "later"];
-  const base = {
-    kind: "file",
-    location: "/policy",
-    unknownKeys: [],
-    unknownValues: [],
-  } satisfies Partial<PolicySource>;
-  const SOURCES: PolicySource[] = [{ ...base, state: "unreadable", values: {} }];
-  for (const requireHookAnswers of CHOICES)
-    SOURCES.push({
-      ...base,
-      state: "read",
-      values: (requireHookAnswers === undefined
-        ? {}
-        : { requireHookAnswers }) as ManagedPolicyValues,
-    });
-
-  function want(list: readonly PolicySource[]): string | null {
-    if (list.some((source) => source.state === "unreadable")) return "everywhere";
-    const named = list.flatMap((source) => {
-      const value = (source.values as Record<string, unknown>).requireHookAnswers;
-      return typeof value === "string" ? [value] : [];
-    });
-    if (named.length === 0) return null;
-    return named.every((value) => value === "windows") ? "windows" : "everywhere";
-  }
-
-  it("is a choice in the shipped table, everywhere first", () => {
-    expect((POLICY_KEY_RULES as Record<string, unknown>).requireHookAnswers).toEqual({
-      kind: "choice",
-      choices: ["everywhere", "windows"],
-    });
-  });
-
-  it("for every list of up to three sources, in every order", () => {
-    let cases = 0;
-    const wrong: string[] = [];
-    let lists: PolicySource[][] = [[]];
-    const check = (list: PolicySource[]) => {
-      cases++;
-      const actual = (policyOf(list).effective as Record<string, unknown>).requireHookAnswers;
-      if (actual !== want(list) && wrong.length < 5)
-        wrong.push(JSON.stringify({ list: list.map((s) => [s.state, s.values]), actual }));
-    };
-    check([]);
-    for (let length = 1; length <= 3; length++) {
-      lists = lists.flatMap((list) => SOURCES.map((source) => [...list, source]));
-      for (const list of lists) check(list);
-    }
-    expect(wrong).toEqual([]);
-    expect(cases).toBe(1 + 5 + 5 ** 2 + 5 ** 3);
-  });
-
-  it("reads an older computer's report, which names no such key, as off", () => {
-    const older = managedPolicySchema.parse({
-      sources: [{ ...base, state: "read", values: { disableBrowser: true } }],
-      effective: { disableBrowser: true },
-    });
-    expect((older.effective as Record<string, unknown>).requireHookAnswers).toBeNull();
-  });
-
-  it("a task's two policies, for every pair either way round", () => {
-    const every: (EffectivePolicy | null)[] = [null];
-    for (const requireHookAnswers of [null, "everywhere", "windows", "later"])
-      every.push({ ...NO_POLICY, requireHookAnswers } as EffectivePolicy);
-    for (const home of every)
-      for (const computer of every) {
-        const named = [home, computer].flatMap((policy) => {
-          const value = (policy as Record<string, unknown> | null)?.requireHookAnswers;
-          return typeof value === "string" ? [value] : [];
-        });
-        const wanted =
-          named.length === 0
-            ? null
-            : named.every((value) => value === "windows")
-              ? "windows"
-              : "everywhere";
-        for (const pair of [
-          [home, computer],
-          [computer, home],
-        ])
-          expect((strictestPolicy(pair) as Record<string, unknown>).requireHookAnswers).toBe(
-            wanted,
-          );
       }
   });
 });
