@@ -1304,7 +1304,7 @@ Every other start waits too: a task on This computer or a named computer whose r
 On this computer, a start routing placed on no model opens on the account-less runtime, so a named model that runtime serves, such as a models.json provider's, counts as served and the session opens on it (`TaskPlacement.accountlessNamed`).
 A review runs on its builder's computer and carries the named model as its pin.
 When that computer does not serve it as the review is commissioned, nothing starts and the spawn tells the first mate to ask the captain.
-A review already waiting in line for a seat (`docs/task-graph.md`, "A limit on running crewmates") keeps that pin and starts as every other start does: when its computer no longer serves the model by the time a seat frees, it waits for the model with the same words and wake.
+A review already commissioned keeps that pin and starts again as every other start does, whether it waited for a seat (`docs/task-graph.md`, "A limit on running crewmates") or went back to the backlog when its start failed: when its computer no longer serves the model by then, it waits for the model with the same words and wake.
 
 `placementRequirements` on project configuration and `placement_requirements` on a task declare systems, execution architectures, exact executable names and an admission profile.
 The resolver intersects project and task platforms, combines tools and adds Git for a working copy, and never lets a task reduce project demand.

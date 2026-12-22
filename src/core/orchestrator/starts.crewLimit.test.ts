@@ -9,6 +9,7 @@ import {
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
 import {
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -312,6 +313,27 @@ describe("a limit on running crewmates", () => {
     });
   });
 
+  it("counts a builder moved to another project while its start routes against the project it moved to", async () => {
+    const crewLimit: CrewLimit = { ...NO_CREW_LIMIT };
+    const h = setup(fakeCrewmate(), {
+      crewLimit: () => crewLimit,
+      routedModel: { provider: "fm-mock", id: "mock-1" },
+      onRouteDecide: () => {
+        h.tasks.moveToProject("next", projectOf(h, meter.id), "captain");
+      },
+    });
+    const ledger = project(h, "ledger");
+    const meter = project(h, "meter");
+    crewLimit.projects = { [projectOf(h, meter.id)]: 1 };
+    running(h.tasks, "meter-running", { repoId: meter.id });
+    queued(h.tasks, "next", { repoId: ledger.id });
+    await h.supervisor.starts.dispatchQueuedTask("next");
+    expect(h.tasks.get("next")).toMatchObject({ status: "open", startPolicy: "when-ready" });
+    expect(h.tasks.get("next")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeProjectCrewLimitWait", a: { count: "1", project: "meter" } },
+    });
+  });
+
   it("holds a Scratch task at Scratch's limit, naming Scratch", async () => {
     const h = harness({});
     h.crewLimit.projects = { scratch: 1 };
@@ -380,13 +402,15 @@ describe("a limit on running crewmates", () => {
       compared: readonly string[] = [],
       known: Record<string, string> = {},
       whileRouting: (tasks: TaskService) => void = () => {},
+      whileAsking: () => Promise<void> = async () => {},
     ) {
       const read = new Map<string, string>();
+      const crewLimit: CrewLimit = { ...NO_CREW_LIMIT, builders: 1 };
       const work = scratchDir("infinitary-crew-limit-work-");
       const crewmate = fakeCrewmate();
       const h = setup(crewmate, {
         routedModel: { provider: "fm-mock", id: "mock-1" },
-        crewLimit: () => ({ ...NO_CREW_LIMIT, builders: 1 }),
+        crewLimit: () => crewLimit,
         machines: {
           computers: () => ["first-user", "second-user"],
           accountOf: () => undefined,
@@ -423,6 +447,7 @@ describe("a limit on running crewmates", () => {
           },
           hardwareOf: (id) => read.get(id),
           readHardware: async (ids) => {
+            await whileAsking();
             for (const id of ids) if (known[id]) read.set(id, known[id]);
           },
         },
@@ -434,17 +459,18 @@ describe("a limit on running crewmates", () => {
         origin: "https://github.com/o/ledger.git",
         runsOn: AUTOMATIC_COMPUTER,
       });
-      return { ...h, ledger };
+      return { ...h, crewmate, crewLimit, ledger };
     }
-    const waitsForSecondUser = {
+    const waitsFor = (computer: string) => ({
       status: "open",
       startPolicy: "when-ready",
       shape: {
         placement_wait: {
-          said: { m: "placeCrewLimitWait", a: { count: "1", computer: "second-user" } },
+          said: { m: "placeCrewLimitWait", a: { count: "1", computer } },
         },
       },
-    };
+    });
+    const waitsForSecondUser = waitsFor("second-user");
 
     it("share one limit when Automatic chose both", async () => {
       const h = twoUsers();
@@ -486,8 +512,12 @@ describe("a limit on running crewmates", () => {
         h.supervisor.starts.dispatchQueuedTask("second-user-builder"),
       ]);
       await tick();
-      expect(h.tasks.get("first-user-builder")?.status).toBe("active");
-      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
+      const [seated, held] =
+        h.tasks.get("first-user-builder")?.status === "active"
+          ? ["first-user", "second-user"]
+          : ["second-user", "first-user"];
+      expect(h.tasks.get(`${seated}-builder`)?.status).toBe("active");
+      expect(h.tasks.get(`${held}-builder`)).toMatchObject(waitsFor(held));
     });
 
     it("share one limit when the first user's crewmate goes back to work while the second user's start routes", async () => {
@@ -501,6 +531,34 @@ describe("a limit on running crewmates", () => {
         shape: { kind: "fix", runs_on_ask: "second-user" },
       });
       await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+      expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
+    });
+
+    it("share one limit when the first user's crewmate takes a message while the second user's computer is asked which hardware it is", async () => {
+      let sent: Promise<unknown> | undefined;
+      const h = twoUsers(
+        [],
+        { "first-user": hardware, "second-user": hardware },
+        undefined,
+        async () => {
+          sent ??= h.supervisor.steer.steerFromCrewmateTab("first-user-builder", "Go on.");
+          await sent;
+          await tick();
+        },
+      );
+      for (const user of ["first-user", "second-user"])
+        queued(h.tasks, `${user}-builder`, {
+          repoId: h.ledger.id,
+          shape: { kind: "fix", runs_on_ask: user },
+        });
+      // With no limit, the first start asks no computer which hardware it is.
+      h.crewLimit.builders = null;
+      await h.supervisor.starts.dispatchQueuedTask("first-user-builder");
+      await endTurn(h.crewmate, "first-user-builder", "Done for now.");
+      expect(h.tasks.get("first-user-builder")?.activity).toBe("idle");
+      h.crewLimit.builders = 1;
+      await h.supervisor.starts.dispatchQueuedTask("second-user-builder");
+      expect(h.tasks.get("first-user-builder")?.activity).toBe("running");
       expect(h.tasks.get("second-user-builder")).toMatchObject(waitsForSecondUser);
     });
   });

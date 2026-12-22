@@ -33,7 +33,9 @@ const seated = (active: readonly TaskRecord[], record: TaskRecord): TaskRecord[]
  * which hardware it is where that is not known yet, so `crewLimitWait` counts
  * two users of one computer together whoever chose them. Its own is asked for
  * with no other seat taken too: a start on the same computer under another
- * user can take one before this start is counted.
+ * user can take one before this start is counted. A crewmate can go back to
+ * work while an answer is awaited, so the computers are listed again until
+ * each has been asked; one that cannot say is asked once.
  */
 export async function readCrewHardware(
   core: CrewCore,
@@ -43,10 +45,16 @@ export async function readCrewHardware(
   const here = entryOf(core, computer);
   const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
   if (here === null || limit[reviews(record) ? "reviews" : "builders"] === null) return;
-  const others = seated(core.options.tasks.listActive(), record).flatMap(
-    (other) => entryOf(core, other.deviceId ?? null) ?? [],
-  );
-  await core.options.automaticPlacement?.readHardware?.([...new Set([here, ...others])]);
+  const asked = new Set<string>();
+  for (;;) {
+    const others = seated(core.options.tasks.listActive(), record).flatMap(
+      (other) => entryOf(core, other.deviceId ?? null) ?? [],
+    );
+    const unasked = new Set([here, ...others].filter((device) => !asked.has(device)));
+    if (unasked.size === 0) return;
+    await core.options.automaticPlacement?.readHardware?.([...unasked]);
+    for (const device of unasked) asked.add(device);
+  }
 }
 
 /**
@@ -134,7 +142,8 @@ export function heldForCrewLimit(
   ignoreAsk: boolean,
   computer: string | null,
 ): boolean {
-  const wait = crewLimitWait(core, before, computer);
+  // Its project may have changed while it routed.
+  const wait = crewLimitWait(core, core.options.tasks.get(taskId) ?? before, computer);
   if (!wait) return false;
   holdStart(core, taskId, before, ignoreAsk, wait);
   return true;

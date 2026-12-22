@@ -159,7 +159,6 @@ async function planned(
   return { ...h, planner, critic, taskId, shown, critiques, resolved, press };
 }
 
-/** Another change's review at work, which fills a reviews' limit of one. */
 const takeReviewSeat = (tasks: Parameters<typeof seedTask>[0]) =>
   seedTask(tasks, {
     id: "other-review",
