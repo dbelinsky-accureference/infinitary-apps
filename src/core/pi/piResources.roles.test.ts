@@ -147,7 +147,6 @@ const HOST_DRAWN = new Set([
   "data-inf-recommended-label",
   "data-inf-default-ring",
   "data-inf-write-in-field",
-  "data-inf-check-all",
   // Its players, pictures and full-screen state.
   "data-inf-demo-duration",
   "data-inf-demo-play",
@@ -170,7 +169,6 @@ const HOST_DRAWN = new Set([
   "data-inf-key-part",
   "data-inf-lit",
   "data-inf-standing",
-  "data-inf-task",
   "data-inf-changed",
   "data-inf-bar",
   "data-inf-bars",
@@ -226,11 +224,18 @@ describe("a crew role's prompt", () => {
     expect([...builtin].filter((name) => !role.has(name))).toEqual([]);
   });
 
-  // Intent: review round 1's inventory-card-mechanics finding: the rails name every attribute
-  // the app reads from a body, read off its readers rather than off the built-in prompt.
+  // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): under
+  // a role each seat keeps how the app works, so the rails name every attribute the app acts on in
+  // a body, read off its readers rather than off the built-in prompt.
   it("names every card attribute the card frame, its form and the card lint read from a body", () => {
     const consumed = consumedAttributes();
-    for (const name of ["data-inf-write-in", "data-inf-expand", "data-inf-tradeoff-chart"])
+    for (const name of [
+      "data-inf-write-in",
+      "data-inf-expand",
+      "data-inf-task",
+      "data-inf-check-all",
+      "data-inf-tradeoff-chart",
+    ])
       expect(consumed).toContain(name);
     expect([...HOST_DRAWN].filter((name) => !consumed.has(name))).toEqual([]);
     const authored = [...consumed].filter((name) => !HOST_DRAWN.has(name));
@@ -283,8 +288,9 @@ describe("a first mate role's prompt", () => {
     expect([...builtin].filter((name) => !served.has(name))).toEqual([]);
   });
 
-  // Intent: review round 1's remove-competing-instructions finding: the rails keep where a reply
-  // goes and what the host does with it, and leave how a reply reads to the role.
+  // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): a
+  // role decides the seat's voice, so the rails keep where a reply goes and what the host does
+  // with it, and leave how a reply reads to the role.
   it("keeps the reply rule's mechanics and leaves its voice to the role", () => {
     for (const rails of [FIRSTMATE_RAILS, crewPrompt("pi", undefined, SUBAGENT)]) {
       expect(rails).toContain("An answer to words under a card goes in that card's thread.");

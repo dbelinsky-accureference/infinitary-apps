@@ -770,6 +770,10 @@ export const QUICK_ANSWER_FIRST_WORDS =
 export const QUICK_ANSWER_LINE_WORDS =
   "Stop at work past that reach - a cause traced across past runs, a reproduction, a measurement, a computer the app does not reach or the web. When the answer stops short, the open card ends with one line that begins " +
   `"${QUICK_ANSWER_MARK}." and says what you did not check and what ${LOOK_DEEPER_LABEL} would add, and makes ${LOOK_DEEPER_LABEL} its default action, which the first mate answers with a research step built on this answer. A complete answer offers no ${LOOK_DEEPER_LABEL}.`;
+/** The reach's stop and its way on under a crew role, which says how the card reads (docs/runbooks.md, "Roles"). */
+export const QUICK_ANSWER_LINE_RAILS_WORDS =
+  "Stop at work past that reach - a cause traced across past runs, a reproduction, a measurement, a computer the app does not reach or the web. When the answer stops short, " +
+  `the card makes ${LOOK_DEEPER_LABEL} its default action, which the first mate answers with a research step built on this answer. A complete answer offers no ${LOOK_DEEPER_LABEL}.`;
 /**
  * A goal that asks for something done is past a quick answer's reach (INF-6952
  * part B): INF-6947 and INF-6948, intake reviews sorted as lookups, each showed
@@ -793,22 +797,40 @@ export const QUICK_ANSWER_STRAIGHT_DEEPER_WORDS = quickAnswerStraightDeeperWords
  * one more line from the records each, and only the captain's own words
  * ever handed a thread on.
  */
-function quickAnswerReplyWords(mode?: AppToolWordsMode): string {
-  return `When these sources hold a reply's answer, answer it in the card's thread, revising the card with any file it asks for in the card's files. When a reply asks for more than they hold - how to do something, what is usual, a source this reach does not cover, or an action - say in one sentence what the sources establish, close the card, and ${appTool("report", mode)} with needs_firstmate the captain's words, what you read and what the answer needs; the first mate starts that work at once, as if the captain had asked. Never answer such a reply by restating the records.`;
+function quickAnswerReplyWords(mode?: AppToolWordsMode, role = false): string {
+  const past = `close the card, and ${appTool("report", mode)} with needs_firstmate the captain's words, what you read and what the answer needs; the first mate starts that work at once, as if the captain had asked.`;
+  return `When these sources hold a reply's answer, answer it in the card's thread, revising the card with any file it asks for in the card's files. When a reply asks for more than they hold - how to do something, what is usual, a source this reach does not cover, or an action - ${role ? past : `say in one sentence what the sources establish, ${past} Never answer such a reply by restating the records.`}`;
 }
 export const QUICK_ANSWER_REPLY_WORDS = quickAnswerReplyWords("tools");
 /** The captain's yes to one marked sentence from general knowledge, which the checked answer follows. */
 export const QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS =
   'That reply may add one sentence from general knowledge that begins "Not checked here:"; it never replaces the hand-off.';
+/** The same yes under a crew role, which says how it is worded. */
+export const QUICK_ANSWER_GENERAL_KNOWLEDGE_RAILS_WORDS =
+  "That reply may add general knowledge these sources did not check, said as such; it never replaces the hand-off.";
+/**
+ * What a quick answer may reach and how it hands on. `role` is whether a
+ * crew role serves the task: the reach, the stop and the hand-offs hold,
+ * while how the card and its replies are worded is the role's to say.
+ */
 export function retrievalBoundaryWords(mode?: AppToolWordsMode, role = false): string {
   return [
     QUICK_ANSWER_REACH_WORDS,
     quickAnswerActWords(mode),
-    ...(role ? [] : [QUICK_ANSWER_FIRST_WORDS]),
-    QUICK_ANSWER_LINE_WORDS,
-    quickAnswerStraightDeeperWords(mode),
-    quickAnswerReplyWords(mode),
-    QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS,
+    ...(role
+      ? [
+          QUICK_ANSWER_LINE_RAILS_WORDS,
+          quickAnswerStraightDeeperWords(mode),
+          quickAnswerReplyWords(mode, true),
+          QUICK_ANSWER_GENERAL_KNOWLEDGE_RAILS_WORDS,
+        ]
+      : [
+          QUICK_ANSWER_FIRST_WORDS,
+          QUICK_ANSWER_LINE_WORDS,
+          quickAnswerStraightDeeperWords(mode),
+          quickAnswerReplyWords(mode),
+          QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS,
+        ]),
   ].join(" ");
 }
 export const RETRIEVAL_BOUNDARY_WORDS = retrievalBoundaryWords("tools");

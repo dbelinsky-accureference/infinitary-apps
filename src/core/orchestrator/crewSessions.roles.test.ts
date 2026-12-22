@@ -11,7 +11,7 @@ import {
   intentOf,
   setup,
 } from "../../../tests/helpers/crewHarness";
-import { SUBAGENT, writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
+import { SUBAGENT, writeRoleRunbook, writeRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { FLEET_WORK } from "../prompts/fleetWork";
 import { Runbooks } from "../runbooks/runbooks";
@@ -22,6 +22,12 @@ import { seedProject } from "../workspace/seedProject";
 import {
   BUILDER_HANDOFF_WORDS,
   PLAN_AND_PREVIEW_WORDS,
+  QUICK_ANSWER_ACT_WORDS,
+  QUICK_ANSWER_GENERAL_KNOWLEDGE_RAILS_WORDS,
+  QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS,
+  QUICK_ANSWER_LINE_RAILS_WORDS,
+  QUICK_ANSWER_LINE_WORDS,
+  QUICK_ANSWER_REACH_WORDS,
   ROLE_BUILDER_HANDOFF_WORDS,
   ROLE_PLAN_AND_PREVIEW_WORDS,
   type SpawnIntent,
@@ -82,7 +88,7 @@ function home(forge: boolean, personalOff = false) {
       .filter((row) => row.facts?.kind === "task-policies-changed")
       .map(renderWake)
       .at(-1) ?? "";
-  return { dir, runbooks, h, commission, brief, edit, notice };
+  return { personal, dir, runbooks, h, commission, brief, edit, notice };
 }
 
 /**
@@ -191,6 +197,36 @@ describe('a crew role at a conversation\'s opening (docs/runbooks.md, "Roles")',
     expect(role.build).not.toContain(BUILDER_HANDOFF_WORDS);
   });
 
+  it("words a quick answer's brief by the rules its conversation opens with, keeping its reach and hand-offs", async () => {
+    const { runbooks, h, commission, brief } = home(true);
+    const ask = (goal: string) =>
+      commission(
+        goal,
+        { kind: "retrieval" },
+        { ...intentOf(goal), constraints: [{ kind: "read-only" }] },
+      );
+    await ask("Say which file drops the unit on export");
+    await vi.waitFor(() => expect(h.sessionSpecs).toHaveLength(1));
+    runbooks.set("forge", true);
+    await ask("Say which file drops the unit on import");
+    await vi.waitFor(() => expect(h.sessionSpecs).toHaveLength(2));
+
+    const builtIn = brief("Say which file drops the unit on export");
+    expect(builtIn).toContain(QUICK_ANSWER_LINE_WORDS);
+    expect(builtIn).toContain(QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS);
+    const role = brief("Say which file drops the unit on import");
+    for (const kept of [
+      QUICK_ANSWER_REACH_WORDS,
+      QUICK_ANSWER_ACT_WORDS,
+      QUICK_ANSWER_LINE_RAILS_WORDS,
+      QUICK_ANSWER_GENERAL_KNOWLEDGE_RAILS_WORDS,
+    ])
+      expect(role).toContain(kept);
+    // How a quick answer's card and its replies are worded is the role's to say.
+    for (const voice of ['begins "Quick answer."', "Not checked here:", "in one sentence"])
+      expect(role).not.toContain(voice);
+  });
+
   it("carries a policy notice's sections by the role its conversation opened with, not a switch turned since", async () => {
     const careful = careCarefulGuide.trim();
     const { runbooks, h, commission, edit, notice } = home(true);
@@ -210,5 +246,34 @@ describe('a crew role at a conversation\'s opening (docs/runbooks.md, "Roles")',
     edit(role, { rigor: "reviewed" });
     await vi.waitFor(() => expect(notice(role)).not.toBe(""));
     expect(notice(role)).not.toContain(careful);
+  });
+
+  it("carries a policy notice's sections from the provider its conversation opened with, after a switch to another", async () => {
+    const { personal, runbooks, h, commission, edit, notice } = home(false);
+    const careful = {
+      forge: "# Careful under Forge\n\nRun two review rounds before the merge card.",
+      other: "# Careful under Other\n\nAsk the captain before each review round.",
+    };
+    for (const id of ["forge", "other"] as const)
+      writeRunbook(
+        personal,
+        id,
+        {
+          roles: { crew: "subagent.md" },
+          crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
+        },
+        { "subagent.md": `${SUBAGENT} (${id})`, "careful.md": careful[id] },
+      );
+    runbooks.set("forge", true);
+    const task = await commission("Keep the unit on export");
+    await vi.waitFor(() => expect(h.sessionSpecs).toHaveLength(1));
+
+    runbooks.set("forge", false);
+    runbooks.set("other", true);
+    edit(task, { rigor: "reviewed" });
+    await vi.waitFor(() => expect(notice(task)).not.toBe(""));
+    expect(notice(task)).toContain(careful.forge);
+    expect(notice(task)).not.toContain(careful.other);
+    expect(notice(task)).not.toContain(careCarefulGuide.trim());
   });
 });
