@@ -47,6 +47,7 @@ import { RepoRegistry } from "@core/workspace/repoRegistry";
 import {
   WorkspaceService as RealWorkspaceService,
   type WorkspaceService,
+  type WorkspaceServiceOptions,
 } from "@core/workspace/workspaceService";
 import {
   CARD_ANSWER_TEXT_MAX,
@@ -424,6 +425,8 @@ export type SetupExtras = {
   crewmates?: FakeCrewmate[];
   /** A real workspace service over real git, in place of the mocked one. */
   realWorkspace?: boolean;
+  /** The organization's hooks the real workspace asks before each change, as the app wires them. */
+  copyHooks?: WorkspaceServiceOptions["copyHooks"];
   /** Each task's own browser (docs/task-browser.md). */
   browsers?: CrewSupervisorOptions["browsers"];
   /** The task channel; a stand-in that grants a key path when the app has browsers, or this one whenever given. */
@@ -589,6 +592,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
             taskId ? tasks.get(taskId) : undefined,
             repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
           ),
+        ...(extras.copyHooks ? { copyHooks: extras.copyHooks } : {}),
       })
     : undefined;
   const specs: CrewmateSpec[] = [];
