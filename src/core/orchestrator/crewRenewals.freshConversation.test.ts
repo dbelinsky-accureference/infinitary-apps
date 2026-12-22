@@ -635,6 +635,44 @@ it.each(BRIEF_ROUTES)(
   },
 );
 
+it.each([
+  { when: "before it read its prompt", read: false },
+  { when: "after it read its prompt", read: true },
+])(
+  "retries the first turn of the conversation a quit's handoff opened with the brief's picture, failed $when, serving each part once more only if unread",
+  async ({ read }) => {
+    const { env, taskId } = await started(false, {}, true);
+    await freshConversation(env, taskId)(NOTE);
+    const { supervisor, boot } = await relaunchAfterQuit(env);
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+    expect(boot.promptImageCalls[0]).toEqual([pngImage]);
+    if (read) readPrompt(boot);
+    boot.emit({ type: "turn_failed", taskId, error: OUTAGE });
+    await endTurn(boot, taskId);
+    // Past the retry's longest backoff, the lane's sweep the minute ticker runs.
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await supervisor.watch.sweepInbox(Date.now());
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(2));
+    const retry = boot.promptCalls[1] ?? "";
+    if (read) {
+      expect(retry).toContain(PROVIDER_FAILED_RETRY_LINE);
+      expect(retry).not.toContain(NOTE);
+      expect(retry).not.toContain(GOAL);
+      expect(boot.promptImageCalls[1] ?? []).toEqual([]);
+    } else {
+      expect(retry.split(NOTE)).toHaveLength(2);
+      expect(retry.split(GOAL)).toHaveLength(2);
+      expect(boot.promptImageCalls[1]).toEqual([pngImage]);
+    }
+    await endTurn(boot, taskId);
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await supervisor.watch.sweepInbox(Date.now());
+    await tick();
+    expect(boot.promptCalls).toHaveLength(2);
+    await supervisor.disposeAll();
+  },
+);
+
 it("keeps the handoff through a wait for a model, then opens it fresh with the note once", async () => {
   const routing = realRouting();
   let terraSignedIn = false;
