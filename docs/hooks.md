@@ -159,7 +159,7 @@ The Hooks row names `WorkingCopy` in a matcher as changes to a task's working co
 
 | `operation` | The change |
 | --- | --- |
-| `prepare` | Making a task's working copy at its start, or a reviewer's for the version it reads |
+| `prepare` | Making a task's working copy at its start, or a reviewer's for the version it reads, and the home's default workspace the first time a task with no project needs it |
 | `seed` | Taking the home's default workspace into a computer that runs work, for a task with no project |
 | `source-ref` | Fetching a source task's kept work into a computer that runs work |
 | `install` | Installing a working copy's dependencies |

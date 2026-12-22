@@ -159,7 +159,7 @@ export type PlacedSessionsOptions = {
    * own local workspace for a task with none. A placed task's branch and
    * kept work are brought into it (`PlacedCopies`).
    */
-  homeRepo?: (repoId: string | null) => Promise<string | undefined>;
+  homeRepo?: (repoId: string | null, taskId?: string) => Promise<string | undefined>;
   /** Fetches a home repository's default branch before starting work crosses (`PlacedCopies`). */
   refreshDefaultBranch?: (repoDir: string) => Promise<unknown>;
   /** Words refusing a branch whose project's folder here is missing (`PlacedCopies`, INF-572). */

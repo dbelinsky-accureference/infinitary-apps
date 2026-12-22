@@ -81,8 +81,11 @@ export type PlacedCopiesOptions = {
   tasks: TaskService;
   devices: WorkDevices;
   paths: AppPaths;
-  /** The home's repository for a task: its project's, or this Mac's own local workspace. */
-  homeRepo: (repoId: string | null) => Promise<string | undefined>;
+  /**
+   * A task's project here, or with none the home's default workspace, which
+   * the organization's hooks answer for `taskId` before it is first made.
+   */
+  homeRepo: (repoId: string | null, taskId?: string) => Promise<string | undefined>;
   /**
    * Fetches the repository's default branch from where the project lives,
    * bounded and never prompting (`WorkspaceService.dispatchBase`); absent,
@@ -410,7 +413,7 @@ export class PlacedCopies {
   private async seed(deviceId: string, taskId: string): Promise<string> {
     const name = this.options.deviceName(deviceId);
     try {
-      const repoDir = await this.options.homeRepo(null);
+      const repoDir = await this.options.homeRepo(null, taskId);
       const sha = repoDir ? await commitOf(repoDir, "HEAD") : null;
       if (!repoDir || !sha) throw new Error(`${HERE.This} has no workspace to send.`);
       const asked = await this.ask(deviceId, "inf:working-copy:seed", [{ task: taskId, sha }]);
@@ -489,7 +492,7 @@ export class PlacedCopies {
     sourceId: string,
     ref: string,
   ): Promise<string> {
-    const repoDir = await this.options.homeRepo(repoId);
+    const repoDir = await this.options.homeRepo(repoId, taskId);
     if (!repoDir) throw new Error("The source work has no repository here.");
     const named = ref.startsWith("refs/") ? ref : `refs/heads/${ref}`;
     const infinitary = speaksInfinitaryNames(
@@ -595,11 +598,11 @@ export class PlacedCopies {
       if (!this.options.devices.inReach(deviceId)) {
         if (strict)
           throw new DeviceOutOfReachError("The source computer is out of reach.", { deviceId });
-        return this.options.homeRepo(record.repoId ?? null).catch(() => undefined);
+        return this.options.homeRepo(record.repoId ?? null, record.id).catch(() => undefined);
       }
       let repoDir: string | undefined;
       try {
-        repoDir = await this.options.homeRepo(record.repoId ?? null);
+        repoDir = await this.options.homeRepo(record.repoId ?? null, record.id);
         if (!repoDir) throw new Error("The source task has no repository here.");
         if (record.repoId && !existsSync(repoDir)) {
           throw new Error(
@@ -654,7 +657,9 @@ export class PlacedCopies {
     return this.landing(taskId, async () => {
       const record = this.options.tasks.get(taskId);
       if (!record?.branch) return undefined;
-      const repoDir = await this.options.homeRepo(record.repoId ?? null).catch(() => undefined);
+      const repoDir = await this.options
+        .homeRepo(record.repoId ?? null, record.id)
+        .catch(() => undefined);
       if (!repoDir || !existsSync(repoDir)) return undefined;
       const head = await commitOf(repoDir, `refs/heads/${record.branch}`);
       if (!head) return undefined;
@@ -860,7 +865,7 @@ export class PlacedCopies {
       if (this.retiredThere.has(taskId)) return "removed";
       if (!this.options.devices.inReach(deviceId)) return "waiting";
       try {
-        const repoDir = await this.options.homeRepo(record.repoId ?? null);
+        const repoDir = await this.options.homeRepo(record.repoId ?? null, record.id);
         const noteKept = options.noteKept === true && !this.saidKept.has(taskId);
         const closed = await retireClosedCopy(
           this.options.tasks,
@@ -907,7 +912,7 @@ export class PlacedCopies {
       this.refuseDiscard(deviceId);
       const side = this.copiesOn(deviceId);
       await this.options.closeThere(deviceId, taskId);
-      const repoDir = await this.options.homeRepo(record.repoId ?? null);
+      const repoDir = await this.options.homeRepo(record.repoId ?? null, record.id);
       const closed = await retireClosedCopy(
         this.options.tasks,
         taskId,
@@ -1073,7 +1078,9 @@ export class PlacedCopies {
           { orderId: `left-keep:${taskId}:${left.at}`, task: taskId },
         ])
       ).kept;
-      const repoDir = saved ? await this.options.homeRepo(record.repoId ?? null) : undefined;
+      const repoDir = saved
+        ? await this.options.homeRepo(record.repoId ?? null, record.id)
+        : undefined;
       // Work it saved that has nowhere to land here is not kept yet: the next contact tries again.
       if (saved && !repoDir)
         throw new Error(`${HERE.this} has no repository for its project to save it in`);
@@ -1181,7 +1188,7 @@ export class PlacedCopies {
     return this.serial(taskId, async () => {
       const record = this.options.tasks.get(taskId);
       if (!record) throw new Error("The task has no record here.");
-      const repoDir = await this.options.homeRepo(record.repoId ?? null);
+      const repoDir = await this.options.homeRepo(record.repoId ?? null, record.id);
       if (!repoDir) throw new Error(`${HERE.This} has no repository for this task's work.`);
       const out = await this.ask(deviceId, "inf:working-copy:move-out", [
         {
@@ -1217,7 +1224,7 @@ export class PlacedCopies {
     input: { repoId: string | null; head: string; branch: string; pack: string },
   ): Promise<PlacedCopy> {
     return this.serial(taskId, async () => {
-      const repoDir = await this.options.homeRepo(input.repoId);
+      const repoDir = await this.options.homeRepo(input.repoId, taskId);
       if (!repoDir) throw new Error(`${HERE.This} has no repository for this task's work.`);
       // A project kept here only, or cloned from a folder of this Mac, has
       // no origin that computer can clone: its commits all cross in the
@@ -1554,7 +1561,7 @@ export class PlacedCopies {
     origin: string | null | undefined,
   ): Promise<string | undefined> {
     if (this.options.tasks.get(taskId) || origin === undefined) return undefined;
-    if (origin === null) return this.options.homeRepo(null);
+    if (origin === null) return this.options.homeRepo(null, taskId);
     for (const repoId of this.options.projects()) {
       const repoDir = await this.options.homeRepo(repoId);
       if (!repoDir) continue;

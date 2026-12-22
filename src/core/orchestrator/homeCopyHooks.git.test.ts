@@ -123,7 +123,9 @@ async function home(
   };
   const head = (ref: string) =>
     execFileSync("git", ["-C", project.dir, "rev-parse", ref], { encoding: "utf8" }).trim();
-  return { ...h, crewmate, project, branches, head, start };
+  const workspace = h.realWorkspace;
+  if (!workspace) throw new Error("the crew has no real workspace");
+  return { ...h, workspace, crewmate, project, branches, head, start };
 }
 
 describe("the home's working-copy changes while hook answers are required", () => {
@@ -242,6 +244,26 @@ describe("the home's working-copy changes while hook answers are required", () =
     expect(landed.text).toContain(REFUSAL);
     expect(h.head("main")).toBe(main);
     expect(h.tasks.get(taskId)?.status).not.toBe("done");
+  });
+
+  it("makes the default workspace for a task with no project only after the hook answers for that task", async () => {
+    const guard = installedGuard();
+    const h = await home(guard);
+    const made = () => existsSync(join(h.paths.defaultWorkspaceDir, ".git"));
+
+    await expect(h.workspace.ensureDefaultRepo("t-first")).rejects.toThrow(REFUSAL);
+    expect(made()).toBe(false);
+    await expect(h.workspace.ensureDefaultRepo()).rejects.toThrow("only for the task");
+    expect(made()).toBe(false);
+    guard.allow();
+    expect(await h.workspace.ensureDefaultRepo("t-second")).toBe(h.paths.defaultWorkspaceDir);
+    expect(made()).toBe(true);
+    await h.workspace.ensureDefaultRepo("t-third");
+
+    expect(guard.calls().map((call) => call.tool_input)).toEqual([
+      { operation: "prepare", task: "t-first", repository: null, branch: null },
+      { operation: "prepare", task: "t-second", repository: null, branch: null },
+    ]);
   });
 
   it("asks nothing while the requirement is off, whatever hook matches", async () => {

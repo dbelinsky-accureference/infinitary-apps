@@ -263,7 +263,8 @@ export class CrewStarts {
     repoDir: string | undefined,
   ): Promise<{ base?: DispatchBase; fromSource: boolean }> {
     if (!record) return { fromSource: false };
-    const repo = async () => repoDir ?? (await this.core.options.workspace.ensureDefaultRepo());
+    const repo = async () =>
+      repoDir ?? (await this.core.options.workspace.ensureDefaultRepo(record.id));
     // A part that starts at an earlier part's approval begins on the version
     // the captain approved, before it merges (docs/task-graph.md).
     const approved = this.core.options.tasks.graph.approvedBase(record);
@@ -699,7 +700,7 @@ export class CrewStarts {
       const workspaceRepoDir =
         task.workspace?.repoDir ??
         repoDir ??
-        (elsewhere ? await this.core.options.workspace.ensureDefaultRepo() : "");
+        (elsewhere ? await this.core.options.workspace.ensureDefaultRepo(taskId) : "");
       // A close during the workspace lookup must not send an open to another computer.
       this.core.sessions.endIfLetGo(task);
       step = "conversation";

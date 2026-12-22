@@ -676,15 +676,17 @@ export class WorkspaceService {
   }
 
   /**
-   * Lazily creates the default local-only repo with an initial commit. Two
-   * starts at once (a start runs behind the first mate's answer, INF-3060)
-   * share one creation, so neither finds the other's half-made repository.
+   * Lazily creates the default local-only repo with an initial commit, once
+   * the organization's hooks answered the `prepare` of `taskId`, the task
+   * that needs it (docs/hooks.md, "Working-copy calls"). Two starts at once
+   * (a start runs behind the first mate's answer, INF-3060) share one
+   * creation, so neither finds the other's half-made repository.
    */
-  ensureDefaultRepo(): Promise<string> {
+  ensureDefaultRepo(taskId?: string): Promise<string> {
     if (this.creatingDefaultRepo) return this.creatingDefaultRepo;
     const dir = this.paths.defaultWorkspaceDir;
     if (this.defaultRepoReady && existsSync(join(dir, ".git"))) return Promise.resolve(dir);
-    const creating = this.createDefaultRepo(dir)
+    const creating = this.createDefaultRepo(dir, taskId)
       .then((made) => {
         this.defaultRepoReady = true;
         return made;
@@ -705,7 +707,7 @@ export class WorkspaceService {
    * before its first commit (INF-3307): a `.git` with no commit has nothing a
    * task's branch can start from. Each step is safe to run again.
    */
-  private async createDefaultRepo(dir: string): Promise<string> {
+  private async createDefaultRepo(dir: string, taskId: string | undefined): Promise<string> {
     if (existsSync(join(dir, ".git"))) {
       try {
         await git(dir, ["rev-parse", "--verify", "HEAD^{commit}"]);
@@ -714,6 +716,9 @@ export class WorkspaceService {
         // No first commit yet: finish making it below.
       }
     }
+    if (taskId) await this.askBeforeChange({ operation: "prepare", taskId });
+    else if (this.options.copyHooks)
+      throw new Error("The default workspace is made only for the task that needs it.");
     await mkdir(dir, { recursive: true });
     await git(dir, ["init", "--initial-branch=main"]);
     await git(dir, ["config", "user.name", APP_GIT_NAME]);
@@ -737,7 +742,7 @@ export class WorkspaceService {
     repoDir: string | undefined,
     stem: TaskBranchStem,
   ): Promise<string> {
-    const repo = repoDir ?? (await this.ensureDefaultRepo());
+    const repo = repoDir ?? (await this.ensureDefaultRepo(taskId));
     return nameTaskBranch({ taskId, repoDir: repo, ...stem });
   }
 
@@ -766,7 +771,7 @@ export class WorkspaceService {
   ): Promise<TaskWorkspace> {
     const started = Date.now();
     const at = startAt && "headSha" in startAt ? startAt : undefined;
-    const repo = repoDir ?? (await this.ensureDefaultRepo());
+    const repo = repoDir ?? (await this.ensureDefaultRepo(taskId));
     const cwd = join(this.paths.worktreesDir, taskId);
     // A branch the repository already marks as the task's is its name,
     // whatever this attempt sends: a computer that runs work, asked again

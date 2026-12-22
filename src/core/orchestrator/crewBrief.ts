@@ -331,7 +331,7 @@ export class CrewBrief {
     const repoDir = here
       ? record.repoId
         ? this.options.repos.get(record.repoId)?.path
-        : await this.options.workspace.ensureDefaultRepo()
+        : await this.options.workspace.ensureDefaultRepo(taskId)
       : undefined;
     for (const source of read.sources) {
       const named = {
@@ -421,7 +421,7 @@ export class CrewBrief {
     if (!brief.includes(kept)) return brief;
     const repoDir = record.repoId
       ? this.options.repos.get(record.repoId)?.path
-      : await this.options.workspace.ensureDefaultRepo();
+      : await this.options.workspace.ensureDefaultRepo(taskId);
     if (!repoDir || !(await resolveCommit(repoDir, kept))) return brief;
     const machines = this.options.machines;
     if (!machines?.sourceRef)

@@ -353,8 +353,8 @@ export function startPlacedHome(options: {
     projectName: (repoId) => repos.get(repoId)?.name,
     // A placed task's branch and kept work come into its project here, or
     // into this Mac's own local workspace for a task with none.
-    homeRepo: async (repoId) =>
-      repoId ? repos.get(repoId)?.path : await workspace.ensureDefaultRepo(),
+    homeRepo: async (repoId, taskId) =>
+      repoId ? repos.get(repoId)?.path : await workspace.ensureDefaultRepo(taskId),
     refreshDefaultBranch: (repoDir) => workspace.dispatchBase(repoDir),
     // A branch never comes into a missing folder: the refusal names it and
     // the repair that brings it back (INF-572). Late-bound: the crew is set up below.

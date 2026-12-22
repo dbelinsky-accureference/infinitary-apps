@@ -82,8 +82,8 @@ export function startHomePlacedSessions({
     projectName: (repoId) => repos.get(repoId)?.name,
     // A placed task's branch and kept work come into its project's own
     // repository here, or this Mac's local workspace for a task with none.
-    homeRepo: async (repoId) =>
-      repoId ? repos.get(repoId)?.path : await workspace.ensureDefaultRepo(),
+    homeRepo: async (repoId, taskId) =>
+      repoId ? repos.get(repoId)?.path : await workspace.ensureDefaultRepo(taskId),
     refreshDefaultBranch: (repoDir) => workspace.dispatchBase(repoDir),
     folderMissing,
     projectOrigin: (repoId) => repos.get(repoId)?.origin,
