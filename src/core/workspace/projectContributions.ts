@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
 import {
   CONTRIBUTION_WORDS,
@@ -15,8 +16,16 @@ import { type Said, said } from "@shared/i18n/said";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import { type Forge, ForgeAllowanceSpent, ForgeError, ForgeWriteError } from "../forge";
 import { escapeCardText } from "../orchestrator/cardText";
+import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
-import { clearManagedOriginPush, git, preserveWorktreeRemotes, setManagedOriginPush } from "./git";
+import { type CopyChange, recordChange } from "./copyHooks";
+import {
+  boundToTaskRemote,
+  clearManagedOriginPush,
+  git,
+  preserveWorktreeRemotes,
+  setManagedOriginPush,
+} from "./git";
 import type { RepoRegistry } from "./repoRegistry";
 
 type HostCard = Omit<Card, "author" | "priority" | "status" | "createdAt">;
@@ -43,6 +52,12 @@ export class ProjectContributions {
       note: (text: string | Said, outcome: "applied" | "failed") => void;
       /** A later destination change waits for the project's current code tasks. */
       hasWorkingCopy?: (repoId: string) => boolean;
+      /**
+       * Asks this computer's organization's hooks before a live task's
+       * recorded route or its working copy's remotes change
+       * (`WorkspaceService.askBeforeChange`); absent, nothing is asked.
+       */
+      askBeforeChange?: (change: CopyChange) => Promise<void>;
     },
   ) {}
 
@@ -83,6 +98,7 @@ export class ProjectContributions {
       "--get",
       "remote.origin.pushurl",
     ]).catch(() => "");
+    if (prepared?.branch || prepared?.worktreeDir) await this.askRoute(selected, prepared);
     tasks.delivery.recordChangeEvidence(taskId, {
       contribution: route,
       publicationPushOrigin: contributionTransport(route.fork, preferredPush || selected?.origin),
@@ -398,6 +414,7 @@ export class ProjectContributions {
       () => "",
     );
     const pushOrigin = contributionTransport(route.fork, preferredPush || repo.origin);
+    await this.askRoute(repo, record);
     tasks.delivery.recordChangeEvidence(taskId, {
       contribution: route,
       publicationPushOrigin: pushOrigin,
@@ -425,6 +442,9 @@ export class ProjectContributions {
     // copies take the route's addresses rather than the project's current ones.
     const discovered = route !== repo.contribution && contributesUpstream(route);
     const copies: Parameters<typeof preserveWorktreeRemotes>[1] = [];
+    // Every task this changes is asked before any changes, so a refusal changes none.
+    const changing: TaskRecord[] = [];
+    const recording: (() => void)[] = [];
     for (const record of this.options.tasks?.listLive() ?? []) {
       if (
         record.repoId !== repo.id ||
@@ -437,9 +457,13 @@ export class ProjectContributions {
           ? { dir: record.worktreeDir, branch: record.branch }
           : undefined;
       if (record.delivery?.publicationOrigin !== undefined) {
-        if (copy) copies.push(copy);
+        if (!copy) continue;
+        copies.push(copy);
+        if (existsSync(copy.dir) && !(await boundToTaskRemote(copy.dir, copy.branch)))
+          changing.push(record);
         continue;
       }
+      changing.push(record);
       const evidence = {
         publicationPushOrigin: contributionTransport(
           route?.destination === "upstream" && route.fork ? route.fork : source,
@@ -447,10 +471,12 @@ export class ProjectContributions {
         ),
         publicationOrigin: contributionTransport(source, repo.origin),
       };
-      this.options.tasks?.delivery.recordChangeEvidence(record.id, {
-        ...evidence,
-        ...(route?.destination ? { contribution: route } : {}),
-      });
+      recording.push(() =>
+        this.options.tasks?.delivery.recordChangeEvidence(record.id, {
+          ...evidence,
+          ...(route?.destination ? { contribution: route } : {}),
+        }),
+      );
       if (copy)
         copies.push(
           discovered
@@ -464,7 +490,23 @@ export class ProjectContributions {
             : copy,
         );
     }
+    for (const record of changing) await this.askRoute(repo, record);
+    for (const write of recording) write();
     await preserveWorktreeRemotes(repo.path, copies);
+  }
+
+  /**
+   * This computer's hooks answer before a live task's recorded route or its
+   * working copy's remotes change (docs/hooks.md, "Working-copy calls").
+   */
+  private async askRoute(
+    repo: RepoView,
+    record: Pick<TaskRecord, "id" | "branch" | "worktreeDir">,
+  ): Promise<void> {
+    await this.options.askBeforeChange?.({
+      ...recordChange("route", record),
+      repoDir: repo.path,
+    });
   }
 
   /** Before Settings changes an address/route or removes a project, release its managed push address. */

@@ -166,6 +166,7 @@ The Hooks row names `WorkingCopy` in a matcher as changes to a task's working co
 | `artifact` | Writing a workflow artifact into a working copy |
 | `revision` | Reading a builder's version for its review, which may fetch the review's base into the clone, and fetching the default branch into the clone to read whether a task's new version is the change a review passed; a reading that names no task uses the default branch as last fetched |
 | `adopt-branch` | Moving a task's mark to the branch it was rebuilt on |
+| `route` | Recording where a live task's branch is pushed, and setting its working copy's addresses to match, when its project turns out to contribute through a fork, or its route or address changes |
 | `keep` | Saving what a working copy holds that never merged, on a computer that runs work, once its conversation closes |
 | `move-in`, `move-out` | Bringing a task's work into a computer when it moves there, and deleting the copy it left |
 | `bring-home` | Bringing a task's branch or kept work from a computer that runs work into the project's clone at the home, at a turn's end, a move, a close or a clean-up |
@@ -176,7 +177,7 @@ A computer that runs work asks before each order that changes something (`WORKIN
 An order sent again is answered as it was, without asking again, except a `keep` and a `prepare` whose first try may have changed something, which run again and ask again.
 A refused change does not happen, and what asked for it fails with the words "The organization's hooks refused the `<operation>` of this task's working copy." and the hook's own.
 A hook's `ask` refuses it too, since no person can answer a hook's question about the app's own change.
-A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, and a refused `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why, while the task still closes.
+A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, a refused `route` leaves the task's push addresses, and its project's route and address with them, as they were, and a refused `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why, while the task still closes.
 
 The orders that only read (status, checking a source's files, bundling and reading a task's work) ask nothing.
 Neither does a change that undoes one the hooks allowed, such as clearing up after a start that failed or undoing a move, nor the warm working-copy pool's own upkeep.

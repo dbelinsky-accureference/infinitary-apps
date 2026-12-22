@@ -104,6 +104,14 @@ async function withWorktreeFiles<T>(
 /** Only app-owned task branches get a saved native remote; no repository format changes. */
 export const taskRemoteName = (branch: string): string => `infinitary-${branch}`;
 
+/** The task's working copy at `dir` is bound to its own task remote already (`inheritWorktreeRemotes`). */
+export async function boundToTaskRemote(dir: string, branch: string): Promise<boolean> {
+  return (
+    (await git(dir, ["config", "--get", `branch.${branch}.remote`]).catch(() => "")) ===
+    taskRemoteName(branch)
+  );
+}
+
 /**
  * Pin each live working copy to its own task remote. A copy given `remote` is
  * bound to it even when already bound; the rest keep the project's current
@@ -119,13 +127,7 @@ export async function preserveWorktreeRemotes(
       return undefined;
     });
     if (!present) continue;
-    if (
-      !branch ||
-      (!remote &&
-        (await git(dir, ["config", "--get", `branch.${branch}.remote`]).catch(() => "")) ===
-          taskRemoteName(branch))
-    )
-      continue;
+    if (!branch || (!remote && (await boundToTaskRemote(dir, branch)))) continue;
     await inheritWorktreeRemotes(repo, dir, remote, branch);
   }
 }

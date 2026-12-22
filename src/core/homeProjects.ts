@@ -9,6 +9,7 @@ import { ProjectContributions } from "./workspace/projectContributions";
 import { ProjectSetups } from "./workspace/projectSetups";
 import type { RepoRegistry } from "./workspace/repoRegistry";
 import { moveImpact } from "./workspace/repositoryMove";
+import type { WorkspaceService } from "./workspace/workspaceService";
 
 /** Home wiring for project cards and fork routing; each existing owner retains its writes. */
 export function startHomeProjects({
@@ -21,6 +22,7 @@ export function startHomeProjects({
   notify,
   automationsAbout,
   fileRulesOf,
+  workspace,
 }: {
   repos: RepoRegistry;
   tasks: TaskService;
@@ -34,6 +36,8 @@ export function startHomeProjects({
   automationsAbout: (projectId: string) => number;
   /** How many rules a repository's own files declare, which move with it. */
   fileRulesOf: (repoId: string) => number;
+  /** The home's hooks, asked before a live task's route or remotes change. */
+  workspace: Pick<WorkspaceService, "askBeforeChange">;
 }) {
   const projectContributions = new ProjectContributions({
     repos,
@@ -50,6 +54,7 @@ export function startHomeProjects({
         ),
     raise: (card) => supervisor.cards.hostCards.raiseHostCard(card),
     withdraw: (id, reason) => supervisor.cards.hostCards.withdrawHostCard(id, reason),
+    askBeforeChange: workspace.askBeforeChange,
     note: (text, outcome) => {
       const line = typeof text === "string" ? { text } : saidLine(text);
       broadcastEvent({ type: "firstmate_note", ...line });
