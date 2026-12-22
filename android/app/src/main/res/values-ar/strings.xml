@@ -6019,8 +6019,9 @@
     <string name="settingsCrewActionsDescription">مقدار ما يفعله طاقمك دون موافقتك. «وصول كامل» يشغّل كل أمر وكل تعديل. وفي «مراجعة تلقائية» يتحقق مراجِع أولًا من كل واحد منها وفق قواعد مؤسستك. و«السؤال أولًا» لا يشغّل أمرًا أو تعديلًا خارج نسخة العمل إلا بعد موافقتك على بطاقة.</string>
     <string name="settingsCrewActionsFull">وصول كامل</string>
     <string name="settingsCrewActionsRunsAs">يعمل طاقمك وفق «%1$s»، وهو أقرب وضع تسمح به مؤسستك.</string>
+    <string name="settingsCrewLimitAutomatic">تلقائي (%1$s)</string>
     <string name="settingsCrewLimitBuilders">أفراد الطاقم</string>
-    <string name="settingsCrewLimitDescription">أقصى عدد من أفراد الطاقم، وأقصى عدد من المراجعات إلى جانبهم، يشغّله كل حاسوب في وقت واحد. ينتظر الجديد دوره حتى ينتهي أحدهم.</string>
+    <string name="settingsCrewLimitDescription">أقصى عدد من أفراد الطاقم، وأقصى عدد من المراجعات إلى جانبهم، يشغّله كل حاسوب في وقت واحد. يعتمد التلقائي على ذاكرة كل حاسوب، والعدد الظاهر يخص حاسوب نائب القبطان. ينتظر الجديد دوره حتى ينتهي أحدهم.</string>
     <string name="settingsCrewLimitNone">بلا حد</string>
     <string name="settingsCrewLimitReviews">المراجعات</string>
     <string name="settingsCrewLimitSaveFailed">تعذّر حفظ حد أفراد الطاقم العاملين. حاول مرة أخرى.</string>

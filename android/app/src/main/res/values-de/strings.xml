@@ -5259,8 +5259,9 @@
     <string name="settingsCrewActionsDescription">Wie viel deine Crew ohne dein Ja tut. „Voller Zugriff“ führt jeden Befehl und jede Bearbeitung aus. Bei „Automatisches Review“ prüft vorher ein Reviewer jeden Schritt anhand der Regeln deiner Organisation. „Vorher fragen“ führt einen Befehl oder eine Bearbeitung außerhalb der Arbeitskopie erst nach deinem Ja auf einer Karte aus.</string>
     <string name="settingsCrewActionsFull">Voller Zugriff</string>
     <string name="settingsCrewActionsRunsAs">Deine Crew arbeitet unter „%1$s“, dem nächstgelegenen Modus, den deine Organisation erlaubt.</string>
+    <string name="settingsCrewLimitAutomatic">Automatisch (%1$s)</string>
     <string name="settingsCrewLimitBuilders">Crewmitglieder</string>
-    <string name="settingsCrewLimitDescription">Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Ein neues wartet in der Reihe, bis eines fertig ist.</string>
+    <string name="settingsCrewLimitDescription">Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Automatisch richtet sich nach dem Speicher jedes Computers; die angezeigte Zahl gilt für den Computer deines ersten Offiziers. Ein neues wartet in der Reihe, bis eines fertig ist.</string>
     <string name="settingsCrewLimitNone">Kein Limit</string>
     <string name="settingsCrewLimitReviews">Reviews</string>
     <string name="settingsCrewLimitSaveFailed">Das Limit für arbeitende Crewmitglieder konnte nicht gespeichert werden. Versuche es noch einmal.</string>

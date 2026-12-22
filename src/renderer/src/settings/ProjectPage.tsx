@@ -1276,7 +1276,7 @@ function ProjectCrewLimit({ projectId }: { projectId: string }) {
         control={
           <CrewLimitSelect
             label={m.settingsProjectsCrewLimit()}
-            limit={view?.projects?.[projectId]}
+            limit={view === null ? undefined : (view.projects?.[projectId] ?? null)}
             disabled={view === null || saving}
             onChange={(limit) => change({ projects: { [projectId]: limit } })}
           />

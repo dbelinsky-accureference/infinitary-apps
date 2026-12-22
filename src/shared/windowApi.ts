@@ -44,7 +44,7 @@ import type {
 import type { ClaudeCrewMode } from "./claudeCrewMode";
 import type { ConversationPage, ConversationPageRequest } from "./conversation";
 import type { AppCostLimitView, CostLimit } from "./costLimit";
-import type { CrewLimit, CrewLimitChange } from "./crewLimit";
+import type { CrewLimitChange, CrewLimitView } from "./crewLimit";
 import type { CrewSpeed } from "./crewSpeed";
 import type { CrewPicture, CrewResultText, CrewSendResult } from "./crewTranscript";
 import type {
@@ -1068,8 +1068,8 @@ export type FirstmateApi = {
     /** A file a listed hook names, by the hook's id and the file's fingerprint. */
     readHookFile: (id: string, sha256: string) => Promise<HookFileText>;
     /** The limit on running crewmates, on each computer and in each project (docs/task-graph.md, "A limit on running crewmates"). */
-    getCrewLimit: () => Promise<CrewLimit>;
-    setCrewLimit: (change: CrewLimitChange) => Promise<CrewLimit>;
+    getCrewLimit: () => Promise<CrewLimitView>;
+    setCrewLimit: (change: CrewLimitChange) => Promise<CrewLimitView>;
     /** Where long conversations summarize (Settings → Intelligence; INF-6693). */
     getSummaryPoint: () => Promise<SummaryPointView>;
     setSummaryPoint: (point: SummaryPoint) => Promise<SummaryPointView>;

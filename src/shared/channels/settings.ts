@@ -2,7 +2,7 @@ import { z } from "zod";
 import { approvalModeSchema, crewActionsViewSchema } from "../approvalMode";
 import { claudeCrewModeSchema } from "../claudeCrewMode";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
-import { crewLimitChangeSchema, crewLimitSchema } from "../crewLimit";
+import { crewLimitChangeSchema, crewLimitViewSchema } from "../crewLimit";
 import { dictationSettingsSchema } from "../dictation";
 import { hookFileTextSchema, hooksChangeSchema, hooksViewSchema } from "../hooks";
 import { imageGenerationRowSchema, imageGenerationViewSchema } from "../imageGeneration";
@@ -479,14 +479,14 @@ export const settingsChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([]),
-    response: crewLimitSchema,
+    response: crewLimitViewSchema,
   },
   "inf:settings:crew-limit:set": {
     effect: "change",
     surface: "core",
     reach: "views",
     request: z.tuple([crewLimitChangeSchema]),
-    response: crewLimitSchema,
+    response: crewLimitViewSchema,
   },
   // The reporting connection the person adds, beside custom API connections (docs/usage-report.md, "The person's reporting connection").
   "inf:settings:usage-connection:get": {

@@ -409,6 +409,11 @@ export type CrewSupervisorOptions = {
    */
   crewLimit?: () => import("@shared/crewLimit").CrewLimit;
   /**
+   * The memory a computer has for its crewmates, null for this one: what an
+   * automatic limit goes by. Undefined while unknown, which holds no start.
+   */
+  memoryOf?: (deviceId: string | null) => number | undefined;
+  /**
    * Whether a computer on the devices list runs as another user on this
    * computer (`DevicePairing.onThisMac`): its crewmates run on this one.
    */

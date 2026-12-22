@@ -312,7 +312,7 @@ export function placementProjectCrewLimitWait(limit: number, project: string): P
   const fact = saidPart("placeProjectCrewLimitWait", { count: String(limit), project });
   return { kind: "room", words: englishOf(fact), said: fact };
 }
-const CREW_LIMIT_WAITS: ReadonlySet<string> = new Set([
+const CREW_SEAT_WAITS: ReadonlySet<string> = new Set([
   "placeCrewLimitWaitHere",
   "placeReviewLimitWaitHere",
   "placeCrewLimitWait",
@@ -322,7 +322,7 @@ const CREW_LIMIT_WAITS: ReadonlySet<string> = new Set([
 
 /** Whether a saved wait is a crew limit's: its start waits for a seat, not for its computer or model. */
 export function isCrewLimitWait(wait: PlacementWait | undefined): boolean {
-  return wait?.said !== undefined && CREW_LIMIT_WAITS.has(wait.said.m);
+  return wait?.said !== undefined && CREW_SEAT_WAITS.has(wait.said.m);
 }
 export const PLACEMENT_HELD_WAIT = `Waiting for room set aside for other tasks that are starting. ${STAYS}`;
 

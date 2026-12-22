@@ -4497,8 +4497,9 @@
 "settingsCrewActionsDescription" = "How much your crew does without your yes. Full access runs every command and edit. Automatic review has a reviewer check each one against your organization's rules first. Ask first runs a command, or an edit outside the working copy, only after your yes on a card.";
 "settingsCrewActionsFull" = "Full access";
 "settingsCrewActionsRunsAs" = "Your crew runs under %1$@, the nearest mode your organization allows.";
+"settingsCrewLimitAutomatic" = "Automatic (%1$@)";
 "settingsCrewLimitBuilders" = "Crewmates";
-"settingsCrewLimitDescription" = "The most crewmates, and the most reviews beside them, that each computer runs at once. A new one waits in line until one finishes.";
+"settingsCrewLimitDescription" = "The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer's memory; the number shown is for your first mate's computer. A new one waits in line until one finishes.";
 "settingsCrewLimitNone" = "No limit";
 "settingsCrewLimitReviews" = "Reviews";
 "settingsCrewLimitSaveFailed" = "The limit on running crewmates could not be saved. Try again.";

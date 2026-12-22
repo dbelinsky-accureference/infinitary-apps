@@ -14,6 +14,7 @@ import {
   resourceObservationSchema,
   validResourceMemory,
 } from "@shared/resources";
+import { thisComputerSize } from "../browser/browserLimit";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import { memoryUsedBytes } from "./memoryUsed";
 import type { ResourceSampler } from "./resourceSampler";
@@ -36,6 +37,7 @@ type Pending = { result: Promise<ComputerResourceReading>; invalidate: () => voi
  */
 export class ComputerResources {
   private readonly held = new Map<string | null, Held>();
+  private readonly memory = new Map<string, number>();
   private readonly failures = new Map<
     string | null,
     { reading: UnknownReading; started: number }
@@ -52,6 +54,8 @@ export class ComputerResources {
     private readonly options: {
       local: Pick<ResourceSampler, "read"> & Partial<Pick<ResourceSampler, "readDisk" | "dispose">>;
       work: Pick<WorkDevices, "ask" | "inReach" | "version" | "onWorkDevice">;
+      /** What stands in for this computer's memory (`computerSizeStandIn`); absent reads the computer. */
+      homeMemory?: number;
       now?: () => number;
       /**
        * Whether any computer's file change service is read; absent reads it.
@@ -97,6 +101,18 @@ export class ComputerResources {
       ageMs,
       ...(used === undefined ? {} : { memoryUsedBytes: used }),
     };
+  }
+
+  /**
+   * The memory a computer has for its crewmates: this one's within any cap on
+   * the app, and another's as it last read it, however long ago, since what is
+   * installed does not go stale. Undefined for a computer not read yet.
+   */
+  memoryFor(deviceId: null): number;
+  memoryFor(deviceId: string | null): number | undefined;
+  memoryFor(deviceId: string | null): number | undefined {
+    if (deviceId !== null) return this.memory.get(deviceId);
+    return this.options.homeMemory ?? thisComputerSize().memoryBytes;
   }
 
   /**
@@ -181,6 +197,8 @@ export class ComputerResources {
         // A computer built before the skip still reads it; the home drops it.
         const observation = watched ? parsed.data : withoutFseventsd(parsed.data);
         this.held.set(deviceId, { observation, started });
+        if (deviceId !== null && observation.status === "sampled")
+          this.memory.set(deviceId, observation.memory.totalBytes);
         finish(this.read(deviceId));
       })
       .catch(() => {
@@ -265,6 +283,7 @@ export class ComputerResources {
     this.pending.clear();
     this.idle.clear();
     this.held.clear();
+    this.memory.clear();
     this.failures.clear();
     this.last.clear();
     this.diskReceipts.clear();

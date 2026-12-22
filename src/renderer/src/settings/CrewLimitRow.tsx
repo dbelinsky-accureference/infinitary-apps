@@ -1,4 +1,8 @@
-import { CREW_LIMIT_CHOICES, type CrewLimitChange } from "@shared/crewLimit";
+import {
+  type ComputerCrewLimit,
+  CREW_LIMIT_CHOICES,
+  type CrewLimitChange,
+} from "@shared/crewLimit";
 import * as m from "@shared/i18n/messages.generated";
 import { useEffect } from "react";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
@@ -6,32 +10,45 @@ import { SETTINGS_QUIET_TEXT, SettingRow } from "./settingRows";
 import { useSettingSave } from "./useSettingSave";
 
 const NO_LIMIT = "none";
+const AUTOMATIC = "automatic";
 
 export function CrewLimitSelect({
   label,
   limit,
+  automatic,
   disabled = false,
   onChange,
 }: {
   label: string;
-  limit: number | null | undefined;
+  /** Undefined until it is read. */
+  limit: ComputerCrewLimit | undefined;
+  /** Offers Automatic, with the number it allows on the first mate's computer. */
+  automatic?: { count: number; onPick: () => void };
   disabled?: boolean;
   onChange: (limit: number | null) => void;
 }) {
   const choices =
-    limit && !CREW_LIMIT_CHOICES.includes(limit)
+    typeof limit === "number" && !CREW_LIMIT_CHOICES.includes(limit)
       ? [...CREW_LIMIT_CHOICES, limit].sort((a, b) => a - b)
       : CREW_LIMIT_CHOICES;
   return (
     <select
       aria-label={label}
-      value={limit ? String(limit) : NO_LIMIT}
+      value={limit === undefined ? "" : String(limit ?? NO_LIMIT)}
       disabled={disabled}
-      onChange={(event) =>
-        onChange(event.target.value === NO_LIMIT ? null : Number(event.target.value))
-      }
+      onChange={(event) => {
+        const picked = event.target.value;
+        if (picked === AUTOMATIC) automatic?.onPick();
+        else onChange(picked === NO_LIMIT ? null : Number(picked));
+      }}
       style={{ ...FIRSTMATE_SELECT_STYLE, fontFamily: "var(--font-ui)" }}
     >
+      {limit === undefined && <option value="" />}
+      {automatic && (
+        <option value={AUTOMATIC}>
+          {m.settingsCrewLimitAutomatic({ count: String(automatic.count) })}
+        </option>
+      )}
       <option value={NO_LIMIT}>{m.settingsCrewLimitNone()}</option>
       {choices.map((choice) => (
         <option key={choice} value={String(choice)}>
@@ -58,11 +75,7 @@ export function useCrewLimit() {
 
 export function CrewLimitRow() {
   const { view, error, saving, change } = useCrewLimit();
-  const pick = (
-    label: string,
-    limit: number | null | undefined,
-    apply: (n: number | null) => CrewLimitChange,
-  ) => (
+  const pick = (label: string, pool: "builders" | "reviews") => (
     <div
       style={{
         display: "flex",
@@ -75,9 +88,17 @@ export function CrewLimitRow() {
       <span aria-hidden="true">{label}</span>
       <CrewLimitSelect
         label={label}
-        limit={limit}
+        limit={view?.[pool]}
+        {...(view
+          ? {
+              automatic: {
+                count: view.automatic[pool],
+                onPick: () => change({ [pool]: "automatic" }),
+              },
+            }
+          : {})}
         disabled={view === null || saving}
-        onChange={(n) => change(apply(n))}
+        onChange={(limit) => change({ [pool]: limit })}
       />
     </div>
   );
@@ -89,8 +110,8 @@ export function CrewLimitRow() {
       description={m.settingsCrewLimitDescription()}
       control={
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
-          {pick(m.settingsCrewLimitBuilders(), view?.builders, (builders) => ({ builders }))}
-          {pick(m.settingsCrewLimitReviews(), view?.reviews, (reviews) => ({ reviews }))}
+          {pick(m.settingsCrewLimitBuilders(), "builders")}
+          {pick(m.settingsCrewLimitReviews(), "reviews")}
         </div>
       }
     />

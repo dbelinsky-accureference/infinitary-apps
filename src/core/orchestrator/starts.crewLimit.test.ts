@@ -1,5 +1,5 @@
 import { REPAIR_ASSESSMENT_SOURCE } from "@shared/checkRepair";
-import { type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
+import { AUTOMATIC_CREW_LIMIT, type CrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
 import { AUTOMATIC_COMPUTER, placementSnapshotSchema } from "@shared/placement";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
@@ -20,6 +20,7 @@ import { seedProject } from "../workspace/seedProject";
 fakeCrewTimersEachTest();
 
 const REVIEW: WorkShape = { kind: "review", kind_source: "host:review" };
+const GIB = 1024 ** 3;
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
 function harness(limit: Partial<CrewLimit>) {
@@ -382,6 +383,39 @@ describe("a limit on running crewmates", () => {
       supervisor.starts.dispatchQueuedTask("c"),
     ]);
     expect([tasks.get("b")?.status, tasks.get("c")?.status].sort()).toEqual(["active", "open"]);
+  });
+
+  it("fits Automatic to each computer's memory, two builders and one review on 24 GB", async () => {
+    const { supervisor, tasks } = setup(fakeCrewmate(), {
+      crewLimit: () => AUTOMATIC_CREW_LIMIT,
+      memoryOf: (deviceId) => (deviceId === null ? 24 * GIB : undefined),
+    });
+    running(tasks, "a");
+    queued(tasks, "b");
+    queued(tasks, "c");
+    running(tasks, "review", { shape: REVIEW });
+    queued(tasks, "next-review", { shape: REVIEW });
+    await supervisor.starts.dispatchQueuedTask("b");
+    await supervisor.starts.dispatchQueuedTask("c");
+    await supervisor.starts.dispatchQueuedTask("next-review");
+    expect(tasks.get("b")?.status).toBe("active");
+    expect(tasks.get("c")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeCrewLimitWaitHere", a: { count: "2" } },
+    });
+    expect(tasks.get("next-review")?.shape?.placement_wait).toMatchObject({
+      said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
+    });
+  });
+
+  it("holds nothing on Automatic while a computer's memory is unknown", async () => {
+    const { supervisor, tasks } = setup(fakeCrewmate(), {
+      crewLimit: () => AUTOMATIC_CREW_LIMIT,
+      memoryOf: () => undefined,
+    });
+    for (const id of ["a", "b", "c", "d"]) running(tasks, id);
+    queued(tasks, "e");
+    await supervisor.starts.dispatchQueuedTask("e");
+    expect(tasks.get("e")?.status).toBe("active");
   });
 
   it("holds nothing with no limit set", async () => {

@@ -5069,8 +5069,9 @@
     <string name="settingsCrewActionsDescription">あなたの承認なしに乗組員がどこまで行うかを決めます。「フルアクセス」はすべてのコマンドと編集を実行します。「自動レビュー」では、レビュー担当が組織のルールに照らして一つずつ先に確認します。「先に確認」は、コマンドや作業コピー外の編集を、カードであなたが承認してから実行します。</string>
     <string name="settingsCrewActionsFull">フルアクセス</string>
     <string name="settingsCrewActionsRunsAs">乗組員は、組織が許可するモードのうち最も近い「%1$s」で動きます。</string>
+    <string name="settingsCrewLimitAutomatic">自動（%1$s）</string>
     <string name="settingsCrewLimitBuilders">乗組員</string>
-    <string name="settingsCrewLimitDescription">各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。新しいものは、どれかが終わるまで順番を待ちます。</string>
+    <string name="settingsCrewLimitDescription">各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。自動は各コンピューターのメモリに合わせます。表示される数は一等航海士のコンピューターのものです。新しいものは、どれかが終わるまで順番を待ちます。</string>
     <string name="settingsCrewLimitNone">上限なし</string>
     <string name="settingsCrewLimitReviews">レビュー</string>
     <string name="settingsCrewLimitSaveFailed">作業する乗組員の上限を保存できませんでした。もう一度お試しください。</string>

@@ -4692,6 +4692,7 @@ object PhoneMessages {
     fun `settingsCrewActionsDescription`(): String = PhoneWords.format("settingsCrewActionsDescription", listOf())
     fun `settingsCrewActionsFull`(): String = PhoneWords.format("settingsCrewActionsFull", listOf())
     fun `settingsCrewActionsRunsAs`(`mode`: String): String = PhoneWords.format("settingsCrewActionsRunsAs", listOf(`mode`))
+    fun `settingsCrewLimitAutomatic`(`count`: String): String = PhoneWords.format("settingsCrewLimitAutomatic", listOf(`count`))
     fun `settingsCrewLimitBuilders`(): String = PhoneWords.format("settingsCrewLimitBuilders", listOf())
     fun `settingsCrewLimitDescription`(): String = PhoneWords.format("settingsCrewLimitDescription", listOf())
     fun `settingsCrewLimitNone`(): String = PhoneWords.format("settingsCrewLimitNone", listOf())

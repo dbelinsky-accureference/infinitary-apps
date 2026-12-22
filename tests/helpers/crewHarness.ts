@@ -397,6 +397,7 @@ export type SetupExtras = {
   /** The home's Settings choice of where conversations summarize (INF-6693). */
   summaryPoint?: CrewSupervisorOptions["summaryPoint"];
   crewLimit?: CrewSupervisorOptions["crewLimit"];
+  memoryOf?: CrewSupervisorOptions["memoryOf"];
   onThisMac?: CrewSupervisorOptions["onThisMac"];
   homeName?: CrewSupervisorOptions["homeName"];
   /** Where the captain's input comes from (docs/devices.md, "Where the captain is"). */
@@ -765,6 +766,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.summaryPoint ? { summaryPoint: extras.summaryPoint } : {}),
     ...(extras.crewLimit ? { crewLimit: extras.crewLimit } : {}),
+    ...(extras.memoryOf ? { memoryOf: extras.memoryOf } : {}),
     ...(extras.onThisMac ? { onThisMac: extras.onThisMac } : {}),
     ...(extras.homeName ? { homeName: extras.homeName } : {}),
     ...(extras.takesNoWorkUntilUpdated

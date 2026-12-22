@@ -4692,6 +4692,7 @@ public enum PhoneMessages {
     public static func `settingsCrewActionsDescription`() -> String { PhoneWords.format("settingsCrewActionsDescription", []) }
     public static func `settingsCrewActionsFull`() -> String { PhoneWords.format("settingsCrewActionsFull", []) }
     public static func `settingsCrewActionsRunsAs`(`mode`: String) -> String { PhoneWords.format("settingsCrewActionsRunsAs", [`mode`]) }
+    public static func `settingsCrewLimitAutomatic`(`count`: String) -> String { PhoneWords.format("settingsCrewLimitAutomatic", [`count`]) }
     public static func `settingsCrewLimitBuilders`() -> String { PhoneWords.format("settingsCrewLimitBuilders", []) }
     public static func `settingsCrewLimitDescription`() -> String { PhoneWords.format("settingsCrewLimitDescription", []) }
     public static func `settingsCrewLimitNone`() -> String { PhoneWords.format("settingsCrewLimitNone", []) }
@@ -12068,6 +12069,7 @@ extension PhoneWords {
         "settingsCrewActionsDescription": [],
         "settingsCrewActionsFull": [],
         "settingsCrewActionsRunsAs": ["mode"],
+        "settingsCrewLimitAutomatic": ["count"],
         "settingsCrewLimitBuilders": [],
         "settingsCrewLimitDescription": [],
         "settingsCrewLimitNone": [],

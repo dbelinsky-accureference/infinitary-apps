@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join } from "node:path";
 import { ACTION_NAMES, ACTIONS } from "@shared/actions";
 import { SCHEDULE_DETAILS } from "@shared/automation";
+import { AUTOMATIC_CREW_LIMIT } from "@shared/crewLimit";
 import type { FmEvent } from "@shared/events";
 import { feedLineFrom } from "@shared/feed";
 import { englishOf, said } from "@shared/i18n/said";
@@ -301,9 +302,12 @@ describe("the core, driven with no Electron in the process", () => {
     const change = tools.find((tool) => tool.name === "app_change");
     const state = tools.find((tool) => tool.name === "app_state");
     if (!change || !state) throw new Error("Missing catalog tools");
+    // What the test core's 128 GB fits, beside every answer.
+    const automatic = { builders: 8, reviews: 4 };
     expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
-      builders: null,
-      reviews: null,
+      builders: "automatic",
+      reviews: "automatic",
+      automatic,
     });
     // Each project's id, where the crew-limit line sends the first mate for it.
     const area = async (name: string) =>
@@ -316,7 +320,8 @@ describe("the core, driven with no Electron in the process", () => {
     expect(line).toContain("project-tags' current value (app_state area projects)");
     const idOf = async (name: string) => {
       const tags = (await area("projects")).find((entry) => entry.action === "project-tags");
-      const listed = (tags?.current as { projects: { id: string; name: string }[] }).projects;
+      if (!tags) throw new Error("Missing project-tags");
+      const listed = (tags.current as { projects: { id: string; name: string }[] }).projects;
       return listed.find((project) => project.name === name)?.id ?? "";
     };
     const created = await core.services.repos.setup({ kind: "init", name: "crew-limit" });
@@ -330,7 +335,7 @@ describe("the core, driven with no Electron in the process", () => {
         { builders: 4, reviews: 2 },
         "Run at most four crewmates and two reviews",
       );
-      expect(JSON.parse(changed).current).toEqual({ builders: 4, reviews: 2 });
+      expect(JSON.parse(changed).current).toEqual({ builders: 4, reviews: 2, automatic });
       const projectSet = await set(
         { projects: { [project]: 3 } },
         "Run at most three of this project's crewmates",
@@ -339,17 +344,19 @@ describe("the core, driven with no Electron in the process", () => {
         builders: 4,
         reviews: 2,
         projects: { [project]: 3 },
+        automatic,
       });
       expect(await core.dispatch("inf:settings:crew-limit:set", [{ reviews: null }])).toEqual({
         builders: 4,
         reviews: null,
         projects: { [project]: 3 },
+        automatic,
       });
       const cleared = await set(
         { projects: { [project]: null } },
         "No limit on this project's crewmates",
       );
-      expect(JSON.parse(cleared).current).toEqual({ builders: 4, reviews: null });
+      expect(JSON.parse(cleared).current).toEqual({ builders: 4, reviews: null, automatic });
       const scratchSet = await set(
         { projects: { [scratch]: 1 } },
         "Run at most one Scratch crewmate at a time",
@@ -358,6 +365,7 @@ describe("the core, driven with no Electron in the process", () => {
         builders: 4,
         reviews: null,
         projects: { [scratch]: 1 },
+        automatic,
       });
       await set({ projects: { [scratch]: null } }, "No limit on Scratch's crewmates");
       const unknown = await set(
@@ -374,13 +382,18 @@ describe("the core, driven with no Electron in the process", () => {
       expect(repository).toContain(`Unknown project "${created.repo.id}"`);
       expect(await set({ builders: 0 }, "Run no crewmates")).toContain("value.builders is 0");
       const many = await set({ builders: 100 }, "Run at most a hundred crewmates");
-      expect(JSON.parse(many).current).toEqual({ builders: 100, reviews: null });
-      expect(await core.dispatch("inf:settings:crew-limit:get", [])).toEqual({
-        builders: 100,
+      expect(JSON.parse(many).current).toEqual({ builders: 100, reviews: null, automatic });
+      const fitted = await set({ builders: "automatic" }, "Go by the computer's memory again");
+      expect(JSON.parse(fitted).current).toEqual({
+        builders: "automatic",
         reviews: null,
+        automatic,
       });
+      expect(
+        await set({ projects: { [project]: "automatic" } }, "Fit this project to the memory"),
+      ).toContain("value.projects");
     } finally {
-      await core.dispatch("inf:settings:crew-limit:set", [{ builders: null, reviews: null }]);
+      await core.dispatch("inf:settings:crew-limit:set", [AUTOMATIC_CREW_LIMIT]);
       core.services.repos.unregister(created.repo.id);
     }
   });

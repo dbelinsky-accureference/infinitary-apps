@@ -4686,6 +4686,7 @@ settingsCrewActionsAuto
 settingsCrewActionsDescription		
 settingsCrewActionsFull		
 settingsCrewActionsRunsAs	mode	
+settingsCrewLimitAutomatic	count	
 settingsCrewLimitBuilders		
 settingsCrewLimitDescription		
 settingsCrewLimitNone		

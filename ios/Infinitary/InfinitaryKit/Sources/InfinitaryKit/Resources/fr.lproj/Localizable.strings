@@ -4497,8 +4497,9 @@
 "settingsCrewActionsDescription" = "Ce que votre équipage fait sans votre accord. « Accès complet » exécute chaque commande et chaque modification. Avec « Revue automatique », un relecteur vérifie d’abord chacune selon les règles de votre organisation. « Demander d’abord » n’exécute une commande, ou une modification hors de la copie de travail, qu’après votre oui sur une carte.";
 "settingsCrewActionsFull" = "Accès complet";
 "settingsCrewActionsRunsAs" = "Votre équipage travaille en « %1$@ », le mode le plus proche que votre organisation autorise.";
+"settingsCrewLimitAutomatic" = "Automatique (%1$@)";
 "settingsCrewLimitBuilders" = "Équipiers";
-"settingsCrewLimitDescription" = "Le nombre maximal d’équipiers, et de revues à côté, que chaque ordinateur fait tourner en même temps. Un nouveau attend son tour jusqu’à ce qu’un autre termine.";
+"settingsCrewLimitDescription" = "Le nombre maximal d’équipiers, et de revues à côté, que chaque ordinateur fait tourner en même temps. Automatique suit la mémoire de chaque ordinateur ; le nombre affiché est celui de l’ordinateur de votre second. Un nouveau attend son tour jusqu’à ce qu’un autre termine.";
 "settingsCrewLimitNone" = "Sans limite";
 "settingsCrewLimitReviews" = "Revues";
 "settingsCrewLimitSaveFailed" = "La limite d’équipiers au travail n’a pas pu être enregistrée. Réessayez.";

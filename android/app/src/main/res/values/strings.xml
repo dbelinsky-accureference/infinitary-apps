@@ -5259,8 +5259,9 @@
     <string name="settingsCrewActionsDescription">How much your crew does without your yes. Full access runs every command and edit. Automatic review has a reviewer check each one against your organization\'s rules first. Ask first runs a command, or an edit outside the working copy, only after your yes on a card.</string>
     <string name="settingsCrewActionsFull">Full access</string>
     <string name="settingsCrewActionsRunsAs">Your crew runs under %1$s, the nearest mode your organization allows.</string>
+    <string name="settingsCrewLimitAutomatic">Automatic (%1$s)</string>
     <string name="settingsCrewLimitBuilders">Crewmates</string>
-    <string name="settingsCrewLimitDescription">The most crewmates, and the most reviews beside them, that each computer runs at once. A new one waits in line until one finishes.</string>
+    <string name="settingsCrewLimitDescription">The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer\'s memory; the number shown is for your first mate\'s computer. A new one waits in line until one finishes.</string>
     <string name="settingsCrewLimitNone">No limit</string>
     <string name="settingsCrewLimitReviews">Reviews</string>
     <string name="settingsCrewLimitSaveFailed">The limit on running crewmates could not be saved. Try again.</string>

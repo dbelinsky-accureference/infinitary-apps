@@ -115299,24 +115299,40 @@
           "builders": {
             "anyOf": [
               {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               {
-                "type": "null"
+                "type": "string",
+                "const": "automatic"
               }
             ]
           },
           "reviews": {
             "anyOf": [
               {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               {
-                "type": "null"
+                "type": "string",
+                "const": "automatic"
               }
             ]
           },
@@ -115331,11 +115347,31 @@
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
             }
+          },
+          "automatic": {
+            "type": "object",
+            "properties": {
+              "builders": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reviews": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "builders",
+              "reviews"
+            ]
           }
         },
         "required": [
           "builders",
-          "reviews"
+          "reviews",
+          "automatic"
         ]
       }
     },
@@ -115351,24 +115387,40 @@
               "builders": {
                 "anyOf": [
                   {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   {
-                    "type": "null"
+                    "type": "string",
+                    "const": "automatic"
                   }
                 ]
               },
               "reviews": {
                 "anyOf": [
                   {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   {
-                    "type": "null"
+                    "type": "string",
+                    "const": "automatic"
                   }
                 ]
               },
@@ -115405,24 +115457,40 @@
           "builders": {
             "anyOf": [
               {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               {
-                "type": "null"
+                "type": "string",
+                "const": "automatic"
               }
             ]
           },
           "reviews": {
             "anyOf": [
               {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               {
-                "type": "null"
+                "type": "string",
+                "const": "automatic"
               }
             ]
           },
@@ -115437,11 +115505,31 @@
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
             }
+          },
+          "automatic": {
+            "type": "object",
+            "properties": {
+              "builders": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reviews": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "builders",
+              "reviews"
+            ]
           }
         },
         "required": [
           "builders",
-          "reviews"
+          "reviews",
+          "automatic"
         ]
       }
     },

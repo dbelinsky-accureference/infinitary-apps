@@ -499,8 +499,8 @@ The appearance it hands a view carries `crewGrouping` only for a view whose hell
 ## The limit on running crewmates
 
 The limit on running crewmates (`docs/task-graph.md`, "A limit on running crewmates") is the `crew-limit` settings row, `{ builders, reviews, projects? }`, with a project's limit under its id in `projects`; `SettingsStore` is its one writer.
-No table changes and no migration runs, so a profile with nothing chosen reads as no limit and an older build ignores the row and holds no start.
-A row this build cannot read is no limit.
+No table changes and no migration runs, so a profile with nothing chosen reads as Automatic for `builders` and `reviews` and no limit for each project, and an older build ignores the row and holds no start.
+A row this build cannot read is the same as none.
 Deleting the row undoes it.
 
 ## The card list view

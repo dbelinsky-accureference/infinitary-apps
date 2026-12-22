@@ -1,4 +1,4 @@
-import { NO_CREW_LIMIT } from "@shared/crewLimit";
+import { automaticCrewLimit, NO_CREW_LIMIT } from "@shared/crewLimit";
 import {
   type PlacementWait,
   placementCrewLimitWait,
@@ -31,13 +31,23 @@ export function crewLimitWait(
 ): PlacementWait | undefined {
   const review = reviews(record);
   const limit = core.options.crewLimit?.() ?? NO_CREW_LIMIT;
-  const onComputer = review ? limit.reviews : limit.builders;
+  const pool = review ? "reviews" : "builders";
+  // Another user on this computer runs on this one.
+  const entryOf = (device: string | null) =>
+    device === null || device === LOCAL_MACHINE_ID || core.options.onThisMac?.(device)
+      ? null
+      : device;
+  let onComputer = limit[pool];
+  if (onComputer === "automatic") {
+    const memory = core.options.memoryOf?.(entryOf(computer));
+    onComputer = memory === undefined ? null : automaticCrewLimit(memory)[pool];
+  }
   const inProject = review ? undefined : limit.projects?.[record.projectId];
   if (onComputer === null && inProject === undefined) return undefined;
   const active = core.options.tasks.listActive();
   // A computer is its hardware, which every user of it shares: the identity
-  // placement read there and saved with each Automatic choice, this computer
-  // for another user on it, and else a device's own entry.
+  // placement read there and saved with each Automatic choice, and else a
+  // device's own entry.
   const identities = new Map<string, string>();
   for (const task of [...active, core.options.tasks.get(record.id)]) {
     const snapshot = task?.placement?.snapshot;
@@ -45,10 +55,7 @@ export function crewLimitWait(
       identities.set(snapshot.computerId ?? LOCAL_MACHINE_ID, snapshot.physicalComputerId);
   }
   const hardware = (device: string | null) => {
-    const entry =
-      device === null || device === LOCAL_MACHINE_ID || core.options.onThisMac?.(device)
-        ? LOCAL_MACHINE_ID
-        : device;
+    const entry = entryOf(device) ?? LOCAL_MACHINE_ID;
     return identities.get(entry) ?? entry;
   };
   const machine = hardware(computer);
@@ -65,7 +72,7 @@ export function crewLimitWait(
       computer === null || computer === LOCAL_MACHINE_ID
         ? (core.options.homeName?.() ?? null)
         : (core.options.machines?.nameOf(computer) ?? computer);
-    return placementCrewLimitWait(review ? "reviews" : "builders", onComputer, name);
+    return placementCrewLimitWait(pool, onComputer, name);
   }
   if (inProject !== undefined && project >= inProject) {
     const name = core.options.repos.liveProject(record.projectId)?.name ?? record.projectId;

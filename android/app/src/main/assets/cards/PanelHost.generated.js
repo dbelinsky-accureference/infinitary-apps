@@ -122103,6 +122103,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your crew runs under ${mode}, the nearest mode your organization allows.`;
   }
+  function settingsCrewLimitAutomatic(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تلقائي (${count})`;
+      case "de":
+        return `Automatisch (${count})`;
+      case "es":
+        return `Automático (${count})`;
+      case "fr":
+        return `Automatique (${count})`;
+      case "ja":
+        return `自動（${count}）`;
+      case "ko":
+        return `자동(${count})`;
+      case "pt-BR":
+        return `Automático (${count})`;
+      case "ru":
+        return `Автоматически (${count})`;
+      case "vi":
+        return `Tự động (${count})`;
+      case "zh-Hans":
+        return `自动（${count}）`;
+      case "zh-Hant":
+        return `自動（${count}）`;
+      case "en-XA":
+        return `[Åûţöɱáţîç (${count}) ~~~~]`;
+      case "ar-XB":
+        return `‮Automatic (‬${count}‮)‬`;
+    }
+    return `Automatic (${count})`;
+  }
   function settingsCrewLimitBuilders() {
     switch (currentLanguage()) {
       case "ar":
@@ -122137,33 +122169,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsCrewLimitDescription() {
     switch (currentLanguage()) {
       case "ar":
-        return `أقصى عدد من أفراد الطاقم، وأقصى عدد من المراجعات إلى جانبهم، يشغّله كل حاسوب في وقت واحد. ينتظر الجديد دوره حتى ينتهي أحدهم.`;
+        return `أقصى عدد من أفراد الطاقم، وأقصى عدد من المراجعات إلى جانبهم، يشغّله كل حاسوب في وقت واحد. يعتمد التلقائي على ذاكرة كل حاسوب، والعدد الظاهر يخص حاسوب نائب القبطان. ينتظر الجديد دوره حتى ينتهي أحدهم.`;
       case "de":
-        return `Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Ein neues wartet in der Reihe, bis eines fertig ist.`;
+        return `Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Automatisch richtet sich nach dem Speicher jedes Computers; die angezeigte Zahl gilt für den Computer deines ersten Offiziers. Ein neues wartet in der Reihe, bis eines fertig ist.`;
       case "es":
-        return `Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Uno nuevo espera en la cola hasta que termine otro.`;
+        return `Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Automático se guía por la memoria de cada computadora; el número que se muestra es el de la computadora de tu primer oficial. Uno nuevo espera en la cola hasta que termine otro.`;
       case "fr":
-        return `Le nombre maximal d’équipiers, et de revues à côté, que chaque ordinateur fait tourner en même temps. Un nouveau attend son tour jusqu’à ce qu’un autre termine.`;
+        return `Le nombre maximal d’équipiers, et de revues à côté, que chaque ordinateur fait tourner en même temps. Automatique suit la mémoire de chaque ordinateur ; le nombre affiché est celui de l’ordinateur de votre second. Un nouveau attend son tour jusqu’à ce qu’un autre termine.`;
       case "ja":
-        return `各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。新しいものは、どれかが終わるまで順番を待ちます。`;
+        return `各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。自動は各コンピューターのメモリに合わせます。表示される数は一等航海士のコンピューターのものです。新しいものは、どれかが終わるまで順番を待ちます。`;
       case "ko":
-        return `각 컴퓨터가 한 번에 돌리는 선원의 최대 수와, 그와 별도로 검토의 최대 수예요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.`;
+        return `각 컴퓨터가 한 번에 돌리는 선원의 최대 수와, 그와 별도로 검토의 최대 수예요. 자동은 각 컴퓨터의 메모리에 맞춰요. 표시된 수는 일등항해사 컴퓨터의 값이에요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.`;
       case "pt-BR":
-        return `Quantos tripulantes, e quantas revisões além deles, cada computador executa no máximo ao mesmo tempo. Um novo espera na fila até outro terminar.`;
+        return `Quantos tripulantes, e quantas revisões além deles, cada computador executa no máximo ao mesmo tempo. Automático segue a memória de cada computador; o número mostrado é o do computador do seu imediato. Um novo espera na fila até outro terminar.`;
       case "ru":
-        return `Сколько членов экипажа и сколько ревью сверх них каждый компьютер запускает одновременно. Новый ждёт в очереди, пока кто-то не закончит.`;
+        return `Сколько членов экипажа и сколько ревью сверх них каждый компьютер запускает одновременно. Автоматический лимит зависит от памяти каждого компьютера; показано число для компьютера вашего старпома. Новый ждёт в очереди, пока кто-то не закончит.`;
       case "vi":
-        return `Số thủy thủ tối đa, và số lượt rà soát tối đa bên cạnh đó, mà mỗi máy tính chạy cùng lúc. Việc mới xếp hàng chờ đến khi một việc xong.`;
+        return `Số thủy thủ tối đa, và số lượt rà soát tối đa bên cạnh đó, mà mỗi máy tính chạy cùng lúc. Tự động dựa theo bộ nhớ của từng máy tính; con số hiển thị là của máy tính thuyền phó của bạn. Việc mới xếp hàng chờ đến khi một việc xong.`;
       case "zh-Hans":
-        return `每台电脑同时运行的船员上限，以及另算的审查上限。新的会排队等候，直到有一个完成。`;
+        return `每台电脑同时运行的船员上限，以及另算的审查上限。自动会按每台电脑的内存来定，显示的数字是大副所在电脑的。新的会排队等候，直到有一个完成。`;
       case "zh-Hant":
-        return `每台電腦同時執行的船員上限，以及另外計算的審查上限。新的會排隊等候，直到有一個完成。`;
+        return `每台電腦同時執行的船員上限，以及另外計算的審查上限。自動會依每台電腦的記憶體而定，顯示的數字是大副所在電腦的。新的會排隊等候，直到有一個完成。`;
       case "en-XA":
-        return `[Ţĥé ɱöšţ çŕéŵɱáţéš, áñð ţĥé ɱöšţ ŕéṽîéŵš ƀéšîðé ţĥéɱ, ţĥáţ éáçĥ çöɱþûţéŕ ŕûñš áţ öñçé. Å ñéŵ öñé ŵáîţš îñ ļîñé ûñţîļ öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé ɱöšţ çŕéŵɱáţéš, áñð ţĥé ɱöšţ ŕéṽîéŵš ƀéšîðé ţĥéɱ, ţĥáţ éáçĥ çöɱþûţéŕ ŕûñš áţ öñçé. Åûţöɱáţîç ĝöéš ƀý éáçĥ çöɱþûţéŕ'š ɱéɱöŕý; ţĥé ñûɱƀéŕ šĥöŵñ îš ƒöŕ ýöûŕ ƒîŕšţ ɱáţé'š çöɱþûţéŕ. Å ñéŵ öñé ŵáîţš îñ ļîñé ûñţîļ öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮The most crewmates, and the most reviews beside them, that each computer runs at once. A new one waits in line until one finishes.‬`;
+        return `‮The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer's memory; the number shown is for your first mate's computer. A new one waits in line until one finishes.‬`;
     }
-    return `The most crewmates, and the most reviews beside them, that each computer runs at once. A new one waits in line until one finishes.`;
+    return `The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer's memory; the number shown is for your first mate's computer. A new one waits in line until one finishes.`;
   }
   function settingsCrewLimitNone() {
     switch (currentLanguage()) {
@@ -214107,6 +214139,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsCrewActionsDescription,
     settingsCrewActionsFull,
     settingsCrewActionsRunsAs,
+    settingsCrewLimitAutomatic,
     settingsCrewLimitBuilders,
     settingsCrewLimitDescription,
     settingsCrewLimitNone,
@@ -220171,6 +220204,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsCrewActionsDescription": [],
     "settingsCrewActionsFull": [],
     "settingsCrewActionsRunsAs": ["mode"],
+    "settingsCrewLimitAutomatic": ["count"],
     "settingsCrewLimitBuilders": [],
     "settingsCrewLimitDescription": [],
     "settingsCrewLimitNone": [],

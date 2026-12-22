@@ -5449,8 +5449,9 @@
     <string name="settingsCrewActionsDescription">Cuánto hace tu tripulación sin tu sí. «Acceso total» ejecuta cada comando y cada edición. Con «Revisión automática», un revisor comprueba antes cada uno según las reglas de tu organización. «Preguntar antes» ejecuta un comando, o una edición fuera de la copia de trabajo, solo después de tu sí en una tarjeta.</string>
     <string name="settingsCrewActionsFull">Acceso total</string>
     <string name="settingsCrewActionsRunsAs">Tu tripulación trabaja en «%1$s», el modo más cercano que permite tu organización.</string>
+    <string name="settingsCrewLimitAutomatic">Automático (%1$s)</string>
     <string name="settingsCrewLimitBuilders">Tripulantes</string>
-    <string name="settingsCrewLimitDescription">Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Uno nuevo espera en la cola hasta que termine otro.</string>
+    <string name="settingsCrewLimitDescription">Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Automático se guía por la memoria de cada computadora; el número que se muestra es el de la computadora de tu primer oficial. Uno nuevo espera en la cola hasta que termine otro.</string>
     <string name="settingsCrewLimitNone">Sin límite</string>
     <string name="settingsCrewLimitReviews">Revisiones</string>
     <string name="settingsCrewLimitSaveFailed">No se pudo guardar el límite de tripulantes trabajando. Inténtalo de nuevo.</string>

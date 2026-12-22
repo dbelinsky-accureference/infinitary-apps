@@ -1,7 +1,7 @@
 import { cpSync, writeFileSync } from "node:fs";
 import { connect as netConnect } from "node:net";
 import { join } from "node:path";
-import { beforeAll, vi } from "vitest";
+import { afterAll, beforeAll, vi } from "vitest";
 import { startConnection } from "../../src/core/connection/connection";
 import { absentKeychain, type HostCapabilities } from "../../src/core/host";
 import type { Core } from "../../src/core/index";
@@ -23,8 +23,14 @@ import { scratchDir } from "./scratchDirs";
 // Bundle its real entry once per file, before a core can start.
 let recordProcessEntry: string;
 beforeAll(async () => {
+  // Never this computer's own size, whose memory limits how many crewmates
+  // run at once (docs/task-graph.md, "A limit on running crewmates").
+  process.env.INFINITARY_COMPUTER_SIZE = "128gb/4";
   recordProcessEntry = await bundleRecordProcess();
 }, 60_000);
+afterAll(() => {
+  delete process.env.INFINITARY_COMPUTER_SIZE;
+});
 
 type OpenedUrl = string;
 

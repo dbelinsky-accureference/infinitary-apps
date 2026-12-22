@@ -4497,8 +4497,9 @@
 "settingsCrewActionsDescription" = "Thủy thủ đoàn của bạn được làm đến đâu khi chưa có sự đồng ý của bạn. “Toàn quyền” chạy mọi lệnh và mọi chỉnh sửa. Với “Rà soát tự động”, một trình rà soát kiểm tra trước từng lệnh và chỉnh sửa theo quy tắc của tổ chức bạn. “Hỏi trước” chỉ chạy một lệnh, hay một chỉnh sửa ngoài bản làm việc, sau khi bạn đồng ý trên một thẻ.";
 "settingsCrewActionsFull" = "Toàn quyền";
 "settingsCrewActionsRunsAs" = "Thủy thủ đoàn của bạn chạy ở chế độ “%1$@”, chế độ gần nhất mà tổ chức của bạn cho phép.";
+"settingsCrewLimitAutomatic" = "Tự động (%1$@)";
 "settingsCrewLimitBuilders" = "Thủy thủ";
-"settingsCrewLimitDescription" = "Số thủy thủ tối đa, và số lượt rà soát tối đa bên cạnh đó, mà mỗi máy tính chạy cùng lúc. Việc mới xếp hàng chờ đến khi một việc xong.";
+"settingsCrewLimitDescription" = "Số thủy thủ tối đa, và số lượt rà soát tối đa bên cạnh đó, mà mỗi máy tính chạy cùng lúc. Tự động dựa theo bộ nhớ của từng máy tính; con số hiển thị là của máy tính thuyền phó của bạn. Việc mới xếp hàng chờ đến khi một việc xong.";
 "settingsCrewLimitNone" = "Không giới hạn";
 "settingsCrewLimitReviews" = "Rà soát";
 "settingsCrewLimitSaveFailed" = "Không lưu được giới hạn thủy thủ đang làm. Hãy thử lại.";

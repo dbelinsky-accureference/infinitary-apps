@@ -4497,8 +4497,9 @@
 "settingsCrewActionsDescription" = "Quanto a sua tripulação faz sem o seu sim. “Acesso total” executa todo comando e toda edição. Em “Revisão automática”, um revisor confere antes cada um com as regras da sua organização. “Perguntar antes” executa um comando, ou uma edição fora da cópia de trabalho, só depois do seu sim em um cartão.";
 "settingsCrewActionsFull" = "Acesso total";
 "settingsCrewActionsRunsAs" = "Sua tripulação trabalha em “%1$@”, o modo mais próximo que a sua organização permite.";
+"settingsCrewLimitAutomatic" = "Automático (%1$@)";
 "settingsCrewLimitBuilders" = "Tripulantes";
-"settingsCrewLimitDescription" = "Quantos tripulantes, e quantas revisões além deles, cada computador executa no máximo ao mesmo tempo. Um novo espera na fila até outro terminar.";
+"settingsCrewLimitDescription" = "Quantos tripulantes, e quantas revisões além deles, cada computador executa no máximo ao mesmo tempo. Automático segue a memória de cada computador; o número mostrado é o do computador do seu imediato. Um novo espera na fila até outro terminar.";
 "settingsCrewLimitNone" = "Sem limite";
 "settingsCrewLimitReviews" = "Revisões";
 "settingsCrewLimitSaveFailed" = "Não foi possível salvar o limite de tripulantes trabalhando. Tente de novo.";

@@ -5069,8 +5069,9 @@
     <string name="settingsCrewActionsDescription">선원들이 허락 없이 얼마나 할 수 있는지 정해요. ‘전체 권한’은 모든 명령과 편집을 실행해요. ‘자동 검토’에서는 검토자가 조직의 규칙에 맞춰 하나씩 먼저 확인해요. ‘먼저 묻기’는 명령이나 작업 사본 밖의 편집을 카드에서 내가 허락한 뒤에만 실행해요.</string>
     <string name="settingsCrewActionsFull">전체 권한</string>
     <string name="settingsCrewActionsRunsAs">선원들은 조직에서 허용하는 가장 가까운 모드인 ‘%1$s’로 일해요.</string>
+    <string name="settingsCrewLimitAutomatic">자동(%1$s)</string>
     <string name="settingsCrewLimitBuilders">선원</string>
-    <string name="settingsCrewLimitDescription">각 컴퓨터가 한 번에 돌리는 선원의 최대 수와, 그와 별도로 검토의 최대 수예요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.</string>
+    <string name="settingsCrewLimitDescription">각 컴퓨터가 한 번에 돌리는 선원의 최대 수와, 그와 별도로 검토의 최대 수예요. 자동은 각 컴퓨터의 메모리에 맞춰요. 표시된 수는 일등항해사 컴퓨터의 값이에요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.</string>
     <string name="settingsCrewLimitNone">제한 없음</string>
     <string name="settingsCrewLimitReviews">검토</string>
     <string name="settingsCrewLimitSaveFailed">일하는 선원 한도를 저장하지 못했어요. 다시 시도하세요.</string>

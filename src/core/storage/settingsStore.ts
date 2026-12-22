@@ -8,11 +8,11 @@ import { type ApprovalMode, approvalModeSchema, DEFAULT_APPROVAL_MODE } from "@s
 import { colorThemeSchema } from "@shared/colorThemes";
 import { type CostLimit, costLimitSchema, DEFAULT_COST_LIMIT } from "@shared/costLimit";
 import {
+  AUTOMATIC_CREW_LIMIT,
   type CrewLimit,
   type CrewLimitChange,
   changedCrewLimit,
   crewLimitSchema,
-  NO_CREW_LIMIT,
 } from "@shared/crewLimit";
 import {
   DEFAULT_DECISIONS,
@@ -961,18 +961,17 @@ export class SettingsStore {
 
   /**
    * The limit on running crewmates, on each computer and in each project
-   * (docs/task-graph.md, "A limit on running crewmates"): none until the
-   * captain sets one. A value this build cannot read is none.
+   * (docs/task-graph.md, "A limit on running crewmates"): each computer's
+   * memory decides until the captain sets one, and for a value this build
+   * cannot read.
    */
   getCrewLimit(): CrewLimit {
     const parsed = crewLimitSchema.safeParse(this.get("crew-limit"));
-    return parsed.success ? parsed.data : NO_CREW_LIMIT;
+    return parsed.success ? parsed.data : AUTOMATIC_CREW_LIMIT;
   }
 
-  changeCrewLimit(change: CrewLimitChange): CrewLimit {
-    const limit = crewLimitSchema.parse(changedCrewLimit(this.getCrewLimit(), change));
-    this.set("crew-limit", limit);
-    return limit;
+  changeCrewLimit(change: CrewLimitChange): void {
+    this.set("crew-limit", crewLimitSchema.parse(changedCrewLimit(this.getCrewLimit(), change)));
   }
 
   /**

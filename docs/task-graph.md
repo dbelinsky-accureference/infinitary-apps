@@ -87,12 +87,16 @@ Reviews and repair assessments follow their builder, a program's parts follow th
 
 A start waits in line while too many crewmates already run (`crewLimitHold.ts`).
 The limit is one setting, `{ builders, reviews, projects }` (`SettingsStore.getCrewLimit`).
+`builders` and `reviews` are each `automatic`, the default, a whole number, or null for no limit.
+Automatic goes by the computer's memory (`automaticCrewLimit`, `src/shared/crewLimit.ts`): one crewmate that is not a review per 16 GB and at least two, and one review per 32 GB and at least one, so a 60 GB computer runs three and one, and a 24 GB one two and one.
+The home's memory is what is installed, or the cap set on the app where that is lower (`thisComputerSize`), and another computer's is the installed memory it last reported (`ComputerResources.memoryFor`); a computer that has not reported it yet holds no start.
+It lowers the chance that the computer runs out of memory and does not rule it out, since a few crewmates can each run a large build at once.
 Settings → Intelligence's Crewmates running at once sets `builders` and `reviews`, and each computer gets them on its own: the crewmates that are not reviews running on the start's computer reach `builders`, or the reviews running there reach `reviews`.
 A computer is its hardware, so every user of one computer shares its limit: the hardware identity Automatic placement read there and saved with its choice (`PlacementSnapshot.physicalComputerId`) makes several entries on the devices list one computer, another user on this computer (`DevicePairing.onThisMac`) is this computer, and an entry whose hardware no placement read is counted on its own.
 Reviews, repair assessments and plan critiques among them, take seats in their own pool and never count against the others.
 A plan critique and a repair assessment wait for a seat like any review and keep what their start carries: each keeps the brief the host wrote for it, a critique's plan card is kept on its record for its start to hand over whenever it begins (`TaskCapture.keepStartFiles`), and an assessment's time runs from its start, so a wait in line for a seat never ends the approval it reads for.
 A project's Crewmates running at once, in its page's Project box, sets its entry in `projects`, by the project's id (`TaskRecord.projectId`): the most of its crewmates that are not reviews running at once, across all its repositories and every computer together; it never holds a review.
-The first mate sets any of them with the `crew-limit` action, which changes only what it names; null, the default for each, is no limit, a project absent from `projects` has none, and with none set no start waits for one.
+The first mate sets any of them with the `crew-limit` action, which changes only what it names; a project absent from `projects` has no limit of its own.
 A crewmate holds a seat while its task is active and starting or running; one idle at its prompt or interrupted holds none.
 The start's computer is the one placement chose (`placementOf`, or Automatic's choice), so the limit is counted after placement and never moves work to another computer.
 A queued start is counted just before its claim (`CrewStarts.dispatchOnce`), with nothing awaited between, so two starts in one tick never both take the last seat.

@@ -187,7 +187,7 @@ export function startHomeCrew({
   reachOf: HomeDevices["reachOf"];
   homeDevices: Pick<
     HomeDevices,
-    "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns" | "pairing"
+    "recallUpdateCard" | "updatingOf" | "restartingOf" | "signIns" | "pairing" | "computerResources"
   >;
   crewBinder: SessionBinder;
   vault: AccountVault;
@@ -314,6 +314,7 @@ export function startHomeCrew({
     policyOf: (taskId) => taskPolicy(later.port(), tasks.get(taskId)?.deviceId ?? null),
     summaryPoint: () => settings.getSummaryPoint(),
     crewLimit: () => settings.getCrewLimit(),
+    memoryOf: (deviceId) => homeDevices.computerResources.memoryFor(deviceId),
     onThisMac: (deviceId) => homeDevices.pairing.onThisMac(deviceId),
     homeName,
     crewApproval,
