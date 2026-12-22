@@ -1527,6 +1527,11 @@ export class CrewTurns {
     return true;
   }
 
+  /** Settles once every personal workspace commit `taskId` has under way lands or fails. */
+  landed(taskId: string): Promise<void> {
+    return this.landing.get(taskId) ?? Promise.resolve();
+  }
+
   /** Adds a workspace commit to `landing`; call what it returns once that commit lands or fails. */
   private commitLanding(taskId: string): () => void {
     let landed = () => {};

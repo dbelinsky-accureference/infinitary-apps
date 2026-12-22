@@ -776,6 +776,12 @@ export class CrewSessions {
     /** The computer answered that it holds no conversation to reattach to. */
     known = false,
   ): Promise<TaskRuntime> {
+    const waits = this.core.options.tasks.get(taskId);
+    // A handoff's new conversation, whichever open serves it (a switch of
+    // model included), opens only once the workspace commits of the turns
+    // before it land, so its edits never enter them.
+    if (waits && (restart ?? this.waitingRestart(waits))?.changed === "handoff")
+      await this.core.turns.landed(taskId);
     const record = this.core.options.tasks.get(taskId);
     if (!record) throw new Error(`Unknown task "${taskId}".`);
     // One crewmate per task: one still here is never opened over (INF-2556).

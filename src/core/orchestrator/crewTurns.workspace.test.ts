@@ -10,6 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ModelSession, SessionSpec } from "@core/session/session";
 import { describe, expect, it, vi } from "vitest";
 import {
   completionBody,
@@ -30,6 +31,7 @@ import { freshConversation, savedTranscript } from "../../../tests/helpers/fresh
 import { type HomeCopiesWorkspace, homeCopies, recordedCopy } from "../computers/homeCopies";
 import { KnowledgeService } from "../knowledge/knowledgeService";
 import { sha256 } from "../knowledge/sources";
+import type { Router } from "../routing/router";
 import { KnowledgeStore } from "../storage/knowledgeStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -115,6 +117,8 @@ describe("CrewSupervisor personal workspace (Step 4)", () => {
     const supervisor = reboot(base, base.sessions.open, {
       specs: base.specs,
       personal,
+      ...(base.router ? { router: base.router as unknown as Router } : {}),
+      ...(extras.modelName ? { modelName: extras.modelName } : {}),
       ...(extras.knowledge ? { knowledge: extras.knowledge(base.repos) } : {}),
       ...(extras.copiesOf ? { copiesOf: extras.copiesOf } : {}),
       recordSort: (input) => {
@@ -471,6 +475,71 @@ describe("CrewSupervisor personal workspace (Step 4)", () => {
       expect(h.commits).toEqual([{ taskId, message: "ongoing work turn" }]);
       expect(h.ops).toEqual([]);
     }
+  });
+
+  it("opens the new conversation on the model Switch now moves it to only once the turn that handed off commits", async () => {
+    const NOTE =
+      "Lesson two is next: fractions with unlike denominators, from the plan in lessons/plan.md.";
+    const LINE = "Use pizza slices for the examples.";
+    const grok = { provider: "xai", id: "grok-5" };
+    const codex = { provider: "openai-codex", id: "gpt-6.1-sol" };
+    const opened: FakeCrewmate[] = [];
+    const open = async (spec: SessionSpec) => {
+      const crewmate = fakeCrewmate({
+        model: spec.model ?? grok,
+        sessionId: `s${opened.length + 1}`,
+        resume: { backend: "pi", sessionFile: savedTranscript(`p${opened.length + 1}`) },
+      });
+      opened.push(crewmate);
+      return crewmate as ModelSession;
+    };
+    const h = liveSetup(fakeCrewmate(), {
+      routedModel: grok,
+      movePick: (shape) => (shape.override_model_id ? codex : grok),
+      modelName: (model) => model.id,
+      open,
+    });
+    let landed = () => {};
+    h.personal.commitTurn.mockImplementationOnce(async (taskId: string, message: string) => {
+      await new Promise<void>((resolve) => {
+        landed = resolve;
+      });
+      h.commits.push({ taskId, message });
+      return { committed: true, sha: "abcdef0123456789", touched: ["lesson-card"], findings: [] };
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Fractions lessons",
+      intent: { goal: "g", userWords: "teach me fractions", kind: "personal-ui" },
+      shape: { ongoing: true },
+    });
+    await vi.waitFor(() => expect(opened[0]?.promptCalls).toHaveLength(1));
+    const first = opened[0] as FakeCrewmate;
+    expect(
+      (
+        await h.supervisor.moves.requestMove(taskId, {
+          by: "captain",
+          model: "openai-codex/gpt-6.1-sol",
+        })
+      ).ok,
+    ).toBe(true);
+    await freshConversation(h, taskId)(NOTE);
+    await endTurn(first, taskId, "Lesson one is on its card.");
+    await vi.waitFor(() => expect(h.personal.commitTurn).toHaveBeenCalledTimes(1));
+
+    await h.supervisor.steer.steerFromCrewmateTab(taskId, LINE);
+    expect((await h.supervisor.moves.switchModel(taskId, "now")).ok).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(opened.slice(1).flatMap((each) => each.promptCalls)).toEqual([]);
+
+    landed();
+    await vi.waitFor(() => expect(opened[1]?.promptCalls).toHaveLength(1));
+    expect(h.commits).toEqual([{ taskId, message: "ongoing work turn" }]);
+    expect(opened).toHaveLength(2);
+    expect(opened[1]?.modelRef()).toEqual(codex);
+    const prompt = opened[1]?.promptCalls[0] ?? "";
+    expect(prompt.split(NOTE)).toHaveLength(2);
+    expect(prompt.split(LINE)).toHaveLength(2);
+    expect(first.promptCalls).toHaveLength(1);
   });
 
   it("opens the new conversation only once the turn that handed off commits, after an earlier turn's commit lands", async () => {
