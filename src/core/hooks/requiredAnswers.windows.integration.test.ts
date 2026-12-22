@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PolicyHooks } from "@shared/managedPolicy";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -9,14 +9,18 @@ import { WorkingCopyHooks, WorkingCopyRefused } from "./workingCopyHooks";
 
 /**
  * Issue #15, phase 1, on Windows itself, where hooks run through cmd.exe
- * (docs/hooks.md, "Required hook answers"): with `requireHookAnswers` set to
- * `windows`, a covering organization hook's clean answer lets a call run and
- * its exit 2 stops it; a hook whose program cmd.exe cannot find answers
- * exit 1, which stops the call rather than letting it run; a hook written
- * for another system, such as a guard installed at a POSIX path, is not run
- * and covers nothing, so the call stops; and a working copy's change asks
- * the hook first as a `WorkingCopy` call. Each hook is a real batch file at
- * an absolute path, as an administrator installs one. Only Windows runs
+ * (docs/hooks.md, "Required hook answers" and "A hook for another system"):
+ * with `requireHookAnswers` set to `windows`, a covering organization hook's
+ * clean answer lets a call run and its exit 2 stops it; a program cmd.exe
+ * cannot find answers exit 1, which stops the call while answers are
+ * required and only notes it while they are not; a line that falls back to
+ * another program after one cmd.exe cannot find runs it, and its answer
+ * decides; a hook at a share's path, an interpreter given switches and a
+ * script with forward slashes all run here; a line naming programs for
+ * both systems stops every call it covers; a hook written for another
+ * system is not run and covers nothing; and a working copy's change asks
+ * the hook first as a `WorkingCopy` call. Each hook is a real program at an
+ * absolute path, as an administrator installs one. Only Windows runs
  * cmd.exe.
  */
 
@@ -28,7 +32,8 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
   let installed = "";
   let work = "";
   beforeAll(() => {
-    installed = scratchDir("inf-required-windows-");
+    // Its long form: a share's path reads the folder by its real name.
+    installed = realpathSync.native(scratchDir("inf-required-windows-"));
     work = join(installed, "work");
     mkdirSync(work, { recursive: true });
   });
@@ -42,25 +47,34 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
     return path;
   }
 
+  /** A log under `installed`, and the lines written to it so far. */
+  function log(name: string) {
+    const path = join(installed, `${name}.log`);
+    writeFileSync(path, "");
+    return {
+      path,
+      lines: () => readFileSync(path, "utf8").split(/\r?\n/).filter(Boolean),
+    };
+  }
+
   const preToolUse = (command: string, matcher = "Bash"): PolicyHooks => ({
     PreToolUse: [{ matcher, hooks: [{ type: "command", command }] }],
   });
 
-  function crew(policy: PolicyHooks): CrewHooks {
+  function crew(policy: PolicyHooks, required: boolean): CrewHooks {
     return {
       runs: () => organizationRuns(policy),
-      required: () => true,
+      required: () => required,
       context: { copies: undefined, owner: "task-1", platform: "win32" },
       sessionId: () => "session-1",
     };
   }
 
-  async function bash(policy: PolicyHooks) {
-    const { stop } = await beforeCall(crew(policy), "claude", work, "Bash", {
-      command: "git push",
-    });
-    return stop;
-  }
+  /** What the hook step answers before a crewmate's `git push`. */
+  const push = (policy: PolicyHooks, required = true) =>
+    beforeCall(crew(policy, required), "claude", work, "Bash", { command: "git push" });
+
+  const bash = async (policy: PolicyHooks) => (await push(policy)).stop;
 
   it("runs a call its hook allows in JSON and stops one its hook refuses with exit 2", async () => {
     const allows = batch(
@@ -75,15 +89,88 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
     });
   });
 
-  it("stops a call whose hook's program cmd.exe cannot find, which answers exit 1", async () => {
+  it("stops a call whose hook's program cmd.exe cannot find, by its exit 1, and only notes it while answers are not required", async () => {
     const missing = join(installed, "missing", "guard.exe");
+    const hook = `Organization policy: ${missing}`;
 
-    expect(await bash(preToolUse(missing))).toMatchObject({ answer: "deny" });
+    const off = await push(preToolUse(missing), false);
+    expect(off.stop).toBeUndefined();
+    expect(off.notes).toEqual([expect.stringMatching(/^Organization policy: .+: .+/)]);
+    // cmd.exe's own words for the program it could not find.
+    const said = off.notes[0]?.slice(`${hook}: `.length);
+
+    expect((await push(preToolUse(missing))).stop).toEqual({
+      answer: "deny",
+      hook,
+      words: `${hook}: it exited with code 1: ${said}`,
+    });
+  });
+
+  it("runs the program a line falls back to after one cmd.exe cannot find, and its answer decides", async () => {
+    const missing = join(installed, "missing", "guard.exe");
+    const ran = log("fallback");
+    const refuses = batch(`echo refuses>> "${ran.path}"`, `echo ${REFUSAL} 1>&2`, "exit /b 2");
+    const allows = batch(`echo allows>> "${ran.path}"`, "exit /b 0");
+
+    expect(await bash(preToolUse(`"${missing}" || "${refuses}"`))).toMatchObject({
+      answer: "deny",
+      words: expect.stringContaining(REFUSAL),
+    });
+    expect(await bash(preToolUse(`"${missing}" || "${allows}"`))).toBeUndefined();
+    expect(ran.lines()).toEqual(["refuses", "allows"]);
+  });
+
+  it("runs a hook installed at a share's path", async () => {
+    const ran = log("share");
+    const local = batch(`echo ran>> "${ran.path}"`, "exit /b 0");
+    // The same file through the drive's administrative share on this computer.
+    const share = `\\\\localhost\\${local.slice(0, 1)}$${local.slice(2)}`;
+
+    expect(await bash(preToolUse(`"${share}"`))).toBeUndefined();
+    expect(ran.lines()).toEqual(["ran"]);
+  });
+
+  it("runs an interpreter given switches and a script with forward slashes, and reads its answer", async () => {
+    const ran = log("interpreter");
+    const script = join(installed, "guard.js");
+    writeFileSync(
+      script,
+      [
+        'const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));',
+        `require("node:fs").appendFileSync(${JSON.stringify(ran.path)}, input.tool_name + "\\n");`,
+        `console.log(JSON.stringify({ decision: "block", reason: ${JSON.stringify(REFUSAL)} }));`,
+      ].join("\n"),
+    );
+    const shell = batch(`echo cmd>> "${ran.path}"`, "exit /b 0");
+    const comspec =
+      process.env.ComSpec ?? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe");
+
+    expect(
+      await bash(preToolUse(`"${process.execPath}" --no-warnings ${script.replace(/\\/g, "/")}`)),
+    ).toMatchObject({ answer: "deny", words: expect.stringContaining(REFUSAL) });
+    expect(await bash(preToolUse(`"${comspec}" /d /c "${shell}"`))).toBeUndefined();
+    expect(ran.lines()).toEqual(["Bash", "cmd"]);
+  });
+
+  it("stops every call a line naming programs for both systems covers, without running it", async () => {
+    const ran = log("mixed");
+    const script = join(installed, "mixed.js");
+    writeFileSync(
+      script,
+      `require("node:fs").appendFileSync(${JSON.stringify(ran.path)}, "ran\\n");`,
+    );
+
+    expect(
+      await bash(preToolUse(`"${process.execPath}" "${script}" && /opt/company/hooks/guard`)),
+    ).toMatchObject({
+      answer: "deny",
+      words: expect.stringContaining("it runs programs written for more than one system"),
+    });
+    expect(ran.lines()).toEqual([]);
   });
 
   it("does not run a hook written for another system, so the call it alone covers stops", async () => {
-    const ran = join(installed, "ran.log");
-    const here = batch(`echo ran>> "${ran}"`, "exit /b 0");
+    const here = batch("exit /b 0");
     const policy: PolicyHooks = {
       PreToolUse: [
         { matcher: "Bash", hooks: [{ type: "command", command: "/etc/company/hooks/guard" }] },
@@ -98,12 +185,11 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
   });
 
   it("asks the hook before a working copy changes, and its refusal stops the change", async () => {
-    const log = join(installed, "calls.log");
+    const calls = log("calls");
     const verdict = join(installed, "verdict");
-    writeFileSync(log, "");
     writeFileSync(verdict, "deny");
     const guard = batch(
-      `findstr "^" >> "${log}"`,
+      `findstr "^" >> "${calls.path}"`,
       `set /p VERDICT=<"${verdict}"`,
       `if "%VERDICT%"=="deny" (echo ${REFUSAL} 1>&2 & exit /b 2)`,
       "exit /b 0",
@@ -120,11 +206,9 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
 
     expect(refused).toBeInstanceOf(WorkingCopyRefused);
     expect((refused as Error).message).toContain(REFUSAL);
-    const calls = readFileSync(log, "utf8")
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as { tool_name: string; tool_input: unknown });
-    expect(calls).toMatchObject([
+    expect(
+      calls.lines().map((line) => JSON.parse(line) as { tool_name: string; tool_input: unknown }),
+    ).toMatchObject([
       { tool_name: "WorkingCopy", tool_input: call },
       { tool_name: "WorkingCopy", tool_input: { ...call, operation: "seed" } },
     ]);

@@ -385,10 +385,13 @@ jobs:
         run: pnpm exec vitest run src/core/policy/readPolicy.registry.integration.test.ts
       # The organization's required hook answers through Windows' own cmd.exe
       # (docs/hooks.md, "Required hook answers"): a clean answer lets a call
-      # run, a program cmd.exe cannot find stops it, a hook written for
-      # another system covers nothing, and a working copy's change asks the
-      # hook first. It writes only throwaway folders under the runner
-      # account's temporary folder.
+      # run, a program cmd.exe cannot find stops it by its exit 1, a line's
+      # fallback program answers in its place, hooks at a share's path or
+      # run by an interpreter with switches run, a line naming both systems'
+      # programs and a hook written for another system cover nothing, and a
+      # working copy's change asks the hook first. It writes only throwaway
+      # folders under the runner account's temporary folder, read once
+      # through this computer's own administrative share.
       - name: Check required hook answers through cmd.exe
         if: ${{ !steps.reuse.outputs.run }}
         run: pnpm exec vitest run src/core/hooks/requiredAnswers.windows.integration.test.ts
