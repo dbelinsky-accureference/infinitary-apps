@@ -1567,6 +1567,45 @@ describe("reopening after a work computer restarts, when the task's model left e
   });
 });
 
+// Fork issue #14, change 2: `fresh_conversation` works on a computer that runs
+// work too. Its call reaches this Mac over `inf:work:fresh-conversation`, and
+// when the turn that asked ends, this Mac opens the new conversation there.
+describe("a crewmate's own handoff on a work computer", () => {
+  it("opens a new conversation there, served the brief and the note once, keeping the earlier one on the record", async () => {
+    const at = await world();
+    const taskId = "t-handoff";
+    const note = "Done: the footer's link points at the new page. Next: check the header's link.";
+    const asked = gate();
+    model([
+      { held: asked.held, tools: [{ name: "fresh_conversation", args: { note } }] },
+      { text: "Handing off." },
+      { text: "In the new conversation." },
+    ]);
+    const requests = api.requests.length;
+    await at.start(taskId);
+    const home = at.home();
+    const from = home.tasks.get(taskId)?.sessionFile;
+    expect(from).toBeTruthy();
+    asked.open();
+
+    await expect.poll(() => home.tasks.get(taskId)?.outcome).toBe("In the new conversation.");
+    const sent = api.requests.slice(requests);
+    expect(sent).toHaveLength(3);
+    const told = said(sent[2]);
+    expect(told).toContain("you asked for a new conversation");
+    expect(told.split("Fix the footer.")).toHaveLength(2);
+    expect(told.split(note)).toHaveLength(2);
+    // A new conversation: the earlier one's words are not carried.
+    expect(told).not.toContain("Handing off.");
+    const now = home.tasks.get(taskId)?.sessionFile;
+    expect(now).toBeTruthy();
+    expect(now).not.toBe(from);
+    expect(home.tasks.archive.recordedSessions(taskId).map((session) => session.file)).toEqual(
+      expect.arrayContaining([from, now]),
+    );
+  });
+});
+
 /** Words read from Gmail long ago, fenced as an integration answers them, and the pass that removes them. */
 const SECRET = "Lena's invoice number is 2214";
 const OLD_READ = {
