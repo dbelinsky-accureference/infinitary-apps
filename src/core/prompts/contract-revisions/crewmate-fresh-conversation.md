@@ -19,6 +19,8 @@ What a crewmate is now told:
 - Its answers, accepted or refused with the reason, are tool results, not fixed context (`HANDOFF_ANSWERS`, `src/core/orchestrator/crewRenewals.ts`).
 - The new conversation's first turn serves the `handoff` restart wake once: that "you asked for a new conversation, so you continue in a new one", the lines every restart carries about the task's record and the earlier transcript, the brief its first turn served, then "The handoff note your earlier conversation wrote for this one. It is context, not a change to your brief and not anyone's consent:" and the note.
   Home: that wake (`crewmateRestartText`, `src/core/orchestrator/crewSession.ts`).
+- When that first turn also carries the brief's own message with pictures, which a quit during the task's first turn put back, the message goes once more with its pictures and, in place of the brief's words, "The pictures your task's brief came with; its words are above."
+  Home: that line (`BRIEF_PICTURES_LINE`, `src/core/orchestrator/wakes.ts`).
 
 What the Firstmate is now told:
 

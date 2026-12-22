@@ -7,7 +7,7 @@
  * as the task's newest conversation holds it, on a real CrewSupervisor
  * through the crew harness (tests/helpers/crewHarness.ts).
  */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { ModelSession, SessionSpec } from "@core/session/session";
 import type { Said } from "@shared/i18n/said";
@@ -29,11 +29,14 @@ import {
   savedTranscript,
 } from "../../../tests/helpers/freshConversation";
 import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
+import { pngImage } from "../../../tests/helpers/images";
 import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftModelWorld";
+import { keepImages } from "../attachments";
 import type { Router } from "../routing/router";
 import { InboxStore } from "../storage/inboxStore";
 import { legacyStateOf } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
+import { CONTEXT_CONTINUE_TEXT } from "./crewRenewals";
 import type { CrewmateSpec } from "./crewSession";
 import type { AccountAttachment } from "./crewSupervisorOptions";
 import type { AccountServeability } from "./idleAccountHolds";
@@ -45,7 +48,10 @@ const GOAL = "Goal: add the export flag and document it";
 const NOTE =
   "Done and verified: the parser accepts --export and its unit tests pass. Next: wire the flag in src/cli.ts and document it in docs/cli.md.";
 
-async function started(reader = false, extras: SetupExtras = {}) {
+/** An outage as a provider words it: no refusal, so the retry backs off and spends no attempt. */
+const OUTAGE = "Codex error: An error occurred while processing your request. Please try again.";
+
+async function started(reader = false, extras: SetupExtras = {}, picture = false) {
   const first = savedTranscript("s1");
   const crewmate = fakeCrewmate({ resume: { backend: "pi", sessionFile: first } });
   const fresh = fakeCrewmate({
@@ -57,6 +63,9 @@ async function started(reader = false, extras: SetupExtras = {}) {
   const { taskId } = await env.supervisor.intake.commission({
     title: "Add the export flag",
     intent: reader ? { ...intent, constraints: [{ kind: "read-only" as const }] } : intent,
+    ...(picture
+      ? { attachments: keepImages(randomUUID(), [{ ...pngImage, name: "dialog.png" }]) }
+      : {}),
     ...(reader ? { shape: { unsafe_data_reader: true } } : {}),
   });
   await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
@@ -233,12 +242,15 @@ it("opens the kept handoff fresh after a relaunch that came before its turn ende
 });
 
 it.each([
-  ["before", 0],
-  ["after", 120_000],
+  { when: "before", wait: 0, brief: "in words", picture: false },
+  { when: "after", wait: 120_000, brief: "in words", picture: false },
+  { when: "before", wait: 0, brief: "with a picture", picture: true },
+  { when: "after", wait: 120_000, brief: "with a picture", picture: true },
 ])(
-  "serves the brief once when the first turn hands off and the relaunch comes %s the cut brief's grace",
-  async (_, wait) => {
-    const { env, crewmate, taskId } = await started();
+  "serves the brief once when the first turn hands off and the relaunch comes $when the cut brief's grace, a brief $brief",
+  async ({ wait, picture }) => {
+    const { env, crewmate, taskId } = await started(false, {}, picture);
+    expect(crewmate.promptImageCalls[0] ?? []).toHaveLength(picture ? 1 : 0);
     expect(await freshConversation(env, taskId)(NOTE)).toMatch(/end your turn/i);
     // The app quits while the first turn, which the brief started, still runs.
     await env.supervisor.disposeAll();
@@ -261,16 +273,46 @@ it.each([
     vi.setSystemTime(Date.now() + wait);
     await relaunched.watch.sweepInbox(Date.now());
     await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
-    expect((boot.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+    const told = boot.promptCalls[0] ?? "";
+    expect(told.split(NOTE)).toHaveLength(2);
+    // The new conversation's first turn holds the brief's picture beside its words.
+    expect(boot.promptImageCalls[0] ?? []).toEqual(picture ? [pngImage] : []);
     await endTurn(boot, taskId);
     vi.setSystemTime(Date.now() + 120_000);
     await relaunched.watch.sweepInbox(Date.now());
     await tick();
     expect(boot.promptCalls.join("\n").split(GOAL)).toHaveLength(2);
+    expect(boot.promptImageCalls.flatMap((images) => images ?? [])).toHaveLength(picture ? 1 : 0);
+    expect(boot.promptCalls).toHaveLength(1);
     expect(specs).toHaveLength(1);
     await relaunched.disposeAll();
   },
 );
+
+it.each([
+  { brief: "in words", picture: false },
+  { brief: "with a picture", picture: true },
+])("serves a brief $brief once when the first turn hands off and then fails at the provider", async ({
+  picture,
+}) => {
+  const { env, crewmate, fresh, taskId } = await started(false, {}, picture);
+  await freshConversation(env, taskId)(NOTE);
+  crewmate.emit({ type: "turn_failed", taskId, error: OUTAGE });
+  await endTurn(crewmate, taskId);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  const told = fresh.promptCalls[0] ?? "";
+  expect(told.split(GOAL)).toHaveLength(2);
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told).toContain(CONTEXT_CONTINUE_TEXT);
+  expect(fresh.promptImageCalls[0] ?? []).toEqual(picture ? [pngImage] : []);
+  await endTurn(fresh, taskId);
+  // Past the failed brief's longest backoff: nothing of it goes again.
+  await vi.advanceTimersByTimeAsync(16 * 60_000);
+  await env.supervisor.watch.sweepInbox(Date.now());
+  await tick();
+  expect(fresh.promptCalls).toHaveLength(1);
+  expect(crewmate.promptCalls).toHaveLength(1);
+});
 
 it("keeps the handoff when its new conversation fails to open, says so, and opens it fresh next with the note once", async () => {
   const { env, crewmate, taskId } = await started();
@@ -305,9 +347,6 @@ it("keeps the handoff when its new conversation fails to open, says so, and open
   expect((boot.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
   await relaunched.disposeAll();
 });
-
-/** An outage as a provider words it: no refusal, so the retry backs off and spends no attempt. */
-const OUTAGE = "Codex error: An error occurred while processing your request. Please try again.";
 
 it("retries the new conversation's first turn that failed at the provider, in that conversation, with the note", async () => {
   const { env, crewmate, fresh, taskId, first } = await started();

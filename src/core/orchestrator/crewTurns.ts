@@ -53,6 +53,7 @@ import { ReportSorting, relayRecovery } from "./reportSorting";
 import { NewReviewRound } from "./reviewReads";
 import { approvalLeftOut, boundLeftOut, endTurnLeftOut, releaseLeftOut } from "./useOnHold";
 import {
+  BRIEF_PICTURES_LINE,
   batchWakeKind,
   keptReportNote,
   laneTurnText,
@@ -203,18 +204,19 @@ export class CrewTurns {
   }
 
   /**
-   * The brief's own lane row, plain words that a quit or crash put back,
-   * while a renewed conversation's reason this turn carries serves the brief
-   * whole: it would serve the words twice. One with pictures goes again,
-   * since only it holds them, and one in this turn's words is left out only
-   * when the turn's rows can compose them again.
+   * The brief's own lane row that a quit or crash put back, while a renewed
+   * conversation's reason this turn carries serves the brief whole: its words
+   * would go twice. Plain words are spent unsent; a row with pictures, which
+   * only it holds, rides this turn for them alone (`pictures`, under
+   * `BRIEF_PICTURES_LINE`). One in this turn's words is left out only when the
+   * turn's rows can compose them again.
    */
   private briefAgain(
     taskId: string,
     carried: readonly InboxRow[],
     inboxIds: readonly number[],
     options: { rows?: readonly InboxRow[] },
-  ): number | undefined {
+  ): { id: number; pictures?: InboxRow } | undefined {
     if (
       !carried.some(
         (row) => row.facts?.kind === "conversation-restart" && row.facts.brief !== undefined,
@@ -223,10 +225,18 @@ export class CrewTurns {
       return undefined;
     const id = this.core.options.tasks.turns.briefRow(taskId);
     const row = id === undefined ? undefined : this.core.options.inbox.get(id);
-    if (!row || row.facts !== undefined) return undefined;
-    if (inboxIds.includes(row.id) && !options.rows?.some((each) => each.id === row.id))
+    if (!row) return undefined;
+    const inTurn = inboxIds.includes(row.id);
+    if (inTurn && !options.rows?.some((each) => each.id === row.id)) return undefined;
+    if (row.facts === undefined) return { id: row.id };
+    if (row.facts.kind !== "attachments-kept" || typeof row.facts.guidance !== "string")
       return undefined;
-    return row.id;
+    // One another turn already took is that turn's to send.
+    if (!inTurn && row.deliveredAt !== null) return undefined;
+    return {
+      id: row.id,
+      pictures: { ...row, facts: { ...row.facts, guidance: BRIEF_PICTURES_LINE } },
+    };
   }
 
   /**
@@ -267,9 +277,16 @@ export class CrewTurns {
       inboxIds,
       options,
     );
-    if (again !== undefined) this.core.options.inbox.ack([again]);
-    const turnRows = options.rows?.filter((row) => row.id !== again);
-    let laneIds = inboxIds.filter((id) => id !== again);
+    if (again !== undefined && again.pictures === undefined)
+      this.core.options.inbox.ack([again.id]);
+    if (again?.pictures !== undefined && !inboxIds.includes(again.id))
+      this.core.options.inbox.markDelivered([again.id]);
+    const others = options.rows?.filter((row) => row.id !== again?.id);
+    const turnRows = again?.pictures ? [again.pictures, ...(others ?? [])] : others;
+    let laneIds = [
+      ...(again?.pictures ? [again.id] : []),
+      ...inboxIds.filter((id) => id !== again?.id),
+    ];
     let ids = [...leading.map((row) => row.id), ...laneIds];
     this.beginTurn(task, ids);
     // A report the last turn made before it stopped short is named once,
@@ -281,16 +298,23 @@ export class CrewTurns {
     // A retry leaves out the words its conversation already holds from the
     // turn its provider failed, and says so (`HeldWords`).
     const held = turnRows ? this.held.of(task.id, task.session?.sessionId) : new Set<number>();
+    // A turn that came with no lane rows keeps its own words and pictures ahead of any it takes on.
+    const own = options.rows === undefined ? { text, images: images ?? [] } : undefined;
     const laneOf = (rows: readonly InboxRow[]) => {
       const fresh = rows.filter((row) => !held.has(row.id));
       const parts = [
         options.lead,
+        own?.text,
         fresh.length < rows.length ? PROVIDER_FAILED_RETRY_LINE : undefined,
         fresh.length > 0 ? laneTurnText(fresh) : undefined,
       ];
+      const pictures = [
+        ...(own?.images ?? []),
+        ...(this.core.facts.rowPictures(task.id, fresh).images ?? []),
+      ];
       return {
         text: parts.filter((part) => part !== undefined).join("\n\n"),
-        images: this.core.facts.rowPictures(task.id, fresh).images,
+        images: pictures.length > 0 ? pictures : undefined,
       };
     };
     let laneText = text;

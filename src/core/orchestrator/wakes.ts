@@ -461,6 +461,13 @@ export const RESTART_REPLAY_NOTE =
   "Delivered again after a restart: the app closed - a quit or a crash - while your turn on the message below was running, so that turn may already have done part of it. Before you repeat a step, check what already took effect - your working copy and branch, a push, a pull request, a job or workflow you started, a card you showed - and carry on from there rather than doing it twice.";
 
 /**
+ * What the brief's own row says in place of the brief when it goes again beside a renewed
+ * conversation's reason, which serves the brief's words: it carries only the pictures, which no
+ * other row holds (`CrewTurns.briefAgain`).
+ */
+export const BRIEF_PICTURES_LINE = "The pictures your task's brief came with; its words are above.";
+
+/**
  * What a crewmate's retry says in place of the words its conversation
  * already holds from the turn its provider failed (docs/inbox.md, "The
  * honest retry", `HeldWords`): sending them again would only add a second
