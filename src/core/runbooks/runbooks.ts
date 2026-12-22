@@ -37,13 +37,9 @@ import { skillFolders } from "../session/projectResources";
 import type { SettingsStore } from "../storage/settingsStore";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
-import {
-  admitRunbookFolders,
-  checkRunbookFiles,
-  type RunbookScan,
-  runbookReference,
-} from "./runbookFiles";
+import { checkRunbookFiles, runbookReference } from "./runbookFiles";
 import { readRole } from "./runbookRoles";
+import { admitRunbookFolders, type RunbookScan } from "./runbookScan";
 import {
   type CrewEntry,
   crewEntries,
