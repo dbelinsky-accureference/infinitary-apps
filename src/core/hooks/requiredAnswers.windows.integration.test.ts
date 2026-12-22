@@ -42,7 +42,7 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
     return path;
   }
 
-  const before = (command: string, matcher = "Bash"): PolicyHooks => ({
+  const preToolUse = (command: string, matcher = "Bash"): PolicyHooks => ({
     PreToolUse: [{ matcher, hooks: [{ type: "command", command }] }],
   });
 
@@ -68,8 +68,8 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
     );
     const refuses = batch(`echo ${REFUSAL} 1>&2`, "exit /b 2");
 
-    expect(await bash(before(allows))).toBeUndefined();
-    expect(await bash(before(refuses))).toMatchObject({
+    expect(await bash(preToolUse(allows))).toBeUndefined();
+    expect(await bash(preToolUse(refuses))).toMatchObject({
       answer: "deny",
       words: expect.stringContaining(REFUSAL),
     });
@@ -78,7 +78,7 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
   it("stops a call whose hook's program cmd.exe cannot find, which answers exit 1", async () => {
     const missing = join(installed, "missing", "guard.exe");
 
-    expect(await bash(before(missing))).toMatchObject({ answer: "deny" });
+    expect(await bash(preToolUse(missing))).toMatchObject({ answer: "deny" });
   });
 
   it("does not run a hook written for another system, so the call it alone covers stops", async () => {
@@ -109,7 +109,7 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
       "exit /b 0",
     );
     const hooks = new WorkingCopyHooks({
-      policy: () => ({ requireHookAnswers: "windows", hooks: before(guard, "WorkingCopy") }),
+      policy: () => ({ requireHookAnswers: "windows", hooks: preToolUse(guard, "WorkingCopy") }),
       platform: "win32",
     });
     const call = { operation: "prepare", task: "task-1", repository: null, branch: null };

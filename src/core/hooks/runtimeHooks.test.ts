@@ -1,7 +1,6 @@
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Settings } from "@anthropic-ai/claude-agent-sdk";
 import type { GateAction, GateVerdict } from "@shared/actionGate";
 import type { HookRun } from "@shared/hooks";
 import type { PolicyHooks } from "@shared/managedPolicy";
@@ -355,7 +354,9 @@ describe("while the organization requires hook answers", () => {
       const policy: PolicyHooks = {
         PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: guard }] }],
       };
-      const { clientHooks } = claudeModePolicy({ hooks: policy } as Settings);
+      const { clientHooks } = claudeModePolicy({
+        hooks: policy,
+      } as Parameters<typeof claudeModePolicy>[0]);
       const gate = gateWith({
         ...required,
         runs: clientRunsOnce(() => organizationRuns(policy), clientHooks, required.required),

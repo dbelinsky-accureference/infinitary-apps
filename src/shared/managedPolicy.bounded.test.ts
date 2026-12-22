@@ -12,8 +12,8 @@ import {
   joinedHooks,
   lockSetBy,
   type ManagedPolicyKey,
-  managedPolicySchema,
   type ManagedPolicyValues,
+  managedPolicySchema,
   NO_POLICY,
   POLICY_KEY_RULES,
   POLICY_SOURCES_MAX,
@@ -1011,9 +1011,9 @@ describe("the required hook answers choice", () => {
           [home, computer],
           [computer, home],
         ])
-          expect(
-            (strictestPolicy(pair) as Record<string, unknown>).requireHookAnswers,
-          ).toBe(wanted);
+          expect((strictestPolicy(pair) as Record<string, unknown>).requireHookAnswers).toBe(
+            wanted,
+          );
       }
   });
 });

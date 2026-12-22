@@ -33,7 +33,9 @@ export function requiredHookAnswers(proof: string): Scenario {
         return mark === "UNCOVERED"
           ? { calls: [{ name: "write", args: { path: "meter.txt", content: `${mark}\n` } }] }
           : {
-              calls: [{ name: "bash", args: { command: `printf '%s\\n' '${mark}' >> '${proof}'` } }],
+              calls: [
+                { name: "bash", args: { command: `printf '%s\\n' '${mark}' >> '${proof}'` } },
+              ],
             };
       if (mark === "UNCOVERED" && results.length === 1)
         return { calls: [{ name: "read", args: { path: proof } }] };

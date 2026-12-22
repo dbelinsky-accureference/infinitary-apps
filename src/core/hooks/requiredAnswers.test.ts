@@ -51,7 +51,7 @@ function prints(text: string): string {
   return script(`cat '${data}'`);
 }
 
-const before = (command: string, matcher = "Bash", timeout?: number): PolicyHooks => ({
+const preToolUse = (command: string, matcher = "Bash", timeout?: number): PolicyHooks => ({
   PreToolUse: [{ matcher, hooks: [{ type: "command", command, ...(timeout ? { timeout } : {}) }] }],
 });
 
@@ -113,7 +113,7 @@ describe("a covering organization hook's answer", () => {
     ["no hook at all", () => ({}), "deny", "runs", "no organization hook"],
     [
       "a hook whose matcher takes another tool",
-      () => before(script("exit 0"), "Write"),
+      () => preToolUse(script("exit 0"), "Write"),
       "deny",
       "runs",
       "no organization hook",
@@ -127,15 +127,20 @@ describe("a covering organization hook's answer", () => {
       "runs",
       "no organization hook",
     ],
-    ["exit 0 with no output", () => before(script("exit 0")), "runs", "runs"],
-    ["exit 0 with only whitespace", () => before(prints(" \n\t\n")), "runs", "runs"],
-    ["an allow decision", () => before(answer(allowJson)), "runs", "runs"],
-    ["the older approve decision", () => before(answer('{"decision":"approve"}')), "runs", "runs"],
-    ["an empty object, no decision", () => before(answer("{}")), "runs", "runs"],
-    ["continue true", () => before(answer('{"continue":true}')), "runs", "runs"],
+    ["exit 0 with no output", () => preToolUse(script("exit 0")), "runs", "runs"],
+    ["exit 0 with only whitespace", () => preToolUse(prints(" \n\t\n")), "runs", "runs"],
+    ["an allow decision", () => preToolUse(answer(allowJson)), "runs", "runs"],
+    [
+      "the older approve decision",
+      () => preToolUse(answer('{"decision":"approve"}')),
+      "runs",
+      "runs",
+    ],
+    ["an empty object, no decision", () => preToolUse(answer("{}")), "runs", "runs"],
+    ["continue true", () => preToolUse(answer('{"continue":true}')), "runs", "runs"],
     [
       "a block decision",
-      () => before(answer('{"decision":"block","reason":"no pushes"}')),
+      () => preToolUse(answer('{"decision":"block","reason":"no pushes"}')),
       "deny",
       "deny",
       "no pushes",
@@ -143,7 +148,7 @@ describe("a covering organization hook's answer", () => {
     [
       "a deny permission decision",
       () =>
-        before(
+        preToolUse(
           answer(
             '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"main is frozen"}}',
           ),
@@ -155,7 +160,7 @@ describe("a covering organization hook's answer", () => {
     [
       "an ask permission decision",
       () =>
-        before(
+        preToolUse(
           answer(
             '{"hookSpecificOutput":{"permissionDecision":"ask","permissionDecisionReason":"a person decides"}}',
           ),
@@ -166,51 +171,57 @@ describe("a covering organization hook's answer", () => {
     ],
     [
       "continue false",
-      () => before(answer('{"continue":false,"stopReason":"halted"}')),
+      () => preToolUse(answer('{"continue":false,"stopReason":"halted"}')),
       "deny",
       "deny",
       "halted",
     ],
     [
       "exit 2",
-      () => before(script(`echo "pushes need review" >&2; exit 2`)),
+      () => preToolUse(script(`echo "pushes need review" >&2; exit 2`)),
       "deny",
       "deny",
       "pushes need review",
     ],
     [
       "output that is not JSON",
-      () => before(answer("looks fine to me")),
+      () => preToolUse(answer("looks fine to me")),
       "deny",
       "runs",
       "JSON object",
     ],
-    ["a JSON array", () => before(answer("[1]")), "deny", "runs", "JSON object"],
+    ["a JSON array", () => preToolUse(answer("[1]")), "deny", "runs", "JSON object"],
     [
       "two JSON objects",
-      () => before(answer('{"decision":"approve"}{"decision":"approve"}')),
+      () => preToolUse(answer('{"decision":"approve"}{"decision":"approve"}')),
       "deny",
       "runs",
       "JSON object",
     ],
-    ["JSON cut short", () => before(answer('{"decision":"appr')), "deny", "runs", "JSON object"],
+    [
+      "JSON cut short",
+      () => preToolUse(answer('{"decision":"appr')),
+      "deny",
+      "runs",
+      "JSON object",
+    ],
     [
       "an unknown decision",
-      () => before(answer('{"decision":"maybe"}')),
+      () => preToolUse(answer('{"decision":"maybe"}')),
       "deny",
       "runs",
       "decision",
     ],
     [
       "a decision that is not text",
-      () => before(answer('{"decision":true}')),
+      () => preToolUse(answer('{"decision":true}')),
       "deny",
       "runs",
       "decision",
     ],
     [
       "an unknown permission decision",
-      () => before(answer('{"hookSpecificOutput":{"permissionDecision":"defer"}}')),
+      () => preToolUse(answer('{"hookSpecificOutput":{"permissionDecision":"defer"}}')),
       "deny",
       "runs",
       "permissionDecision",
@@ -218,7 +229,9 @@ describe("a covering organization hook's answer", () => {
     [
       "an allow and a deny in one answer",
       () =>
-        before(answer('{"decision":"approve","hookSpecificOutput":{"permissionDecision":"deny"}}')),
+        preToolUse(
+          answer('{"decision":"approve","hookSpecificOutput":{"permissionDecision":"deny"}}'),
+        ),
       "deny",
       "deny",
       "disagree",
@@ -226,53 +239,61 @@ describe("a covering organization hook's answer", () => {
     [
       "an allow and an ask in one answer",
       () =>
-        before(answer('{"decision":"approve","hookSpecificOutput":{"permissionDecision":"ask"}}')),
+        preToolUse(
+          answer('{"decision":"approve","hookSpecificOutput":{"permissionDecision":"ask"}}'),
+        ),
       "deny",
       "ask",
       "disagree",
     ],
     [
       "continue that is not true or false",
-      () => before(answer('{"continue":"no"}')),
+      () => preToolUse(answer('{"continue":"no"}')),
       "deny",
       "runs",
       "continue",
     ],
     [
       "hookSpecificOutput that is not an object",
-      () => before(answer('{"hookSpecificOutput":"allow"}')),
+      () => preToolUse(answer('{"hookSpecificOutput":"allow"}')),
       "deny",
       "runs",
       "hookSpecificOutput",
     ],
-    ["exit 1", () => before(script(`echo "lint warning" >&2; exit 1`)), "deny", "runs", "code 1"],
-    ["exit 3", () => before(script("exit 3")), "deny", "runs", "code 3"],
+    [
+      "exit 1",
+      () => preToolUse(script(`echo "lint warning" >&2; exit 1`)),
+      "deny",
+      "runs",
+      "code 1",
+    ],
+    ["exit 3", () => preToolUse(script("exit 3")), "deny", "runs", "code 3"],
     [
       "an answer past 64 KiB",
-      () => before(answer(JSON.stringify({ decision: "approve", reason: "x".repeat(70_000) }))),
+      () => preToolUse(answer(JSON.stringify({ decision: "approve", reason: "x".repeat(70_000) }))),
       "deny",
       "runs",
       "64 KiB",
     ],
     [
       "output that is not UTF-8",
-      () => before(script(`printf '{"reason":"\\377"}'`)),
+      () => preToolUse(script(`printf '{"reason":"\\377"}'`)),
       "deny",
       "runs",
       "UTF-8",
     ],
     [
       "a hook past its time limit",
-      () => before(script("sleep 5"), "Bash", 1),
+      () => preToolUse(script("sleep 5"), "Bash", 1),
       "deny",
       "deny",
       "time limit",
     ],
     // The system shell that runs the line reports its program's crash as 128 plus the signal's number.
-    ["a hook that crashes", () => before(script("kill -9 $$")), "deny", "runs", "code 137"],
+    ["a hook that crashes", () => preToolUse(script("kill -9 $$")), "deny", "runs", "code 137"],
     [
       "a program that is not there",
-      () => before(join(installed, "missing.sh")),
+      () => preToolUse(join(installed, "missing.sh")),
       "deny",
       "deny",
       "could not start",
@@ -281,8 +302,8 @@ describe("a covering organization hook's answer", () => {
       "an allow beside an ask",
       () =>
         joined(
-          before(answer(allowJson)),
-          before(answer('{"hookSpecificOutput":{"permissionDecision":"ask"}}')),
+          preToolUse(answer(allowJson)),
+          preToolUse(answer('{"hookSpecificOutput":{"permissionDecision":"ask"}}')),
         ),
       "ask",
       "ask",
@@ -291,15 +312,15 @@ describe("a covering organization hook's answer", () => {
       "an ask beside a deny",
       () =>
         joined(
-          before(answer('{"hookSpecificOutput":{"permissionDecision":"ask"}}')),
-          before(script("exit 2")),
+          preToolUse(answer('{"hookSpecificOutput":{"permissionDecision":"ask"}}')),
+          preToolUse(script("exit 2")),
         ),
       "deny",
       "deny",
     ],
     [
       "an allow beside output it cannot read",
-      () => joined(before(answer(allowJson)), before(answer("not json"))),
+      () => joined(preToolUse(answer(allowJson)), preToolUse(answer("not json"))),
       "deny",
       "runs",
       "JSON object",
@@ -315,7 +336,7 @@ describe("a covering organization hook's answer", () => {
   });
 
   it("stops a call whose hook is cancelled", async () => {
-    const hooks = before(script("sleep 5"));
+    const hooks = preToolUse(script("sleep 5"));
     const stop = new AbortController();
     const asked = outcome(crew(hooks, true), { signal: stop.signal });
     setTimeout(() => stop.abort(), 200);
@@ -334,12 +355,12 @@ describe("which calls need a covering hook", () => {
   });
 
   it("still lets a hook that covers a read stop it, by the rules that hold with the choice off", async () => {
-    const stops = before(script(`echo "no reading secrets" >&2; exit 2`), "Read");
+    const stops = preToolUse(script(`echo "no reading secrets" >&2; exit 2`), "Read");
     expect(await outcome(crew(stops, true), { pass: "read", tool: "Read" })).toEqual({
       outcome: "deny",
       words: expect.stringContaining("no reading secrets"),
     });
-    const warns = before(script(`echo "slow disk" >&2; exit 1`), "Read");
+    const warns = preToolUse(script(`echo "slow disk" >&2; exit 1`), "Read");
     expect((await outcome(crew(warns, true), { pass: "read", tool: "Read" })).outcome).toBe("runs");
   });
 
@@ -350,7 +371,7 @@ describe("which calls need a covering hook", () => {
 
   it("runs the person's hooks after a clean organization answer, and their stop still stops", async () => {
     const mine = personal(script(`echo "not on Fridays" >&2; exit 2`));
-    expect(await outcome(crew(before(script("exit 0")), true, [mine]))).toEqual({
+    expect(await outcome(crew(preToolUse(script("exit 0")), true, [mine]))).toEqual({
       outcome: "deny",
       words: expect.stringContaining("not on Fridays"),
     });
@@ -369,13 +390,13 @@ describe("a hook written for another system", () => {
   const windowsOnly = String.raw`C:\Tools\guard.exe`;
 
   it("is not run or counted, so a call it alone would cover has no covering hook", async () => {
-    const { outcome: was, words } = await outcome(crew(before(windowsOnly), true));
+    const { outcome: was, words } = await outcome(crew(preToolUse(windowsOnly), true));
     expect(was).toBe("deny");
     expect(words).toContain("no organization hook");
   });
 
   it("is not run beside a hook for this system, which answers alone", async () => {
-    const hooks = joined(before(windowsOnly), before(script("exit 0")));
+    const hooks = joined(preToolUse(windowsOnly), preToolUse(script("exit 0")));
     expect((await outcome(crew(hooks, true))).outcome).toBe("runs");
   });
 
@@ -388,12 +409,12 @@ describe("a hook written for another system", () => {
   });
 
   it("runs as it always has with the choice off, and its failed start stops the call", async () => {
-    expect((await outcome(crew(before(windowsOnly), false))).outcome).toBe("deny");
+    expect((await outcome(crew(preToolUse(windowsOnly), false))).outcome).toBe("deny");
   });
 
   it("stops every call it covers when one line runs programs for both systems", async () => {
     const both = `${script("exit 0")} || ${windowsOnly}`;
-    const { outcome: was, words } = await outcome(crew(before(both), true));
+    const { outcome: was, words } = await outcome(crew(preToolUse(both), true));
     expect(was).toBe("deny");
     expect(words).toContain("more than one system");
   });
