@@ -47,7 +47,7 @@ export function taskChangeReader(
         defaultBranch?: string,
         batchBases?: readonly string[],
         fresh?: boolean,
-        task?: Pick<TaskRecord, "id" | "branch" | "worktreeDir">,
+        task?: { id: string; branch?: string | null; worktreeDir?: string | null },
       ): Promise<string | null>;
       /** The ref a task's own branch is read at for a review (`WorkspaceService.taskReviewBase`). */
       taskReviewBase?(repoDir: string, taskId: string, fetch: boolean): Promise<string | undefined>;
