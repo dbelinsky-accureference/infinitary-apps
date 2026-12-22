@@ -410,16 +410,22 @@ export class CrewFacts {
     // A context, refusal or handoff restart that waited for a model, with no
     // crewmate here, is the turn of its own that opens its new conversation,
     // its brief and guidance served (`CrewSessions.waitingRestart`).
+    // One whose new conversation is the idle crewmate's, and whose turn there
+    // failed at its provider, is that conversation's next turn of its own:
+    // nothing else would send it again. Until a turn carries it, it waits for
+    // the message it leads.
     const sessionFile = task ? undefined : this.core.options.tasks.get(taskId)?.sessionFile;
+    const opened = task && !running ? this.core.sessions.conversationOf(task) : undefined;
     const waited = (row: InboxRow) =>
       row.facts?.kind === "conversation-restart" &&
-      (row.facts.restart.changed === "context" ||
+      (((row.facts.restart.changed === "context" ||
         row.facts.restart.changed === "refused" ||
         row.facts.restart.changed === "crashed" ||
         row.facts.restart.changed === "repair" ||
         row.facts.restart.changed === "handoff") &&
-      sessionFile !== undefined &&
-      row.facts.restart.from === sessionFile;
+        sessionFile !== undefined &&
+        row.facts.restart.from === sessionFile) ||
+        (opened !== undefined && row.failures > 0 && row.facts.restart.from !== opened));
     const rest = rows.filter(
       (row) =>
         (row.facts?.kind !== "conversation-restart" || waited(row)) &&

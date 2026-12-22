@@ -259,6 +259,27 @@ it("keeps the handoff when its new conversation fails to open, says so, and open
   await relaunched.disposeAll();
 });
 
+/** An outage as a provider words it: no refusal, so the retry backs off and spends no attempt. */
+const OUTAGE = "Codex error: An error occurred while processing your request. Please try again.";
+
+it("retries the new conversation's first turn that failed at the provider, in that conversation, with the note", async () => {
+  const { env, crewmate, fresh, taskId, first } = await started();
+  await freshConversation(env, taskId)(NOTE);
+  await endTurn(crewmate, taskId);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+
+  fresh.emit({ type: "turn_failed", taskId, error: OUTAGE });
+  await endTurn(fresh, taskId);
+  // Past the retry's longest backoff, the lane's sweep the minute ticker runs.
+  await vi.advanceTimersByTimeAsync(16 * 60_000);
+  await env.supervisor.watch.sweepInbox(Date.now());
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(2));
+  expect((fresh.promptCalls[1] ?? "").split(NOTE)).toHaveLength(2);
+  expect(env.sessionSpecs).toHaveLength(2);
+  expect(env.tasks.get(taskId)?.sessionFile).not.toBe(first);
+  expect(crewmate.promptCalls).toHaveLength(1);
+});
+
 it("keeps the handoff through a wait for a model, then opens it fresh with the note once", async () => {
   const routing = realRouting();
   let terraSignedIn = false;
