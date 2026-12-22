@@ -669,6 +669,10 @@ describe("what a role leaves to the built-ins", () => {
     const opened = books.crew({ ...code, project: "alpha" }).pin;
     books.set("forge", false);
     expect(books.crewRoleServes({ project: "alpha" }, { role: opened })).toBe(true);
+    // Its brief keeps to that mode even once the runbook it opened under is gone.
+    rmSync(join(personal, "forge"), { recursive: true });
+    books.reread();
+    expect(books.crewRoleServes({ project: "alpha" }, { role: opened })).toBe(true);
   });
 
   it("answers a session's later reads by the provider it was admitted under, its own guide and sections included", () => {
