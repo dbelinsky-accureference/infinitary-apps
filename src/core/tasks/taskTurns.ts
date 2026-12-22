@@ -687,6 +687,12 @@ export class TaskTurns {
     };
   }
 
+  /** The lane row that carried the brief, as its receipt names it (`TaskService.recordBrief`). */
+  briefRow(id: string): number | undefined {
+    const row = this.writer.events.latestOfKind(id, "briefed")?.data?.row;
+    return typeof row === "number" ? row : undefined;
+  }
+
   /**
    * A prompt that serves the brief - one whose rows include the brief's own lane row: how long what
    * its turn added after the lane's messages is - directions, pending requests, a review

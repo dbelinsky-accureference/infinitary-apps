@@ -203,6 +203,33 @@ export class CrewTurns {
   }
 
   /**
+   * The brief's own lane row, plain words that a quit or crash put back,
+   * while a renewed conversation's reason this turn carries serves the brief
+   * whole: it would serve the words twice. One with pictures goes again,
+   * since only it holds them, and one in this turn's words is left out only
+   * when the turn's rows can compose them again.
+   */
+  private briefAgain(
+    taskId: string,
+    carried: readonly InboxRow[],
+    inboxIds: readonly number[],
+    options: { rows?: readonly InboxRow[] },
+  ): number | undefined {
+    if (
+      !carried.some(
+        (row) => row.facts?.kind === "conversation-restart" && row.facts.brief !== undefined,
+      )
+    )
+      return undefined;
+    const id = this.core.options.tasks.turns.briefRow(taskId);
+    const row = id === undefined ? undefined : this.core.options.inbox.get(id);
+    if (!row || row.facts !== undefined) return undefined;
+    if (inboxIds.includes(row.id) && !options.rows?.some((each) => each.id === row.id))
+      return undefined;
+    return row.id;
+  }
+
+  /**
    * One crewmate turn: prompt to completion, then idle (multi-turn). What it
    * serves, and what its session runs, names the app's tools in the words
    * its conversation was opened in.
@@ -234,7 +261,15 @@ export class CrewTurns {
     // A new conversation hears why first, on this turn, even when the row
     // was queued after the message it rides.
     const leading = this.core.sessions.claimConversationRestart(task.id, inboxIds);
-    let laneIds = inboxIds;
+    const again = this.briefAgain(
+      task.id,
+      [...leading, ...(options.rows ?? [])],
+      inboxIds,
+      options,
+    );
+    if (again !== undefined) this.core.options.inbox.ack([again]);
+    const turnRows = options.rows?.filter((row) => row.id !== again);
+    let laneIds = inboxIds.filter((id) => id !== again);
     let ids = [...leading.map((row) => row.id), ...laneIds];
     this.beginTurn(task, ids);
     // A report the last turn made before it stopped short is named once,
@@ -245,7 +280,7 @@ export class CrewTurns {
     const fold = this.core.sessions.foldToTell(task);
     // A retry leaves out the words its conversation already holds from the
     // turn its provider failed, and says so (`HeldWords`).
-    const held = options.rows ? this.held.of(task.id, task.session?.sessionId) : new Set<number>();
+    const held = turnRows ? this.held.of(task.id, task.session?.sessionId) : new Set<number>();
     const laneOf = (rows: readonly InboxRow[]) => {
       const fresh = rows.filter((row) => !held.has(row.id));
       const parts = [
@@ -260,8 +295,8 @@ export class CrewTurns {
     };
     let laneText = text;
     let laneImages = images;
-    if (options.rows?.some((row) => held.has(row.id)))
-      ({ text: laneText, images: laneImages } = laneOf(options.rows));
+    if (again !== undefined || turnRows?.some((row) => held.has(row.id)))
+      ({ text: laneText, images: laneImages } = laneOf(turnRows ?? []));
     const foldsHeard = this.core.facts.foldsHeard(task.id);
     const compose = (directions?: string, assignment?: string) =>
       composePrompt(this.core, task.id, {
@@ -307,7 +342,7 @@ export class CrewTurns {
       // A computer that runs work takes one frame of its link per order, this turn's context
       // included: the lane's last rows that would pass it leave the prompt, unspent, and go in the
       // next one. The first row always goes; a prompt still too long is refused there.
-      const rows = options.rows ? [...options.rows] : [];
+      const rows = turnRows ? [...turnRows] : [];
       while (
         rows.length > 1 &&
         (task.session?.promptOverflow?.(served, laneImages, order) ?? 0) > 0

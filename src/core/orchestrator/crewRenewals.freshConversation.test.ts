@@ -226,6 +226,46 @@ it("opens the kept handoff fresh after a relaunch that came before its turn ende
   await relaunched.disposeAll();
 });
 
+it.each([
+  ["before", 0],
+  ["after", 120_000],
+])(
+  "serves the brief once when the first turn hands off and the relaunch comes %s the cut brief's grace",
+  async (_, wait) => {
+    const { env, crewmate, taskId } = await started();
+    expect(await freshConversation(env, taskId)(NOTE)).toMatch(/end your turn/i);
+    // The app quits while the first turn, which the brief started, still runs.
+    await env.supervisor.disposeAll();
+    expect(crewmate.promptCalls).toHaveLength(1);
+
+    const specs: CrewmateSpec[] = [];
+    const boot = fakeCrewmate({
+      sessionId: "s3",
+      resume: { backend: "pi", sessionFile: savedTranscript("s3") },
+    });
+    const tasks = new TaskService({ db: env.db, strict: true });
+    const inbox = new InboxStore(env.db);
+    inbox.resetInFlight();
+    const relaunched = reboot(
+      env,
+      vi.fn(async () => boot),
+      { specs, tasks, inbox },
+    );
+    relaunched.watch.announceCarryOn();
+    vi.setSystemTime(Date.now() + wait);
+    await relaunched.watch.sweepInbox(Date.now());
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+    expect((boot.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+    await endTurn(boot, taskId);
+    vi.setSystemTime(Date.now() + 120_000);
+    await relaunched.watch.sweepInbox(Date.now());
+    await tick();
+    expect(boot.promptCalls.join("\n").split(GOAL)).toHaveLength(2);
+    expect(specs).toHaveLength(1);
+    await relaunched.disposeAll();
+  },
+);
+
 it("keeps the handoff when its new conversation fails to open, says so, and opens it fresh next with the note once", async () => {
   const { env, crewmate, taskId } = await started();
   const open = env.sessions.open as unknown as ReturnType<typeof vi.fn>;
