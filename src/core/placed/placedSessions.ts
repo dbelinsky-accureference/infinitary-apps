@@ -162,6 +162,8 @@ export type PlacedSessionsOptions = {
   homeRepo?: (repoId: string | null, taskId?: string) => Promise<string | undefined>;
   /** Fetches a home repository's default branch before starting work crosses (`PlacedCopies`). */
   refreshDefaultBranch?: (repoDir: string) => Promise<unknown>;
+  /** Asks this Mac's organization's hooks before a placed task's branch or kept work changes here (`PlacedCopies`). */
+  askBeforeChange?: PlacedCopiesOptions["askBeforeChange"];
   /** Words refusing a branch whose project's folder here is missing (`PlacedCopies`, INF-572). */
   folderMissing?: (repoId: string, taskId: string) => string;
   /** A project's saved address, cloned from while its folder here is missing (`PlacedCopies`). */
@@ -268,6 +270,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       paths: options.paths,
       homeRepo: options.homeRepo ?? (async () => undefined),
       refreshDefaultBranch: options.refreshDefaultBranch,
+      ...(options.askBeforeChange ? { askBeforeChange: options.askBeforeChange } : {}),
       folderMissing: options.folderMissing,
       projectOrigin: options.projectOrigin,
       workingBranch: options.workingBranch,

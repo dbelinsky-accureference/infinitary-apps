@@ -7,7 +7,7 @@ import {
 } from "../../src/core/helper/workingCopyOrders";
 import { isWorkingCopyChannel, WorkingCopyHooks } from "../../src/core/hooks/workingCopyHooks";
 import { appPathsFor } from "../../src/core/paths";
-import { PlacedCopies } from "../../src/core/placed/placedCopies";
+import { PlacedCopies, type PlacedCopiesOptions } from "../../src/core/placed/placedCopies";
 import type { TaskRecord } from "../../src/core/storage/taskRecords";
 import { NO_POLICY } from "../../src/shared/managedPolicy";
 import type { WorkOrderChannel } from "../../src/shared/work";
@@ -31,6 +31,15 @@ export function copiesThere(options: {
   records?: (taskId: string) => Partial<TaskRecord> | undefined;
   changes?: readonly string[];
   inReach?: () => boolean;
+  /**
+   * The home's own side: the repository a task's work comes into, the
+   * hooks it asks first and each note the task's record takes. Absent, the
+   * home has no repository and asks nothing.
+   */
+  home?: Pick<PlacedCopiesOptions, "askBeforeChange"> & {
+    repoDir: string;
+    note?: (taskId: string, text: string, options: { data?: unknown }) => void;
+  };
 }): PlacedCopies {
   const tasks = new PlacedTasks(options.dataDir, options.copies.worktreesDir);
   const held = new Map<string, CopyingConversation>();
@@ -54,6 +63,13 @@ export function copiesThere(options: {
     tasks: {
       get: (taskId: string) => options.records?.(taskId),
       timeline: () => [],
+      note: (taskId: string, text: string, noted: { data?: unknown }) =>
+        options.home?.note?.(taskId, text, noted),
+      placement: {
+        recordHomeCopy: () => {},
+        markWorkspaceRemoved: () => {},
+        releasePlacement: () => {},
+      },
     },
     devices: {
       inReach,
@@ -79,7 +95,8 @@ export function copiesThere(options: {
       takesCurrentWork: () => true,
     },
     paths: appPathsFor(scratchDir("infinitary-copies-there-home-")),
-    homeRepo: async () => undefined,
+    homeRepo: async () => options.home?.repoDir,
+    ...(options.home?.askBeforeChange ? { askBeforeChange: options.home.askBeforeChange } : {}),
     projects: () => [],
     deviceName: () => "Mac mini",
     projectName: () => undefined,

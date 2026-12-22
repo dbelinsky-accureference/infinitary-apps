@@ -1,3 +1,4 @@
+import { englishOf, said } from "@shared/i18n/said";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { type KeptWork, keptWorkWords } from "../workspace/workspaceService";
@@ -74,6 +75,23 @@ export async function retireClosedCopy(
   if (record?.workspaceState === "present") tasks.placement.markWorkspaceRemoved(taskId);
   if (retired.kept) noteSaved(tasks, taskId, retired.kept, options.there);
   return { outcome: "removed" };
+}
+
+/**
+ * A copy the organization's hooks refused to retire stays with its work and
+ * its branch, and the feed says so (docs/hooks.md, "Working-copy calls").
+ */
+export function noteKeptByHooks(
+  tasks: Pick<TaskService, "note">,
+  taskId: string,
+  reason: string,
+): void {
+  const fact = said("taskCopyKeptHooksRefused");
+  tasks.note(taskId, englishOf(fact), {
+    news: true,
+    feed: true,
+    data: { said: fact, kept: true, reason },
+  });
 }
 
 /** A copy there that goes ends the task's placement on that computer with it. */

@@ -168,14 +168,15 @@ The Hooks row names `WorkingCopy` in a matcher as changes to a task's working co
 | `adopt-branch` | Moving a task's mark to the branch it was rebuilt on |
 | `keep` | Saving what a working copy holds that never merged, on a computer that runs work, once its conversation closes |
 | `move-in`, `move-out` | Bringing a task's work into a computer when it moves there, and deleting the copy it left |
+| `bring-home` | Bringing a task's branch or kept work from a computer that runs work into the project's clone at the home, at a turn's end, a move, a close or a clean-up |
 | `land` | Merging a task into the project in the home's own clone, for a task on any computer |
-| `retire` | Deleting a working copy or a left-over task branch, at a close or a clean-up |
+| `retire` | Deleting a working copy or a left-over task branch, at a close or a clean-up, and the home's copy of the branch of a task that ran on another computer |
 
 A computer that runs work asks before each order that changes something (`WORKING_COPY_ORDERS`, `src/core/helper/workingCopyOrders.ts`), and the home asks before its own (`WorkspaceService.askBeforeChange`).
 An order sent again is answered as it was, without asking again, except a `keep` and a `prepare` whose first try may have changed something, which run again and ask again.
 A refused change does not happen, and what asked for it fails with the words "The organization's hooks refused the `<operation>` of this task's working copy." and the hook's own.
 A hook's `ask` refuses it too, since no person can answer a hook's question about the app's own change.
-A refused start fails with those words, a refused merge merges nothing, and a refused `retire` at a close keeps the working copy and notes why, while the task still closes.
+A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, and a refused `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why, while the task still closes.
 
 The orders that only read (status, checking a source's files, bundling and reading a task's work) ask nothing.
 Neither does a change that undoes one the hooks allowed, such as clearing up after a start that failed or undoing a move, nor the warm working-copy pool's own upkeep.

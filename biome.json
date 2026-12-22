@@ -538,6 +538,7 @@
         "!src/core/placed/placedRestartRecovery.test.ts",
         "!src/core/placed/placedJobs.test.ts",
         "!src/core/placed/placedWorkingCopies.test.ts",
+        "!src/core/placed/placedCopyHooks.integration.test.ts",
         "!src/core/placed/placedRebuild.test.ts",
         "!src/core/placed/placedCopyShape.test.ts",
         "!src/core/placed/placedStuckStop.test.ts",

@@ -356,6 +356,7 @@ export function startPlacedHome(options: {
     homeRepo: async (repoId, taskId) =>
       repoId ? repos.get(repoId)?.path : await workspace.ensureDefaultRepo(taskId),
     refreshDefaultBranch: (repoDir) => workspace.dispatchBase(repoDir),
+    askBeforeChange: workspace.askBeforeChange,
     // A branch never comes into a missing folder: the refusal names it and
     // the repair that brings it back (INF-572). Late-bound: the crew is set up below.
     folderMissing: (repoId, taskId): string =>

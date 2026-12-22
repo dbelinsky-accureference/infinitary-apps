@@ -4,12 +4,11 @@ import {
   TIERED_STORY_HEADINGS,
 } from "@shared/cardHeadings";
 import type { Card, ChoiceCarriedRecord } from "@shared/cards";
-import { englishOf, said } from "@shared/i18n/said";
 import { plainProblem, type TypedFailure } from "@shared/plainProblem";
 import { isPlanCritique } from "@shared/planCritique";
 import { opensPullRequest } from "@shared/repos";
 import type { TaskDeliveryMode } from "@shared/tasks";
-import { recordsCopy, retireClosedCopy } from "../computers/copyClose";
+import { noteKeptByHooks, recordsCopy, retireClosedCopy } from "../computers/copyClose";
 import { mergingClose } from "../storage/changeProjection";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -729,14 +728,7 @@ export class TaskClosing {
           (caught: unknown) => (caught instanceof Error ? caught.message : String(caught)),
         );
       if (refused !== undefined) {
-        if (options.noteKept !== false) {
-          const fact = said("taskCopyKeptHooksRefused");
-          this.host.tasks.note(record.id, englishOf(fact), {
-            news: true,
-            feed: true,
-            data: { said: fact, kept: true, reason: refused },
-          });
-        }
+        if (options.noteKept !== false) noteKeptByHooks(this.host.tasks, record.id, refused);
         return "kept";
       }
     }
