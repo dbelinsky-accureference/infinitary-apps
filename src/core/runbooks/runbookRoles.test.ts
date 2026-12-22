@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import careCarefulGuide from "../../../resources/runbooks/care/careful.json" with { type: "json" };
 import { runbookGuideNames } from "../../../tests/helpers/firstmateGuides";
 import {
   MAIN_SESSION,
@@ -34,12 +35,19 @@ const code: RunbookFacts = {
   project: "alpha",
 };
 type Files = Record<string, string | Buffer>;
+/** What the built-in Rigor levels runbook tells a Careful crewmate. */
+const BUILTIN_CAREFUL = careCarefulGuide.trim();
+/** A second method's roles, told apart from `MAIN_SESSION` and `SUBAGENT` by their first words. */
+const OTHER_MAIN = "# Another main session\n\nAsk the captain before each plan is filed.";
+const OTHER_SUB = "# Another subagent\n\nPair on every part with a second crewmate.";
 
 function fixture(
   options: {
     personalAllowed?: () => boolean;
     locks?: () => PolicyLocks;
     using?: (offer: RunbookOffer) => string[];
+    /** The added runbooks' folders, each named by its runbook's id. */
+    installed?: () => string[];
   } = {},
 ) {
   const settings = new SettingsStore(openInMemoryDatabase());
@@ -48,7 +56,7 @@ function fixture(
   const books = new Runbooks(
     root,
     settings,
-    () => [],
+    options.installed,
     personal,
     options.using,
     options.personalAllowed,
@@ -481,6 +489,54 @@ describe("the policy and the provider", () => {
     expect(row(books, "broken")?.roles).toEqual({ sides: ["crew"], state: "failed" });
   });
 
+  it("says an added or updated runbook's roles wait while the policy keeps another runbook with roles on", () => {
+    let locks: PolicyLocks = {};
+    const { personal, books } = fixture({ locks: () => locks });
+    writeRoleRunbook(personal);
+    books.set("forge", true);
+    expect(books.roleActivation("forge", true)).toBe("on");
+    expect(books.roleActivation("forge", false)).toBe("off");
+
+    writeRoleRunbook(personal, "other");
+    locks = { other: true };
+    expect(books.roleActivation("forge", true)).toBe("policy-held");
+    expect(books.roleActivation("forge", false)).toBe("policy-held");
+    locks = { other: true, forge: true };
+    expect(books.roleActivation("forge", false)).toBe("policy-held");
+    locks = { forge: true };
+    expect(books.roleActivation("forge", false)).toBe("policy-on");
+    locks = { forge: false, other: true };
+    expect(books.roleActivation("forge", true)).toBe("policy-off");
+  });
+
+  it.each([
+    ["chosen", {}],
+    ["locked on", { forge: true }],
+  ] as const)(
+    "keeps an unreadable added provider %s ahead of a personal runbook with its id, and a readable one ahead of a broken copy",
+    (_how, locked: PolicyLocks) => {
+      const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
+      const { personal, books } = fixture({ installed: () => [added], locks: () => locked });
+      const copy = writeRoleRunbook(personal, "forge", { firstmate: OTHER_MAIN, crew: OTHER_SUB });
+      if (!Object.hasOwn(locked, "forge")) books.set("forge", true);
+      expect(books.firstmate().text.startsWith(MAIN_SESSION)).toBe(true);
+
+      rmSync(join(added, "roles/main.md"));
+      const fallback = books.firstmate();
+      expect(fallback.prefix).toBeUndefined();
+      expect(fallback.text).not.toContain(OTHER_MAIN);
+      expect(fallback.text).toContain("The roles of the runbook Forge are not served");
+      expect(books.crew(code).role).toBeUndefined();
+
+      writeFileSync(join(added, "roles/main.md"), MAIN_SESSION);
+      rmSync(join(copy, "roles/main.md"));
+      const served = books.firstmate();
+      expect(served.text.startsWith(MAIN_SESSION)).toBe(true);
+      expect(served.text).not.toContain("are not served");
+      expect(books.crew(code).role).toBe(SUBAGENT);
+    },
+  );
+
   it("serves no personal role where personal runbooks may not serve", () => {
     let allowed = true;
     const { personal, books } = fixture({ personalAllowed: () => allowed });
@@ -609,9 +665,76 @@ describe("what a role leaves to the built-ins", () => {
     expect(books.crewRoleServes({ project: "beta" })).toBe(false);
     expect(books.crewRoleServes({ project: "alpha", reader: true })).toBe(false);
     // A conversation opened before the switch turned keeps the mode it was served.
-    expect(books.crewRoleServes({ project: "alpha" }, { role: false })).toBe(false);
+    expect(books.crewRoleServes({ project: "alpha" }, { role: { role: false } })).toBe(false);
     books.set("forge", false);
-    expect(books.crewRoleServes({ project: "alpha" }, { role: true })).toBe(true);
+    expect(
+      books.crewRoleServes({ project: "alpha" }, { role: { provider: "forge", role: true } }),
+    ).toBe(true);
+  });
+
+  it("answers a session's later reads by the provider it was admitted under, its own guide and sections included", () => {
+    let locks: PolicyLocks = {};
+    const { personal, books } = fixture({ locks: () => locks });
+    const careful = {
+      forge: "# Careful under Forge\n\nRun two review rounds before the merge card.",
+      other: "# Careful under Other\n\nAsk the captain before each review round.",
+    };
+    for (const id of ["forge", "other"] as const)
+      writeBook(
+        personal,
+        id,
+        {
+          roles: { firstmate: "main.md", crew: "subagent.md" },
+          firstmate: "playbook.md",
+          crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
+          wakes: ["heartbeat"],
+        },
+        {
+          "main.md": id === "forge" ? MAIN_SESSION : OTHER_MAIN,
+          "subagent.md": id === "forge" ? SUBAGENT : OTHER_SUB,
+          "playbook.md": `# ${id} playbook\n\nStart one crewmate per part.`,
+          "careful.md": careful[id],
+        },
+      );
+    const careFacts: RunbookFacts = { ...code, care: "reviewed" };
+    books.set("forge", true);
+    const turn = { provider: "forge", role: true };
+    const conversation = books.crew(code).pin;
+    expect(conversation).toEqual(turn);
+    expect(books.firstmate().provider).toBe("forge");
+
+    // The person switches to the other provider while the turn and the conversation run.
+    books.set("forge", false);
+    books.set("other", true);
+    expect(books.firstmateGuide("forge", turn).text).toBe(
+      "# forge playbook\n\nStart one crewmate per part.",
+    );
+    expect(() => books.firstmateGuide("other", turn)).toThrow('No runbook guide "other" is on.');
+    expect(() => books.firstmateGuide("sequences", turn)).toThrow(
+      'No runbook guide "sequences" is on.',
+    );
+    const later = books.crew(careFacts, { role: conversation });
+    expect(books.crewSections(careFacts, { role: conversation })).toContain(careful.forge);
+    expect(books.crewSections(careFacts, { role: conversation })).not.toContain(careful.other);
+    expect(later.wakes).toContain("heartbeat");
+    expect(later.served.map(({ id }) => id)).not.toContain("other");
+
+    // A session admitted before any role keeps the built-in rules and no provider's guidance.
+    const before = { role: false };
+    expect(books.firstmateGuide("sequences", before).runbook).toBe("sequences");
+    expect(() => books.firstmateGuide("other", before)).toThrow('No runbook guide "other" is on.');
+    expect(books.crewSections(careFacts, { role: before })).not.toContain(careful.other);
+    expect(books.crewSections(careFacts, { role: before })).toContain(BUILTIN_CAREFUL);
+
+    // The policy keeping the pinned provider off now holds over the pin; the built-in rules stay withheld.
+    locks = { forge: false };
+    expect(() => books.firstmateGuide("forge", turn)).toThrow('No runbook guide "forge" is on.');
+    expect(() => books.firstmateGuide("sequences", turn)).toThrow(
+      'No runbook guide "sequences" is on.',
+    );
+    const sections = books.crewSections(careFacts, { role: conversation });
+    expect(sections).not.toContain(careful.forge);
+    expect(sections).not.toContain(BUILTIN_CAREFUL);
   });
 
   it("withholds the rules built-ins' crew sections and keeps their skills and switches", () => {

@@ -10,6 +10,7 @@ import { clockTime, type QuotaSnapshotView } from "@shared/quota";
 import type { ServedSequences } from "../personal/sequencesSkill";
 import { type FirstmatePrefix, firstmatePromptSha, toolsFingerprint } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
+import type { RolePin } from "../runbooks/runbookSelection";
 import { summaryCompaction } from "../session/compaction";
 import type {
   ModelSession,
@@ -133,18 +134,23 @@ export class FirstmateSeat {
   /** The bound backend's served prompt sha (R2 contract stamp); it differs on Claude. */
   promptSha: string | null = null;
   /**
-   * The bound session's prompt prefix and the served text it opened with
+   * The bound session's prompt prefix and the served text it last served
    * (`ServedSequences.prefix`): a role turned on or off reopens the seat at
    * an idle boundary (`admitTurn`), and a turn serves text of its own prefix.
    */
   private opened: { prefix: FirstmatePrefix; sequences: ServedSequences } | undefined;
   /**
-   * Whether the bound session's prompt is the rails prompt a runbook's first
-   * mate role is served after: it changes only at an idle boundary
-   * (`admitTurn`), so a turn's guide reads answer by the prompt it runs on.
+   * The role selection the running turn's prompt was served: the role
+   * provider whose runbook was on, and whether the prompt is the rails
+   * prompt its first mate role is served after. Both change only at an idle
+   * boundary, so a turn's guide reads answer by the prompt it runs on.
    */
-  servesRole(): boolean {
-    return this.opened?.prefix === "rails";
+  rolePin(): RolePin {
+    const provider = this.opened?.sequences.provider;
+    return {
+      ...(provider !== undefined ? { provider } : {}),
+      role: this.opened?.prefix === "rails",
+    };
   }
   /**
    * The dev-only local seat (roadmap 1.7): the Firstmate's model and
@@ -484,6 +490,7 @@ export class FirstmateSeat {
     // the text its prefix opened with until the next idle boundary.
     const sequences =
       this.opened && (now.prefix ?? "builtin") !== this.opened.prefix ? this.opened.sequences : now;
+    if (this.opened) this.opened.sequences = sequences;
     session.serveInstructions({ text: sequences.text, sha: sequences.sha });
     const renewal = session.takeRenewal();
     const seat = this.boundSeat;

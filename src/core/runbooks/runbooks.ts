@@ -28,7 +28,6 @@ import {
   type RunbookSkillFiles,
   type RunbookView,
   runbookManifestSchema,
-  runbookMatches,
   runbookPanelId,
   runbookPanelSlice,
   type ServedRunbook,
@@ -38,26 +37,35 @@ import { skillFolders } from "../session/projectResources";
 import type { SettingsStore } from "../storage/settingsStore";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
+import { checkRunbookFiles, readRunbookJson, runbookReference } from "./runbookFiles";
+import { readRole } from "./runbookRoles";
 import {
+  type CrewEntry,
+  crewEntries,
+  crewRoleOn,
   entryName,
   type FailedRunbook,
   failedRunbook,
+  guideEntries,
   heldBy,
   inReach,
-  isRulesBuiltin,
+  mergedLocks,
+  offered,
+  pinOf,
   type RoleActivation,
-  type RoleProvider,
+  type RolePin,
   type RunbookEntry,
+  roleActivation,
   roleNotice,
   roleServes,
-  roleSwitchOn,
   roleView,
   type SavedSwitches,
-  selectRoleProvider,
-  servesRulesGuide,
-} from "./roleProvider";
-import { checkRunbookFiles, readRunbookJson, runbookReference } from "./runbookFiles";
-import { readRole } from "./runbookRoles";
+  type Selection,
+  selectRunbooks,
+  switched,
+  switchOn,
+  withProviderFailed,
+} from "./runbookSelection";
 
 /**
  * How the runbook guide index opens. It names the read the first mate's
@@ -73,12 +81,12 @@ export function runbookIndexEntry(manifest: Pick<RunbookManifest, "id" | "name">
 }
 
 /**
- * How a crew session's runbooks serve beyond the home's own switches and
- * policy. `role` is whether the task's open conversation was served a crew
- * role, which a policy notice's guidance keeps to; absent, the role the
- * switches select now decides.
+ * How a session's runbooks serve beyond the home's own switches and policy.
+ * `role` is the role selection the session was admitted under, which its
+ * later reads keep to (a policy notice's guidance, a guide read); absent,
+ * the selection the switches make now decides.
  */
-export type CrewServing = { personal?: boolean; locks?: PolicyLocks; role?: boolean };
+export type CrewServing = { personal?: boolean; locks?: PolicyLocks; role?: RolePin };
 
 /** How a task's runbooks serve under its policy, the strictest of its home's and its computer's. */
 export function crewServing(policy: EffectivePolicy): CrewServing {
@@ -108,9 +116,11 @@ type Scan = {
 /**
  * What the first mate's served text says while a role serves: its role, then
  * the guide index, then any notice. `prefix` rails asks the seat for the
- * rails prompt in place of the built-in one (`buildFirstmateRailsPrompt`).
+ * rails prompt in place of the built-in one (`buildFirstmateRailsPrompt`);
+ * `provider` is the role provider's runbook id while its runbook is on,
+ * which the turn's guide reads keep to (`RolePin`).
  */
-export type FirstmateServed = { text: string; sha: string; prefix?: "rails" };
+export type FirstmateServed = { text: string; sha: string; prefix?: "rails"; provider?: string };
 
 const MAP_PART_FILE = "skills/advanced-architecture/parts/map.html";
 
@@ -371,7 +381,9 @@ export class Runbooks {
               ? error.message
               : "Check that this folder and its runbook.json can be read.";
         const named = failedRunbook(json, dir, source, reason);
-        if (!failed.has(named.id)) failed.set(named.id, named.book);
+        // The first folder found with an id is the one that serves it, read or not.
+        if (!failed.has(named.id) && !entries.some(({ manifest }) => manifest.id === named.id))
+          failed.set(named.id, named.book);
         unreadable.push({
           id: `unreadable:${dir}`,
           ...named.row,
@@ -383,8 +395,6 @@ export class Runbooks {
         });
       }
     }
-    // A readable runbook with the same id is the one that serves.
-    for (const { manifest } of entries) failed.delete(manifest.id);
     return { entries, unreadable, failed };
   }
   private get entries(): RunbookEntry[] {
@@ -493,11 +503,9 @@ export class Runbooks {
     const scan = this.scan();
     const { entries, unreadable } = scan;
     const saved = this.saved();
-    const states = this.servedStates(entries, {}, saved.states);
+    const { states, replaced, provider } = this.selection(scan, {}, saved);
     const blocked = !this.personalAllowed();
     const locks = this.locks();
-    const replaced = this.replacedByLock(entries);
-    const provider = this.roleProvider(scan, {}, saved);
     return [
       ...entries.map((entry) => {
         const { manifest, dir, source } = entry;
@@ -505,9 +513,7 @@ export class Runbooks {
           id: manifest.id,
           name: manifest.name,
           description: manifest.description,
-          enabled: manifest.roles
-            ? roleSwitchOn(manifest, locks, { states, chosen: saved.chosen })
-            : (states[manifest.id] ?? !manifest.startsOff),
+          enabled: switchOn(manifest, locks, { states, chosen: saved.chosen }),
           source,
           ...(source === "personal" ? { path: dir } : {}),
           ...(source === "personal" && blocked
@@ -549,10 +555,11 @@ export class Runbooks {
   }
   set(id: string, enabled: boolean): RunbookView[] {
     const scan = this.scan();
-    const entries = scan.entries;
-    const entry = entries.find(({ manifest }) => manifest.id === id);
+    const entry = scan.entries.find(({ manifest }) => manifest.id === id);
     if (!entry) throw new Error("This runbook is not available.");
-    const replacement = this.replacedByLock(entries).get(id);
+    const before = this.saved();
+    const current = this.selection(scan, {}, before);
+    const replacement = current.replaced.get(id);
     if (replacement)
       throw new PolicyLocked(
         "runbooks",
@@ -567,27 +574,18 @@ export class Runbooks {
       );
     if (enabled && entry.source === "personal" && !this.personalAllowed())
       throw new PolicyLocked("disablePersonalResources", m.settingsRunbooksPersonalPolicy());
-    const before = this.saved();
     if (enabled && entry.manifest.roles) {
       // One provider at a time: a second is refused before anything is saved.
-      const others = heldBy(this.roleProvider(scan, {}, before), id);
+      const others = heldBy(current.provider, id);
       if (others.length > 0)
         throw new Error(m.settingsRunbooksRolesRefused({ names: others.join(", ") }));
       if (!this.settings.setRunbookRoleProvider)
         throw new Error("Runbook roles cannot be chosen here.");
     }
-    const states = { ...before.states, [id]: enabled };
-    if (enabled && entry.manifest.replaces) states[entry.manifest.replaces] = false;
-    const chosen = !entry.manifest.roles
-      ? before.chosen
-      : enabled
-        ? id
-        : before.chosen === id
-          ? undefined
-          : before.chosen;
+    const { states, chosen } = switched(before, entry.manifest, enabled);
     // A choice a project still uses keeps a runbook that offers it on, as `offers` reads what is on.
-    const had = this.offersIn(scan, before);
-    const has = this.offersIn(scan, { states, chosen });
+    const had = offered(current);
+    const has = offered(this.selection(scan, {}, { states, chosen }));
     for (const offer of had) {
       if (has.has(offer)) continue;
       const projects = this.using(offer);
@@ -604,16 +602,7 @@ export class Runbooks {
    * the host reads only what one offers, and never which one.
    */
   offers(): Set<RunbookOffer> {
-    return this.offersIn(this.scan(true), this.saved());
-  }
-  /** What the runbooks that are on under `saved` offer, as `enabledIn` reads what is on. */
-  private offersIn(scan: Scan, saved: SavedSwitches): Set<RunbookOffer> {
-    const provider = this.roleProvider(scan, {}, saved);
-    return new Set(
-      this.enabledIn(scan, {}, provider, saved.states).flatMap(
-        ({ manifest }) => manifest.offers ?? [],
-      ),
-    );
+    return offered(this.selection(this.scan(true)));
   }
   /** The person's saved switches and role choice. */
   private saved(): SavedSwitches {
@@ -622,17 +611,16 @@ export class Runbooks {
       chosen: this.settings.getRunbookRoleProvider?.(),
     };
   }
-  /**
-   * How runbook `id`'s roles come to serve once it is added (`update` false)
-   * or updated, as its consent card says: the policy's lock first; an update
-   * keeps the person's choice of it as the role provider; an add starts off,
-   * since adding forgets any earlier choice.
-   */
+  /** How runbook `id`'s roles come to serve once it is added (`update` false) or updated (`roleActivation`). */
   roleActivation(id: string, update: boolean): RoleActivation {
-    const locks = this.locks();
-    if (Object.hasOwn(locks, id)) return locks[id] ? "policy-on" : "policy-off";
     const saved = this.saved();
-    return update && saved.states[id] === true && saved.chosen === id ? "on" : "off";
+    return roleActivation(
+      this.selection(this.scan(), {}, saved).provider,
+      this.locks(),
+      saved,
+      id,
+      update,
+    );
   }
   /**
    * Forgets the person's choice of `id` as the role provider, as adding a
@@ -665,148 +653,56 @@ export class Runbooks {
     }
   }
   /**
-   * Each built-in kept off because a runbook the policy locks on replaces it,
-   * by the built-in's id, with that runbook: its switch shows why and refuses
-   * a change. A personal replacement counts only while personal runbooks may
-   * serve, since otherwise the built-in serves in its place. `list`, `set`
-   * and serving all read this one map, so a row never contradicts what serves.
+   * What serves (`selectRunbooks`) from `scan`, for a session serving as
+   * `serving` says, under the person's `saved` switches. `list`, `set` and
+   * every read answer from it, so a row never contradicts what serves.
    */
-  private replacedByLock(
-    entries: RunbookEntry[],
-    personal = this.personalAllowed(),
-    locks = this.locks(),
-  ): Map<string, RunbookEntry> {
-    const kept = new Map<string, RunbookEntry>();
-    for (const entry of entries) {
-      const replaced = entry.manifest.replaces;
-      if (locks[entry.manifest.id] !== true || !replaced || Object.hasOwn(locks, replaced))
-        continue;
-      if (entry.source === "personal" && !personal) continue;
-      if (!kept.has(replaced)) kept.set(replaced, entry);
-    }
-    return kept;
-  }
-  /**
-   * The switches as they serve. A runbook the policy locks serves as locked,
-   * and one it locks on turns off a built-in it replaces that no lock names,
-   * as turning it on would. While personal runbooks may not serve - the
-   * home's policy, or `personal` false for a task whose computer's policy
-   * turns them off - each is off, locked on or not, and a built-in that a
-   * turned-on copy replaced serves in its place, so the crew keeps that
-   * guidance, unless a runbook the policy locks on replaces it too.
-   */
-  private servedStates(
-    entries: RunbookEntry[],
-    serving: CrewServing = {},
-    saved: Record<string, boolean> = this.settings.getRunbookStates(),
-  ): Record<string, boolean> {
-    const locks = this.servingLocks(serving);
-    const allowed = serving.personal !== false && this.personalAllowed();
-    const states = { ...saved, ...locks };
-    const kept = this.replacedByLock(entries, allowed, locks);
-    for (const replaced of kept.keys()) states[replaced] = false;
-    if (allowed) return states;
-    const served = { ...states };
-    for (const { manifest, source } of entries) {
-      if (source !== "personal") continue;
-      if (
-        (states[manifest.id] ?? !manifest.startsOff) &&
-        manifest.replaces &&
-        !Object.hasOwn(locks, manifest.replaces) &&
-        !kept.has(manifest.replaces)
-      )
-        served[manifest.replaces] = true;
-    }
-    for (const { manifest, source } of entries)
-      if (source === "personal") served[manifest.id] = false;
-    return served;
-  }
-  /**
-   * The home's own locks with the task's computer's, the strictest of each:
-   * a runbook either keeps off stays off (`strictestPolicy`'s rule for locks).
-   */
-  private servingLocks({ locks }: CrewServing): PolicyLocks {
-    const own = this.locks();
-    if (!locks) return own;
-    const merged: PolicyLocks = { ...own };
-    for (const [id, on] of Object.entries(locks)) merged[id] = (merged[id] ?? true) && on;
-    return merged;
-  }
-  /** The runbooks that are on, from one scan and one read of the switches. */
-  private enabled(kept = false, serving: CrewServing = {}): RunbookEntry[] {
-    return this.enabledIn(this.scan(kept), serving);
-  }
-  /**
-   * A runbook with roles is on only while it is the role provider
-   * (`roleProvider`): its switch alone, or a saved switch from before it
-   * declared roles, never turns it on.
-   */
-  private enabledIn(
-    scan: Scan,
-    serving: CrewServing = {},
-    provider: RoleProvider = this.roleProvider(scan, serving),
-    saved: Record<string, boolean> = this.settings.getRunbookStates(),
-  ): RunbookEntry[] {
-    const states = this.servedStates(scan.entries, serving, saved);
-    return scan.entries.filter(({ manifest }) =>
-      manifest.roles
-        ? provider.kind === "serving" && provider.entry.manifest.id === manifest.id
-        : (states[manifest.id] ?? !manifest.startsOff),
-    );
-  }
-  private active(project?: string, kept = false, serving: CrewServing = {}): RunbookEntry[] {
-    return this.activeIn(this.scan(kept), project, serving);
-  }
-  private activeIn(
-    scan: Scan,
-    project?: string,
-    serving: CrewServing = {},
-    provider: RoleProvider = this.roleProvider(scan, serving),
-  ): RunbookEntry[] {
-    return this.enabledIn(scan, serving, provider).filter(({ manifest }) =>
-      inReach(manifest, project),
-    );
-  }
-  /** The role provider (`selectRoleProvider`) for a session serving as `serving` says. */
-  private roleProvider(
+  private selection(
     scan: Scan,
     serving: CrewServing = {},
     saved: SavedSwitches = this.saved(),
-  ): RoleProvider {
-    return selectRoleProvider({
+  ): Selection {
+    return selectRunbooks({
       entries: scan.entries,
       failed: scan.failed,
-      locks: this.servingLocks(serving),
+      locks: mergedLocks(this.locks(), serving.locks),
       personal: serving.personal !== false && this.personalAllowed(),
       saved,
+      ...(serving.role ? { pin: serving.role } : {}),
     });
+  }
+  /** The runbooks that are on, from one scan and one read of the switches. */
+  private enabled(kept = false, serving: CrewServing = {}): RunbookEntry[] {
+    return this.selection(this.scan(kept), serving).enabled;
+  }
+  private active(project?: string, kept = false, serving: CrewServing = {}): RunbookEntry[] {
+    return this.enabled(kept, serving).filter(({ manifest }) => inReach(manifest, project));
   }
   /** The role's text for its seat, read again with admission's checks (`readRole`). */
   private role(entry: RunbookEntry, side: RunbookRoleSide): string {
     return readRole(entry.dir, entry.manifest, side, runbookReference(entry.dir, entry.manifest));
   }
   /**
-   * The provider's role for `side`, read now, or the provider as failed when
-   * the file changed since the scan and no longer reads: the built-in rules
-   * then serve, as for a provider the scan could not read.
+   * The provider's role for `side`, read now, with the selection it serves
+   * under: the provider failed when the file changed since the scan and no
+   * longer reads, so the built-in rules serve, as for a provider the scan
+   * could not read.
    */
   private servedRole(
-    provider: RoleProvider,
+    selection: Selection,
     side: RunbookRoleSide,
     project?: string,
-  ): { provider: RoleProvider; role?: string } {
-    if (!roleServes(provider, side, project) || provider.kind !== "serving") return { provider };
+  ): { selection: Selection; role?: string } {
+    const { provider } = selection;
+    if (!roleServes(provider, side, project) || provider.kind !== "serving") return { selection };
     try {
-      return { provider, role: this.role(provider.entry, side) };
+      return { selection, role: this.role(provider.entry, side) };
     } catch (error) {
       return {
-        provider: {
-          kind: "failed",
-          id: provider.entry.manifest.id,
-          name: entryName(provider.entry),
-          reason: error instanceof Error ? error.message : String(error),
-          locked: provider.locked,
-        },
+        selection: withProviderFailed(
+          selection,
+          error instanceof Error ? error.message : String(error),
+        ),
       };
     }
   }
@@ -817,9 +713,8 @@ export class Runbooks {
    * reads a guide whole through `firstmateGuide` when its moment comes.
    */
   firstmate(): FirstmateServed {
-    const scan = this.scan();
-    const { provider, role } = this.servedRole(this.roleProvider(scan), "firstmate");
-    const entries = this.guideEntriesIn(scan, provider, role !== undefined);
+    const { selection, role } = this.servedRole(this.selection(this.scan()), "firstmate");
+    const entries = guideEntries(selection, role !== undefined);
     const on = new Set(entries.map(({ manifest }) => manifest.id));
     const lines = entries.map(({ manifest }) => {
       // A read of the replaced id answers the copy only while the replaced runbook is off; with both on it answers the built-in.
@@ -829,25 +724,29 @@ export class Runbooks {
       return `${runbookIndexEntry(manifest)}${stands ? `in place of ${stands}, so a read of ${stands} answers it; ` : ""}${manifest.firstmateWhen ?? manifest.description}`;
     });
     const index = lines.length > 0 ? [RUNBOOK_GUIDES_LEAD, ...lines].join("\n") : "";
-    const text = [role, index, roleNotice(provider)].filter(Boolean).join("\n\n");
+    const text = [role, index, roleNotice(selection.provider)].filter(Boolean).join("\n\n");
+    const { provider } = pinOf(selection, role !== undefined);
     return {
       text,
       sha: createHash("sha256").update(text).digest("hex"),
       ...(role !== undefined ? { prefix: "rails" as const } : {}),
+      ...(provider !== undefined ? { provider } : {}),
     };
   }
   /**
    * One on runbook's first-mate guide, whole, by the runbook's id or name,
    * or by the id of the runbook it replaces: the guide the index line names,
-   * as it was served before the index. `role` is whether the turn's prompt
-   * serves a first mate role, which the read keeps to, so a role switched
-   * during the turn changes no guide it answers; absent, the role the
-   * switches select now decides.
+   * as it was served before the index. `pin` is the role selection the
+   * turn's prompt was served (`FirstmateServed`), which the read keeps to,
+   * so a role switched during the turn changes no guide it answers; absent,
+   * the selection the switches make now decides.
    */
-  firstmateGuide(name: string, role?: boolean): { runbook: string; name: string; text: string } {
-    const scan = this.scan();
-    const provider = this.roleProvider(scan);
-    const entries = this.guideEntriesIn(scan, provider, role ?? roleServes(provider, "firstmate"));
+  firstmateGuide(name: string, pin?: RolePin): { runbook: string; name: string; text: string } {
+    const selection = this.selection(this.scan(), pin ? { role: pin } : {});
+    const entries = guideEntries(
+      selection,
+      pin?.role ?? roleServes(selection.provider, "firstmate"),
+    );
     const wanted = name.trim().toLowerCase();
     const entry =
       entries.find(({ manifest }) => manifest.id === name.trim()) ??
@@ -866,19 +765,8 @@ export class Runbooks {
     };
   }
   /**
-   * The on runbooks that have a first-mate guide, in the served order. Under
-   * a first mate role (`role`), a rules built-in's guide, or its
-   * replacement's, is withheld (`servesRulesGuide`), by its index line and
-   * every read, its switch kept.
-   */
-  private guideEntriesIn(scan: Scan, provider: RoleProvider, role: boolean): RunbookEntry[] {
-    return this.activeIn(scan, undefined, {}, provider).filter(
-      (entry) => entry.manifest.firstmate && !(role && servesRulesGuide(entry)),
-    );
-  }
-  /**
    * Whether a crew role serves a task with these facts, as `crew` serves its
-   * conversation: the conversation's own mode (`serving.role`) once it
+   * conversation: the conversation's own pin (`serving.role`) once it
    * opened, else the role the switches select now. The task's brief words
    * its answer and basis sections by it.
    */
@@ -886,54 +774,31 @@ export class Runbooks {
     facts: Pick<RunbookFacts, "project" | "reader">,
     serving: CrewServing = {},
   ): boolean {
-    if (facts.reader) return false;
-    if (serving.role !== undefined) return serving.role;
-    const provider = this.roleProvider(this.scan(), serving);
-    return this.servedRole(provider, "crew", facts.project).role !== undefined;
+    const selection = this.selection(this.scan(), serving);
+    if (facts.reader || serving.role) return crewRoleOn(facts, selection, serving.role);
+    return this.servedRole(selection, "crew", facts.project).role !== undefined;
   }
   /** The crew sections the facts select, in runbook then manifest order. */
   crewSections(facts: RunbookFacts, serving: CrewServing = {}): string[] {
-    const scan = this.scan();
+    const selection = this.selection(this.scan(), serving);
     return this.sectionTexts(
-      this.crewEntries(facts, serving, scan, this.roleProvider(scan, serving)),
+      crewEntries(facts, selection, crewRoleOn(facts, selection, serving.role)),
     );
   }
-  private sectionTexts(chosen: ReturnType<Runbooks["crewEntries"]>): string[] {
+  private sectionTexts(chosen: CrewEntry[]): string[] {
     return chosen.flatMap(({ entry, sections, withheld }) =>
       withheld
         ? []
         : sections.map((section) => renderAppToolMentions(this.read(entry, section.file))),
     );
   }
-  /**
-   * Each on runbook for the facts with the crew sections they select, in
-   * runbook then manifest order. While a crew role serves the task's
-   * conversation (`CrewServing.role`, else the role the switches select for
-   * its project), a rules built-in's sections are `withheld`: their text is
-   * not served, while their wakes and card section asks hold, as its skills
-   * and switch do (`isRulesBuiltin`).
-   */
-  private crewEntries(
-    facts: RunbookFacts,
-    serving: CrewServing,
-    scan: Scan,
-    provider: RoleProvider,
-  ): { entry: RunbookEntry; sections: ReturnType<typeof crewSectionsOf>; withheld: boolean }[] {
-    const role = serving.role ?? (!facts.reader && roleServes(provider, "crew", facts.project));
-    return this.activeIn(scan, facts.project, serving, provider).map((entry) => ({
-      entry,
-      sections: crewSectionsOf(entry.manifest).filter((section) =>
-        runbookMatches(section.when, facts),
-      ),
-      withheld: role && isRulesBuiltin(entry),
-    }));
-  }
   crew(
     facts: RunbookFacts,
     /**
      * `personal` false: the task's computer's policy turns the person's own
      * runbooks off there. `locks`: the task's policy's runbook locks, which
-     * hold beside the home's own.
+     * hold beside the home's own. `role`: the pin of the conversation these
+     * runbooks were first served to, for a later read of its guidance.
      */
     serving: CrewServing = {},
   ): {
@@ -948,14 +813,16 @@ export class Runbooks {
     served: ServedRunbook[];
     /** The crew role that replaces the built-in crew rules, when one serves this task (docs/runbooks.md, "Roles"). */
     role?: string;
+    /** The role selection the conversation opens under, which its later reads keep to (`TaskRuntime.crewRole`). */
+    pin: RolePin;
   } {
-    const scan = this.scan();
-    const selected = this.roleProvider(scan, serving);
+    const selected = this.selection(this.scan(), serving);
     // An unsafe data reader keeps the built-in rules: its fence is written in them.
-    const { provider, role } = facts.reader
-      ? { provider: selected, role: undefined }
+    const { selection, role } = facts.reader
+      ? { selection: selected, role: undefined }
       : this.servedRole(selected, "crew", facts.project);
-    const chosen = this.crewEntries(facts, serving, scan, provider);
+    const chosen = crewEntries(facts, selection, crewRoleOn(facts, selection, serving.role));
+    const { provider } = selection;
     const roleEntry =
       role !== undefined && provider.kind === "serving" ? provider.entry : undefined;
     const asks = chosen.flatMap(({ sections }) =>
@@ -988,6 +855,7 @@ export class Runbooks {
       sectionAsks,
       served,
       ...(role !== undefined ? { role } : {}),
+      pin: pinOf(selection, role !== undefined),
     };
   }
   /**
@@ -997,7 +865,8 @@ export class Runbooks {
    * name whether it is on or off, since a question may be about turning it on.
    */
   crewPart(name: string): RunbookCrewPart {
-    const entries = this.entries;
+    const scan = this.scan();
+    const { entries } = scan;
     const wanted = name.trim().toLowerCase();
     const entry =
       entries.find(({ manifest }) => manifest.id === name.trim()) ??
@@ -1007,11 +876,10 @@ export class Runbooks {
         `No runbook "${name}". Runbooks: ${entries.map(({ manifest }) => `${manifest.name} (${manifest.id})`).join(", ")}.`,
       );
     const { manifest } = entry;
-    const states = this.servedStates(entries);
     return {
       id: manifest.id,
       name: manifest.name,
-      enabled: states[manifest.id] ?? !manifest.startsOff,
+      enabled: this.selection(scan).enabled.includes(entry),
       ...(manifest.projects ? { projects: manifest.projects } : {}),
       sections: crewSectionsOf(manifest).map((section) => ({
         ...(section.when ? { when: section.when } : {}),

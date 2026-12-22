@@ -27,6 +27,7 @@ import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
 import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
 import { firstmateGuideNames, firstmateGuideText, GUIDE_READ } from "../prompts/firstmateGuides";
+import type { RolePin } from "../runbooks/runbookSelection";
 import type { Runbooks } from "../runbooks/runbooks";
 
 /**
@@ -57,12 +58,12 @@ export type ReadHost = {
   /** The runbooks, which `runbooks.crew` and a runbook's `firstmate.guide` read; absent with none connected. */
   runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide">;
   /**
-   * Whether the running turn's prompt serves a runbook's first mate role in
-   * place of the built-in rules (`FirstmateSeat.servesRole`): the guide read
-   * answers by it, not by a switch turned since the turn began. Absent, the
-   * built-in rules.
+   * The role selection the running turn's prompt was served
+   * (`FirstmateSeat.rolePin`): the guide read answers by its provider and
+   * whether its role replaced the built-in rules, not by a switch turned
+   * since the turn began. Absent, the selection the switches make now.
    */
-  firstmateRole?: () => boolean;
+  firstmateRole?: () => RolePin;
 };
 
 /**
@@ -272,14 +273,15 @@ export const APP_READS = {
     run: async (_dispatch, args, host) => {
       const { name } = guideArgs.parse(args);
       // A first mate role replaces the judgment guides; a mixed one answers its mechanics alone.
-      const role = host.firstmateRole?.() === true;
+      const pin = host.firstmateRole?.();
+      const role = pin?.role === true;
       const own = firstmateGuideText(name, role);
       if (own) return own;
       const guides = firstmateGuideNames(role).join(", ");
       if (!host.runbooks)
         throw new Error(`No guide "${name}". Guides: ${guides}; runbooks are not connected.`);
       try {
-        const guide = host.runbooks.firstmateGuide(name, role);
+        const guide = host.runbooks.firstmateGuide(name, pin);
         return { guide: guide.runbook, runbook: guide.name, text: guide.text };
       } catch (error) {
         throw new Error(

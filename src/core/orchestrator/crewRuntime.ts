@@ -5,6 +5,7 @@ import type { Slot } from "@shared/modelSlots";
 import type { InterruptEventData, SteerEventData } from "@shared/provenance";
 import { type AppToolWordsMode, withAppToolWords } from "../axi/appToolWords";
 import type { OrderTooLongError } from "../connection/orderFrame";
+import type { RolePin } from "../runbooks/runbookSelection";
 import type { OpenReads } from "../session/openReads";
 import type { BackgroundJobName, ModelSession } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -206,11 +207,12 @@ export type TaskRuntime = {
   /** The backend serving the open conversation, a fact the runbook selectors read. */
   backend?: string;
   /**
-   * Whether the open conversation was served a runbook's crew role in place
-   * of the built-in rules (docs/runbooks.md, "Roles"): a policy notice's
-   * guidance keeps to it until the next conversation opens.
+   * The role selection the open conversation was served (docs/runbooks.md,
+   * "Roles"): the role provider whose runbook was on, and whether its crew
+   * role replaced the built-in rules. Its brief and a policy notice's
+   * guidance keep to it until the next conversation opens.
    */
-  crewRole?: boolean;
+  crewRole?: RolePin;
   /**
    * How the open conversation's served text names the app's tools: as task
    * commands where its runtime's switch served them, otherwise as tools

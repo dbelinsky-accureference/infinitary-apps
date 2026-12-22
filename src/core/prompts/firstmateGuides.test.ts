@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
+import { MAIN_SESSION, writeRoleRunbook, writeRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { createAppTools } from "../pi/appTools";
 import { FIRSTMATE_PROMPT_CORE } from "../pi/piResources";
+import type { RolePin } from "../runbooks/runbookSelection";
 import { BUILTIN_RUNBOOK_ORDER, Runbooks } from "../runbooks/runbooks";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
@@ -28,6 +29,9 @@ import { FIRSTMATE_RAILS } from "./roleRails";
  * through `app_state` as the first mate calls it.
  */
 const root = join(__dirname, "../../../resources/runbooks");
+/** A turn served the built-in rules, and one served Forge's first mate role. */
+const BUILT_IN: RolePin = { role: false };
+const UNDER_FORGE: RolePin = { provider: "forge", role: true };
 
 type Manifest = { id: string; name: string; firstmate?: string; startsOff?: boolean };
 const manifests: Manifest[] = readdirSync(root, { withFileTypes: true })
@@ -35,15 +39,15 @@ const manifests: Manifest[] = readdirSync(root, { withFileTypes: true })
   .map((entry) => JSON.parse(readFileSync(join(root, entry.name, "runbook.json"), "utf8")));
 const withGuide = manifests.filter((manifest) => manifest.firstmate);
 
-/** The first mate's guide read; `role` is whether its running turn's prompt serves a first mate role. */
-function appState(runbooks: Runbooks, role = false) {
+/** The first mate's guide read; `pin` is the role selection its running turn's prompt was served. */
+function appState(runbooks: Runbooks, pin: RolePin = BUILT_IN) {
   const tool = createAppTools({
     dispatch: () => {
       throw new Error("A guide read asks no core request.");
     },
     actor: () => ({ kind: "firstmate", wake: "captain" }),
     runbooks,
-    firstmateRole: () => role,
+    firstmateRole: () => pin,
   }).find((candidate) => candidate.name === "app_state");
   if (!tool) throw new Error("Missing app_state");
   return async (name: string) => (await tool.run({ read: GUIDE_READ, args: { name } })).text;
@@ -183,7 +187,7 @@ describe("the guides a first mate role still reads", () => {
     const named = line
       .split("; ")
       .flatMap((clause) => (clause.split(" - ")[0] ?? "").split(/, | and /));
-    const read = appState(roleBooks(), true);
+    const read = appState(roleBooks(), UNDER_FORGE);
     const answered: string[] = [];
     for (const name of Object.keys(FIRSTMATE_GUIDES)) {
       const answer = await read(name.toUpperCase());
@@ -203,7 +207,7 @@ describe("the guides a first mate role still reads", () => {
   });
 
   it("answers the mixed follow-ups guide with its takeover and continuation steps alone", async () => {
-    const { value } = JSON.parse(await appState(roleBooks(), true)(" Follow-Ups "));
+    const { value } = JSON.parse(await appState(roleBooks(), UNDER_FORGE)(" Follow-Ups "));
     expect(value.guide).toBe("follow-ups");
     expect(value.text).toMatch(
       /^For "Take over: …", reuse an existing takeover,.*No message comes per filing\.$/,
@@ -214,7 +218,7 @@ describe("the guides a first mate role still reads", () => {
   });
 
   it("answers the mixed delivery, tradeoffs and figures guides with their mechanics alone", async () => {
-    const read = appState(roleBooks(), true);
+    const read = appState(roleBooks(), UNDER_FORGE);
     const text = async (name: string): Promise<string> => JSON.parse(await read(name)).value.text;
     const delivery = await text("delivery");
     expect(delivery).toContain("Record every wait that turn with link_tasks blocks");
@@ -232,7 +236,7 @@ describe("the guides a first mate role still reads", () => {
   });
 
   it("refuses a rules built-in's guide by its id and its name, naming the guides it still reads", async () => {
-    const read = appState(roleBooks(), true);
+    const read = appState(roleBooks(), UNDER_FORGE);
     for (const name of ["sequences", "Common workflows", "care"]) {
       const answer = await read(name);
       expect(answer).toMatch(new RegExp(`could not answer: No runbook guide "${name}" is on\\.`));
@@ -240,19 +244,33 @@ describe("the guides a first mate role still reads", () => {
     }
   });
 
-  // Intent: review round 1's pin-guidance-to-session finding: a guide read answers by the
-  // running turn's prompt, never by a switch turned since that turn began.
-  it("answers by the running turn's prompt when the switch turns during the turn", async () => {
-    const books = roleBooks();
-    const builtin = JSON.parse(await appState(books, false)("sequences")).value.text;
-    expect(builtin).toMatch(/^# Common workflows/);
-    books.set("forge", false);
-    expect(await appState(books, true)("sequences")).toMatch(
-      /could not answer: No runbook guide "sequences" is on\./,
+  // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): a role
+  // turned on or off reaches the first mate at its next idle turn, so a guide read answers by the
+  // role selection its running turn was served, the provider's own guide included.
+  it("answers by the running turn's role selection when the switch turns during the turn", async () => {
+    const playbook = "# Forge playbook\n\nStart one crewmate per part of the plan.";
+    const personal = join(scratchDir("inf-guide-role-"), "runbooks");
+    const books = new Runbooks(root, new SettingsStore(openInMemoryDatabase()), () => [], personal);
+    writeRunbook(
+      personal,
+      "forge",
+      { roles: { firstmate: "roles/main.md" }, firstmate: "playbook.md" },
+      { "roles/main.md": MAIN_SESSION, "playbook.md": playbook },
     );
     books.set("forge", true);
-    expect(JSON.parse(await appState(books, false)("sequences")).value.text).toBe(builtin);
-    expect(JSON.parse(await appState(books, false)("follow-ups")).value.text).toBe(
+    const builtin = JSON.parse(await appState(books, BUILT_IN)("sequences")).value.text;
+    expect(builtin).toMatch(/^# Common workflows/);
+    expect(await appState(books, BUILT_IN)("forge")).toMatch(
+      /could not answer: No runbook guide "forge" is on\./,
+    );
+    books.set("forge", false);
+    expect(await appState(books, UNDER_FORGE)("sequences")).toMatch(
+      /could not answer: No runbook guide "sequences" is on\./,
+    );
+    expect(JSON.parse(await appState(books, UNDER_FORGE)("forge")).value.text).toBe(playbook);
+    books.set("forge", true);
+    expect(JSON.parse(await appState(books, BUILT_IN)("sequences")).value.text).toBe(builtin);
+    expect(JSON.parse(await appState(books, BUILT_IN)("follow-ups")).value.text).toBe(
       FOLLOW_UPS_GUIDE,
     );
   });

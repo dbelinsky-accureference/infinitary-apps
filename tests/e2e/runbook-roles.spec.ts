@@ -9,7 +9,7 @@ import {
 } from "../../src/core/pi/piResources";
 import { FLEET_WORK } from "../../src/core/prompts/fleetWork";
 import { ROLE_LEAD } from "../../src/core/prompts/roleRails";
-import { failedRoleNotice } from "../../src/core/runbooks/roleProvider";
+import { failedRoleNotice } from "../../src/core/runbooks/runbookSelection";
 import { openDatabase } from "../../src/core/storage/db";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { RUNBOOK_ROLE_MAX_BYTES } from "../../src/shared/runbooks";
@@ -198,24 +198,24 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
     await page.screenshot({ path: testInfo.outputPath("crew-card-under-role.png") });
 
     // The captain's reply in the card's thread and a written-in answer both reach the crewmate
-    // serving the role, as they do under the built-in rules.
-    const taskId = (await page.evaluate(() => window.infinitary.cards.list())).find(
-      (card) => card.title === WRITE_IN_TITLE,
-    )?.taskId;
-    if (!taskId) throw new Error("The write-in card names no task.");
-    const steered = async () =>
-      (await page.evaluate((id) => window.infinitary.tasks.detail(id), taskId)).events
-        .filter((event) => event.kind === "steered")
-        .map((event) => event.text);
+    // serving the role, as they do under the built-in rules: a request of its conversation, with
+    // the role served, carries each as the captain's message.
+    const delivered = (words: string) =>
+      mock
+        .requestBodies()
+        .some(
+          (body) =>
+            isTaskRequest(body, WRITE_IN_PROMPT_MARKER) &&
+            servedInstructions(body).includes(SUBAGENT) &&
+            providerMessages(body).some(
+              (message) => message.role === "user" && message.text.includes(words),
+            ),
+        );
     const reply = cardReply(page);
     await focusOn(reply.field);
     await typeInto(reply.field, REPLY_WORDS);
     await reply.send.click();
-    await expect
-      .poll(async () => (await steered()).some((text) => text.includes(REPLY_WORDS)), {
-        timeout: 30_000,
-      })
-      .toBe(true);
+    await expect.poll(() => delivered(REPLY_WORDS), { timeout: 30_000 }).toBe(true);
     await showCard(page, WRITE_IN_TITLE);
     await questions.locator('input[name="key_app"][data-inf-write-in]').check();
     const written = questions.getByRole("textbox", {
@@ -225,11 +225,7 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
     await typeInto(written, WRITTEN_ANSWER);
     await page.getByRole("button", { name: WRITE_IN_DEFAULT_LABEL, exact: true }).click();
     await expectNoCard(page, WRITE_IN_TITLE);
-    await expect
-      .poll(async () => (await steered()).some((text) => text.includes(WRITTEN_ANSWER)), {
-        timeout: 30_000,
-      })
-      .toBe(true);
+    await expect.poll(() => delivered(WRITTEN_ANSWER), { timeout: 30_000 }).toBe(true);
     await waitForFirstmateIdle(page, 60_000);
 
     // The captain's consent on a crewmate's card reaches the crewmate serving the role.

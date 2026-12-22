@@ -3,9 +3,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { fakeClockEachTest, setup, tick } from "../../../tests/helpers/firstmateHarness";
-import { MAIN_SESSION, writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
+import { MAIN_SESSION, writeRoleRunbook, writeRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { buildFirstmateRailsPrompt, buildFirstmateSystemPrompt } from "../pi/piResources";
+import {
+  buildFirstmateRailsPrompt,
+  buildFirstmateSystemPrompt,
+  toolFingerprints,
+  toolsFingerprint,
+} from "../pi/piResources";
 import { GUIDE_READ } from "../prompts/firstmateGuides";
 import { Runbooks } from "../runbooks/runbooks";
 import { openInMemoryDatabase } from "../storage/db";
@@ -46,7 +51,7 @@ function running() {
     session.resolveNextPrompt();
     await tick();
   };
-  return { books, agent, session, specs, role, turn };
+  return { personal, books, agent, session, specs, role, turn };
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -113,33 +118,56 @@ describe('a first mate role on one running first mate (docs/runbooks.md, "Roles"
   });
 
   it("records the prompt it serves and the same tools, and answers guide reads by the running turn's prompt", async () => {
-    const { books, agent, session, specs, role, turn } = running();
+    const { personal, books, agent, session, specs, role, turn } = running();
+    const playbook = "# Forge playbook\n\nStart one crewmate per part of the plan.";
+    writeRunbook(
+      personal,
+      "forge",
+      { roles: { firstmate: "roles/main.md" }, firstmate: "playbook.md" },
+      { "roles/main.md": MAIN_SESSION, "playbook.md": playbook },
+    );
     const stamp = () => {
       const shape = specs.at(-1)?.shape;
       return shape?.turns === "rolling" ? shape.record?.stamp : undefined;
     };
-    /** The first mate's own read of the Common workflows guide, on the seat now open. */
-    const workflows = async () => {
+    /** The tools the seat now open binds, as its stamp should record them. */
+    const bound = () => {
+      const tools = specs.at(-1)?.tools ?? [];
+      return { toolsSha: toolsFingerprint(tools), tools: toolFingerprints(tools) };
+    };
+    /** The first mate's own read of a guide, on the seat now open. */
+    const guide = async (name: string) => {
       const state = specs.at(-1)?.tools.find((tool) => tool.name === "app_state");
       if (!state) throw new Error("Missing app_state");
-      return (await state.run({ read: GUIDE_READ, args: { name: "sequences" } })).text;
+      return (await state.run({ read: GUIDE_READ, args: { name } })).text;
     };
+    const workflows = () => guide("sequences");
     const refused = /could not answer: No runbook guide "sequences" is on\./;
+    const own = async () => {
+      const text = await guide("forge");
+      return text.includes("could not answer") ? text : JSON.parse(text).value.text;
+    };
+    const ownRefused = /could not answer: No runbook guide "forge" is on\./;
 
     await turn("first");
     const builtin = stamp();
     expect(builtin?.promptSha).toBe(sha256(buildFirstmateSystemPrompt("pi")));
+    expect(specs.at(-1)?.tools.length).toBeGreaterThan(0);
+    expect(builtin).toMatchObject(bound());
     expect(await workflows()).toMatch(/"text":"# Common workflows/);
 
     // Switched on between turns: the seat still runs the built-in prompt until the next turn.
     books.set("forge", true);
     expect(await workflows()).toMatch(/"text":"# Common workflows/);
+    expect(await own()).toMatch(ownRefused);
     await turn("second");
     const rails = stamp();
     expect(rails?.promptSha).toBe(sha256(buildFirstmateRailsPrompt("pi")));
+    expect(rails).toMatchObject(bound());
     expect(rails?.toolsSha).toBe(builtin?.toolsSha);
     expect(rails?.tools).toEqual(builtin?.tools);
     expect(await workflows()).toMatch(refused);
+    expect(await own()).toBe(playbook);
     const servedRole = session.served.at(-1);
     expect(servedRole?.sha).toBe(sha256(servedRole?.text ?? ""));
 
@@ -156,11 +184,13 @@ describe('a first mate role on one running first mate (docs/runbooks.md, "Roles"
     await agent.converse("fourth");
     books.set("forge", false);
     expect(await workflows()).toMatch(refused);
+    expect(await own()).toBe(playbook);
     session.emitTurnEnd("Noted.");
     session.resolveNextPrompt();
     await tick();
     await turn("fifth");
     expect(stamp()).toEqual(builtin);
     expect(await workflows()).toMatch(/"text":"# Common workflows/);
+    expect(await own()).toMatch(ownRefused);
   });
 });

@@ -35,6 +35,7 @@ import {
   createSupervisionLogTool,
 } from "../pi/supervisionTools";
 import { createTaskTools } from "../pi/taskTools";
+import type { RolePin } from "../runbooks/runbookSelection";
 import { secretAskCardId } from "../secrets/askCard";
 import { pageToolAnswers } from "../session/answerPages";
 import { type BoundTool, bindTool } from "../session/tools";
@@ -99,8 +100,8 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
   sessionFile(): string | null;
-  /** Whether the bound session's prompt serves a runbook's first mate role (`FirstmateSeat.servesRole`). */
-  servesRole(): boolean;
+  /** The role selection the running turn's prompt was served (`FirstmateSeat.rolePin`). */
+  rolePin(): RolePin;
 };
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
@@ -866,7 +867,7 @@ export function buildFirstmateTools(host: FirstmateToolHost, answerWhole?: numbe
       ...(host.options.platform ? { platform: host.options.platform } : {}),
       ...(host.options.installedKeys ? { installedKeys: host.options.installedKeys } : {}),
       ...(host.options.runbooks ? { runbooks: host.options.runbooks } : {}),
-      firstmateRole: () => host.servesRole(),
+      firstmateRole: () => host.rolePin(),
       dispatch: (channel, args, actor) => {
         const appDispatch = host.appDispatch();
         if (!appDispatch) throw new Error("App actions are not connected.");

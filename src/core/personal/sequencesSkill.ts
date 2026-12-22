@@ -233,6 +233,8 @@ export type ServedSequences = {
    * the rails prefix (`buildFirstmateRailsPrompt`); absent, the built-in one.
    */
   prefix?: "rails";
+  /** The role provider's runbook id while its runbook is on (`FirstmateServed.provider`). */
+  provider?: string;
 };
 
 export function sequencesSha(text: string): string {
