@@ -5,7 +5,6 @@ import { capWithOverflow } from "../overflow";
 import { promptOrderArgs } from "../placed/placedSession";
 import { SESSION_COMPACTION, summaryCompaction } from "../session/compaction";
 import type { SessionCompaction } from "../session/session";
-import { INBOX_ATTEMPT_MAX } from "../storage/inboxStore";
 import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
 import type { TaskRuntime } from "./crewRuntime";
@@ -143,9 +142,7 @@ export function candidateFrameBytes(
     (bare ? 0 : (core.options.machines?.frameRoom?.(core.facts.machineOf(taskId), channel) ?? 0));
   if (bare || steersNow(core, taskId)) return frame("inf:session:steer", lines, [id], undefined);
   const task = core.tasks.get(taskId);
-  const leading = core.options.inbox
-    .pendingOfKind(taskId, "conversation-restart", core.now(), { maxAttempts: INBOX_ATTEMPT_MAX })
-    .filter((other) => other.id !== id);
+  const leading = core.sessions.dueRestarts(taskId).filter((other) => other.id !== id);
   const report = core.options.tasks.turns.keptReport(taskId);
   const lane = core.facts.inBacklog(taskId) ? `${BACKLOG_STEER_LINE}\n\n${lines}` : lines;
   const ids = [...leading.map((other) => other.id), id];

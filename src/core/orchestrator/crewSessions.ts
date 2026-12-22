@@ -666,16 +666,23 @@ export class CrewSessions {
   }
 
   /**
+   * The renewed conversations' reasons due on the lane, however many rows wait ahead of them: what
+   * the next turn claims (`claimConversationRestart`) and what weighing its order counts
+   * (`candidateFrameBytes`).
+   */
+  dueRestarts(taskId: string): InboxRow[] {
+    return this.core.options.inbox.pendingOfKind(taskId, "conversation-restart", this.core.now(), {
+      maxAttempts: INBOX_ATTEMPT_MAX,
+    });
+  }
+
+  /**
    * A renewed conversation's reason still waiting on the lane, claimed for
    * the turn about to start so it rides that turn and a clean end acks it.
    */
   claimConversationRestart(taskId: string, already: readonly number[]): InboxRow[] {
     const claimed = new Set(already);
-    const leading = this.core.options.inbox
-      .pendingOfKind(taskId, "conversation-restart", this.core.now(), {
-        maxAttempts: INBOX_ATTEMPT_MAX,
-      })
-      .filter((row) => !claimed.has(row.id));
+    const leading = this.dueRestarts(taskId).filter((row) => !claimed.has(row.id));
     if (leading.length === 0) return [];
     this.core.options.inbox.markDelivered(leading.map((row) => row.id));
     return leading;
