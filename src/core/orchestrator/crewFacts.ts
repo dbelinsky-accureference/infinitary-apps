@@ -410,10 +410,10 @@ export class CrewFacts {
     // A context, refusal or handoff restart that waited for a model, with no
     // crewmate here, is the turn of its own that opens its new conversation,
     // its brief and guidance served (`CrewSessions.waitingRestart`).
-    // One whose new conversation is the idle crewmate's, and whose turn there
-    // failed at its provider, is that conversation's next turn of its own:
-    // nothing else would send it again. Until a turn carries it, it waits for
-    // the message it leads.
+    // One whose new conversation is the idle crewmate's, and that a turn there
+    // released after a provider failure (`releaseAfterProviderFailure`), is
+    // that conversation's retry: nothing else would send it again. One a quit
+    // or a move put back still rides the message it leads.
     const sessionFile = task ? undefined : this.core.options.tasks.get(taskId)?.sessionFile;
     const opened = task && !running ? this.core.sessions.conversationOf(task) : undefined;
     const waited = (row: InboxRow) =>
