@@ -28,6 +28,7 @@ import {
 } from "../../../tests/helpers/crewHarnessGit";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { seedTask } from "../tasks/seedTask";
 import { ASSESSMENT_BOUND_MS } from "./mergeAuthorization";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -46,8 +47,8 @@ const SETTLES =
 const REPAIRED = "4e2b9c1d7a6f5e3b2c1d0e9f8a7b6c5d4e3f2a1b";
 
 /** A Careful task whose crewmate repaired the approved version and declared the impact unknown. */
-async function undecided() {
-  const h = await kept();
+async function undecided(where: Parameters<typeof kept>[0] = {}) {
+  const h = await kept(where);
   editPolicies(h, { rigor: "reviewed" });
   vi.mocked(h.workspace.branchHead).mockResolvedValue(REPAIRED);
   await repairTurn(h, async () => {
@@ -172,6 +173,60 @@ describe("a Careful repair declared unknown, settled by its review (INF-8988 par
     expect(h.authorization()?.undecided?.assessment?.taskId).not.toBe(reviewId);
     expect(h.authorization()?.undecided?.assessment?.review).toBeUndefined();
     expect(h.forge.merges).toEqual([]);
+    await h.supervisor.disposeAll();
+  });
+
+  it("leaves the repair to its review through a wait for a review seat past the bound, which runs from the review's start", async () => {
+    const h = await undecided({
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+      routedModel: { provider: "fm-mock", id: "mock-1" },
+    });
+    seedTask(h.tasks, {
+      id: "other-review",
+      title: "Review: another change",
+      status: "running",
+      shape: { kind: "review", kind_source: "host:review" },
+    });
+    const { taskId: reviewId } = await h.supervisor.intake.commission({
+      title: "Review",
+      intent: intentOf("Ship the meter fix"),
+      shape: { review_of: h.taskId },
+    });
+    await vi.waitFor(() =>
+      expect(h.tasks.get(reviewId)).toMatchObject({
+        status: "open",
+        shape: { placement_wait: { said: { m: "placeReviewLimitWaitHere" } } },
+      }),
+    );
+    vi.setSystemTime(Date.now() + ASSESSMENT_BOUND_MS + 1);
+    await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+    await tick();
+    const claimed = { taskId: reviewId, review: true };
+    expect(h.authorization()?.undecided?.assessment).toMatchObject(claimed);
+
+    // The kept merge reads the repair again while the freed review routes, its wait already over.
+    const { router } = h;
+    if (!router) throw new Error("the fixture routes its reviews");
+    const { prepare } = router;
+    let whileRouting: unknown;
+    vi.spyOn(router, "prepare").mockImplementationOnce(async (...args) => {
+      await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+      whileRouting = h.authorization()?.undecided?.assessment;
+      return prepare(...args);
+    });
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await vi.waitFor(() => expect(h.reviewer.promptCalls).toHaveLength(1));
+    expect(whileRouting).toMatchObject(claimed);
+    expect(h.reviewer.promptCalls[0]).toContain(SETTLES);
+    await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+    await tick();
+    expect(h.authorization()?.undecided?.assessment).toMatchObject(claimed);
+    expect(assessments(h)).toEqual([]);
+
+    vi.setSystemTime(Date.now() + ASSESSMENT_BOUND_MS + 1);
+    await h.supervisor.settling.kept.runMergeAuthorization(h.taskId);
+    await vi.waitFor(() => expect(assessments(h)).toHaveLength(1));
     await h.supervisor.disposeAll();
   });
 

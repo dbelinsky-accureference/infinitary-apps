@@ -6520,6 +6520,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "project-batch-control": true,
     "cost-limit": true,
     "summary-point": true,
+    "crew-limit": true,
     "crew-actions": [
       "consent",
       "Crew actions is the captain's choice of how much the crew does without a yes"
@@ -34315,6 +34316,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Critique: not run, because it stopped before it reported.‬`;
     }
     return `Critique: not run, because it stopped before it reported.`;
+  }
+  function cardPlanCritiqueWaiting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانتقاد: ينتظر دوره ليبدأ.`;
+      case "de":
+        return `Kritik: wartet auf ihren Start.`;
+      case "es":
+        return `Crítica: esperando su turno para empezar.`;
+      case "fr":
+        return `Critique : en attente de son tour pour démarrer.`;
+      case "ja":
+        return `批評：開始の順番を待っています。`;
+      case "ko":
+        return `비평: 시작 차례를 기다리는 중.`;
+      case "pt-BR":
+        return `Crítica: aguardando a vez de começar.`;
+      case "ru":
+        return `Критика: ждёт своей очереди.`;
+      case "vi":
+        return `Phản biện: đang chờ đến lượt bắt đầu.`;
+      case "zh-Hans":
+        return `评审：正在排队等待开始。`;
+      case "zh-Hant":
+        return `評審：正在排隊等待開始。`;
+      case "en-XA":
+        return `[Çŕîţîǫûé: ŵáîţîñĝ îñ ļîñé ţö šţáŕţ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Critique: waiting in line to start.‬`;
+    }
+    return `Critique: waiting in line to start.`;
   }
   function cardQuickAnswer() {
     switch (currentLanguage()) {
@@ -89687,6 +89719,71 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `as ${user}`;
   }
+  function placeCrewLimitWait(input2) {
+    const computer = input2.computer;
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار أن ينتهي أحد أفراد الطاقم: يشغّل ${computer} بالفعل أقصى عدد من أفراد الطاقم يسمح به حدّه (${count}). تبدأ من تلقاء نفسها عندما ينتهي أحدهم.`;
+      case "de":
+        return `Wartet, bis ein Crewmitglied fertig ist: ${computer} führt schon so viele Crewmitglieder aus, wie sein Limit erlaubt (${count}). Es startet von selbst, sobald eines fertig ist.`;
+      case "es":
+        return `Esperando a que termine un tripulante: ${computer} ya ejecuta tantos tripulantes como permite su límite (${count}). Empieza sola cuando termine uno.`;
+      case "fr":
+        return `En attente qu’un équipier termine : ${computer} fait déjà tourner autant d’équipiers que sa limite le permet (${count}). Elle démarre d’elle-même dès qu’un équipier termine.`;
+      case "ja":
+        return `乗組員の作業が終わるのを待っています: ${computer} はすでに上限いっぱいの乗組員 (${count}) を動かしています。どれかが終わると自動で始まります。`;
+      case "ko":
+        return `선원의 작업이 끝나기를 기다리는 중: ${computer}에서 이미 한도만큼 선원(${count})이 일하고 있어요. 하나가 끝나면 저절로 시작해요.`;
+      case "pt-BR":
+        return `Aguardando um tripulante terminar: ${computer} já executa tantos tripulantes quanto seu limite permite (${count}). Ela começa sozinha assim que um terminar.`;
+      case "ru":
+        return `Ожидание, пока член экипажа закончит: на компьютере ${computer} уже работает столько членов экипажа, сколько позволяет лимит (${count}). Задача начнётся сама, как только один из них закончит.`;
+      case "vi":
+        return `Đang chờ một thủy thủ làm xong: ${computer} đã chạy số thủy thủ tối đa mà giới hạn cho phép (${count}). Nó tự bắt đầu khi một thủy thủ làm xong.`;
+      case "zh-Hans":
+        return `正在等一位船员完成：${computer} 运行的船员已达上限（${count}）。有一位完成后会自动开始。`;
+      case "zh-Hant":
+        return `正在等一位船員完成：${computer} 執行的船員已達上限（${count}）。有一位完成後會自動開始。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á çŕéŵɱáţé ţö ƒîñîšĥ: ${computer} áļŕéáðý ŕûñš áš ɱáñý çŕéŵɱáţéš áš îţš ļîɱîţ áļļöŵš (${count}). Îţ šţáŕţš ƀý îţšéļƒ öñçé öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a crewmate to finish: ‬${computer}‮ already runs as many crewmates as its limit allows (‬${count}‮). It starts by itself once one finishes.‬`;
+    }
+    return `Waiting for a crewmate to finish: ${computer} already runs as many crewmates as its limit allows (${count}). It starts by itself once one finishes.`;
+  }
+  function placeCrewLimitWaitHere(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار أن ينتهي أحد أفراد الطاقم: يشغّل هذا الحاسوب بالفعل أقصى عدد من أفراد الطاقم يسمح به حدّه (${count}). تبدأ من تلقاء نفسها عندما ينتهي أحدهم.`;
+      case "de":
+        return `Wartet, bis ein Crewmitglied fertig ist: Dieser Computer führt schon so viele Crewmitglieder aus, wie sein Limit erlaubt (${count}). Es startet von selbst, sobald eines fertig ist.`;
+      case "es":
+        return `Esperando a que termine un tripulante: esta computadora ya ejecuta tantos tripulantes como permite su límite (${count}). Empieza sola cuando termine uno.`;
+      case "fr":
+        return `En attente qu’un équipier termine : cet ordinateur fait déjà tourner autant d’équipiers que sa limite le permet (${count}). Elle démarre d’elle-même dès qu’un équipier termine.`;
+      case "ja":
+        return `乗組員の作業が終わるのを待っています: このコンピューターはすでに上限いっぱいの乗組員 (${count}) を動かしています。どれかが終わると自動で始まります。`;
+      case "ko":
+        return `선원의 작업이 끝나기를 기다리는 중: 이 컴퓨터에서 이미 한도만큼 선원(${count})이 일하고 있어요. 하나가 끝나면 저절로 시작해요.`;
+      case "pt-BR":
+        return `Aguardando um tripulante terminar: este computador já executa tantos tripulantes quanto seu limite permite (${count}). Ela começa sozinha assim que um terminar.`;
+      case "ru":
+        return `Ожидание, пока член экипажа закончит: на этом компьютере уже работает столько членов экипажа, сколько позволяет лимит (${count}). Задача начнётся сама, как только один из них закончит.`;
+      case "vi":
+        return `Đang chờ một thủy thủ làm xong: máy tính này đã chạy số thủy thủ tối đa mà giới hạn cho phép (${count}). Nó tự bắt đầu khi một thủy thủ làm xong.`;
+      case "zh-Hans":
+        return `正在等一位船员完成：这台电脑运行的船员已达上限（${count}）。有一位完成后会自动开始。`;
+      case "zh-Hant":
+        return `正在等一位船員完成：這台電腦執行的船員已達上限（${count}）。有一位完成後會自動開始。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á çŕéŵɱáţé ţö ƒîñîšĥ: ţĥîš çöɱþûţéŕ áļŕéáðý ŕûñš áš ɱáñý çŕéŵɱáţéš áš îţš ļîɱîţ áļļöŵš (${count}). Îţ šţáŕţš ƀý îţšéļƒ öñçé öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a crewmate to finish: this computer already runs as many crewmates as its limit allows (‬${count}‮). It starts by itself once one finishes.‬`;
+    }
+    return `Waiting for a crewmate to finish: this computer already runs as many crewmates as its limit allows (${count}). It starts by itself once one finishes.`;
+  }
   function placeHere() {
     switch (currentLanguage()) {
       case "ar":
@@ -89843,6 +89940,104 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Waiting: ‬${model}‮, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.‬`;
     }
     return `Waiting: ${model}, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.`;
+  }
+  function placeProjectCrewLimitWait(input2) {
+    const count = input2.count;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار أن ينتهي أحد أفراد الطاقم: يعمل في ${project} بالفعل أقصى عدد من أفراد الطاقم يسمح به حدّه (${count}). تبدأ من تلقاء نفسها عندما ينتهي أحدهم.`;
+      case "de":
+        return `Wartet, bis ein Crewmitglied fertig ist: In ${project} arbeiten schon so viele Crewmitglieder, wie sein Limit erlaubt (${count}). Es startet von selbst, sobald eines fertig ist.`;
+      case "es":
+        return `Esperando a que termine un tripulante: ${project} ya tiene tantos tripulantes trabajando como permite su límite (${count}). Empieza sola cuando termine uno.`;
+      case "fr":
+        return `En attente qu’un équipier termine : ${project} a déjà autant d’équipiers au travail que sa limite le permet (${count}). Elle démarre d’elle-même dès qu’un équipier termine.`;
+      case "ja":
+        return `乗組員の作業が終わるのを待っています: ${project} ではすでに上限いっぱいの乗組員 (${count}) が作業しています。どれかが終わると自動で始まります。`;
+      case "ko":
+        return `선원의 작업이 끝나기를 기다리는 중: ${project}에서 이미 한도만큼 선원(${count})이 일하고 있어요. 하나가 끝나면 저절로 시작해요.`;
+      case "pt-BR":
+        return `Aguardando um tripulante terminar: ${project} já tem tantos tripulantes trabalhando quanto seu limite permite (${count}). Ela começa sozinha assim que um terminar.`;
+      case "ru":
+        return `Ожидание, пока член экипажа закончит: в проекте ${project} уже работает столько членов экипажа, сколько позволяет лимит (${count}). Задача начнётся сама, как только один из них закончит.`;
+      case "vi":
+        return `Đang chờ một thủy thủ làm xong: ${project} đã có số thủy thủ đang làm tối đa mà giới hạn cho phép (${count}). Nó tự bắt đầu khi một thủy thủ làm xong.`;
+      case "zh-Hans":
+        return `正在等一位船员完成：${project} 正在工作的船员已达上限（${count}）。有一位完成后会自动开始。`;
+      case "zh-Hant":
+        return `正在等一位船員完成：${project} 正在工作的船員已達上限（${count}）。有一位完成後會自動開始。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á çŕéŵɱáţé ţö ƒîñîšĥ: ${project} áļŕéáðý ĥáš áš ɱáñý çŕéŵɱáţéš ŕûññîñĝ áš îţš ļîɱîţ áļļöŵš (${count}). Îţ šţáŕţš ƀý îţšéļƒ öñçé öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a crewmate to finish: ‬${project}‮ already has as many crewmates running as its limit allows (‬${count}‮). It starts by itself once one finishes.‬`;
+    }
+    return `Waiting for a crewmate to finish: ${project} already has as many crewmates running as its limit allows (${count}). It starts by itself once one finishes.`;
+  }
+  function placeReviewLimitWait(input2) {
+    const computer = input2.computer;
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار أن تنتهي مراجعة: يشغّل ${computer} بالفعل أقصى عدد من المراجعات يسمح به حدّه (${count}). تبدأ من تلقاء نفسها عندما تنتهي إحداها.`;
+      case "de":
+        return `Wartet, bis ein Review fertig ist: ${computer} führt schon so viele Reviews aus, wie sein Limit erlaubt (${count}). Es startet von selbst, sobald eines fertig ist.`;
+      case "es":
+        return `Esperando a que termine una revisión: ${computer} ya ejecuta tantas revisiones como permite su límite (${count}). Empieza sola cuando termine una.`;
+      case "fr":
+        return `En attente qu’une revue se termine : ${computer} fait déjà tourner autant de revues que sa limite le permet (${count}). Elle démarre d’elle-même dès qu’une revue se termine.`;
+      case "ja":
+        return `レビューが終わるのを待っています: ${computer} はすでに上限いっぱいのレビュー (${count}) を動かしています。どれかが終わると自動で始まります。`;
+      case "ko":
+        return `검토가 끝나기를 기다리는 중: ${computer}에서 이미 한도만큼 검토(${count})가 진행 중이에요. 하나가 끝나면 저절로 시작해요.`;
+      case "pt-BR":
+        return `Aguardando uma revisão terminar: ${computer} já executa tantas revisões quanto seu limite permite (${count}). Ela começa sozinha assim que uma terminar.`;
+      case "ru":
+        return `Ожидание, пока закончится ревью: на компьютере ${computer} уже идёт столько ревью, сколько позволяет лимит (${count}). Задача начнётся сама, как только одно из них закончится.`;
+      case "vi":
+        return `Đang chờ một lượt rà soát xong: ${computer} đã chạy số lượt rà soát tối đa mà giới hạn cho phép (${count}). Nó tự bắt đầu khi một lượt xong.`;
+      case "zh-Hans":
+        return `正在等一个审查完成：${computer} 运行的审查已达上限（${count}）。有一个完成后会自动开始。`;
+      case "zh-Hant":
+        return `正在等一個審查完成：${computer} 執行的審查已達上限（${count}）。有一個完成後會自動開始。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á ŕéṽîéŵ ţö ƒîñîšĥ: ${computer} áļŕéáðý ŕûñš áš ɱáñý ŕéṽîéŵš áš îţš ļîɱîţ áļļöŵš (${count}). Îţ šţáŕţš ƀý îţšéļƒ öñçé öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a review to finish: ‬${computer}‮ already runs as many reviews as its limit allows (‬${count}‮). It starts by itself once one finishes.‬`;
+    }
+    return `Waiting for a review to finish: ${computer} already runs as many reviews as its limit allows (${count}). It starts by itself once one finishes.`;
+  }
+  function placeReviewLimitWaitHere(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار أن تنتهي مراجعة: يشغّل هذا الحاسوب بالفعل أقصى عدد من المراجعات يسمح به حدّه (${count}). تبدأ من تلقاء نفسها عندما تنتهي إحداها.`;
+      case "de":
+        return `Wartet, bis ein Review fertig ist: Dieser Computer führt schon so viele Reviews aus, wie sein Limit erlaubt (${count}). Es startet von selbst, sobald eines fertig ist.`;
+      case "es":
+        return `Esperando a que termine una revisión: esta computadora ya ejecuta tantas revisiones como permite su límite (${count}). Empieza sola cuando termine una.`;
+      case "fr":
+        return `En attente qu’une revue se termine : cet ordinateur fait déjà tourner autant de revues que sa limite le permet (${count}). Elle démarre d’elle-même dès qu’une revue se termine.`;
+      case "ja":
+        return `レビューが終わるのを待っています: このコンピューターはすでに上限いっぱいのレビュー (${count}) を動かしています。どれかが終わると自動で始まります。`;
+      case "ko":
+        return `검토가 끝나기를 기다리는 중: 이 컴퓨터에서 이미 한도만큼 검토(${count})가 진행 중이에요. 하나가 끝나면 저절로 시작해요.`;
+      case "pt-BR":
+        return `Aguardando uma revisão terminar: este computador já executa tantas revisões quanto seu limite permite (${count}). Ela começa sozinha assim que uma terminar.`;
+      case "ru":
+        return `Ожидание, пока закончится ревью: на этом компьютере уже идёт столько ревью, сколько позволяет лимит (${count}). Задача начнётся сама, как только одно из них закончится.`;
+      case "vi":
+        return `Đang chờ một lượt rà soát xong: máy tính này đã chạy số lượt rà soát tối đa mà giới hạn cho phép (${count}). Nó tự bắt đầu khi một lượt xong.`;
+      case "zh-Hans":
+        return `正在等一个审查完成：这台电脑运行的审查已达上限（${count}）。有一个完成后会自动开始。`;
+      case "zh-Hant":
+        return `正在等一個審查完成：這台電腦執行的審查已達上限（${count}）。有一個完成後會自動開始。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á ŕéṽîéŵ ţö ƒîñîšĥ: ţĥîš çöɱþûţéŕ áļŕéáðý ŕûñš áš ɱáñý ŕéṽîéŵš áš îţš ļîɱîţ áļļöŵš (${count}). Îţ šţáŕţš ƀý îţšéļƒ öñçé öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a review to finish: this computer already runs as many reviews as its limit allows (‬${count}‮). It starts by itself once one finishes.‬`;
+    }
+    return `Waiting for a review to finish: this computer already runs as many reviews as its limit allows (${count}). It starts by itself once one finishes.`;
   }
   function placeRunningAs(input2) {
     const user = input2.user;
@@ -122218,6 +122413,224 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your crew runs under ${mode}, the nearest mode your organization allows.`;
   }
+  function settingsCrewLimitAutomatic(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تلقائي (${count})`;
+      case "de":
+        return `Automatisch (${count})`;
+      case "es":
+        return `Automático (${count})`;
+      case "fr":
+        return `Automatique (${count})`;
+      case "ja":
+        return `自動（${count}）`;
+      case "ko":
+        return `자동(${count})`;
+      case "pt-BR":
+        return `Automático (${count})`;
+      case "ru":
+        return `Автоматически (${count})`;
+      case "vi":
+        return `Tự động (${count})`;
+      case "zh-Hans":
+        return `自动（${count}）`;
+      case "zh-Hant":
+        return `自動（${count}）`;
+      case "en-XA":
+        return `[Åûţöɱáţîç (${count}) ~~~~]`;
+      case "ar-XB":
+        return `‮Automatic (‬${count}‮)‬`;
+    }
+    return `Automatic (${count})`;
+  }
+  function settingsCrewLimitBuilders() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أفراد الطاقم`;
+      case "de":
+        return `Crewmitglieder`;
+      case "es":
+        return `Tripulantes`;
+      case "fr":
+        return `Équipiers`;
+      case "ja":
+        return `乗組員`;
+      case "ko":
+        return `선원`;
+      case "pt-BR":
+        return `Tripulantes`;
+      case "ru":
+        return `Члены экипажа`;
+      case "vi":
+        return `Thủy thủ`;
+      case "zh-Hans":
+        return `船员`;
+      case "zh-Hant":
+        return `船員`;
+      case "en-XA":
+        return `[Çŕéŵɱáţéš ~~~]`;
+      case "ar-XB":
+        return `‮Crewmates‬`;
+    }
+    return `Crewmates`;
+  }
+  function settingsCrewLimitDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أقصى عدد من أفراد الطاقم، وأقصى عدد من المراجعات إلى جانبهم، يشغّله كل حاسوب في وقت واحد. يعتمد التلقائي على ذاكرة كل حاسوب، والعدد الظاهر يخص حاسوب نائب القبطان. ينتظر الجديد دوره حتى ينتهي أحدهم.`;
+      case "de":
+        return `Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Automatisch richtet sich nach dem Speicher jedes Computers; die angezeigte Zahl gilt für den Computer deines ersten Offiziers. Ein neues wartet in der Reihe, bis eines fertig ist.`;
+      case "es":
+        return `Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Automático se guía por la memoria de cada computadora; el número que se muestra es el de la computadora de tu primer oficial. Uno nuevo espera en la cola hasta que termine otro.`;
+      case "fr":
+        return `Le nombre maximal d’équipiers, et de revues à côté, que chaque ordinateur fait tourner en même temps. Automatique suit la mémoire de chaque ordinateur ; le nombre affiché est celui de l’ordinateur de votre second. Un nouveau attend son tour jusqu’à ce qu’un autre termine.`;
+      case "ja":
+        return `各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。自動は各コンピューターのメモリに合わせます。表示される数は一等航海士のコンピューターのものです。新しいものは、どれかが終わるまで順番を待ちます。`;
+      case "ko":
+        return `각 컴퓨터가 한 번에 돌리는 선원의 최대 수와, 그와 별도로 검토의 최대 수예요. 자동은 각 컴퓨터의 메모리에 맞춰요. 표시된 수는 일등항해사 컴퓨터의 값이에요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.`;
+      case "pt-BR":
+        return `Quantos tripulantes, e quantas revisões além deles, cada computador executa no máximo ao mesmo tempo. Automático segue a memória de cada computador; o número mostrado é o do computador do seu imediato. Um novo espera na fila até outro terminar.`;
+      case "ru":
+        return `Сколько членов экипажа и сколько ревью сверх них каждый компьютер запускает одновременно. Автоматический лимит зависит от памяти каждого компьютера; показано число для компьютера вашего старпома. Новый ждёт в очереди, пока кто-то не закончит.`;
+      case "vi":
+        return `Số thủy thủ tối đa, và số lượt rà soát tối đa bên cạnh đó, mà mỗi máy tính chạy cùng lúc. Tự động dựa theo bộ nhớ của từng máy tính; con số hiển thị là của máy tính thuyền phó của bạn. Việc mới xếp hàng chờ đến khi một việc xong.`;
+      case "zh-Hans":
+        return `每台电脑同时运行的船员上限，以及另算的审查上限。自动会按每台电脑的内存来定，显示的数字是大副所在电脑的。新的会排队等候，直到有一个完成。`;
+      case "zh-Hant":
+        return `每台電腦同時執行的船員上限，以及另外計算的審查上限。自動會依每台電腦的記憶體而定，顯示的數字是大副所在電腦的。新的會排隊等候，直到有一個完成。`;
+      case "en-XA":
+        return `[Ţĥé ɱöšţ çŕéŵɱáţéš, áñð ţĥé ɱöšţ ŕéṽîéŵš ƀéšîðé ţĥéɱ, ţĥáţ éáçĥ çöɱþûţéŕ ŕûñš áţ öñçé. Åûţöɱáţîç ĝöéš ƀý éáçĥ çöɱþûţéŕ'š ɱéɱöŕý; ţĥé ñûɱƀéŕ šĥöŵñ îš ƒöŕ ýöûŕ ƒîŕšţ ɱáţé'š çöɱþûţéŕ. Å ñéŵ öñé ŵáîţš îñ ļîñé ûñţîļ öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer's memory; the number shown is for your first mate's computer. A new one waits in line until one finishes.‬`;
+    }
+    return `The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer's memory; the number shown is for your first mate's computer. A new one waits in line until one finishes.`;
+  }
+  function settingsCrewLimitNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بلا حد`;
+      case "de":
+        return `Kein Limit`;
+      case "es":
+        return `Sin límite`;
+      case "fr":
+        return `Sans limite`;
+      case "ja":
+        return `上限なし`;
+      case "ko":
+        return `제한 없음`;
+      case "pt-BR":
+        return `Sem limite`;
+      case "ru":
+        return `Без лимита`;
+      case "vi":
+        return `Không giới hạn`;
+      case "zh-Hans":
+        return `不限`;
+      case "zh-Hant":
+        return `不限`;
+      case "en-XA":
+        return `[Ñö ļîɱîţ ~~~]`;
+      case "ar-XB":
+        return `‮No limit‬`;
+    }
+    return `No limit`;
+  }
+  function settingsCrewLimitReviews() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المراجعات`;
+      case "de":
+        return `Reviews`;
+      case "es":
+        return `Revisiones`;
+      case "fr":
+        return `Revues`;
+      case "ja":
+        return `レビュー`;
+      case "ko":
+        return `검토`;
+      case "pt-BR":
+        return `Revisões`;
+      case "ru":
+        return `Ревью`;
+      case "vi":
+        return `Rà soát`;
+      case "zh-Hans":
+        return `审查`;
+      case "zh-Hant":
+        return `審查`;
+      case "en-XA":
+        return `[Ŕéṽîéŵš ~~~]`;
+      case "ar-XB":
+        return `‮Reviews‬`;
+    }
+    return `Reviews`;
+  }
+  function settingsCrewLimitSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حفظ حد أفراد الطاقم العاملين. حاول مرة أخرى.`;
+      case "de":
+        return `Das Limit für arbeitende Crewmitglieder konnte nicht gespeichert werden. Versuche es noch einmal.`;
+      case "es":
+        return `No se pudo guardar el límite de tripulantes trabajando. Inténtalo de nuevo.`;
+      case "fr":
+        return `La limite d’équipiers au travail n’a pas pu être enregistrée. Réessayez.`;
+      case "ja":
+        return `作業する乗組員の上限を保存できませんでした。もう一度お試しください。`;
+      case "ko":
+        return `일하는 선원 한도를 저장하지 못했어요. 다시 시도하세요.`;
+      case "pt-BR":
+        return `Não foi possível salvar o limite de tripulantes trabalhando. Tente de novo.`;
+      case "ru":
+        return `Не удалось сохранить лимит работающих членов экипажа. Попробуйте ещё раз.`;
+      case "vi":
+        return `Không lưu được giới hạn thủy thủ đang làm. Hãy thử lại.`;
+      case "zh-Hans":
+        return `无法保存同时工作的船员上限。请重试。`;
+      case "zh-Hant":
+        return `無法儲存同時工作的船員上限。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé ļîɱîţ öñ ŕûññîñĝ çŕéŵɱáţéš çöûļð ñöţ ƀé šáṽéð. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The limit on running crewmates could not be saved. Try again.‬`;
+    }
+    return `The limit on running crewmates could not be saved. Try again.`;
+  }
+  function settingsCrewLimitTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أفراد الطاقم العاملون في وقت واحد`;
+      case "de":
+        return `Gleichzeitig arbeitende Crewmitglieder`;
+      case "es":
+        return `Tripulantes trabajando a la vez`;
+      case "fr":
+        return `Équipiers au travail en même temps`;
+      case "ja":
+        return `同時に作業する乗組員`;
+      case "ko":
+        return `동시에 일하는 선원`;
+      case "pt-BR":
+        return `Tripulantes trabalhando ao mesmo tempo`;
+      case "ru":
+        return `Членов экипажа одновременно`;
+      case "vi":
+        return `Thủy thủ làm cùng lúc`;
+      case "zh-Hans":
+        return `同时工作的船员`;
+      case "zh-Hant":
+        return `同時工作的船員`;
+      case "en-XA":
+        return `[Çŕéŵɱáţéš ŕûññîñĝ áţ öñçé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmates running at once‬`;
+    }
+    return `Crewmates running at once`;
+  }
   function settingsDecisionUseActionReviewName() {
     switch (currentLanguage()) {
       case "ar":
@@ -152060,6 +152473,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `spending, budget, money, cost, dollars`;
   }
+  function settingsPlaceWordsCrewLimit() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوازٍ, متزامن, في وقت واحد, حد, عاملون, مراجعات`;
+      case "de":
+        return `parallel, gleichzeitig, Limit, Arbeiter, Reviews`;
+      case "es":
+        return `paralelo, simultáneo, a la vez, límite, trabajadores, revisiones`;
+      case "fr":
+        return `parallèle, simultané, en même temps, limite, travailleurs, revues`;
+      case "ja":
+        return `並列, 同時, 上限, ワーカー, レビュー`;
+      case "ko":
+        return `병렬, 동시, 한도, 작업자, 검토`;
+      case "pt-BR":
+        return `paralelo, simultâneo, ao mesmo tempo, limite, trabalhadores, revisões`;
+      case "ru":
+        return `параллельно, одновременно, лимит, исполнители, ревью`;
+      case "vi":
+        return `song song, đồng thời, cùng lúc, giới hạn, rà soát`;
+      case "zh-Hans":
+        return `并行, 同时, 上限, 工作者, 审查`;
+      case "zh-Hant":
+        return `平行, 同時, 上限, 工作者, 審查`;
+      case "en-XA":
+        return `[þáŕáļļéļ, çöñçûŕŕéñţ, áţ öñçé, ļîɱîţ, ŵöŕķéŕš, ŕéṽîéŵš ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮parallel, concurrent, at once, limit, workers, reviews‬`;
+    }
+    return `parallel, concurrent, at once, limit, workers, reviews`;
+  }
   function settingsPlaceWordsDiagnostics() {
     switch (currentLanguage()) {
       case "ar":
@@ -158530,6 +158974,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       default:
         return `${count} projects`;
     }
+  }
+  function settingsProjectsCrewLimit() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أفراد الطاقم العاملون في وقت واحد`;
+      case "de":
+        return `Gleichzeitig arbeitende Crewmitglieder`;
+      case "es":
+        return `Tripulantes trabajando a la vez`;
+      case "fr":
+        return `Équipiers au travail en même temps`;
+      case "ja":
+        return `同時に作業する乗組員`;
+      case "ko":
+        return `동시에 일하는 선원`;
+      case "pt-BR":
+        return `Tripulantes trabalhando ao mesmo tempo`;
+      case "ru":
+        return `Членов экипажа одновременно`;
+      case "vi":
+        return `Thủy thủ làm cùng lúc`;
+      case "zh-Hans":
+        return `同时工作的船员`;
+      case "zh-Hant":
+        return `同時工作的船員`;
+      case "en-XA":
+        return `[Çŕéŵɱáţéš ŕûññîñĝ áţ öñçé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmates running at once‬`;
+    }
+    return `Crewmates running at once`;
+  }
+  function settingsProjectsCrewLimitDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أقصى عدد من أفراد طاقم هذا المشروع يعملون في وقت واحد، على كل الحواسيب معًا. لا تُحتسب المراجعات. ينتظر الجديد دوره حتى ينتهي أحدهم.`;
+      case "de":
+        return `Wie viele Crewmitglieder dieses Projekts höchstens gleichzeitig arbeiten, auf allen Computern zusammen. Reviews zählen nicht. Ein neues wartet in der Reihe, bis eines fertig ist.`;
+      case "es":
+        return `Cuántos tripulantes de este proyecto trabajan como máximo a la vez, en todas las computadoras juntas. Las revisiones no cuentan. Uno nuevo espera en la cola hasta que termine otro.`;
+      case "fr":
+        return `Le nombre maximal d’équipiers de ce projet au travail en même temps, sur tous les ordinateurs ensemble. Les revues ne comptent pas. Un nouveau attend son tour jusqu’à ce qu’un autre termine.`;
+      case "ja":
+        return `このプロジェクトの乗組員が同時に作業する上限です。すべてのコンピューターを合わせて数え、レビューは数えません。新しいものは、どれかが終わるまで順番を待ちます。`;
+      case "ko":
+        return `이 프로젝트의 선원이 한 번에 일하는 최대 수예요. 모든 컴퓨터를 합쳐서 세고, 검토는 세지 않아요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.`;
+      case "pt-BR":
+        return `Quantos tripulantes deste projeto trabalham no máximo ao mesmo tempo, em todos os computadores juntos. Revisões não contam. Um novo espera na fila até outro terminar.`;
+      case "ru":
+        return `Сколько членов экипажа этого проекта работает одновременно, на всех компьютерах вместе. Ревью не считаются. Новый ждёт в очереди, пока кто-то не закончит.`;
+      case "vi":
+        return `Số thủy thủ tối đa của dự án này làm cùng lúc, tính chung trên mọi máy tính. Rà soát không được tính. Việc mới xếp hàng chờ đến khi một việc xong.`;
+      case "zh-Hans":
+        return `这个项目同时工作的船员上限，所有电脑合计。审查不计入。新的会排队等候，直到有一个完成。`;
+      case "zh-Hant":
+        return `這個專案同時工作的船員上限，所有電腦合計。審查不計入。新的會排隊等候，直到有一個完成。`;
+      case "en-XA":
+        return `[Ţĥé ɱöšţ öƒ ţĥîš þŕöĵéçţ'š çŕéŵɱáţéš ţĥáţ ŕûñ áţ öñçé, öñ áļļ çöɱþûţéŕš ţöĝéţĥéŕ. Ŕéṽîéŵš ðö ñöţ çöûñţ. Å ñéŵ öñé ŵáîţš îñ ļîñé ûñţîļ öñé ƒîñîšĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The most of this project's crewmates that run at once, on all computers together. Reviews do not count. A new one waits in line until one finishes.‬`;
+    }
+    return `The most of this project's crewmates that run at once, on all computers together. Reviews do not count. A new one waits in line until one finishes.`;
   }
   function settingsProjectsDecisionCards() {
     switch (currentLanguage()) {
@@ -211544,6 +212050,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardPlanCritiqueRunning,
     cardPlanCritiqueStarting,
     cardPlanCritiqueStopped,
+    cardPlanCritiqueWaiting,
     cardQuickAnswer,
     cardReaderAsksTitle,
     cardReaderCallChanges,
@@ -213217,11 +213724,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     pastedFileRemove,
     pastedFileRemoveNamed,
     placeAs,
+    placeCrewLimitWait,
+    placeCrewLimitWaitHere,
     placeHere,
     placeOn,
     placeOnOther,
     placeOther,
     placePremiumModelWait,
+    placeProjectCrewLimitWait,
+    placeReviewLimitWait,
+    placeReviewLimitWaitHere,
     placeRunningAs,
     placeSignInWait,
     placeSourceHomeWait,
@@ -214135,6 +214647,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsCrewActionsDescription,
     settingsCrewActionsFull,
     settingsCrewActionsRunsAs,
+    settingsCrewLimitAutomatic,
+    settingsCrewLimitBuilders,
+    settingsCrewLimitDescription,
+    settingsCrewLimitNone,
+    settingsCrewLimitReviews,
+    settingsCrewLimitSaveFailed,
+    settingsCrewLimitTitle,
     settingsDecisionUseActionReviewName,
     settingsDecisionUseActionReviewReads,
     settingsDecisionUseCardReaderChoice,
@@ -215045,6 +215564,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPlacePath,
     settingsPlaceSection,
     settingsPlaceWordsCostLimit,
+    settingsPlaceWordsCrewLimit,
     settingsPlaceWordsDiagnostics,
     settingsPlaceWordsDictation,
     settingsPlaceWordsInbox,
@@ -215234,6 +215754,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsCostOwn,
     settingsProjectsCostTitle,
     settingsProjectsCount,
+    settingsProjectsCrewLimit,
+    settingsProjectsCrewLimitDescription,
     settingsProjectsDecisionCards,
     settingsProjectsDecisionCardsAsk,
     settingsProjectsDecisionCardsAskDescription,
@@ -217609,6 +218131,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardPlanCritiqueRunning": ["model"],
     "cardPlanCritiqueStarting": [],
     "cardPlanCritiqueStopped": [],
+    "cardPlanCritiqueWaiting": [],
     "cardQuickAnswer": [],
     "cardReaderAsksTitle": ["place"],
     "cardReaderCallChanges": [],
@@ -219282,11 +219805,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "pastedFileRemove": ["lines"],
     "pastedFileRemoveNamed": ["name"],
     "placeAs": ["user"],
+    "placeCrewLimitWait": ["computer", "count"],
+    "placeCrewLimitWaitHere": ["count"],
     "placeHere": [],
     "placeOn": ["computer"],
     "placeOnOther": [],
     "placeOther": [],
     "placePremiumModelWait": ["model"],
+    "placeProjectCrewLimitWait": ["count", "project"],
+    "placeReviewLimitWait": ["computer", "count"],
+    "placeReviewLimitWaitHere": ["count"],
     "placeRunningAs": ["user"],
     "placeSignInWait": ["provider"],
     "placeSourceHomeWait": ["computer", "task"],
@@ -220200,6 +220728,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsCrewActionsDescription": [],
     "settingsCrewActionsFull": [],
     "settingsCrewActionsRunsAs": ["mode"],
+    "settingsCrewLimitAutomatic": ["count"],
+    "settingsCrewLimitBuilders": [],
+    "settingsCrewLimitDescription": [],
+    "settingsCrewLimitNone": [],
+    "settingsCrewLimitReviews": [],
+    "settingsCrewLimitSaveFailed": [],
+    "settingsCrewLimitTitle": [],
     "settingsDecisionUseActionReviewName": [],
     "settingsDecisionUseActionReviewReads": [],
     "settingsDecisionUseCardReaderChoice": [],
@@ -221110,6 +221645,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPlacePath": ["section", "setting"],
     "settingsPlaceSection": ["section"],
     "settingsPlaceWordsCostLimit": [],
+    "settingsPlaceWordsCrewLimit": [],
     "settingsPlaceWordsDiagnostics": [],
     "settingsPlaceWordsDictation": [],
     "settingsPlaceWordsInbox": [],
@@ -221299,6 +221835,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsCostOwn": [],
     "settingsProjectsCostTitle": [],
     "settingsProjectsCount": ["count"],
+    "settingsProjectsCrewLimit": [],
+    "settingsProjectsCrewLimitDescription": [],
     "settingsProjectsDecisionCards": [],
     "settingsProjectsDecisionCardsAsk": [],
     "settingsProjectsDecisionCardsAskDescription": [],
@@ -236475,7 +237013,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     words: string(),
     /**
      * The words as a fact, worded where they are shown; `words` is its English
-     * (docs/i18n.md, "Saved facts"). Only the premium-model, Use on and source-home waits carry one yet.
+     * (docs/i18n.md, "Saved facts"). Only the premium-model, Use on, source-home and crew limit waits carry one yet.
      */
     said: saidPartSchema.optional(),
     /** When this kind of placement wait began; unchanged by fresh resource readings. */

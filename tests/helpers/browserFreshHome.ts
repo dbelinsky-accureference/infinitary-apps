@@ -75,12 +75,14 @@ const OFFLINE: Record<string, string> = {
  * that is not there, which the core takes as no client and never looks past
  * (`resolveClaudeExecutable`). So a home reads the same on a computer with
  * Claude Code as on one without, its Claude chip saying to install it, and
- * no boot runs this computer's own.
+ * no boot runs this computer's own. Its memory is a stand-in too, since the
+ * limit on running crewmates goes by it.
  */
 function bootEnv(userHome: string): Record<string, string> {
   return {
     ...OFFLINE,
     HOME: userHome,
+    INFINITARY_COMPUTER_SIZE: "128gb/4",
     INFINITARY_CLAUDE_CLI: join(userHome, "no-claude-code", "claude"),
   };
 }

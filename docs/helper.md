@@ -1302,7 +1302,9 @@ It keeps its commitment and reservation, since a committed task never moves to a
 A name that is the whole provider/model key on one computer and only another provider's model's own id on another names the key: while any computer serves the key, a computer serving only the other model is refused (`model-unavailable`), even when the decision model picks it, and the computer Automatic chose waits when its routing would now open, as another model's own id, another offering than the one it committed to; the name's exact whole key, or a model the committed one no longer answers to after a rename, starts there.
 Every other start waits too: a task on This computer or a named computer whose routing does not serve the named model waits with the same words and wake (`TaskPlacement.servesNamed`), and never falls back to another model; Activity says that wait once, however often the ready sweep tries again.
 On this computer, a start routing placed on no model opens on the account-less runtime, so a named model that runtime serves, such as a models.json provider's, counts as served and the session opens on it (`TaskPlacement.accountlessNamed`).
-A review, which runs on its builder's computer and has no queue to wait in, carries the named model as its pin, and when that computer does not serve it nothing starts and the spawn tells the first mate to ask the captain.
+A review runs on its builder's computer and carries the named model as its pin.
+When that computer does not serve it as the review is commissioned, nothing starts and the spawn tells the first mate to ask the captain.
+A review already commissioned keeps that pin and starts again as every other start does, whether it waited for a seat (`docs/task-graph.md`, "A limit on running crewmates") or went back to the backlog when its start failed: when its computer no longer serves the model by then, it waits for the model with the same words and wake.
 
 `placementRequirements` on project configuration and `placement_requirements` on a task declare systems, execution architectures, exact executable names and an admission profile.
 The resolver intersects project and task platforms, combines tools and adds Git for a working copy, and never lets a task reduce project demand.
@@ -1333,6 +1335,7 @@ It finishes that round before it starts its probes of each computer (`readPlacem
 A computer whose reading covers less than a second and leaves it short of processors for the task is read again over the feed's next round (`readNext`) before Automatic can refuse it: a quarter second can fall wholly inside a short burst of other work, while the next round measures on from its end, nearly two seconds.
 `TaskService.placement.commitPlacement` evaluates all durable pending commitments and writes the choice and stable preparation order in one transaction before asynchronous preparation.
 Commitment records one bounded historical snapshot with the chosen computer, model, demand, candidate reading ages, pending capacity and typed rejection reasons.
+Its reason goes in the task's activity as news; a commitment made again on the same computer after the earlier reservation ended, such as for a start that waited, says nothing new while that reason is unchanged.
 `preparationStarted` is written before work begins; a closed unsent commitment can be released without guessing.
 A missing preparation reply keeps the reservation and computer across retries and restarts, and reconciles the same preparation order.
 The helper journals `preparation-unknown` before starting preparation; it returns `preparation-failed` only when its first attempt has demonstrably ended.

@@ -503,6 +503,13 @@ An older build refuses the profile on its migration history ("Before services st
 Grouping the crew animation by project (`docs/crew-orbits.md`, "Grouping by project") is the `crew-grouping` settings row, written only while it is on, so a profile with nothing chosen needs no migration and an older build ignores the row and groups by computer.
 The appearance it hands a view carries `crewGrouping` only for a view whose hello lists the `crew-grouping` change (`unreadLook`), since an older view's strict look refuses a field it does not know.
 
+## The limit on running crewmates
+
+The limit on running crewmates (`docs/task-graph.md`, "A limit on running crewmates") is the `crew-limit` settings row, `{ builders, reviews, projects? }`, with a project's limit under its id in `projects`; `SettingsStore` is its one writer.
+No table changes and no migration runs, so a profile with nothing chosen reads as Automatic for `builders` and `reviews` and no limit for each project, and an older build ignores the row and holds no start.
+A row this build cannot read is the same as none.
+Deleting the row undoes it.
+
 ## The card list view
 
 The card list view (`docs/renderer.md`, "The list view") is the `card-view` settings row, written only while it is `list`, so a profile with nothing chosen needs no migration and an older build ignores the row and shows the stack.

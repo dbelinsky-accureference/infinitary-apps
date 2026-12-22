@@ -32,6 +32,7 @@ import { openReaderSheet, useReaderSheet } from "./AllowanceReaderSheet";
 import { HOME_GROUP } from "./accountArrival";
 import { clockOf, rowView } from "./accountRows";
 import { CostLimitRow } from "./CostLimitRow";
+import { CrewLimitRow } from "./CrewLimitRow";
 import { ComputerAccountGroups } from "./DeviceSignIns";
 import { FIRSTMATE_SELECT_STYLE, FirstmateModelRow, SettingRow } from "./GeneralTab";
 import { ImageGenerationSection } from "./ImageGenerationSection";
@@ -865,6 +866,7 @@ export function SubscriptionsTab() {
               <CostLimitRow />
               <UsageConnectionRow />
               <SummaryPointRow />
+              <CrewLimitRow />
               <SettingRow
                 id="personal-resources"
                 error={personalSave.error}

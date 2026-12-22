@@ -684,6 +684,7 @@ export class CrewSupervisor {
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
       startTask: (spec) => this.starts.startTask(spec),
+      isDispatching: (taskId) => this.starts.isDispatching(taskId),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
     });

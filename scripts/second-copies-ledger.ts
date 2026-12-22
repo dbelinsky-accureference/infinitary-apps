@@ -69,6 +69,9 @@ export const LEDGER: Ledger = {
       stands("older", "a computer serves app tools as task commands only when its contract lists app-tool-commands; the home's own task channel always can", 1),
     ],
     "src/core/orchestrator/crewSession.ts": [stands("owns", TOOLS_THERE, 10)],
+    "src/core/orchestrator/crewLimitHold.ts": [
+      stands("one record", "a limit counts one computer's hardware once, so the home's id and another user on it are one computer, and a wait names the home by its own name and any other computer by its name", 2),
+    ],
     "src/core/orchestrator/crewHandover.ts": [
       stands("owns", "a crewmate's session, its folders, files and tools are made on the computer that runs the task, so the home takes the placed way for another computer", 2),
       stands("older", "a computer takes hand-over files and source files only where its contract lists the change that adds them", 2),

@@ -1161,6 +1161,7 @@
     <string name="cardPlanCritiqueRunning">Crítica: en curso con %1$s.</string>
     <string name="cardPlanCritiqueStarting">Crítica: empezando.</string>
     <string name="cardPlanCritiqueStopped">Crítica: no se hizo, porque se detuvo antes de informar.</string>
+    <string name="cardPlanCritiqueWaiting">Crítica: esperando su turno para empezar.</string>
     <string name="cardQuickAnswer">Respuesta rápida</string>
     <string name="cardReaderAsksTitle">¿Permitir escrituras en %1$s y páginas web?</string>
     <string name="cardReaderCallChanges">Cambia algo fuera de tu proyecto.</string>
@@ -4347,11 +4348,16 @@
     <string name="phoneWorkspaceShow">Mostrar</string>
     <string name="phoneWorkspaceTabs">Pestañas</string>
     <string name="placeAs">como %1$s</string>
+    <string name="placeCrewLimitWait">Esperando a que termine un tripulante: %1$s ya ejecuta tantos tripulantes como permite su límite (%2$s). Empieza sola cuando termine uno.</string>
+    <string name="placeCrewLimitWaitHere">Esperando a que termine un tripulante: esta computadora ya ejecuta tantos tripulantes como permite su límite (%1$s). Empieza sola cuando termine uno.</string>
     <string name="placeHere">aquí</string>
     <string name="placeOn">en %1$s</string>
     <string name="placeOnOther">en la otra computadora</string>
     <string name="placeOther">La otra computadora</string>
     <string name="placePremiumModelWait">Esperando: %1$s, el modelo indicado para esta tarea, ahora está en Premium, y no se pidió Premium. El trabajo existente se queda donde empezó.</string>
+    <string name="placeProjectCrewLimitWait">Esperando a que termine un tripulante: %2$s ya tiene tantos tripulantes trabajando como permite su límite (%1$s). Empieza sola cuando termine uno.</string>
+    <string name="placeReviewLimitWait">Esperando a que termine una revisión: %1$s ya ejecuta tantas revisiones como permite su límite (%2$s). Empieza sola cuando termine una.</string>
+    <string name="placeReviewLimitWaitHere">Esperando a que termine una revisión: esta computadora ya ejecuta tantas revisiones como permite su límite (%1$s). Empieza sola cuando termine una.</string>
     <string name="placeRunningAs">Se ejecuta como %1$s</string>
     <string name="placeSignInWait">Esperando el inicio de sesión de %1$s en esta computadora, que ya no funciona. Empieza sola en cuanto vuelva a funcionar.</string>
     <string name="placeSourceHomeWait">Esperando a que el trabajo de %2$s vuelva desde %1$s. Empieza sola en cuanto ese trabajo quede guardado.</string>
@@ -5453,6 +5459,13 @@
     <string name="settingsCrewActionsDescription">Cuánto hace tu tripulación sin tu sí. «Acceso total» ejecuta cada comando y cada edición. Con «Revisión automática», un revisor comprueba antes cada uno según las reglas de tu organización. «Preguntar antes» ejecuta un comando, o una edición fuera de la copia de trabajo, solo después de tu sí en una tarjeta.</string>
     <string name="settingsCrewActionsFull">Acceso total</string>
     <string name="settingsCrewActionsRunsAs">Tu tripulación trabaja en «%1$s», el modo más cercano que permite tu organización.</string>
+    <string name="settingsCrewLimitAutomatic">Automático (%1$s)</string>
+    <string name="settingsCrewLimitBuilders">Tripulantes</string>
+    <string name="settingsCrewLimitDescription">Cuántos tripulantes, y cuántas revisiones además, ejecuta como máximo cada computadora a la vez. Automático se guía por la memoria de cada computadora; el número que se muestra es el de la computadora de tu primer oficial. Uno nuevo espera en la cola hasta que termine otro.</string>
+    <string name="settingsCrewLimitNone">Sin límite</string>
+    <string name="settingsCrewLimitReviews">Revisiones</string>
+    <string name="settingsCrewLimitSaveFailed">No se pudo guardar el límite de tripulantes trabajando. Inténtalo de nuevo.</string>
+    <string name="settingsCrewLimitTitle">Tripulantes trabajando a la vez</string>
     <string name="settingsDecisionUseActionReviewName">Revisar las acciones de la tripulación</string>
     <string name="settingsDecisionUseActionReviewReads">Con Revisión automática, cada comando, solicitud web o edición fuera de la copia de trabajo que un tripulante va a hacer se comprueba antes de ejecutarse, y se detiene si es arriesgado. Lee la acción, el objetivo de la tarea, tus palabras, el trabajo reciente del tripulante y las reglas de revisión de tu organización.</string>
     <string name="settingsDecisionUseCardReaderChoice">El tripulante ve qué lecturas no pasaron y decide si reescribe la tarjeta; nunca se retiene una tarjeta. Desactívalo cuando quieras.</string>
@@ -6427,6 +6440,7 @@
     <string name="settingsPlacePath">Configuración › %1$s › %2$s</string>
     <string name="settingsPlaceSection">Configuración › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">gasto, presupuesto, dinero, coste, dólares</string>
+    <string name="settingsPlaceWordsCrewLimit">paralelo, simultáneo, a la vez, límite, trabajadores, revisiones</string>
     <string name="settingsPlaceWordsDiagnostics">informes de fallos, registros, privacidad, compartir</string>
     <string name="settingsPlaceWordsDictation">voz, habla, micrófono, hablar</string>
     <string name="settingsPlaceWordsInbox">bandeja de entrada, notas, línea de comandos, terminal</string>
@@ -6644,6 +6658,8 @@
         <item quantity="many">%1$s de proyectos</item>
         <item quantity="other">%1$s proyectos</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">Tripulantes trabajando a la vez</string>
+    <string name="settingsProjectsCrewLimitDescription">Cuántos tripulantes de este proyecto trabajan como máximo a la vez, en todas las computadoras juntas. Las revisiones no cuentan. Uno nuevo espera en la cola hasta que termine otro.</string>
     <string name="settingsProjectsDecisionCards">Tarjetas de decisión</string>
     <string name="settingsProjectsDecisionCardsAsk">Preguntarme</string>
     <string name="settingsProjectsDecisionCardsAskDescription">Cada decisión que pide un tripulante espera tu elección.</string>

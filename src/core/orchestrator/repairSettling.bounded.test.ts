@@ -111,6 +111,7 @@ const host = {
   notifyOp: () => {},
   steer: async () => {},
   startTask: async () => {},
+  isDispatching: () => false,
   reviewBuilderOf: () => undefined,
 } as unknown as ReviewsHost;
 const outcomes = { accepted: 0, separate: 0, ended: 0 };

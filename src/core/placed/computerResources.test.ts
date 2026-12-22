@@ -1,6 +1,6 @@
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { FseventsdReading, ResourceObservation } from "@shared/resources";
-import { RESOURCE_ORDER } from "@shared/resources";
+import { RESOURCE_MAX_AGE_MS, RESOURCE_ORDER } from "@shared/resources";
 import { describe, expect, it } from "vitest";
 import { ComputerResources } from "./computerResources";
 import type { WorkDevices } from "./workDevices";
@@ -32,7 +32,7 @@ function sampled(fseventsd?: FseventsdReading): ResourceObservation {
   };
 }
 
-function resourcesFor(watched: boolean, changes: string[]) {
+function resourcesFor(watched: boolean, changes: string[], now = () => 1_000) {
   const localAsks: unknown[] = [];
   const workAsks: unknown[][] = [];
   const resources = new ComputerResources({
@@ -53,7 +53,7 @@ function resourcesFor(watched: boolean, changes: string[]) {
       version: () => ({ contract: PROTOCOL_VERSION, changes }),
       onWorkDevice: () => () => {},
     } as unknown as WorkDevices,
-    now: () => 1_000,
+    now,
     fseventsd: () => watched,
   });
   return { resources, localAsks, workAsks };
@@ -90,6 +90,19 @@ describe("the file change service reading follows Computer cleanup", () => {
     const { resources, workAsks } = resourcesFor(false, []);
     expect(daemonOf(await resources.refresh("older-mac"))).toBeUndefined();
     expect(workAsks).toEqual([[]]);
+    resources.dispose();
+  });
+});
+
+describe("the memory a computer has for its crewmates", () => {
+  it("keeps another computer's memory once its reading has gone stale", async () => {
+    let now = 1_000;
+    const resources = resourcesFor(true, [], () => now).resources;
+    expect(resources.memoryFor("work-mac")).toBeUndefined();
+    await resources.refresh("work-mac");
+    now += RESOURCE_MAX_AGE_MS + 1;
+    expect(resources.read("work-mac")).toEqual({ status: "unknown", reason: "stale" });
+    expect(resources.memoryFor("work-mac")).toBe(24 * 1024 ** 3);
     resources.dispose();
   });
 });

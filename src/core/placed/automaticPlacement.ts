@@ -125,6 +125,8 @@ export class AutomaticPlacement {
    * placement chooses among the others for that task while this run lasts.
    */
   private readonly notNow = new Map<string, Set<string>>();
+  /** Each other computer's `physicalComputerId`, as it last answered it. */
+  private readonly hardware = new Map<string, string>();
   private readonly stop: (() => void)[];
 
   constructor(
@@ -217,6 +219,21 @@ export class AutomaticPlacement {
     this.runningSince.clear();
     this.picks.clear();
     this.notNow.clear();
+    this.hardware.clear();
+  }
+
+  /** Which hardware a computer is, the same for every user of it; undefined until it answered. */
+  hardwareOf(computerId: string): string | undefined {
+    return this.hardware.get(computerId);
+  }
+
+  /** Asks each of these computers in reach that has not said which hardware it is. */
+  async readHardware(computerIds: readonly string[]): Promise<void> {
+    await Promise.all(
+      computerIds
+        .filter((id) => !this.hardware.has(id) && this.options.work.inReach(id))
+        .map((id) => this.facts(id, "", [])),
+    );
   }
 
   /** The person at a computer said Not now to this task's start: the task is placed elsewhere. */
@@ -600,18 +617,26 @@ export class AutomaticPlacement {
           physicalComputerId: chosen.physicalComputerId,
           orderId: `prepare:${randomUUID()}`,
           ...(origin ? { origin } : {}),
-          ...(decision.basisPreferred && basis && basisComputer
+          // Bound again where its first choice put it, it keeps why.
+          ...(existing
             ? {
-                basis: {
-                  taskId: basis.id,
-                  taskKey: basis.key,
-                  computerId: basisComputer.computerId,
-                },
+                ...(existing.snapshot.basis ? { basis: existing.snapshot.basis } : {}),
+                ...(existing.snapshot.picked ? { picked: existing.snapshot.picked } : {}),
               }
-            : {}),
-          ...(decision.picked === "start" && pick
-            ? { picked: { ...(pick.source ? { source: pick.source } : {}) } }
-            : {}),
+            : {
+                ...(decision.basisPreferred && basis && basisComputer
+                  ? {
+                      basis: {
+                        taskId: basis.id,
+                        taskKey: basis.key,
+                        computerId: basisComputer.computerId,
+                      },
+                    }
+                  : {}),
+                ...(decision.picked === "start" && pick
+                  ? { picked: { ...(pick.source ? { source: pick.source } : {}) } }
+                  : {}),
+              }),
           demand: requirements.demand,
           model,
           acceptedFallback: options.ignoreAsk === true,
@@ -845,6 +870,7 @@ export class AutomaticPlacement {
     const reading = id
       ? this.options.work.ask(id, PLACEMENT_FACTS_ORDER, [request]).then((raw) => {
           const answer = placementFactsAnswerSchema.parse(raw);
+          if (answer.physicalComputerId) this.hardware.set(id, answer.physicalComputerId);
           const signIns = narrowServedThere(
             this.options.laid ? this.options.laid(answer.signIns) : answer.signIns,
             this.options.protectedIds,

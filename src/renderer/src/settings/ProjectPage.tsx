@@ -40,6 +40,7 @@ import { Button, GroupedPills, Input, Switch } from "../design";
 import { useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
 import { AddProject } from "./AddProject";
 import { BatchHoldPanel, BatchWaitPanel } from "./BatchHoldPanel";
+import { CrewLimitSelect, useCrewLimit } from "./CrewLimitRow";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { MoveRepository } from "./MoveRepository";
 import { ProjectAccounts } from "./ProjectAccounts";
@@ -228,6 +229,7 @@ export function ProjectPage({
               />
             )}
             {project && <ProjectAccounts projectId={project.id} />}
+            {project && <ProjectCrewLimit projectId={project.id} />}
           </Box>
           {project && (
             <>
@@ -1260,6 +1262,27 @@ function ContributorDisclosure({
           </Button>
         </form>
       )}
+    </>
+  );
+}
+
+function ProjectCrewLimit({ projectId }: { projectId: string }) {
+  const { view, error, saving, change } = useCrewLimit();
+  return (
+    <>
+      <PolicyRow
+        title={m.settingsProjectsCrewLimit()}
+        description={m.settingsProjectsCrewLimitDescription()}
+        control={
+          <CrewLimitSelect
+            label={m.settingsProjectsCrewLimit()}
+            limit={view === null ? undefined : (view.projects?.[projectId] ?? null)}
+            disabled={view === null || saving}
+            onChange={(limit) => change({ projects: { [projectId]: limit } })}
+          />
+        }
+      />
+      <SettingError error={error} surface="crew-limit" />
     </>
   );
 }

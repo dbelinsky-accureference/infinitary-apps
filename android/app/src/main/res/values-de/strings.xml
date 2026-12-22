@@ -1108,6 +1108,7 @@
     <string name="cardPlanCritiqueRunning">Kritik: läuft auf %1$s.</string>
     <string name="cardPlanCritiqueStarting">Kritik: startet.</string>
     <string name="cardPlanCritiqueStopped">Kritik: nicht gelaufen, weil sie vor ihrem Bericht anhielt.</string>
+    <string name="cardPlanCritiqueWaiting">Kritik: wartet auf ihren Start.</string>
     <string name="cardQuickAnswer">Schnelle Antwort</string>
     <string name="cardReaderAsksTitle">Schreibzugriffe auf %1$s und Webseiten erlauben?</string>
     <string name="cardReaderCallChanges">Ändert etwas außerhalb deines Projekts.</string>
@@ -4204,11 +4205,16 @@
     <string name="phoneWorkspaceShow">Anzeigen</string>
     <string name="phoneWorkspaceTabs">Tabs</string>
     <string name="placeAs">als %1$s</string>
+    <string name="placeCrewLimitWait">Wartet, bis ein Crewmitglied fertig ist: %1$s führt schon so viele Crewmitglieder aus, wie sein Limit erlaubt (%2$s). Es startet von selbst, sobald eines fertig ist.</string>
+    <string name="placeCrewLimitWaitHere">Wartet, bis ein Crewmitglied fertig ist: Dieser Computer führt schon so viele Crewmitglieder aus, wie sein Limit erlaubt (%1$s). Es startet von selbst, sobald eines fertig ist.</string>
     <string name="placeHere">hier</string>
     <string name="placeOn">auf %1$s</string>
     <string name="placeOnOther">auf dem anderen Computer</string>
     <string name="placeOther">Der andere Computer</string>
     <string name="placePremiumModelWait">Wartet: %1$s, das für diese Aufgabe genannte Modell, liegt jetzt auf Premium, und Premium wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat.</string>
+    <string name="placeProjectCrewLimitWait">Wartet, bis ein Crewmitglied fertig ist: In %2$s arbeiten schon so viele Crewmitglieder, wie sein Limit erlaubt (%1$s). Es startet von selbst, sobald eines fertig ist.</string>
+    <string name="placeReviewLimitWait">Wartet, bis ein Review fertig ist: %1$s führt schon so viele Reviews aus, wie sein Limit erlaubt (%2$s). Es startet von selbst, sobald eines fertig ist.</string>
+    <string name="placeReviewLimitWaitHere">Wartet, bis ein Review fertig ist: Dieser Computer führt schon so viele Reviews aus, wie sein Limit erlaubt (%1$s). Es startet von selbst, sobald eines fertig ist.</string>
     <string name="placeRunningAs">Läuft als %1$s</string>
     <string name="placeSignInWait">Wartet auf die %1$s-Anmeldung auf diesem Computer, die nicht mehr funktioniert. Sie startet von selbst, sobald die Anmeldung wieder funktioniert.</string>
     <string name="placeSourceHomeWait">Wartet, bis die Arbeit von %2$s von %1$s zurückkommt. Sie startet von selbst, sobald diese Arbeit gesichert ist.</string>
@@ -5263,6 +5269,13 @@
     <string name="settingsCrewActionsDescription">Wie viel deine Crew ohne dein Ja tut. „Voller Zugriff“ führt jeden Befehl und jede Bearbeitung aus. Bei „Automatisches Review“ prüft vorher ein Reviewer jeden Schritt anhand der Regeln deiner Organisation. „Vorher fragen“ führt einen Befehl oder eine Bearbeitung außerhalb der Arbeitskopie erst nach deinem Ja auf einer Karte aus.</string>
     <string name="settingsCrewActionsFull">Voller Zugriff</string>
     <string name="settingsCrewActionsRunsAs">Deine Crew arbeitet unter „%1$s“, dem nächstgelegenen Modus, den deine Organisation erlaubt.</string>
+    <string name="settingsCrewLimitAutomatic">Automatisch (%1$s)</string>
+    <string name="settingsCrewLimitBuilders">Crewmitglieder</string>
+    <string name="settingsCrewLimitDescription">Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Automatisch richtet sich nach dem Speicher jedes Computers; die angezeigte Zahl gilt für den Computer deines ersten Offiziers. Ein neues wartet in der Reihe, bis eines fertig ist.</string>
+    <string name="settingsCrewLimitNone">Kein Limit</string>
+    <string name="settingsCrewLimitReviews">Reviews</string>
+    <string name="settingsCrewLimitSaveFailed">Das Limit für arbeitende Crewmitglieder konnte nicht gespeichert werden. Versuche es noch einmal.</string>
+    <string name="settingsCrewLimitTitle">Gleichzeitig arbeitende Crewmitglieder</string>
     <string name="settingsDecisionUseActionReviewName">Crew-Aktionen prüfen</string>
     <string name="settingsDecisionUseActionReviewReads">Beim Automatischen Review wird jeder Befehl, jede Webanfrage und jede Änderung außerhalb der Arbeitskopie eines Crewmitglieds geprüft, bevor sie läuft, und eine riskante wird gestoppt. Gelesen werden die Aktion, das Ziel der Aufgabe, deine Worte, die letzte Arbeit des Crewmitglieds und die Review-Regeln deiner Organisation.</string>
     <string name="settingsDecisionUseCardReaderChoice">Das Crewmitglied sieht, welche Prüfungen nicht bestanden haben, und entscheidet, ob es die Karte umschreibt; eine Karte wird nie zurückgehalten. Schalte das jederzeit aus.</string>
@@ -6221,6 +6234,7 @@
     <string name="settingsPlacePath">Einstellungen › %1$s › %2$s</string>
     <string name="settingsPlaceSection">Einstellungen › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">Ausgaben, Budget, Geld, Kosten, Dollar</string>
+    <string name="settingsPlaceWordsCrewLimit">parallel, gleichzeitig, Limit, Arbeiter, Reviews</string>
     <string name="settingsPlaceWordsDiagnostics">Absturzberichte, Protokolle, Datenschutz, Teilen</string>
     <string name="settingsPlaceWordsDictation">Stimme, Sprache, Mikrofon, sprechen</string>
     <string name="settingsPlaceWordsInbox">Posteingang, Notizen, Befehlszeile, Terminal</string>
@@ -6431,6 +6445,8 @@
         <item quantity="one">%1$s Projekt</item>
         <item quantity="other">%1$s Projekte</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">Gleichzeitig arbeitende Crewmitglieder</string>
+    <string name="settingsProjectsCrewLimitDescription">Wie viele Crewmitglieder dieses Projekts höchstens gleichzeitig arbeiten, auf allen Computern zusammen. Reviews zählen nicht. Ein neues wartet in der Reihe, bis eines fertig ist.</string>
     <string name="settingsProjectsDecisionCards">Entscheidungskarten</string>
     <string name="settingsProjectsDecisionCardsAsk">Mich fragen</string>
     <string name="settingsProjectsDecisionCardsAskDescription">Jede Entscheidung, die ein Crewmitglied erfragt, wartet auf deine Wahl.</string>

@@ -470,6 +470,7 @@
   "cardPlanCritiqueRunning": "Critique : en cours sur {model}.",
   "cardPlanCritiqueStarting": "Critique : en démarrage.",
   "cardPlanCritiqueStopped": "Critique : pas faite, car elle s’est arrêtée avant son rapport.",
+  "cardPlanCritiqueWaiting": "Critique : en attente de son tour pour démarrer.",
   "cardQuickAnswer": "Réponse rapide",
   "cardReaderAsksTitle": "Autoriser les écritures sur {place} et des pages web ?",
   "cardReaderCallChanges": "Change quelque chose en dehors de votre projet.",

@@ -1214,6 +1214,7 @@
     <string name="cardPlanCritiqueRunning">Критика: идёт на %1$s.</string>
     <string name="cardPlanCritiqueStarting">Критика: запускается.</string>
     <string name="cardPlanCritiqueStopped">Критика: не выполнена, потому что остановилась до отчёта.</string>
+    <string name="cardPlanCritiqueWaiting">Критика: ждёт своей очереди.</string>
     <string name="cardQuickAnswer">Быстрый ответ</string>
     <string name="cardReaderAsksTitle">Разрешить запись на %1$s и открытие веб-страниц?</string>
     <string name="cardReaderCallChanges">Меняет что-то за пределами вашего проекта.</string>
@@ -4490,11 +4491,16 @@
     <string name="phoneWorkspaceShow">Показать</string>
     <string name="phoneWorkspaceTabs">Вкладки</string>
     <string name="placeAs">как %1$s</string>
+    <string name="placeCrewLimitWait">Ожидание, пока член экипажа закончит: на компьютере %1$s уже работает столько членов экипажа, сколько позволяет лимит (%2$s). Задача начнётся сама, как только один из них закончит.</string>
+    <string name="placeCrewLimitWaitHere">Ожидание, пока член экипажа закончит: на этом компьютере уже работает столько членов экипажа, сколько позволяет лимит (%1$s). Задача начнётся сама, как только один из них закончит.</string>
     <string name="placeHere">здесь</string>
     <string name="placeOn">на компьютере %1$s</string>
     <string name="placeOnOther">на другом компьютере</string>
     <string name="placeOther">Другой компьютер</string>
     <string name="placePremiumModelWait">Ожидание: модель %1$s, указанная для этой задачи, теперь на уровне «Премиум», а премиум не запрашивался. Уже начатая работа остаётся там, где началась.</string>
+    <string name="placeProjectCrewLimitWait">Ожидание, пока член экипажа закончит: в проекте %2$s уже работает столько членов экипажа, сколько позволяет лимит (%1$s). Задача начнётся сама, как только один из них закончит.</string>
+    <string name="placeReviewLimitWait">Ожидание, пока закончится ревью: на компьютере %1$s уже идёт столько ревью, сколько позволяет лимит (%2$s). Задача начнётся сама, как только одно из них закончится.</string>
+    <string name="placeReviewLimitWaitHere">Ожидание, пока закончится ревью: на этом компьютере уже идёт столько ревью, сколько позволяет лимит (%1$s). Задача начнётся сама, как только одно из них закончится.</string>
     <string name="placeRunningAs">Работает как %1$s</string>
     <string name="placeSignInWait">Ожидание: вход в %1$s на этом компьютере больше не работает. Задача начнётся сама, как только он снова заработает.</string>
     <string name="placeSourceHomeWait">Ожидание: работа задачи %2$s возвращается с компьютера %1$s. Задача начнётся сама, как только эта работа будет сохранена.</string>
@@ -5643,6 +5649,13 @@
     <string name="settingsCrewActionsDescription">Сколько ваш экипаж делает без вашего согласия. «Полный доступ» выполняет каждую команду и каждую правку. В режиме «Автоматическое ревью» ревьюер сначала проверяет каждую из них по правилам вашей организации. «Сначала спрашивать» выполняет команду или правку вне рабочей копии только после вашего согласия на карточке.</string>
     <string name="settingsCrewActionsFull">Полный доступ</string>
     <string name="settingsCrewActionsRunsAs">Ваш экипаж работает в режиме «%1$s» — ближайшем, который разрешает ваша организация.</string>
+    <string name="settingsCrewLimitAutomatic">Автоматически (%1$s)</string>
+    <string name="settingsCrewLimitBuilders">Члены экипажа</string>
+    <string name="settingsCrewLimitDescription">Сколько членов экипажа и сколько ревью сверх них каждый компьютер запускает одновременно. Автоматический лимит зависит от памяти каждого компьютера; показано число для компьютера вашего старпома. Новый ждёт в очереди, пока кто-то не закончит.</string>
+    <string name="settingsCrewLimitNone">Без лимита</string>
+    <string name="settingsCrewLimitReviews">Ревью</string>
+    <string name="settingsCrewLimitSaveFailed">Не удалось сохранить лимит работающих членов экипажа. Попробуйте ещё раз.</string>
+    <string name="settingsCrewLimitTitle">Членов экипажа одновременно</string>
     <string name="settingsDecisionUseActionReviewName">Проверять действия экипажа</string>
     <string name="settingsDecisionUseActionReviewReads">При автоматическом ревью каждая команда, веб-запрос или правка вне рабочей копии, которую собирается сделать член экипажа, проверяется до запуска, а рискованная останавливается. Читает действие, цель задачи, ваши слова, недавнюю работу члена экипажа и правила ревью вашей организации.</string>
     <string name="settingsDecisionUseCardReaderChoice">Член экипажа видит, какие проверки читаемости не пройдены, и сам решает, переписывать ли карточку; карточку никогда не задерживают. Это можно выключить в любой момент.</string>
@@ -6633,6 +6646,7 @@
     <string name="settingsPlacePath">Настройки › %1$s › %2$s</string>
     <string name="settingsPlaceSection">Настройки › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">расходы, бюджет, деньги, стоимость, доллары</string>
+    <string name="settingsPlaceWordsCrewLimit">параллельно, одновременно, лимит, исполнители, ревью</string>
     <string name="settingsPlaceWordsDiagnostics">отчёты о сбоях, журналы, конфиденциальность, отправка</string>
     <string name="settingsPlaceWordsDictation">голос, речь, микрофон, говорить</string>
     <string name="settingsPlaceWordsInbox">входящие, заметки, командная строка, терминал</string>
@@ -6857,6 +6871,8 @@
         <item quantity="many">%1$s проектов</item>
         <item quantity="other">%1$s проекта</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">Членов экипажа одновременно</string>
+    <string name="settingsProjectsCrewLimitDescription">Сколько членов экипажа этого проекта работает одновременно, на всех компьютерах вместе. Ревью не считаются. Новый ждёт в очереди, пока кто-то не закончит.</string>
     <string name="settingsProjectsDecisionCards">Карточки решений</string>
     <string name="settingsProjectsDecisionCardsAsk">Спрашивать меня</string>
     <string name="settingsProjectsDecisionCardsAskDescription">Каждое решение, о котором спрашивает член экипажа, ждёт вашего выбора.</string>

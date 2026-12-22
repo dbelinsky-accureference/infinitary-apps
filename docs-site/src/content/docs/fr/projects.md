@@ -22,6 +22,8 @@ source:
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
+  "#how-many-crewmates-run-at-once":
+    "fc1815a2f3404292"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -288,6 +290,18 @@ Un dépôt peut définir son propre **Périmètre**, son **Soin**, **Exiger les 
 Dès qu’un compte est limité avec **Utiliser pour**, la page d’un projet dans **Réglages → Projets** affiche une ligne **Comptes** : les comptes sur lesquels son travail peut tourner, sur cet ordinateur et sur vos autres ordinateurs.
 Pour la modifier, ouvrez le menu du compte dans **Réglages → Intelligence** et choisissez **Utiliser pour** ; voir [Choisir ce que fait chaque compte](/fr/subscriptions-and-quota/#choose-which-account-does-what).
 Si aucun compte ne peut faire tourner le projet, son travail attend qu’un compte le puisse.
+
+## Combien d’équipiers travaillent en même temps {#how-many-crewmates-run-at-once}
+
+Un ordinateur fait tourner un nombre limité d’équipiers en même temps, pour que leurs compilations et leurs tests risquent moins d’épuiser sa mémoire.
+**Équipiers au travail en même temps**, dans **Réglages → Intelligence**, fixe le nombre maximal d’équipiers, et à part celui de revues, que chaque ordinateur fait tourner.
+Les deux commencent sur **Automatique**, qui suit la mémoire de l’ordinateur : un équipier par tranche de 16 Go et au moins deux, et une revue par tranche de 32 Go et au moins une.
+Choisissez plutôt un nombre, ou **Sans limite**.
+
+Un projet peut avoir sa propre limite : **Équipiers au travail en même temps** dans le cadre **Projet** de sa page, qui commence sur **Sans limite**.
+Elle compte les équipiers du projet sur tous vos ordinateurs ensemble et laisse de côté ses revues.
+
+Un nouvel équipier au-delà d’une limite attend son tour, dit ce qu’il attend et démarre tout seul dès qu’un autre termine.
 
 ## Retirer un projet {#remove-a-project}
 

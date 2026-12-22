@@ -340,12 +340,18 @@ export type NoticeFacts =
        * for, told to the builder (INF-8592 finding 7): the press starts it
        * from the click, and a builder that never heard which review it
        * started asked the first mate to start one. `review` names the one
-       * started; `undone` is why none started, which the first mate already
-       * heard (`card-action-undone`).
+       * started, and `queued` that it waits in line instead; `undone` is why
+       * none started, which the first mate already heard (`card-action-undone`).
        */
       kind: "review-from-card";
       task: { id: string; key: string; title: string };
-      review?: { key: string; head: string; offered?: string; uncommitted?: true };
+      review?: {
+        key: string;
+        head: string;
+        offered?: string;
+        uncommitted?: true;
+        queued?: true;
+      };
       undone?: string;
     }
   | {
@@ -903,7 +909,7 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
   "review-from-card": ({ review, undone }) =>
     // i18n-exempt: a notice served to a crewmate, never shown to a person
     review
-      ? `The captain pressed Review carefully on your merge card, and the app started review ${review.key} of your committed version ${review.head.slice(0, 7)}${review.offered ? `, newer than ${review.offered.slice(0, 7)} on that card` : ""}${review.uncommitted ? "; edits you have not committed are not in it" : ""}. Do not ask the first mate to start a review of this version: its findings and verdict reach you as any review's do.`
+      ? `The captain pressed Review carefully on your merge card, and the app ${review.queued ? "opened" : "started"} review ${review.key} of your committed version ${review.head.slice(0, 7)}${review.offered ? `, newer than ${review.offered.slice(0, 7)} on that card` : ""}${review.uncommitted ? "; edits you have not committed are not in it" : ""}${review.queued ? "; it waits in line and starts by itself once it can" : ""}. Do not ask the first mate to start a review of this version: its findings and verdict reach you as any review's do.`
       : `The captain pressed Review carefully on your merge card, and the app could not start its review: ${undone?.trim() || "no reason was given."} The first mate heard this with the reason and starts the review or tells the captain what stops it, so do not ask it again.`,
   "plan-critique-findings": (facts) => critiqueFindingsWords(facts),
   "task-override-changed": ({ override, withdrawn, directionChanged }) => {

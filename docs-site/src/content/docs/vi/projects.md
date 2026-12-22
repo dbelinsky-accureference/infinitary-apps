@@ -22,6 +22,8 @@ source:
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
+  "#how-many-crewmates-run-at-once":
+    "fc1815a2f3404292"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -288,6 +290,18 @@ Một kho lưu trữ có thể tự đặt **Phạm vi**, **Độ kỹ lưỡng*
 Khi một tài khoản bị giới hạn bằng **Dùng cho**, trang của một dự án trong **Cài đặt → Dự án** sẽ hiển thị dòng **Tài khoản**: các tài khoản mà công việc của dự án có thể chạy trên đó, trên máy tính này và trên các máy tính khác của bạn.
 Để thay đổi, hãy mở menu của tài khoản trong **Cài đặt → Trí tuệ** và chọn **Dùng cho**; xem [Chọn tài khoản nào làm việc gì](/vi/subscriptions-and-quota/#choose-which-account-does-what).
 Nếu không tài khoản nào được phép chạy dự án, công việc của dự án sẽ chờ cho đến khi có một tài khoản được phép.
+
+## Bao nhiêu thủy thủ làm cùng lúc {#how-many-crewmates-run-at-once}
+
+Một máy tính chỉ chạy một số thủy thủ nhất định cùng lúc, để các bản dựng và bài kiểm thử của họ ít có khả năng dùng hết bộ nhớ.
+**Thủy thủ làm cùng lúc** trong **Cài đặt → Trí tuệ** đặt số thủy thủ tối đa, và riêng ra là số lượt rà soát tối đa, mà mỗi máy tính chạy.
+Cả hai bắt đầu ở **Tự động**, dựa theo bộ nhớ của máy tính: một thủy thủ cho mỗi 16 GB và ít nhất hai, một lượt rà soát cho mỗi 32 GB và ít nhất một.
+Bạn có thể chọn một con số khác, hoặc **Không giới hạn**.
+
+Một dự án có thể có giới hạn riêng: **Thủy thủ làm cùng lúc** trong ô **Dự án** trên trang của dự án, bắt đầu ở **Không giới hạn**.
+Giới hạn này tính chung các thủy thủ của dự án trên mọi máy tính của bạn và không tính các lượt rà soát.
+
+Một thủy thủ mới vượt giới hạn sẽ xếp hàng chờ, cho biết đang chờ gì, và tự bắt đầu khi có một thủy thủ làm xong.
 
 ## Gỡ bỏ một dự án {#remove-a-project}
 

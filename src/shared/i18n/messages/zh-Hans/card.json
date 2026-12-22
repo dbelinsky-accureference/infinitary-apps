@@ -420,6 +420,7 @@
   "cardPlanCritiqueRunning": "评审：正在 {model} 上进行。",
   "cardPlanCritiqueStarting": "评审：正在开始。",
   "cardPlanCritiqueStopped": "评审：未进行，因为它在报告前停止了。",
+  "cardPlanCritiqueWaiting": "评审：正在排队等待开始。",
   "cardQuickAnswer": "快速回答",
   "cardReaderAsksTitle": "允许在 {place} 上写入并打开网页吗？",
   "cardReaderCallChanges": "更改你项目之外的内容。",

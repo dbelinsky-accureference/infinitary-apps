@@ -894,6 +894,7 @@
 "cardPlanCritiqueRunning" = "评审：正在 %1$@ 上进行。";
 "cardPlanCritiqueStarting" = "评审：正在开始。";
 "cardPlanCritiqueStopped" = "评审：未进行，因为它在报告前停止了。";
+"cardPlanCritiqueWaiting" = "评审：正在排队等待开始。";
 "cardQuickAnswer" = "快速回答";
 "cardReaderAsksTitle" = "允许在 %1$@ 上写入并打开网页吗？";
 "cardReaderCallChanges" = "更改你项目之外的内容。";
@@ -3630,11 +3631,16 @@
 "phoneWorkspaceShow" = "显示";
 "phoneWorkspaceTabs" = "标签页";
 "placeAs" = "以 %1$@ 身份";
+"placeCrewLimitWait" = "正在等一位船员完成：%1$@ 运行的船员已达上限（%2$@）。有一位完成后会自动开始。";
+"placeCrewLimitWaitHere" = "正在等一位船员完成：这台电脑运行的船员已达上限（%1$@）。有一位完成后会自动开始。";
 "placeHere" = "在这里";
 "placeOn" = "在 %1$@ 上";
 "placeOnOther" = "在另一台电脑上";
 "placeOther" = "另一台电脑";
 "placePremiumModelWait" = "等待中：为此任务指定的模型 %1$@ 现在位于顶级，但没有请求顶级。已有的工作留在开始的地方。";
+"placeProjectCrewLimitWait" = "正在等一位船员完成：%2$@ 正在工作的船员已达上限（%1$@）。有一位完成后会自动开始。";
+"placeReviewLimitWait" = "正在等一个审查完成：%1$@ 运行的审查已达上限（%2$@）。有一个完成后会自动开始。";
+"placeReviewLimitWaitHere" = "正在等一个审查完成：这台电脑运行的审查已达上限（%1$@）。有一个完成后会自动开始。";
 "placeRunningAs" = "以 %1$@ 身份运行";
 "placeSignInWait" = "等待中：这台电脑上的 %1$@ 登录已不再可用。恢复可用后会自动开始。";
 "placeSourceHomeWait" = "等待 %2$@ 的工作从 %1$@ 传回。这项工作保存后，它会自动开始。";
@@ -4501,6 +4507,13 @@
 "settingsCrewActionsDescription" = "你的船员在没有你同意时能做多少。“完全访问”会执行每条命令和每次编辑。“自动审查”会先让审查者按你组织的规则逐一检查。“先询问”只有在你于卡片上同意后，才会执行命令或工作副本之外的编辑。";
 "settingsCrewActionsFull" = "完全访问";
 "settingsCrewActionsRunsAs" = "你的船员以“%1$@”运行，这是你的组织允许的最接近的模式。";
+"settingsCrewLimitAutomatic" = "自动（%1$@）";
+"settingsCrewLimitBuilders" = "船员";
+"settingsCrewLimitDescription" = "每台电脑同时运行的船员上限，以及另算的审查上限。自动会按每台电脑的内存来定，显示的数字是大副所在电脑的。新的会排队等候，直到有一个完成。";
+"settingsCrewLimitNone" = "不限";
+"settingsCrewLimitReviews" = "审查";
+"settingsCrewLimitSaveFailed" = "无法保存同时工作的船员上限。请重试。";
+"settingsCrewLimitTitle" = "同时工作的船员";
 "settingsDecisionUseActionReviewName" = "审查船员操作";
 "settingsDecisionUseActionReviewReads" = "在自动审查下，船员即将执行的每条命令、网络请求或工作副本之外的编辑都会在运行前检查，有风险的会被拦下。它读取该操作、任务目标、你的原话、船员最近的工作以及你所在组织的审查规则。";
 "settingsDecisionUseCardReaderChoice" = "船员会看到哪些检查没有通过，并决定是否改写卡片；卡片从不会被扣下。你随时可以关闭它。";
@@ -5395,6 +5408,7 @@
 "settingsPlacePath" = "设置 › %1$@ › %2$@";
 "settingsPlaceSection" = "设置 › %1$@";
 "settingsPlaceWordsCostLimit" = "花费, 预算, 钱, 费用, 美元";
+"settingsPlaceWordsCrewLimit" = "并行, 同时, 上限, 工作者, 审查";
 "settingsPlaceWordsDiagnostics" = "崩溃报告, 日志, 隐私, 共享";
 "settingsPlaceWordsDictation" = "语音, 说话, 麦克风, 听写";
 "settingsPlaceWordsInbox" = "收件箱, 笔记, 命令行, 终端";
@@ -5577,6 +5591,8 @@
 "settingsProjectsCostNone" = "不设上限";
 "settingsProjectsCostOwn" = "自定金额";
 "settingsProjectsCostTitle" = "费用上限";
+"settingsProjectsCrewLimit" = "同时工作的船员";
+"settingsProjectsCrewLimitDescription" = "这个项目同时工作的船员上限，所有电脑合计。审查不计入。新的会排队等候，直到有一个完成。";
 "settingsProjectsDecisionCards" = "决定卡片";
 "settingsProjectsDecisionCardsAsk" = "问我";
 "settingsProjectsDecisionCardsAskDescription" = "船员提出的每个决定都等你来选。";

@@ -263,6 +263,7 @@ it.each(["none", "changed-work", "expired"] as const)(
           now: () => now,
           steer: async (_id: string, wake: TypedWake) => wakes.push(wake),
           startTask: async () => {},
+          isDispatching: () => false,
           settling: {
             closing: {
               closeTask: async (id: string) =>
