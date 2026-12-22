@@ -255,7 +255,7 @@ describe("a covering organization hook's answer", () => {
       () => preToolUse(answer('{"decision":"block","decision":"approve"}')),
       "deny",
       "runs",
-      "decision field more than once",
+      '"decision" field more than once',
     ],
     [
       "a deny then an allow under one permission decision",
@@ -267,7 +267,7 @@ describe("a covering organization hook's answer", () => {
         ),
       "deny",
       "runs",
-      "permissionDecision field more than once",
+      '"permissionDecision" field more than once',
     ],
     [
       "a deny's hookSpecificOutput then an empty one",
@@ -277,14 +277,34 @@ describe("a covering organization hook's answer", () => {
         ),
       "deny",
       "runs",
-      "hookSpecificOutput field more than once",
+      '"hookSpecificOutput" field more than once',
     ],
     [
       "continue false then continue true",
       () => preToolUse(answer('{"continue":false,"continue":true}')),
       "deny",
       "runs",
-      "continue field more than once",
+      '"continue" field more than once',
+    ],
+    // An empty string is a JSON member name too, repeated before the decision it would hide.
+    [
+      "a repeated empty name before a block then an approve",
+      () => preToolUse(answer('{"":1,"":2,"decision":"block","decision":"approve"}')),
+      "deny",
+      "runs",
+      '"" field more than once',
+    ],
+    [
+      "a repeated empty name inside hookSpecificOutput before a deny then an allow",
+      () =>
+        preToolUse(
+          answer(
+            '{"hookSpecificOutput":{"":1,"":2,"permissionDecision":"deny","permissionDecision":"allow"}}',
+          ),
+        ),
+      "deny",
+      "runs",
+      '"" field more than once',
     ],
     [
       "continue that is not true or false",

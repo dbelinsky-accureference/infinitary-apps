@@ -345,8 +345,9 @@ export function requiredPreAnswer(end: HookEnd): PreAnswer {
     // i18n-exempt: served to the crewmate's model, never shown
     return fail("its answer is not one JSON object");
   const repeated = repeatedMember(text);
-  // i18n-exempt: served to the crewmate's model, never shown
-  if (repeated) return fail(`its answer names the ${repeated} field more than once`);
+  if (repeated !== undefined)
+    // i18n-exempt: served to the crewmate's model, never shown
+    return fail(`its answer names the ${JSON.stringify(repeated)} field more than once`);
   const out = value as Json;
   if (Object.hasOwn(out, "continue") && typeof out.continue !== "boolean")
     // i18n-exempt: served to the crewmate's model, never shown
