@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, type Stats, statSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { RoleSource } from "../runbooks/runbookSelection";
 import { WORKSPACE_SKILLS_DIR } from "./workspaceSkills";
 
 export const SEQUENCES_SKILL_RELATIVE_PATH = join(WORKSPACE_SKILLS_DIR, "sequences", "SKILL.md");
@@ -233,8 +234,8 @@ export type ServedSequences = {
    * the rails prefix (`buildFirstmateRailsPrompt`); absent, the built-in one.
    */
   prefix?: "rails";
-  /** The role provider's runbook id while its runbook is on (`FirstmateServed.provider`). */
-  provider?: string;
+  /** The role provider while its runbook is on (`FirstmateServed.provider`). */
+  provider?: RoleSource;
 };
 
 export function sequencesSha(text: string): string {

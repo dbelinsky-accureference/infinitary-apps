@@ -37,15 +37,18 @@ import { skillFolders } from "../session/projectResources";
 import type { SettingsStore } from "../storage/settingsStore";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
-import { checkRunbookFiles, readRunbookJson, runbookReference } from "./runbookFiles";
+import {
+  admitRunbookFolders,
+  checkRunbookFiles,
+  type RunbookScan,
+  runbookReference,
+} from "./runbookFiles";
 import { readRole } from "./runbookRoles";
 import {
   type CrewEntry,
   crewEntries,
   crewRoleOn,
   entryName,
-  type FailedRunbook,
-  failedRunbook,
   guideEntries,
   heldBy,
   inReach,
@@ -54,6 +57,7 @@ import {
   pinOf,
   type RoleActivation,
   type RolePin,
+  type RoleSource,
   type RunbookEntry,
   roleActivation,
   roleNotice,
@@ -103,24 +107,18 @@ const replacedBy = (
 };
 
 /**
- * A scan's readable runbooks, the rows of those it could not read, and each
- * unreadable folder's failure record by its runbook's id (`failedRunbook`),
- * which names a role provider that fails.
- */
-type Scan = {
-  entries: RunbookEntry[];
-  unreadable: RunbookView[];
-  failed: Map<string, FailedRunbook>;
-};
-
-/**
  * What the first mate's served text says while a role serves: its role, then
  * the guide index, then any notice. `prefix` rails asks the seat for the
  * rails prompt in place of the built-in one (`buildFirstmateRailsPrompt`);
- * `provider` is the role provider's runbook id while its runbook is on,
- * which the turn's guide reads keep to (`RolePin`).
+ * `provider` is the role provider, its id and the folder it was read from,
+ * while its runbook is on, which the turn's guide reads keep to (`RolePin`).
  */
-export type FirstmateServed = { text: string; sha: string; prefix?: "rails"; provider?: string };
+export type FirstmateServed = {
+  text: string;
+  sha: string;
+  prefix?: "rails";
+  provider?: RoleSource;
+};
 
 const MAP_PART_FILE = "skills/advanced-architecture/parts/map.html";
 
@@ -195,7 +193,7 @@ export class Runbooks {
    * after `reread`, and when the personal folder's watch hears a change
    * (docs/runbooks.md, "Making a built-in yours").
    */
-  private scanned: { installed: string; scan: Scan } | undefined;
+  private scanned: { installed: string; scan: RunbookScan } | undefined;
   /** Watches the personal folder, or its parent until the folder exists. */
   private personalWatch: { watcher: FSWatcher; on: "folder" | "parent" } | undefined;
   constructor(
@@ -301,7 +299,7 @@ export class Runbooks {
   reread(): void {
     this.scanned = undefined;
   }
-  private scan(kept = false): Scan {
+  private scan(kept = false): RunbookScan {
     const installed = this.installed();
     const key = installed.join("\0");
     if (kept && this.scanned?.installed === key) return this.scanned.scan;
@@ -354,48 +352,11 @@ export class Runbooks {
       return false;
     }
   }
-  private scanFolders(installed: string[]): Scan {
-    const entries = [...this.bundled];
-    const unreadable: RunbookView[] = [];
-    const failed: Scan["failed"] = new Map();
-    const folders = [
+  private scanFolders(installed: string[]): RunbookScan {
+    return admitRunbookFolders(this.bundled, [
       ...installed.map((dir) => ({ dir, source: "installed" as const })),
       ...this.personalFolders().map((dir) => ({ dir, source: "personal" as const })),
-    ];
-    for (const { dir, source } of folders) {
-      let json: unknown;
-      try {
-        json = readRunbookJson(dir);
-        const manifest = checkRunbookFiles(dir, json);
-        // An added runbook is its record's, whose folder bears its id: files
-        // changed to name another never borrow that one's grants or data.
-        if (source === "installed" && manifest.id !== basename(dir))
-          throw new Error("This runbook's files now name another runbook. Add it again.");
-        if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
-        entries.push({ manifest, dir, source });
-      } catch (error) {
-        const reason =
-          error instanceof SyntaxError || (error instanceof Error && error.name === "ZodError")
-            ? "Check runbook.json: its fields could not be read."
-            : error instanceof Error && !("code" in error)
-              ? error.message
-              : "Check that this folder and its runbook.json can be read.";
-        const named = failedRunbook(json, dir, source, reason);
-        // The first folder found with an id is the one that serves it, read or not.
-        if (!failed.has(named.id) && !entries.some(({ manifest }) => manifest.id === named.id))
-          failed.set(named.id, named.book);
-        unreadable.push({
-          id: `unreadable:${dir}`,
-          ...named.row,
-          description: "This runbook is not available.",
-          enabled: false,
-          path: dir,
-          source,
-          error: reason,
-        });
-      }
-    }
-    return { entries, unreadable, failed };
+    ]);
   }
   private get entries(): RunbookEntry[] {
     return this.scan().entries;
@@ -658,7 +619,7 @@ export class Runbooks {
    * every read answer from it, so a row never contradicts what serves.
    */
   private selection(
-    scan: Scan,
+    scan: RunbookScan,
     serving: CrewServing = {},
     saved: SavedSwitches = this.saved(),
   ): Selection {
@@ -767,16 +728,20 @@ export class Runbooks {
   /**
    * Whether a crew role serves a task with these facts, as `crew` serves its
    * conversation: the conversation's own pin (`serving.role`) once it
-   * opened, else the role the switches select now. The task's brief words
-   * its answer and basis sections by it.
+   * opened, answered without reading the folders since a brief is worded
+   * inside a task record's write, else the role the switches select now.
+   * The task's brief words its answer and basis sections by it.
    */
   crewRoleServes(
     facts: Pick<RunbookFacts, "project" | "reader">,
     serving: CrewServing = {},
   ): boolean {
-    const selection = this.selection(this.scan(), serving);
-    if (facts.reader || serving.role) return crewRoleOn(facts, selection, serving.role);
-    return this.servedRole(selection, "crew", facts.project).role !== undefined;
+    if (facts.reader) return false;
+    if (serving.role) return serving.role.role;
+    return (
+      this.servedRole(this.selection(this.scan(), serving), "crew", facts.project).role !==
+      undefined
+    );
   }
   /** The crew sections the facts select, in runbook then manifest order. */
   crewSections(facts: RunbookFacts, serving: CrewServing = {}): string[] {

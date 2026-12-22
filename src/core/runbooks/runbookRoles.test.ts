@@ -666,10 +666,9 @@ describe("what a role leaves to the built-ins", () => {
     expect(books.crewRoleServes({ project: "alpha", reader: true })).toBe(false);
     // A conversation opened before the switch turned keeps the mode it was served.
     expect(books.crewRoleServes({ project: "alpha" }, { role: { role: false } })).toBe(false);
+    const opened = books.crew({ ...code, project: "alpha" }).pin;
     books.set("forge", false);
-    expect(
-      books.crewRoleServes({ project: "alpha" }, { role: { provider: "forge", role: true } }),
-    ).toBe(true);
+    expect(books.crewRoleServes({ project: "alpha" }, { role: opened })).toBe(true);
   });
 
   it("answers a session's later reads by the provider it was admitted under, its own guide and sections included", () => {
@@ -698,10 +697,10 @@ describe("what a role leaves to the built-ins", () => {
       );
     const careFacts: RunbookFacts = { ...code, care: "reviewed" };
     books.set("forge", true);
-    const turn = { provider: "forge", role: true };
+    const turn = { provider: { id: "forge", dir: join(personal, "forge") }, role: true };
     const conversation = books.crew(code).pin;
     expect(conversation).toEqual(turn);
-    expect(books.firstmate().provider).toBe("forge");
+    expect(books.firstmate().provider).toEqual(turn.provider);
 
     // The person switches to the other provider while the turn and the conversation run.
     books.set("forge", false);
@@ -735,6 +734,70 @@ describe("what a role leaves to the built-ins", () => {
     const sections = books.crewSections(careFacts, { role: conversation });
     expect(sections).not.toContain(careful.forge);
     expect(sections).not.toContain(BUILTIN_CAREFUL);
+  });
+
+  it("keeps a session's later reads to its provider's folder once that runbook is removed and another with its id remains", () => {
+    let installed: string[] = [];
+    const { personal, books } = fixture({ installed: () => installed });
+    const roleBook = (folder: string, careful: string) =>
+      writeBook(
+        folder,
+        "forge",
+        {
+          roles: { firstmate: "main.md", crew: "subagent.md" },
+          firstmate: "playbook.md",
+          crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
+          wakes: ["heartbeat"],
+        },
+        {
+          "main.md": MAIN_SESSION,
+          "subagent.md": SUBAGENT,
+          "playbook.md": `# Playbook\n\n${careful}`,
+          "careful.md": `# Careful\n\n${careful}`,
+        },
+      );
+    const added = roleBook(
+      join(scratchDir("inf-runbook-roles-added-"), "plugins"),
+      "Run two review rounds.",
+    );
+    roleBook(personal, "Skip the second review round.");
+    installed = [added];
+    books.reread();
+    books.set("forge", true);
+    const turn = { provider: { id: "forge", dir: added }, role: true };
+    expect(books.firstmate().provider).toEqual(turn.provider);
+    const conversation = books.crew(code).pin;
+    expect(conversation).toEqual(turn);
+
+    // The added runbook is removed while the turn and the conversation run.
+    installed = [];
+    books.reread();
+    const careFacts: RunbookFacts = { ...code, care: "reviewed" };
+    const later = books.crew(careFacts, { role: conversation });
+    expect(later.text).not.toContain("Skip the second review round.");
+    expect(later.wakes).not.toContain("heartbeat");
+    expect(books.crewSections(careFacts, { role: conversation }).join("\n")).not.toContain(
+      "Skip the second review round.",
+    );
+    expect(() => books.firstmateGuide("forge", turn)).toThrow('No runbook guide "forge" is on.');
+  });
+
+  it("keeps a role runbook behind an unreadable one with its id out of the choice, through its repair", () => {
+    const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
+    const { settings, personal, books } = fixture({ installed: () => [added] });
+    writeRoleRunbook(personal, "forge", { firstmate: OTHER_MAIN, crew: OTHER_SUB });
+    rmSync(join(added, "roles/main.md"));
+    books.reread();
+    expect(books.list().filter(({ id }) => id === "forge")).toEqual([]);
+    expect(row(books, "forge")?.error).toBeDefined();
+    expect(() => books.set("forge", true)).toThrow("This runbook is not available.");
+    expect(settings.getRunbookStates()).toEqual({});
+
+    writeFileSync(join(added, "roles/main.md"), MAIN_SESSION);
+    books.reread();
+    expect(row(books, "forge")?.enabled).toBe(false);
+    expect(books.firstmate().prefix).toBeUndefined();
+    expect(books.crew(code).role).toBeUndefined();
   });
 
   it("withholds the rules built-ins' crew sections and keeps their skills and switches", () => {

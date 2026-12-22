@@ -41,8 +41,8 @@ export const entryName = ({ manifest, source }: RunbookEntry): string =>
  * the first mate's notice give, the reason, where it was found, and whether
  * its manifest, read through the folder's plain-file checks, declares roles.
  * A scan keeps one only when no folder read before it gave a runbook that
- * id, so a later readable folder with the same id never takes its place as
- * the role provider.
+ * id; one that declares roles keeps every later folder with that id out of
+ * the scan (`admitRunbookFolders`), so none takes its place or its row.
  */
 export type FailedRunbook = {
   name: string;
@@ -69,13 +69,16 @@ export type RoleActivation = "off" | "on" | "policy-on" | "policy-off" | "policy
 /** The person's saved switches and their choice of role provider. */
 export type SavedSwitches = { states: Record<string, boolean>; chosen: string | undefined };
 
+/** A role provider as a session was admitted under it: its runbook's id and the folder that runbook was read from. */
+export type RoleSource = { id: string; dir: string };
+
 /**
  * The role selection a session was admitted under, which its later reads
- * keep to until its next idle turn or conversation: the runbook id of the
- * role provider whose runbook was on, if any, and whether its role replaced
- * the seat's built-in rules.
+ * keep to until its next idle turn or conversation: the role provider whose
+ * runbook was on, if any, and whether its role replaced the seat's built-in
+ * rules.
  */
-export type RolePin = { provider?: string; role: boolean };
+export type RolePin = { provider?: RoleSource; role: boolean };
 
 export type SelectionInput = {
   entries: readonly RunbookEntry[];
@@ -129,10 +132,12 @@ export function withProviderFailed(selection: Selection, reason: string): Select
   };
 }
 
-/** The pin a session takes from `selection`: its provider's id, and whether its role replaced the seat's rules. */
+/** The pin a session takes from `selection`: its provider, and whether its role replaced the seat's rules. */
 export function pinOf(selection: Selection, role: boolean): RolePin {
   const { provider } = selection;
-  return provider.kind === "serving" ? { provider: provider.entry.manifest.id, role } : { role };
+  return provider.kind === "serving"
+    ? { provider: { id: provider.entry.manifest.id, dir: provider.entry.dir }, role }
+    : { role };
 }
 
 /**
@@ -222,10 +227,9 @@ function enabledUnder(
  * The role provider: the policy's locks first, then the person's choice,
  * which counts only while that runbook's switch is on, it may serve here,
  * and the policy does not keep it off. A failed provider leaves the built-in
- * rules serving and promotes no other runbook, a readable one with the same
- * id found after it included. Only a runbook that declares roles, or the
- * one the person chose, can be a failed provider: any other unreadable
- * runbook is only a broken row.
+ * rules serving and promotes no other runbook. Only a runbook that declares
+ * roles, or the one the person chose, can be a failed provider: any other
+ * unreadable runbook is only a broken row.
  */
 function selectRoleProvider({
   entries,
@@ -274,18 +278,22 @@ function selectRoleProvider({
 
 /**
  * The provider a session was admitted under (`pin`), while the scan and the
- * policy still let it serve: its runbook still reads as the one with its id,
- * the policy does not keep it off, and a personal one may still serve. A
- * provider gone or kept off since serves nothing, and no other takes its
- * place before the session's next idle turn or conversation.
+ * policy still let it serve: the runbook with its id still reads from the
+ * folder it was admitted from, the policy does not keep it off, and a
+ * personal one may still serve. A provider gone or kept off since serves
+ * nothing, and no other takes its place before the session's next idle turn
+ * or conversation, another folder's runbook with its id included.
  */
 function pinnedProvider(
   { entries, failed, locks, personal }: SelectionInput,
   pin: RolePin,
 ): RoleProvider {
-  const id = pin.provider;
-  if (id === undefined || failed.has(id) || locks[id] === false) return { kind: "none" };
-  const entry = entries.find(({ manifest }) => manifest.id === id && manifest.roles);
+  const source = pin.provider;
+  if (!source || failed.has(source.id) || locks[source.id] === false) return { kind: "none" };
+  const { id, dir } = source;
+  const entry = entries.find(
+    ({ manifest, dir: read }) => manifest.id === id && read === dir && manifest.roles,
+  );
   return entry && permitted(entry.source, personal)
     ? { kind: "serving", entry, locked: locks[id] === true }
     : { kind: "none" };

@@ -29,9 +29,15 @@ import { FIRSTMATE_RAILS } from "./roleRails";
  * through `app_state` as the first mate calls it.
  */
 const root = join(__dirname, "../../../resources/runbooks");
-/** A turn served the built-in rules, and one served Forge's first mate role. */
+/** A turn served the built-in rules. */
 const BUILT_IN: RolePin = { role: false };
-const UNDER_FORGE: RolePin = { provider: "forge", role: true };
+
+/** A turn served the first mate role of the provider `books` serve now. */
+function underRole(books: Runbooks): RolePin {
+  const { provider } = books.firstmate();
+  if (!provider) throw new Error("No role provider is on.");
+  return { provider, role: true };
+}
 
 type Manifest = { id: string; name: string; firstmate?: string; startsOff?: boolean };
 const manifests: Manifest[] = readdirSync(root, { withFileTypes: true })
@@ -170,12 +176,13 @@ describe("every guide the first mate is told of, its read answers whole", () => 
 // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): each
 // built-in guide carries a class, enforced on the index and on every named read, aliases included.
 describe("the guides a first mate role still reads", () => {
-  function roleBooks(): Runbooks {
+  /** A guide read in a turn served Forge's first mate role. */
+  function underForge() {
     const personal = join(scratchDir("inf-guide-role-"), "runbooks");
     const books = new Runbooks(root, new SettingsStore(openInMemoryDatabase()), () => [], personal);
     writeRoleRunbook(personal);
     books.set("forge", true);
-    return books;
+    return appState(books, underRole(books));
   }
 
   it("answers each guide the rails name by its class, by any case, and names every one it answers", async () => {
@@ -187,7 +194,7 @@ describe("the guides a first mate role still reads", () => {
     const named = line
       .split("; ")
       .flatMap((clause) => (clause.split(" - ")[0] ?? "").split(/, | and /));
-    const read = appState(roleBooks(), UNDER_FORGE);
+    const read = underForge();
     const answered: string[] = [];
     for (const name of Object.keys(FIRSTMATE_GUIDES)) {
       const answer = await read(name.toUpperCase());
@@ -207,7 +214,7 @@ describe("the guides a first mate role still reads", () => {
   });
 
   it("answers the mixed follow-ups guide with its takeover and continuation steps alone", async () => {
-    const { value } = JSON.parse(await appState(roleBooks(), UNDER_FORGE)(" Follow-Ups "));
+    const { value } = JSON.parse(await underForge()(" Follow-Ups "));
     expect(value.guide).toBe("follow-ups");
     expect(value.text).toMatch(
       /^For "Take over: …", reuse an existing takeover,.*No message comes per filing\.$/,
@@ -218,7 +225,7 @@ describe("the guides a first mate role still reads", () => {
   });
 
   it("answers the mixed delivery, tradeoffs and figures guides with their mechanics alone", async () => {
-    const read = appState(roleBooks(), UNDER_FORGE);
+    const read = underForge();
     const text = async (name: string): Promise<string> => JSON.parse(await read(name)).value.text;
     const delivery = await text("delivery");
     expect(delivery).toContain("Record every wait that turn with link_tasks blocks");
@@ -236,7 +243,7 @@ describe("the guides a first mate role still reads", () => {
   });
 
   it("refuses a rules built-in's guide by its id and its name, naming the guides it still reads", async () => {
-    const read = appState(roleBooks(), UNDER_FORGE);
+    const read = underForge();
     for (const name of ["sequences", "Common workflows", "care"]) {
       const answer = await read(name);
       expect(answer).toMatch(new RegExp(`could not answer: No runbook guide "${name}" is on\\.`));
@@ -258,16 +265,17 @@ describe("the guides a first mate role still reads", () => {
       { "roles/main.md": MAIN_SESSION, "playbook.md": playbook },
     );
     books.set("forge", true);
+    const turn = underRole(books);
     const builtin = JSON.parse(await appState(books, BUILT_IN)("sequences")).value.text;
     expect(builtin).toMatch(/^# Common workflows/);
     expect(await appState(books, BUILT_IN)("forge")).toMatch(
       /could not answer: No runbook guide "forge" is on\./,
     );
     books.set("forge", false);
-    expect(await appState(books, UNDER_FORGE)("sequences")).toMatch(
+    expect(await appState(books, turn)("sequences")).toMatch(
       /could not answer: No runbook guide "sequences" is on\./,
     );
-    expect(JSON.parse(await appState(books, UNDER_FORGE)("forge")).value.text).toBe(playbook);
+    expect(JSON.parse(await appState(books, turn)("forge")).value.text).toBe(playbook);
     books.set("forge", true);
     expect(JSON.parse(await appState(books, BUILT_IN)("sequences")).value.text).toBe(builtin);
     expect(JSON.parse(await appState(books, BUILT_IN)("follow-ups")).value.text).toBe(
