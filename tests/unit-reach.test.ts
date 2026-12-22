@@ -106,7 +106,9 @@ describe("local direct unit reach", () => {
         ["src/core/workspace/naming.test.ts", ...readers],
         root,
       ),
-    ).toEqual(["src/core/workspace/naming.test.ts"]);
+      // The crew budget test loads the whole bundled runbook folder for its
+      // role case, so it reads the naming runbook's text as well.
+    ).toEqual(["src/core/workspace/naming.test.ts", "tests/crewmate-fixed-context.test.ts"]);
   });
 
   // INF-2925's audit, the captain's fix-1: "Widen the pull request's unit
