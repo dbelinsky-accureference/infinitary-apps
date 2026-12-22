@@ -239,8 +239,6 @@ export class CrewTurns {
     // A new conversation hears why first, on this turn, even when the row
     // was queued after the message it rides.
     const leading = this.core.sessions.claimConversationRestart(task.id, inboxIds);
-    // The brief's own row a quit or crash put back goes no second time beside a restart that
-    // serves the brief (`placeBriefAgain`).
     const brief = placeBriefAgain(
       this.core,
       task.id,
