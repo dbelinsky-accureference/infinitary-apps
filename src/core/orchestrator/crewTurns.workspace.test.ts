@@ -530,7 +530,7 @@ describe("CrewSupervisor personal workspace (Step 4)", () => {
     await h.supervisor.steer.steerFromCrewmateTab(taskId, LINE);
     expect((await h.supervisor.moves.switchModel(taskId, "now")).ok).toBe(true);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(opened.slice(1).flatMap((each) => each.promptCalls)).toEqual([]);
+    expect(opened).toHaveLength(1);
 
     landed();
     await vi.waitFor(() => expect(opened[1]?.promptCalls).toHaveLength(1));
