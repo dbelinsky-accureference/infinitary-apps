@@ -30,6 +30,7 @@ import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { CompletionOffer, TaskRecord } from "../storage/taskRecords";
 import { carryOnWords } from "../tasks/recordActivity";
 import { TaskService } from "../tasks/taskService";
+import { recordChange } from "../workspace/copyHooks";
 import { type AskEnding, askEndingOf } from "./askEnding";
 import { BuildRows } from "./buildRows";
 import { CaptainOverrides } from "./captainOverrides";
@@ -1571,22 +1572,14 @@ export class CrewSupervisor {
       // Asked before its folder goes, where a hook with no working copy to run in would run.
       const allowed =
         copy &&
-        (await this.options.workspace
-          .askBeforeChange({
-            operation: "retire",
-            taskId: record.id,
-            repoDir: record.repoDir,
-            branch: record.branch,
-            cwd: record.worktreeDir,
-          })
-          .then(
-            () => true,
-            (caught: unknown) => {
-              // Kept, as a copy no record explains, for the next start's hygiene to ask again.
-              console.warn(`[crew] kept ${record.worktreeDir}:`, caught);
-              return false;
-            },
-          ));
+        (await this.options.workspace.askBeforeChange(recordChange("retire", record)).then(
+          () => true,
+          (caught: unknown) => {
+            // Kept, as a copy no record explains, for the next start's hygiene to ask again.
+            console.warn(`[crew] kept ${record.worktreeDir}:`, caught);
+            return false;
+          },
+        ));
       await rm(join(this.options.paths.crewmatesDir, record.id), {
         recursive: true,
         force: true,

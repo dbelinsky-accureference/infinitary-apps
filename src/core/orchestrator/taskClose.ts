@@ -720,15 +720,9 @@ export class TaskClosing {
     const workspace = workspaceOf(record);
     // Saving its work and removing its copy and branch ask this computer's
     // hooks first; refused, the copy stays with its work and the close goes on.
-    if (record.worktreeDir || record.branch) {
+    if (workspace.cwd || workspace.branch) {
       const refused = await this.host.workspace
-        .askBeforeChange({
-          operation: "retire",
-          taskId: record.id,
-          repoDir: record.repoDir,
-          branch: record.branch,
-          cwd: record.worktreeDir,
-        })
+        .askBeforeChange({ operation: "retire", ...workspace })
         .then(
           () => undefined,
           (caught: unknown) => (caught instanceof Error ? caught.message : String(caught)),

@@ -3,6 +3,7 @@ import { errorText } from "../personal/errorText";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
+import { recordChange } from "../workspace/copyHooks";
 import { defaultTaskBranch } from "../workspace/taskBranches";
 import type { SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
@@ -184,13 +185,7 @@ export class RepositoryMoves {
       } else if (record.worktreeDir && existsSync(record.worktreeDir)) {
         // Whatever it holds that never landed is saved on the task's kept
         // ref first, and the copy stays when that save fails.
-        await this.host.workspace.askBeforeChange({
-          operation: "retire",
-          taskId: record.id,
-          repoDir: record.repoDir,
-          branch: record.branch,
-          cwd: record.worktreeDir,
-        });
+        await this.host.workspace.askBeforeChange(recordChange("retire", record));
         const retired = await this.host.workspace.retireTaskWorktree({
           taskId: record.id,
           cwd: record.worktreeDir,

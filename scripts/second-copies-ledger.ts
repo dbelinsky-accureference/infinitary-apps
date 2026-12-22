@@ -27,6 +27,7 @@ const OWN_WIRING = "the home's own wiring hands its own store to the part that s
 const FOLDER_RECORD = "the task record keeps the folder of its working copy, which the home reads to reach it or to tell its task apart";
 const OWN_POLICY = "this computer's own surface applies its own administrator's policy where the surface is built";
 const DEVICES = "Settings, Devices acts on one named computer: its setup, update or move";
+const OWN_HOOKS = "a change to a working copy asks the hooks of the computer that makes it, by that computer's own policy; a computer that runs work asks its own as each order arrives";
 
 export const LEDGER: Ledger = {
   branches: {
@@ -86,6 +87,7 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/crewWebSearch.ts": [
       stands("older", "the routed web search and the provider search switch reach a computer only where its contract has the change that adds them, and a function asked before each search cannot cross the link", 1),
     ],
+    "src/core/orchestrator/changeRebuild.ts": [stands("owns", OWN_HOOKS, 1)],
     "src/core/orchestrator/crewSteer.ts": [stands("older", "a computer takes a response expectation and hand-over files only where its contract lists the change that adds them", 2), stands("owns", "a file kept for a message is copied to the computer that runs the task", 2)],
     "src/core/orchestrator/crewSupervisor.ts": [
       stands("one record", "a task on another computer is adopted from the home's record of it, which keeps where it runs", 1),
@@ -144,7 +146,7 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/taskClose.ts": [
       stands("link", "a closed task's copy on another computer is retired by the same rule once that computer is in reach, so the home never reads a path there", 1),
     ],
-    "src/core/orchestrator/taskMoves.ts": [stands("link", MOVES, 18)],
+    "src/core/orchestrator/taskMoves.ts": [stands("link", MOVES, 18), stands("owns", OWN_HOOKS, 1)],
     "src/core/orchestrator/taskPlacement.ts": [
       stands("owns", "a task routes among the sign-ins of the computer it runs on, which live there; this Mac's own need no pool", 2),
       stands("owns", "only this Mac's own runtime serves a start that routing placed on no model; a computer that runs work serves only its own sign-ins", 1),
@@ -512,6 +514,7 @@ export const LEDGER: Ledger = {
         "src/core/tasks/taskPlacement.ts": [stands("one record", FOLDER_RECORD, 2)],
         "src/core/tasks/taskService.ts": [stands("one record", FOLDER_RECORD, 1)],
         "src/core/tasks/taskStarts.ts": [stands("one record", FOLDER_RECORD, 7)],
+        "src/core/workspace/copyHooks.ts": [stands("one record", FOLDER_RECORD, 2)],
         "src/core/workspace/projectContributions.ts": [stands("one record", FOLDER_RECORD, 8)],
       },
     },
@@ -532,7 +535,7 @@ export const LEDGER: Ledger = {
           stands("owns", "the yes a computer's own policy asks for is that computer's alone, kept by its own process for the devices that would drive it", 1),
         ],
         "src/core/runbooks/homeRunbooks.ts": [stands("owns", OWN_POLICY, 2)],
-        "src/core/services.ts": [stands("owns", OWN_POLICY, 1)],
+        "src/core/services.ts": [stands("owns", OWN_POLICY, 2)],
         "src/core/settingsChannels.ts": [merges("policy-shape", 2)],
         "src/core/sharing/homeSharing.ts": [stands("owns", OWN_POLICY, 1)],
         "src/core/tailscale/homeTailscale.ts": [stands("owns", OWN_POLICY, 1)],

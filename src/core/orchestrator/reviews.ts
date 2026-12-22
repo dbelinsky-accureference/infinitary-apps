@@ -36,6 +36,7 @@ import { alreadyAllowed } from "../tasks/alreadyAllowed";
 import type { ChangeEvidenceUpdate } from "../tasks/taskDeliveries";
 import { TaskService } from "../tasks/taskService";
 import type { DeliveryObservation } from "../tasks/taskWriter";
+import { recordChange } from "../workspace/copyHooks";
 import { approvedBaseCandidates, approvedChangeBase, followBase } from "./baseFollow";
 import type { CardService } from "./cardService";
 import {
@@ -185,13 +186,7 @@ export class Reviews {
     } else {
       // The read may fetch the builder's own base into the clone, as a
       // revision order there does, so it asks the hooks that order asks.
-      await this.options.workspace.askBeforeChange({
-        operation: "revision",
-        taskId: builder.id,
-        repoDir: builder.repoDir,
-        branch: builder.branch,
-        cwd: builder.worktreeDir,
-      });
+      await this.options.workspace.askBeforeChange(recordChange("revision", builder));
       headSha = builder.branch
         ? ((await checkedOutHead(this.options, builder)) ??
           (await this.options.workspace.branchHead(builder.repoDir, builder.branch)))

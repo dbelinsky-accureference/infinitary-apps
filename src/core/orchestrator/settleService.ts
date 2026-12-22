@@ -22,6 +22,7 @@ import { captainMergeCard } from "../tasks/taskDeliveries";
 import { SETTLE_FOLD } from "../tasks/taskFeed";
 import type { SettleRefusal } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
+import { recordChange } from "../workspace/copyHooks";
 import { type MergeGuard, mergedReceipt, type PrOutcome } from "./changeMerge";
 import { afterMergeWords } from "./deliveryWakes";
 import type { KeptApproval } from "./keptApproval";
@@ -325,13 +326,7 @@ export class SettleService {
     // which honors proceed_with_open before it reaches here (WI-12).
     try {
       // The merge lands here, in this computer's clone, so this computer's hooks answer first.
-      await this.host.workspace.askBeforeChange({
-        operation: "land",
-        taskId,
-        repoDir: record.repoDir,
-        branch: record.branch,
-        cwd: record.worktreeDir,
-      });
+      await this.host.workspace.askBeforeChange(recordChange("land", record));
       // A branch on a computer that runs work merges from here once it is
       // home, in the repository it came home to.
       const home = record.deviceId ? await this.host.placed?.bringBranchHome(taskId) : undefined;

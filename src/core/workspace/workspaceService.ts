@@ -15,7 +15,6 @@ import { SINCE_READ_COMMITS, SINCE_READ_PATHS, type SinceRead } from "@shared/wo
 import type { NamingRule } from "../../shared/runbooks";
 import { retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
-import { repositoryId, type WorkingCopyHooks } from "../hooks/workingCopyHooks";
 import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
 import { projectFolderChanges } from "../projectFiles/readFolder";
@@ -27,6 +26,7 @@ import {
   resolveCommit,
   reviewDiffBase,
 } from "./changeReading";
+import { askCopyHooks, type CopyChange, type CopyHooks } from "./copyHooks";
 import { forgeAuthRequired } from "./forgeAuth";
 import {
   APP_GIT_EMAIL,
@@ -164,17 +164,8 @@ export type WorkspaceServiceOptions = {
    * as one refused by github.com does.
    */
   knownHosts?: () => readonly KnownForgeHost[];
-  /**
-   * The organization's hooks of this computer's own policy, asked before the
-   * app changes a task's working copy, branch or clone here
-   * (`askBeforeChange`), and the folder the app keeps for a task with no
-   * working copy yet. A computer that runs work asks them where each order
-   * arrives instead (`../helper/workingCopyOrders.ts`), so it has none.
-   */
-  copyHooks?: {
-    hooks: Pick<WorkingCopyHooks, "check">;
-    taskFolder: (taskId: string) => string;
-  };
+  /** Asked before a change here (`askCopyHooks`); none on a computer that runs work. */
+  copyHooks?: CopyHooks;
 };
 
 /** A fetch overtaken by another fetch of the same ref runs again, this many times in all. */
@@ -328,41 +319,8 @@ export class WorkspaceService {
     return this.options.namingRule?.() ?? null;
   }
 
-  /**
-   * Asks the organization's hooks before the first effect of one change the
-   * app makes to a task's working copy, its branch or its project's clone
-   * here (docs/hooks.md, "Working-copy calls"). Resolves at once while this
-   * computer's policy requires no hook answers; otherwise throws
-   * `WorkingCopyRefused` in the hooks' words, before anything changed.
-   * `operation` names the change as a hook reads it, such as `prepare` or
-   * `land`; `cwd`, when it still exists, is where the hook runs.
-   */
-  async askBeforeChange(change: {
-    operation: string;
-    taskId: string;
-    repoDir?: string | null;
-    branch?: string | null;
-    cwd?: string | null;
-  }): Promise<void> {
-    const copyHooks = this.options.copyHooks;
-    if (!copyHooks) return;
-    await copyHooks.hooks.check(async () => {
-      const origin =
-        change.repoDir && existsSync(change.repoDir)
-          ? await git(change.repoDir, ["config", "--get", "remote.origin.url"]).catch(() => "")
-          : "";
-      return {
-        call: {
-          operation: change.operation,
-          task: change.taskId,
-          repository: repositoryId(origin),
-          branch: change.branch || null,
-        },
-        cwd:
-          change.cwd && existsSync(change.cwd) ? change.cwd : copyHooks.taskFolder(change.taskId),
-      };
-    });
-  }
+  /** Asks this computer's hooks before one change here (docs/hooks.md, "Working-copy calls"). */
+  readonly askBeforeChange = (change: CopyChange) => askCopyHooks(this.options.copyHooks, change);
 
   /**
    * Install a fresh worktree's dependencies before the crewmate's first turn,

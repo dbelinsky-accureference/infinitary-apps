@@ -4,6 +4,7 @@ import { branchWorkGoesInto } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
 import type { TaskRecord } from "../storage/taskRecords";
 import { adoptTaskBranch } from "../workspace/adoptTaskBranch";
+import { recordChange } from "../workspace/copyHooks";
 import { git } from "../workspace/git";
 import { branchNameRefusal } from "../workspace/taskBranches";
 import { currentCarefulApproval } from "./carefulRepair";
@@ -117,13 +118,7 @@ export async function declareRebuild(
   // A copy on another computer asks there, as its adopt-branch order arrives.
   if (!read.deviceId) {
     const hooks = await options.workspace
-      ?.askBeforeChange({
-        operation: "adopt-branch",
-        taskId: read.id,
-        repoDir: read.repoDir,
-        branch,
-        cwd: read.worktreeDir,
-      })
+      ?.askBeforeChange({ ...recordChange("adopt-branch", read), branch })
       .then(
         () => undefined,
         (caught: unknown) => (caught instanceof Error ? caught.message : String(caught)),
