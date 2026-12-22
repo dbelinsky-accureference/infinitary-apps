@@ -468,12 +468,17 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     expect(lineTokens).toBeGreaterThan(0);
     expect(lineTokens).toBeLessThan(600);
 
+    const books = roleBooks();
+    const commandTokens = (prompt: string) =>
+      Math.ceil((`${prompt}\n${block}`.length + JSON.stringify(readerTools).length) / 4);
     const rows = RUNTIMES.flatMap((runtime) =>
-      KINDS.map((kind) => {
-        const systemPrompt = `${promptFor(runtime, kind)}\n${block}`;
-        const tokens = Math.ceil((systemPrompt.length + JSON.stringify(readerTools).length) / 4);
-        return { label: label(runtime, kind), tokens };
-      }),
+      KINDS.flatMap((kind) => [
+        { label: label(runtime, kind), tokens: commandTokens(promptFor(runtime, kind)) },
+        {
+          label: `${label(runtime, kind)} role at its byte limit`,
+          tokens: commandTokens(promptFor(runtime, kind, roleServed(books, runtime, kind))),
+        },
+      ]),
     );
     const over = rows.filter((row) => row.tokens > CREWMATE_BUDGET);
     expect(over).toEqual([]);

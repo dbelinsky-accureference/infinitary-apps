@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -8,27 +9,43 @@ import {
 } from "../../src/core/pi/piResources";
 import { FLEET_WORK } from "../../src/core/prompts/fleetWork";
 import { ROLE_LEAD } from "../../src/core/prompts/roleRails";
-import { failedRoleNotice } from "../../src/core/runbooks/runbooks";
+import { failedRoleNotice } from "../../src/core/runbooks/roleProvider";
+import { openDatabase } from "../../src/core/storage/db";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { RUNBOOK_ROLE_MAX_BYTES } from "../../src/shared/runbooks";
+import { MERGE_WORDS } from "../../src/shared/vocabulary";
 import { MAIN_SESSION, SUBAGENT, writeRunbook } from "../helpers/roleRunbook";
+import { scratchDir } from "../helpers/scratchDirs";
 import { waitForFirstmateIdle } from "./crew";
 import { cardBody } from "./frames";
 import { launchApp } from "./launch";
 import { resizeWindow } from "./layout";
 import { ANSWER_PROMPT_MARKER, MOCK_ANSWER_TITLE, SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { heroShot, regionShot } from "./pictures";
+import { seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
-import { isTaskRequest, servedInstructions } from "./providerRequest";
+import { isTaskRequest, providerMessages, servedInstructions } from "./providerRequest";
+import {
+  ANSWER_CONSENT_MARKER,
+  ANSWER_CONSENT_TITLE,
+  answerConsent,
+  CONSENT_ALLOW,
+  CONSENT_ALLOWED_STEER,
+  CONSENT_CARD_TITLE,
+  SIGNED_CARD_TITLE,
+  SIGNED_CHOICE,
+} from "./scenarios/answerConsent";
 import {
   cardQuestions,
+  WRITE_IN_DEFAULT_LABEL,
   WRITE_IN_PROMPT_MARKER,
   WRITE_IN_REFUSAL,
   WRITE_IN_TITLE,
 } from "./scenarios/cardQuestions";
+import { FREEZE_MERGE_MARKER, FREEZE_MERGE_TITLE, freezeMerge } from "./scenarios/freezeMerge";
 import { settingRow } from "./settings";
-import { noteDone, showCard, shownCard } from "./stack";
-import { pressKey } from "./windowKeys";
+import { cardReply, expectNoCard, noteDone, showCard, shownCard } from "./stack";
+import { focusOn, pressKey, typeInto } from "./windowKeys";
 
 // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): a
 // personal runbook's roles start off, the Runbooks row turns them on and off by keyboard, only
@@ -40,11 +57,50 @@ import { pressKey } from "./windowKeys";
 
 /** The first mate role's file in the journey's runbook. */
 const MAIN_FILE = "roles/main.md";
+/** The captain's question in the crewmate card's thread. */
+const REPLY_WORDS = "Which check runs first?";
+/** The captain's own answer to the card's first question. */
+const WRITTEN_ANSWER = "Try once after a minute, then tell me";
+/** The local-only project whose change merges while the crew role serves. */
+const GAUGE_PROJECT = "gaugelab";
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture argument before testInfo.
 test("a runbook's roles replace the built-in rules only while its row is on", async ({}, testInfo) => {
-  test.setTimeout(240_000);
-  const at = await launchApp({ withMockProvider: true, scenarios: [cardQuestions] });
+  test.setTimeout(360_000);
+  // Local-only, so the captain's merge click puts the change on the project's own main with no
+  // forge.
+  const userDataDir = scratchDir("infinitary-e2e-roles-");
+  const gaugeDir = join(userDataDir, GAUGE_PROJECT);
+  const gitIn = (...args: string[]) =>
+    execFileSync("git", ["-C", gaugeDir, ...args], { stdio: "pipe" })
+      .toString()
+      .trim();
+  execFileSync("git", ["init", "--initial-branch=main", gaugeDir], { stdio: "pipe" });
+  gitIn("config", "user.name", "Test");
+  gitIn("config", "user.email", "test@localhost");
+  gitIn("commit", "--allow-empty", "-m", "chore: seed the gauge");
+  const db = openDatabase(userDataDir);
+  try {
+    seedProject(db, {
+      id: `repo-${GAUGE_PROJECT}`,
+      path: gaugeDir,
+      name: GAUGE_PROJECT,
+      setupKind: "init",
+      origin: null,
+      runsOn: null,
+      delivery: "local-only",
+      autonomy: false,
+      rigor: "quick",
+      addedAt: 1,
+    });
+  } finally {
+    db.close();
+  }
+  const at = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    scenarios: [cardQuestions, answerConsent, freezeMerge()],
+  });
   const { page } = at;
   const mock = at.mockProvider;
   if (!mock) throw new Error("no stand-in model");
@@ -140,9 +196,94 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
     await expect(questions.locator("[data-inf-recommended]")).toHaveCount(3);
     await expect(questions.locator("[data-inf-write-in]")).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath("crew-card-under-role.png") });
+
+    // The captain's reply in the card's thread and a written-in answer both reach the crewmate
+    // serving the role, as they do under the built-in rules.
+    const taskId = (await page.evaluate(() => window.infinitary.cards.list())).find(
+      (card) => card.title === WRITE_IN_TITLE,
+    )?.taskId;
+    if (!taskId) throw new Error("The write-in card names no task.");
+    const steered = async () =>
+      (await page.evaluate((id) => window.infinitary.tasks.detail(id), taskId)).events
+        .filter((event) => event.kind === "steered")
+        .map((event) => event.text);
+    const reply = cardReply(page);
+    await focusOn(reply.field);
+    await typeInto(reply.field, REPLY_WORDS);
+    await reply.send.click();
+    await expect
+      .poll(async () => (await steered()).some((text) => text.includes(REPLY_WORDS)), {
+        timeout: 30_000,
+      })
+      .toBe(true);
+    await showCard(page, WRITE_IN_TITLE);
+    await questions.locator('input[name="key_app"][data-inf-write-in]').check();
+    const written = questions.getByRole("textbox", {
+      name: /^Your own answer to: What should happen/,
+    });
+    await focusOn(written);
+    await typeInto(written, WRITTEN_ANSWER);
+    await page.getByRole("button", { name: WRITE_IN_DEFAULT_LABEL, exact: true }).click();
+    await expectNoCard(page, WRITE_IN_TITLE);
+    await expect
+      .poll(async () => (await steered()).some((text) => text.includes(WRITTEN_ANSWER)), {
+        timeout: 30_000,
+      })
+      .toBe(true);
     await waitForFirstmateIdle(page, 60_000);
 
-    // A second runbook with roles is refused while Forge's are on, naming Forge.
+    // The captain's consent on a crewmate's card reaches the crewmate serving the role.
+    await say(page, `${ANSWER_CONSENT_MARKER} ${ANSWER_CONSENT_TITLE}`);
+    await expect(() => showCard(page, CONSENT_CARD_TITLE)).toPass({ timeout: 60_000 });
+    await shownCard(page, CONSENT_CARD_TITLE)
+      .getByRole("button", { name: CONSENT_ALLOW.label })
+      .click();
+    await expect(() => showCard(page, SIGNED_CARD_TITLE)).toPass({ timeout: 30_000 });
+    const consentTask = mock
+      .requestBodies()
+      .filter(
+        (body) => body.includes("You are a crewmate") && body.includes(ANSWER_CONSENT_MARKER),
+      );
+    expect(consentTask.length).toBeGreaterThan(0);
+    for (const body of consentTask) expect(servedInstructions(body)).toContain(SUBAGENT);
+    expect(
+      consentTask.some((body) =>
+        providerMessages(body).some(
+          (message) => message.role === "user" && message.text.includes(CONSENT_ALLOWED_STEER),
+        ),
+      ),
+    ).toBe(true);
+    await shownCard(page, SIGNED_CARD_TITLE)
+      .getByRole("button", { name: SIGNED_CHOICE.label })
+      .click();
+    await expectNoCard(page, SIGNED_CARD_TITLE);
+    await waitForFirstmateIdle(page, 60_000);
+
+    // The captain's merge click on a crewmate's merge card puts the exact version that card
+    // offered on the project's main while the crew role serves.
+    const gaugeTitle = `${GAUGE_PROJECT} ${FREEZE_MERGE_MARKER}`;
+    await say(page, `${SPAWN_PROMPT_MARKER} ${gaugeTitle}`);
+    await expect(() => showCard(page, FREEZE_MERGE_TITLE)).toPass({ timeout: 60_000 });
+    const gaugeTask = mock.requestBodies().filter((body) => isTaskRequest(body, gaugeTitle));
+    for (const body of gaugeTask) expect(servedInstructions(body)).toContain(SUBAGENT);
+    // The crewmate read main's version and its commit back before it prepared the card's story.
+    const offered = gaugeTask
+      .flatMap((body) => providerMessages(body).map((message) => message.text))
+      .map((text) => text.match(/[0-9a-f]{40}\n([0-9a-f]{40})/)?.[1])
+      .find((version) => version !== undefined);
+    if (!offered) throw new Error("The crewmate never read its committed version back.");
+    const seeded = gitIn("rev-parse", "main");
+    await page.screenshot({ path: testInfo.outputPath("merge-card-under-role.png") });
+    await shownCard(page, FREEZE_MERGE_TITLE)
+      .getByRole("button", { name: MERGE_WORDS.land, exact: true })
+      .click();
+    await expect.poll(() => gitIn("rev-parse", "main"), { timeout: 30_000 }).not.toBe(seeded);
+    expect(gitIn("rev-parse", "main^{tree}")).toBe(gitIn("rev-parse", `${offered}^{tree}`));
+    gitIn("merge-base", "--is-ancestor", offered, "main");
+    await waitForFirstmateIdle(page, 60_000);
+
+    // A second runbook with roles is refused while Forge's are on, naming Forge on the row that
+    // asked.
     writeRunbook(
       personal,
       "other",
@@ -150,11 +291,13 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
       { "roles/crew.md": SUBAGENT },
     );
     await openRunbooks(page);
-    const other = settingRow(page, "runbook-other").getByRole("switch");
+    const otherRow = settingRow(page, "runbook-other");
+    const other = otherRow.getByRole("switch");
     await pressKey(other, "Space");
-    await expect(page.locator('[data-settings-error="runbooks"]')).toContainText(
+    await expect(otherRow.getByRole("alert")).toHaveText(
       m.settingsRunbooksRolesRefused({ names: "Forge" }),
     );
+    await expect(page.locator('[data-settings-error="runbooks"]')).toHaveCount(0);
     await expect(other).toHaveAttribute("aria-checked", "false");
     await expect(roles).toHaveAttribute("data-runbook-roles", "serving");
     await page.screenshot({ path: testInfo.outputPath("second-refused.png") });

@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -28,7 +29,7 @@ import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { fakeBinding, fakeSessionFactory } from "../../../tests/helpers/fakeSession";
 import { runbookGuidesRead } from "../../../tests/helpers/firstmateGuides";
-import { MAIN_SESSION, SUBAGENT } from "../../../tests/helpers/roleRunbook";
+import { MAIN_SESSION, SUBAGENT, writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { appPathsFor } from "../paths";
@@ -1287,11 +1288,13 @@ describe("adding runbooks through the panel installer's consent", () => {
         ...(roles ? { roles: { firstmate: "roles/main.md", crew: "roles/subagent.md" } } : {}),
         ...(roles ? {} : { firstmate: "firstmate.json" }),
       });
+    /** Adds or updates from `dir`, returning the consent card's words. */
     const add = async (dir: string) => {
       await h.installer.install({ source: "path", spec: dir });
-      if (h.cards().some((card) => card.id === consentCardId(id)))
-        h.supervisor.cardActions.act(consentCardId(id), "add");
+      const body = h.cards().find((card) => card.id === consentCardId(id))?.body ?? "";
+      if (body) h.supervisor.cardActions.act(consentCardId(id), "add");
       await h.settled();
+      return body;
     };
     const row = () => h.books.list().find((book) => book.id === id);
     try {
@@ -1319,10 +1322,13 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.books.set(id, true);
       expect(h.books.firstmate().text.startsWith(MAIN_SESSION)).toBe(true);
 
-      // An update that keeps its roles keeps the person's choice and serves the new role.
+      // An update that keeps its roles keeps the person's choice and serves the new role, as its
+      // card says.
       writeFileSync(join(dir, "runbook.json"), manifest("1.1.0", true));
       writeFileSync(join(dir, "roles/main.md"), `${MAIN_SESSION}\n\nName the round.`);
-      await add(dir);
+      const update = await add(dir);
+      expect(update).toContain(m.cardConsentRolesStayOn());
+      expect(update).not.toContain(m.cardConsentStartsOff());
       expect(row()).toMatchObject({ enabled: true, roles: { state: "serving" } });
       expect(h.books.firstmate().text.startsWith(`${MAIN_SESSION}\n\nName the round.`)).toBe(true);
 
@@ -1335,15 +1341,24 @@ describe("adding runbooks through the panel installer's consent", () => {
       await add(dir);
       expect(row()?.roles).toBeUndefined();
       writeFileSync(join(dir, "runbook.json"), manifest("1.3.0", true));
-      await add(dir);
+      expect(await add(dir)).toContain(m.cardConsentStartsOff());
       expect(row()).toMatchObject({ enabled: false, roles: { state: "off" } });
       expect(h.books.firstmate().prefix).toBeUndefined();
 
-      // Removed while on and added again, it starts off.
+      // Removed while on, its choice goes with it: the person's own runbook of the same id
+      // with roles stays off until they turn it on.
       h.books.set(id, true);
       expect(await h.installer.install({ source: "path", spec: id, action: "remove" })).toContain(
         "removed",
       );
+      const own = writeRoleRunbook(join(h.paths.personalWorkspaceDir, "runbooks"), id);
+      h.books.reread();
+      expect(row()).toMatchObject({ source: "personal", roles: { state: "off" } });
+      expect(h.books.firstmate().prefix).toBeUndefined();
+      rmSync(own, { recursive: true, force: true });
+      h.books.reread();
+
+      // Added again, it starts off.
       writeFileSync(join(dir, "runbook.json"), manifest("1.0.0", true));
       await add(dir);
       expect(row()).toMatchObject({ enabled: false, roles: { state: "off" } });
@@ -1352,6 +1367,36 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.personal.dispose();
     }
   });
+  // Intent: review round 1's disclose-effective-activation finding: the add card says when the
+  // roles serve, and the organization's policy decides that before the person's switch.
+  for (const [locked, words] of [
+    [true, m.cardConsentRolesPolicyOn()],
+    [false, m.cardConsentRolesPolicyOff()],
+  ] as const)
+    it(`says on the add card that a runbook with roles the policy keeps ${locked ? "on" : "off"} serves ${locked ? "at once" : "not at all"}`, async () => {
+      const id = "forge";
+      const h = await harness({ locks: () => ({ [id]: locked }) });
+      try {
+        const dir = h.plugin(id, {
+          "runbook.json": JSON.stringify({
+            id,
+            name: "Forge",
+            description: "Plans with the captain and reviews every part.",
+            author: "Forge",
+            version: "1.0.0",
+            roles: { crew: "roles/subagent.md" },
+          }),
+          "roles/subagent.md": SUBAGENT,
+        });
+        await h.installer.install({ source: "path", spec: dir });
+        const body = h.cards().find((card) => card.id === consentCardId(id))?.body ?? "";
+        expect(body).toContain(m.cardConsentReplacesCrew());
+        expect(body).toContain(words);
+        expect(body).not.toContain(m.cardConsentStartsOff());
+      } finally {
+        h.personal.dispose();
+      }
+    });
   for (const source of ["path", "git", "npm"] as const) {
     it(`pins a ${source} runbook, serves nothing before consent, and shows its agreed panel only while on, and keeps a separate panel door`, async () => {
       const h = await harness();

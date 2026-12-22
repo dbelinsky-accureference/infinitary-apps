@@ -10,7 +10,12 @@ import {
 } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { PolicyLocks } from "../../shared/managedPolicy";
-import { RUNBOOK_ROLE_MAX_BYTES, type RunbookFacts } from "../../shared/runbooks";
+import {
+  BATCHED_PULL_REQUESTS_OFFER,
+  RUNBOOK_ROLE_MAX_BYTES,
+  type RunbookFacts,
+  type RunbookOffer,
+} from "../../shared/runbooks";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
 import { Runbooks } from "./runbooks";
@@ -30,7 +35,13 @@ const code: RunbookFacts = {
 };
 type Files = Record<string, string | Buffer>;
 
-function fixture(options: { personalAllowed?: () => boolean; locks?: () => PolicyLocks } = {}) {
+function fixture(
+  options: {
+    personalAllowed?: () => boolean;
+    locks?: () => PolicyLocks;
+    using?: (offer: RunbookOffer) => string[];
+  } = {},
+) {
   const settings = new SettingsStore(openInMemoryDatabase());
   const personal = join(scratchDir("inf-runbook-roles-"), "runbooks");
   mkdirSync(personal, { recursive: true });
@@ -39,7 +50,7 @@ function fixture(options: { personalAllowed?: () => boolean; locks?: () => Polic
     settings,
     () => [],
     personal,
-    () => [],
+    options.using,
     options.personalAllowed,
     options.locks,
   );
@@ -152,6 +163,18 @@ describe("admitting a runbook's roles", () => {
       "Unknown tool placeholder {{tool:check_change}} in main.md.",
     ],
     [
+      "a crew role whose placeholder is not a tool name",
+      { roles: { crew: "subagent.md" } },
+      { "subagent.md": `${SUBAGENT} Then call {{tool:emit-card}}.` },
+      "Malformed tool placeholder {{tool:emit-card}} in subagent.md: write {{tool:name}} with the tool's name.",
+    ],
+    [
+      "a first mate role whose placeholder never closes",
+      { roles: { firstmate: "main.md" } },
+      { "main.md": `${MAIN_SESSION} Then call {{tool:emit_card.` },
+      "Malformed tool placeholder {{tool:emit_card.… in main.md: write {{tool:name}} with the tool's name.",
+    ],
+    [
       "a first mate role beside projects",
       { roles: { firstmate: "main.md" }, projects: ["alpha"] },
       { "main.md": MAIN_SESSION },
@@ -169,6 +192,21 @@ describe("admitting a runbook's roles", () => {
     expect(row(books, "forge")?.error).toBe(error);
     expect(books.firstmate().prefix).toBeUndefined();
     expect(books.crew(code).role).toBeUndefined();
+  });
+
+  it("refuses a role over its limit before its file is read as any other guidance", () => {
+    const { personal, books } = fixture();
+    const limit = RUNBOOK_ROLE_MAX_BYTES.crew;
+    // The same file is a crew section too, whose own check would refuse its unknown tool first.
+    writeBook(
+      personal,
+      "forge",
+      { roles: { crew: "subagent.md" }, crew: { file: "subagent.md" } },
+      { "subagent.md": `{{tool:no_such_tool}} ${"x".repeat(limit)}` },
+    );
+    expect(row(books, "forge")?.error).toBe(
+      `The crew role subagent.md is ${limit + 22} bytes, over the ${limit} bytes a role may hold.`,
+    );
   });
 
   it("refuses a role that is a link, even to a file inside its folder", () => {
@@ -325,6 +363,42 @@ describe("choosing the role provider", () => {
     expect(books.firstmate().text.startsWith(`${MAIN_SESSION} Other.`)).toBe(true);
   });
 
+  it("tells runbooks of the same name apart by id, refusing a second provider named like the first", () => {
+    const { settings, personal, books } = fixture();
+    writeRoleRunbook(personal, "forge");
+    writeBook(
+      personal,
+      "forge-two",
+      { name: "Forge", roles: { crew: "subagent.md" } },
+      { "subagent.md": SUBAGENT },
+    );
+    books.set("forge", true);
+    expect(() => books.set("forge-two", true)).toThrow(
+      "Only one runbook may replace the built-in rules. Turn off Forge first.",
+    );
+    expect(settings.getRunbookRoleProvider()).toBe("forge");
+    expect(row(books, "forge-two")).toMatchObject({ enabled: false, roles: { state: "off" } });
+  });
+
+  it("refuses losing a choice a project uses that only a role runbook not serving would offer", () => {
+    const { settings, personal, books } = fixture({
+      using: (offer) => (offer === BATCHED_PULL_REQUESTS_OFFER ? ["website"] : []),
+    });
+    writeBook(
+      personal,
+      "forge",
+      { roles: { crew: "subagent.md" }, offers: [BATCHED_PULL_REQUESTS_OFFER] },
+      { "subagent.md": SUBAGENT },
+    );
+    // Its switch was saved on before it declared roles, so it is off and offers nothing.
+    settings.setRunbookStates({ forge: true, batches: true });
+    expect(books.offers()).toEqual(new Set([BATCHED_PULL_REQUESTS_OFFER]));
+    expect(() => books.set("batches", false)).toThrow(
+      "website still uses batched pull requests. Choose another way for changes to go in Settings, under Projects, then turn this runbook off.",
+    );
+    expect(row(books, "batches")?.enabled).toBe(true);
+  });
+
   it("forgets the choice only for the runbook it names", () => {
     const { settings, personal, books } = fixture();
     writeRoleRunbook(personal);
@@ -382,6 +456,29 @@ describe("the policy and the provider", () => {
     books.policyChanged();
     expect(books.firstmate().prefix).toBeUndefined();
     expect(books.crew(code).role).toBeUndefined();
+  });
+
+  it("keeps an unreadable runbook without roles out of the choice, with its folder's name on its row", () => {
+    const { personal, books } = fixture({ locks: () => ({ notes: true }) });
+    writeBook(personal, "notes", { name: "My notes", firstmate: "missing.md" }, {});
+    writeRoleRunbook(personal);
+    books.set("forge", true);
+    expect(books.firstmate().prefix).toBe("rails");
+    expect(books.crew(code).role).toBe(SUBAGENT);
+    const broken = row(books, "notes");
+    expect(broken?.name).toBe("notes");
+    expect(broken?.error).toBeDefined();
+    expect(broken?.roles).toBeUndefined();
+  });
+
+  it("names no unreadable personal role runbook as the provider where personal runbooks may not serve", () => {
+    const { personal, books } = fixture({
+      personalAllowed: () => false,
+      locks: () => ({ broken: true }),
+    });
+    writeBook(personal, "broken", { roles: { crew: "subagent.md" } }, {});
+    expect(books.firstmate().text).not.toContain("The roles of the runbook");
+    expect(row(books, "broken")?.roles).toEqual({ sides: ["crew"], state: "failed" });
   });
 
   it("serves no personal role where personal runbooks may not serve", () => {
@@ -454,6 +551,67 @@ describe("what a role leaves to the built-ins", () => {
     books.set("forge", true);
     expect(runbookGuideNames(books)).not.toContain("my-workflows");
     expect(() => books.firstmateGuide("sequences")).toThrow('No runbook guide "sequences" is on.');
+  });
+
+  it("serves the crew sections, wakes and card section asks of a runbook replacing a rules built-in", () => {
+    const { personal, books } = fixture();
+    const plan = "# Plan\n\nWrite the plan as numbered parts, each with its own acceptance check.";
+    const build =
+      "# Build\n\nBuild each part test first and keep a review log on the pull request.";
+    const review =
+      "# Review\n\nRead the whole diff once per round and file each finding with its class.";
+    writeBook(
+      personal,
+      "my-delivery",
+      {
+        replaces: "delivery",
+        wakes: ["heartbeat"],
+        crew: [
+          { file: "plan.md", when: { kind: ["plan"] } },
+          { file: "build.md", when: { kind: ["implement"] }, asks: ["review-log"] },
+          { file: "review.md", when: { kind: ["review"] }, asks: [["review-log", "risk"]] },
+        ],
+      },
+      { "plan.md": plan, "build.md": build, "review.md": review },
+    );
+    books.set("my-delivery", true);
+    const without = {
+      build: books.crew(code),
+      review: books.crew({ ...code, kind: "review" }),
+    };
+    writeRoleRunbook(personal);
+    books.set("forge", true);
+    const served = books.crew(code);
+    expect(served.role).toBe(SUBAGENT);
+    expect(served.text).toContain(build);
+    expect(served.text).not.toContain(plan);
+    expect(served.wakes).toEqual(without.build.wakes);
+    expect(served.wakes).toContain("heartbeat");
+    expect(served.sectionAsks).toEqual([["review-log"]]);
+    const reviewing = books.crew({ ...code, kind: "review" });
+    expect(reviewing.text).toContain(review);
+    expect(reviewing.sectionAsks).toEqual(without.review.sectionAsks);
+    expect(reviewing.sectionAsks).toContainEqual(["review-log", "risk"]);
+    expect(books.crew({ ...code, kind: "plan" }).text).toContain(plan);
+  });
+
+  it("answers whether a crew role serves a task by its conversation's own mode once it opened", () => {
+    const { personal, books } = fixture();
+    writeBook(
+      personal,
+      "forge",
+      { roles: { crew: "subagent.md" }, projects: ["alpha"] },
+      { "subagent.md": SUBAGENT },
+    );
+    expect(books.crewRoleServes({ project: "alpha" })).toBe(false);
+    books.set("forge", true);
+    expect(books.crewRoleServes({ project: "alpha" })).toBe(true);
+    expect(books.crewRoleServes({ project: "beta" })).toBe(false);
+    expect(books.crewRoleServes({ project: "alpha", reader: true })).toBe(false);
+    // A conversation opened before the switch turned keeps the mode it was served.
+    expect(books.crewRoleServes({ project: "alpha" }, { role: false })).toBe(false);
+    books.set("forge", false);
+    expect(books.crewRoleServes({ project: "alpha" }, { role: true })).toBe(true);
   });
 
   it("withholds the rules built-ins' crew sections and keeps their skills and switches", () => {

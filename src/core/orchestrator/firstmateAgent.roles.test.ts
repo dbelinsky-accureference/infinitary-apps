@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -5,6 +6,7 @@ import { fakeClockEachTest, setup, tick } from "../../../tests/helpers/firstmate
 import { MAIN_SESSION, writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { buildFirstmateRailsPrompt, buildFirstmateSystemPrompt } from "../pi/piResources";
+import { GUIDE_READ } from "../prompts/firstmateGuides";
 import { Runbooks } from "../runbooks/runbooks";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
@@ -23,27 +25,35 @@ fakeClockEachTest();
 
 const EDITED = `${MAIN_SESSION}\n\nName the review round in every report.`;
 
+/** One running first mate beside a personal runbook folder holding Forge's first mate role, off. */
+function running() {
+  const personal = join(scratchDir("inf-fm-roles-"), "runbooks");
+  mkdirSync(personal, { recursive: true });
+  const books = new Runbooks(
+    join(__dirname, "../../../resources/runbooks"),
+    new SettingsStore(openInMemoryDatabase()),
+    () => [],
+    personal,
+  );
+  const { agent, session, specs } = setup({ runbooks: books });
+  const role = join(
+    writeRoleRunbook(personal, "forge", { firstmate: MAIN_SESSION }),
+    "roles/main.md",
+  );
+  const turn = async (text: string) => {
+    await agent.converse(text);
+    session.emitTurnEnd("Noted.");
+    session.resolveNextPrompt();
+    await tick();
+  };
+  return { books, agent, session, specs, role, turn };
+}
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
 describe('a first mate role on one running first mate (docs/runbooks.md, "Roles")', () => {
   it("switches the prompt and the served role at idle turns only, and serves the built-ins byte for byte once it is off", async () => {
-    const personal = join(scratchDir("inf-fm-roles-"), "runbooks");
-    mkdirSync(personal, { recursive: true });
-    const books = new Runbooks(
-      join(__dirname, "../../../resources/runbooks"),
-      new SettingsStore(openInMemoryDatabase()),
-      () => [],
-      personal,
-    );
-    const { agent, session, specs } = setup({ runbooks: books });
-    const role = join(
-      writeRoleRunbook(personal, "forge", { firstmate: MAIN_SESSION }),
-      "roles/main.md",
-    );
-    const turn = async (text: string) => {
-      await agent.converse(text);
-      session.emitTurnEnd("Noted.");
-      session.resolveNextPrompt();
-      await tick();
-    };
+    const { books, agent, session, specs, role, turn } = running();
     const base = () => specs.at(-1)?.instructions.base;
     const served = () => session.served.at(-1)?.text ?? "";
 
@@ -100,5 +110,57 @@ describe('a first mate role on one running first mate (docs/runbooks.md, "Roles"
     expect(specs).toHaveLength(5);
     expect(base()).toBe(buildFirstmateSystemPrompt("pi"));
     expect(session.served.at(-1)).toEqual(builtin);
+  });
+
+  it("records the prompt it serves and the same tools, and answers guide reads by the running turn's prompt", async () => {
+    const { books, agent, session, specs, role, turn } = running();
+    const stamp = () => {
+      const shape = specs.at(-1)?.shape;
+      return shape?.turns === "rolling" ? shape.record?.stamp : undefined;
+    };
+    /** The first mate's own read of the Common workflows guide, on the seat now open. */
+    const workflows = async () => {
+      const state = specs.at(-1)?.tools.find((tool) => tool.name === "app_state");
+      if (!state) throw new Error("Missing app_state");
+      return (await state.run({ read: GUIDE_READ, args: { name: "sequences" } })).text;
+    };
+    const refused = /could not answer: No runbook guide "sequences" is on\./;
+
+    await turn("first");
+    const builtin = stamp();
+    expect(builtin?.promptSha).toBe(sha256(buildFirstmateSystemPrompt("pi")));
+    expect(await workflows()).toMatch(/"text":"# Common workflows/);
+
+    // Switched on between turns: the seat still runs the built-in prompt until the next turn.
+    books.set("forge", true);
+    expect(await workflows()).toMatch(/"text":"# Common workflows/);
+    await turn("second");
+    const rails = stamp();
+    expect(rails?.promptSha).toBe(sha256(buildFirstmateRailsPrompt("pi")));
+    expect(rails?.toolsSha).toBe(builtin?.toolsSha);
+    expect(rails?.tools).toEqual(builtin?.tools);
+    expect(await workflows()).toMatch(refused);
+    const servedRole = session.served.at(-1);
+    expect(servedRole?.sha).toBe(sha256(servedRole?.text ?? ""));
+
+    // Edited: the same seat and prompt, a new served text and its sha.
+    writeFileSync(role, EDITED);
+    await turn("third");
+    expect(specs).toHaveLength(2);
+    const edited = session.served.at(-1);
+    expect(edited?.text.startsWith(EDITED)).toBe(true);
+    expect(edited?.sha).toBe(sha256(edited?.text ?? ""));
+    expect(edited?.sha).not.toBe(servedRole?.sha);
+
+    // Switched off inside a turn: that turn's reads keep the role's answer.
+    await agent.converse("fourth");
+    books.set("forge", false);
+    expect(await workflows()).toMatch(refused);
+    session.emitTurnEnd("Noted.");
+    session.resolveNextPrompt();
+    await tick();
+    await turn("fifth");
+    expect(stamp()).toEqual(builtin);
+    expect(await workflows()).toMatch(/"text":"# Common workflows/);
   });
 });

@@ -1521,7 +1521,7 @@ describe("the first mate's explainer rules for a quick answer's replies", () => 
     );
     const db = openInMemoryDatabase();
     const books = new Runbooks(root, new SettingsStore(db), () => [], personal);
-    const listed = books.list().find((entry) => entry.id === `unreadable:${dir}`);
+    const listed = books.list().find((entry) => entry.name === "bad-placeholder");
     expect(listed?.error).toContain("{{tool:not_a_real_tool}}");
     expect(() => books.crew(code)).not.toThrow();
   });
