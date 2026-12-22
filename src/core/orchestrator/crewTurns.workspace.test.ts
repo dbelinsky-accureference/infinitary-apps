@@ -422,60 +422,61 @@ describe("CrewSupervisor personal workspace (Step 4)", () => {
   it.each([
     { commit: "lands", refusal: undefined },
     { commit: "fails", refusal: "fatal: Unable to create '.git/index.lock': File exists." },
-  ])("keeps a Crewmate tab line sent while the handoff's commit $commit for the new conversation, which opens once it settles", async ({
-    refusal,
-  }) => {
-    const NOTE =
-      "Lesson two is next: fractions with unlike denominators, from the plan in lessons/plan.md.";
-    const LINE = "Use pizza slices for the examples.";
-    const crewmate = fakeCrewmate({
-      resume: { backend: "pi", sessionFile: savedTranscript("p1") },
-    });
-    const fresh = fakeCrewmate({
-      sessionId: "s2",
-      resume: { backend: "pi", sessionFile: savedTranscript("p2") },
-    });
-    const h = liveSetup(crewmate, { crewmates: [fresh] });
-    let landed = () => {};
-    h.personal.commitTurn.mockImplementationOnce(async (taskId: string, message: string) => {
-      await new Promise<void>((resolve) => {
-        landed = resolve;
+  ])(
+    "keeps a Crewmate tab line sent while the handoff's commit $commit for the new conversation, which opens once it settles",
+    async ({ refusal }) => {
+      const NOTE =
+        "Lesson two is next: fractions with unlike denominators, from the plan in lessons/plan.md.";
+      const LINE = "Use pizza slices for the examples.";
+      const crewmate = fakeCrewmate({
+        resume: { backend: "pi", sessionFile: savedTranscript("p1") },
       });
-      if (refusal) throw new Error(refusal);
-      h.commits.push({ taskId, message });
-      return { committed: true, sha: "abcdef0123456789", touched: ["lesson-card"], findings: [] };
-    });
-    const { taskId } = await h.supervisor.intake.commission({
-      title: "Fractions lessons",
-      intent: { goal: "g", userWords: "teach me fractions", kind: "personal-ui" },
-      shape: { ongoing: true },
-    });
-    await tick();
-    await freshConversation(h, taskId)(NOTE);
-    await endTurn(crewmate, taskId, "Lesson one is on its card.");
-    await vi.waitFor(() => expect(h.personal.commitTurn).toHaveBeenCalledTimes(1));
+      const fresh = fakeCrewmate({
+        sessionId: "s2",
+        resume: { backend: "pi", sessionFile: savedTranscript("p2") },
+      });
+      const h = liveSetup(crewmate, { crewmates: [fresh] });
+      let landed = () => {};
+      h.personal.commitTurn.mockImplementationOnce(async (taskId: string, message: string) => {
+        await new Promise<void>((resolve) => {
+          landed = resolve;
+        });
+        if (refusal) throw new Error(refusal);
+        h.commits.push({ taskId, message });
+        return { committed: true, sha: "abcdef0123456789", touched: ["lesson-card"], findings: [] };
+      });
+      const { taskId } = await h.supervisor.intake.commission({
+        title: "Fractions lessons",
+        intent: { goal: "g", userWords: "teach me fractions", kind: "personal-ui" },
+        shape: { ongoing: true },
+      });
+      await tick();
+      await freshConversation(h, taskId)(NOTE);
+      await endTurn(crewmate, taskId, "Lesson one is on its card.");
+      await vi.waitFor(() => expect(h.personal.commitTurn).toHaveBeenCalledTimes(1));
 
-    await h.supervisor.steer.steerFromCrewmateTab(taskId, LINE);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(fresh.promptCalls).toEqual([]);
-    expect(crewmate.promptCalls).toHaveLength(1);
+      await h.supervisor.steer.steerFromCrewmateTab(taskId, LINE);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fresh.promptCalls).toEqual([]);
+      expect(crewmate.promptCalls).toHaveLength(1);
 
-    landed();
-    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
-    const prompt = fresh.promptCalls[0] ?? "";
-    expect(prompt.split(NOTE)).toHaveLength(2);
-    expect(prompt.split(LINE)).toHaveLength(2);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(fresh.promptCalls).toHaveLength(1);
-    expect(crewmate.promptCalls).toHaveLength(1);
-    if (refusal) {
-      expect(h.ops).toHaveLength(1);
-      expect(h.ops[0]).toContain(refusal);
-    } else {
-      expect(h.commits).toEqual([{ taskId, message: "ongoing work turn" }]);
-      expect(h.ops).toEqual([]);
-    }
-  });
+      landed();
+      await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+      const prompt = fresh.promptCalls[0] ?? "";
+      expect(prompt.split(NOTE)).toHaveLength(2);
+      expect(prompt.split(LINE)).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fresh.promptCalls).toHaveLength(1);
+      expect(crewmate.promptCalls).toHaveLength(1);
+      if (refusal) {
+        expect(h.ops).toHaveLength(1);
+        expect(h.ops[0]).toContain(refusal);
+      } else {
+        expect(h.commits).toEqual([{ taskId, message: "ongoing work turn" }]);
+        expect(h.ops).toEqual([]);
+      }
+    },
+  );
 
   it("opens the new conversation on the model Switch now moves it to only once the turn that handed off commits", async () => {
     const NOTE =
