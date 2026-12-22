@@ -146,7 +146,12 @@ export async function workingCopyOrder<H extends CopyingConversation>(
           throw new Error("The conversation is running; its working copy cannot move yet.");
         try {
           await ask({
-            ...(prepare.project ? { repository: repositoryId(prepare.project.origin) } : {}),
+            ...(prepare.project
+              ? { repository: repositoryId(prepare.project.origin) }
+              : prepare.base
+                ? // A review's copy comes from its builder's clone, which names the project.
+                  { repository: (await copies.named(prepare.base.task)).repository }
+                : {}),
             ...(prepare.branch ? { branch: prepare.branch } : {}),
           });
         } catch (caught) {

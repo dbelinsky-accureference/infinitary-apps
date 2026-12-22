@@ -191,21 +191,29 @@ export class WorkingCopies {
   }
 
   /**
-   * The project and branch the task's working copy here names, as an
-   * organization's hook reads a change to it; each null when there is no
-   * copy yet or it names none.
+   * The project and branch the task's working copy here names, or its
+   * branch left with no folder (`leftoverOf`), as an organization's hook
+   * reads a change to it; each null when there is neither or it names none.
+   * It only reads.
    */
   async named(task: string): Promise<{ repository: string | null; branch: string | null }> {
-    if (!this.has(task)) return { repository: null, branch: null };
-    const read = (args: string[]) =>
-      git(this.dir(task), args).then(
+    const read = (dir: string, args: string[]) =>
+      git(dir, args).then(
         (out) => out || null,
         () => null,
       );
-    return {
-      repository: repositoryId(await read(["config", "--get", "remote.origin.url"])),
-      branch: await read(["symbolic-ref", "--quiet", "--short", "HEAD"]),
-    };
+    const origin = async (dir: string) =>
+      repositoryId(await read(dir, ["config", "--get", "remote.origin.url"]));
+    if (this.has(task))
+      return {
+        repository: await origin(this.dir(task)),
+        branch: await read(this.dir(task), ["symbolic-ref", "--quiet", "--short", "HEAD"]),
+      };
+    for (const repoDir of this.repoDirs()) {
+      const found = (await taskBranches(repoDir)).find((entry) => entry.taskId === task);
+      if (found) return { repository: await origin(repoDir), branch: found.branch };
+    }
+    return { repository: null, branch: null };
   }
 
   /**

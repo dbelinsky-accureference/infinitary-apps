@@ -112,13 +112,15 @@ export class WorkingCopyHooks {
       signal ? { signal } : {},
     );
     if (!ran.stop) return;
+    // One line, so every start and failure that keeps a message's first line keeps the hook's words.
+    const words = ran.stop.words.split(/\s*\n\s*/).filter(Boolean).join(" ");
     // i18n-exempt: served to the first mate, which words it for the captain.
     const what = `The organization's hooks refused the ${call.operation} of this task's working copy.`;
     throw new WorkingCopyRefused(
       ran.stop.answer === "ask"
         ? // i18n-exempt: served to the first mate, which words it for the captain.
-          `${what}\n${ran.stop.words}\nNo person can answer a hook's question about the app's own change to a working copy, so it does not go on.`
-        : `${what}\n${ran.stop.words}`,
+          `${what} ${words} No person can answer a hook's question about the app's own change to a working copy, so it does not go on.`
+        : `${what} ${words}`,
     );
   }
 }

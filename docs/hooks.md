@@ -149,8 +149,8 @@ Each change is a `PreToolUse` call with `tool_name` `WorkingCopy` and a `tool_in
 
 - `operation`: which change, named below;
 - `task`: the task's id, which is also the call's `session_id`;
-- `repository`: the project's address with any user name or password taken out, or null;
-- `branch`: the task's branch, or null when the change does not know it yet.
+- `repository`: the project's address with any user name or password taken out, a review's being its builder's, or null for a task with no project;
+- `branch`: the task's branch, a branch a cut-short removal left with no folder included, or null when the change does not know it yet.
 
 `cwd` and `CLAUDE_PROJECT_DIR` are the task's working copy, or, where the change has none to name yet, a folder the app keeps for the task.
 Only the organization's hooks of the policy of the computer making the change are asked, never the person's; a computer that runs work asks its own policy's, not those the home sent.

@@ -3,7 +3,6 @@ import { noSignInsStartRefusal, updateStartRefusal } from "@shared/deviceSetup";
 import { noNewWorkStartRefusal } from "@shared/deviceUpdateNudge";
 import { forgeSignInCardId } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
-import { WorkingCopyRefused } from "../hooks/workingCopyHooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
@@ -36,8 +35,8 @@ export class StartFailure extends Error {
  * command, and names each folder it gives by its name alone; with no words
  * of its own it says only that the command failed. A sentence
  * Infinitary wrote itself keeps its first line whole, such as the missing
- * folder it names for repair; the organization's hooks' refusal keeps every
- * line, since its cause is the hook's own words (docs/hooks.md,
+ * folder it names for repair or the organization's hooks' refusal, which
+ * is one line so the hook's words reach the reader (docs/hooks.md,
  * "Working-copy calls").
  */
 export function startFailureReason(caught: unknown): string {
@@ -51,7 +50,6 @@ export function startFailureReason(caught: unknown): string {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-  if (caught instanceof WorkingCopyRefused) return lines.join(" ");
   if (!message.startsWith("Command failed:")) return lines[0] ?? "";
   // A program's own words after the command line: its last error line, its
   // folders by name, a path only where one starts (never a ref or address).

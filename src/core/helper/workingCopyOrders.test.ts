@@ -5,6 +5,8 @@ import type { EffectivePolicy } from "@shared/managedPolicy";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type WorkingCopyChannel, WorkingCopyHooks } from "../hooks/workingCopyHooks";
+import { StartFailure, startFailureReason } from "../orchestrator/startSettle";
+import { PreparationFailed } from "../placed/placedCopies";
 import { git } from "../workspace/git";
 import { keptRefFor } from "../workspace/workspaceService";
 import { PlacedTasks } from "./placedTasks";
@@ -32,6 +34,7 @@ vi.mock("../utilityQos", async (importOriginal) =>
 );
 
 const REFUSAL = "The guard holds working copies today.";
+const REFUSAL_MORE = "Ask the platform team to lift the hold.";
 
 /** A project where it lives, with one commit on `main`. */
 async function project() {
@@ -74,7 +77,7 @@ function computer() {
     [
       "#!/bin/sh",
       `input=$(cat); printf '%s\\n' "$input" >> '${log}'`,
-      `if [ "$(cat '${verdict}')" = deny ]; then echo '${REFUSAL}' >&2; exit 2; fi`,
+      `if [ "$(cat '${verdict}')" = deny ]; then echo '${REFUSAL}' >&2; echo '${REFUSAL_MORE}' >&2; exit 2; fi`,
       "exit 0",
     ].join("\n"),
   );
@@ -163,9 +166,16 @@ describe("a computer that runs work while its organization requires hook answers
       refused: "preparation-failed",
       message: expect.stringContaining(REFUSAL),
     });
-    expect((answer as { message: string }).message).toContain(
+    const { message } = answer as { message: string };
+    expect(message).toContain(
       "The organization's hooks refused the prepare of this task's working copy.",
     );
+    // The home throws the reply as a preparation failure, which a start may wrap again.
+    const reason = startFailureReason(
+      new StartFailure(startFailureReason(new PreparationFailed(message))),
+    );
+    expect(reason).toContain(REFUSAL);
+    expect(reason).toContain(REFUSAL_MORE);
     expect(at.copies.has("t-refused")).toBe(false);
     expect(existsSync(join(at.dataDir, "repos"))).toBe(false);
     const [call, ...more] = at.calls();
@@ -340,6 +350,47 @@ describe("a computer that runs work while its organization requires hook answers
     expect(existsSync(join(dir, "node_modules"))).toBe(false);
     expect(at.released).toEqual([]);
     expect([...(at.held.get("t-guarded")?.orders.keys() ?? [])]).toEqual(["prepare-4"]);
+  });
+
+  it("names the builder's project for a review's new working copy, and a left-over branch's project and branch for its retire", async () => {
+    const { origin, main } = await project();
+    const at = computer();
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-7",
+      task: "t-builder",
+      project: { origin },
+      branch: "inf/website-footer",
+    });
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-8",
+      task: "t-left",
+      project: { origin },
+      branch: "inf/website-left",
+    });
+    // A removal cut short: the folder is gone and the task's branch stays.
+    const left = at.copies.dir("t-left");
+    const repo = await git(left, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    await git(repo, ["worktree", "remove", "--force", left]);
+    at.refuse(true);
+
+    const review = await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-9",
+      task: "t-review",
+      base: { task: "t-builder", headSha: main },
+    });
+    const retired = await failure(
+      at.order("inf:working-copy:retire", { orderId: "retire-3", task: "t-left", kept: null }),
+    );
+
+    expect(review).toMatchObject({ refused: "preparation-failed" });
+    expect(retired).toContain(REFUSAL);
+    expect(at.calls().map((call) => call.tool_input).slice(2)).toEqual([
+      { operation: "prepare", task: "t-review", repository: origin, branch: null },
+      { operation: "retire", task: "t-left", repository: origin, branch: "inf/website-left" },
+    ]);
+    await expect(
+      git(repo, ["rev-parse", "--verify", "--quiet", "refs/heads/inf/website-left"]),
+    ).resolves.not.toBe("");
   });
 
   it("asks before moved work or a seed makes a working copy or a workspace, and a refusal makes neither", async () => {
