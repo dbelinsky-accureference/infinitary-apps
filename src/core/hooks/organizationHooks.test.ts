@@ -21,7 +21,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
 import { HomeHooks } from "./homeHooks";
 import { afterCall, afterWords, beforeCall, type CrewHooks } from "./hookStep";
-import { organizationRuns } from "./organizationHooks";
+import { organizationRows, organizationRuns } from "./organizationHooks";
 
 /**
  * INF-11292's approved plan, part organization-hooks: "The organization's
@@ -314,5 +314,54 @@ describe("the Hooks list", () => {
     });
     expect(stopped.stop?.answer).toBe("deny");
     expect(ran()).toEqual(["guard.sh"]);
+  });
+});
+
+/**
+ * Issue #15, phase 1: while hook answers are required, "the computer
+ * classifies each organization command's absolute program and script paths
+ * before running" it, and Settings lists one written for another system as
+ * not run here; a drive path written with forward slashes is Windows' too.
+ * With the choice off, each row reads as it always has.
+ */
+describe("the Hooks list while hook answers are required", () => {
+  const forward = "C:/Tools/guard.exe";
+  const backward = String.raw`C:\Tools\guard.exe`;
+  const listed = (requireHookAnswers: "everywhere" | undefined, command: string) =>
+    organizationRows(
+      policyOf([
+        source("/policy.json", {
+          hooks: pre(command),
+          ...(requireHookAnswers ? { requireHookAnswers } : {}),
+        }),
+      ]),
+      "linux",
+    )[0];
+
+  it.each([
+    ["a drive path with backslashes", backward],
+    ["a drive path with forward slashes", forward],
+  ])("lists %s on Linux as written for another system, with no problem", (_case, command) => {
+    const row = listed("everywhere", command);
+    expect(row).toMatchObject({ command, system: "other" });
+    expect(row).not.toHaveProperty("problem");
+  });
+
+  it("lists a line that runs programs for both systems as stopping every call", () => {
+    expect(listed("everywhere", `/opt/company/guard || ${backward}`)).toMatchObject({
+      system: "mixed",
+    });
+  });
+
+  it("keeps a problem for a hook this computer runs", () => {
+    const row = listed("everywhere", "guard.sh");
+    expect(row).toMatchObject({ problem: "not-absolute" });
+    expect(row).not.toHaveProperty("system");
+  });
+
+  it("reads a forward-slash drive path with the choice off as it always has: a file from the project's folder", () => {
+    const row = listed(undefined, forward);
+    expect(row).toMatchObject({ problem: "working-copy" });
+    expect(row).not.toHaveProperty("system");
   });
 });

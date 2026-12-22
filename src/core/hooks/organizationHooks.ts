@@ -155,11 +155,12 @@ export function organizationRows(
     const limit = timeoutOf(each.hook.timeout);
     const event = (HOOK_EVENTS as readonly string[]).includes(each.event);
     const command = each.hook.type === "command";
-    const problem = event && command ? problemOf(each, limit.bad) : undefined;
     const here =
-      required && event && command && !problem
+      required && event && command
         ? hookSystemHere(each.hook.command?.trim() ?? "", platform)
         : "runs";
+    // A hook this computer never runs has no problem here, as `requiredRuns` leaves it out.
+    const problem = event && command && here !== "other" ? problemOf(each, limit.bad) : undefined;
     return {
       id: idOf(each),
       event: each.event,
@@ -171,7 +172,7 @@ export function organizationRows(
       ...(!event ? { notRun: "event" as const } : !command ? { notRun: "type" as const } : {}),
       ...(problem ? { problem } : {}),
       ...(each.hook.if !== undefined ? { if: each.hook.if } : {}),
-      ...(here !== "runs" ? { system: here } : {}),
+      ...(here === "other" || (here === "mixed" && !problem) ? { system: here } : {}),
     };
   });
 }

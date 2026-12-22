@@ -284,6 +284,39 @@ function meaning(holder: Json, field: string): "allow" | "deny" | "ask" | "unkno
 }
 
 /**
+ * The first member name the answer's object, or its `hookSpecificOutput`
+ * object, holds more than once, which `JSON.parse` would collapse to its
+ * last value, so a deny written first would be lost. `text` is one JSON
+ * object that parses.
+ */
+function repeatedMember(text: string): string | undefined {
+  const STRING = /"(?:[^"\\]|\\.)*"/y;
+  const frames: { object: boolean; names?: Set<string>; name: boolean; last?: string }[] = [];
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at];
+    const frame = frames.at(-1);
+    if (char === '"') {
+      STRING.lastIndex = at;
+      const token = STRING.exec(text)?.[0] ?? '""';
+      at += token.length - 1;
+      if (!frame?.name) continue;
+      const name = JSON.parse(token) as string;
+      if (frame.names?.has(name)) return name;
+      frame.names?.add(name);
+      frame.name = false;
+      frame.last = name;
+    } else if (char === "{") {
+      const watched =
+        frames.length === 0 || (frames.length === 1 && frame?.last === "hookSpecificOutput");
+      frames.push({ object: true, name: true, ...(watched ? { names: new Set<string>() } : {}) });
+    } else if (char === "[") frames.push({ object: false, name: false });
+    else if (char === "}" || char === "]") frames.pop();
+    else if (char === "," && frame?.object) frame.name = true;
+  }
+  return undefined;
+}
+
+/**
  * A covering organization hook's answer while hook answers are required
  * (docs/hooks.md, "Required hook answers"): exit 2 denies, and exit 0 answers
  * only with whitespace or one whole JSON object whose every decision field
@@ -311,6 +344,9 @@ export function requiredPreAnswer(end: HookEnd): PreAnswer {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     // i18n-exempt: served to the crewmate's model, never shown
     return fail("its answer is not one JSON object");
+  const repeated = repeatedMember(text);
+  // i18n-exempt: served to the crewmate's model, never shown
+  if (repeated) return fail(`its answer names the ${repeated} field more than once`);
   const out = value as Json;
   if (Object.hasOwn(out, "continue") && typeof out.continue !== "boolean")
     // i18n-exempt: served to the crewmate's model, never shown

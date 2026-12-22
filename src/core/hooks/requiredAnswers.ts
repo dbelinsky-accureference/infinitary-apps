@@ -35,16 +35,17 @@ export function hookSystemHere(
 
 /**
  * The organization's hooks a computer runs while answers are required:
- * one for the other system left out, and one for both refused. The
- * person's hooks are as they were.
+ * one for the other system left out, whatever its refusal here, since this
+ * computer never runs it, and one for both refused. The person's hooks are
+ * as they were.
  */
 export function requiredRuns(runs: readonly HookRun[], platform: NodeJS.Platform): HookRun[] {
   return runs.flatMap((hook) => {
-    if (!hook.organization || hook.refuse !== undefined) return [hook];
+    if (!hook.organization) return [hook];
     const command = typeof hook.parts[0] === "string" ? hook.parts[0] : "";
     const here = hookSystemHere(command, platform);
     if (here === "other") return [];
-    if (here === "runs") return [hook];
+    if (here === "runs" || hook.refuse !== undefined) return [hook];
     return [{ ...hook, refuse: MIXED_REFUSAL }];
   });
 }

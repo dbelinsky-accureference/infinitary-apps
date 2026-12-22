@@ -119,7 +119,7 @@ An organization's hook before a call that needs an answer is read more strictly 
 - Exit 0 with nothing but white space on standard output answers clean.
 - Exit 0 with one JSON object answers by its fields, read as Claude Code reads them: `continue: false`, `deny` or `block` stops the call, `ask` holds it for the captain's yes on this exact call, and `allow`, `approve` or no decision answers clean.
 - Exit 2 stops the call with the hook's standard error as its words.
-- Every other answer stops the call, with words saying why: another exit code, a hook that cannot start, runs past its time limit or is cancelled, standard output past 64 KiB or not UTF-8 text, output that is not one JSON object, `continue` that is not `true` or `false`, `hookSpecificOutput` that is not an object, a `decision` or `permissionDecision` holding anything but the five words above, or the two disagreeing.
+- Every other answer stops the call, with words saying why: another exit code, a hook that cannot start, runs past its time limit or is cancelled, standard output past 64 KiB or not UTF-8 text, output that is not one JSON object, `continue` that is not `true` or `false`, `hookSpecificOutput` that is not an object, a `decision` or `permissionDecision` holding anything but the five words above, the two disagreeing, or the object or its `hookSpecificOutput` naming one field more than once, since a JSON reader keeps only its last value.
 
 The person's hooks, and an organization's hook after a call, are read as "Answers" says.
 In Settings, the organization's policy row names Required hook answers with Every computer or Windows computers only, and what that means ([administrator policy](managed-policy.md), "In Settings").
@@ -131,13 +131,14 @@ Each word the line runs is read, as `organizationCommandProblem` reads them: the
 A word that starts with a drive letter and a slash or backslash, such as `C:\`, or with `\\`, is written for Windows, and one that starts with a single `/` is written for a Mac or Linux.
 
 - A hook whose words are written only for this computer's system, or for neither, runs.
-- A hook whose words are written only for the other system is never run here and does not count as covering a call.
+- A hook whose words are written only for the other system is never run here and does not count as covering a call, and only a computer that runs it judges how it is written ("An organization's hooks").
   The Hooks row lists it as Not run: "It is written for another system, so this computer does not run it."
 - A hook whose words are written for both stops every call it covers, and fails every result after one, on every computer.
   The Hooks row marks it Stops every call: "It runs programs written for more than one system, so it stops every call it covers."
 
 One policy can therefore hold a hook for each system, such as `/opt/company/guard` and `C:\Program Files\Company\guard.exe` under the same matcher, and each computer runs its own.
 While answers are not required, every organization hook runs on every computer, whatever system it was written for, and the person's hooks are never sorted.
+There, on a Mac or Linux, a drive path written with forward slashes, such as `C:/Tools/guard.exe`, is a relative path the shell would look for in the project's folder, so the hook is refused as running a file from it.
 
 ## Working-copy calls
 

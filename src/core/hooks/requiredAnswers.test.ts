@@ -246,6 +246,43 @@ describe("a covering organization hook's answer", () => {
       "ask",
       "disagree",
     ],
+    // JSON.parse keeps a repeated member's last value, so each of these would otherwise answer clean.
+    [
+      "a block then an approve under one decision field",
+      () => preToolUse(answer('{"decision":"block","decision":"approve"}')),
+      "deny",
+      "runs",
+      "decision field more than once",
+    ],
+    [
+      "a deny then an allow under one permission decision",
+      () =>
+        preToolUse(
+          answer(
+            '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecision":"allow"}}',
+          ),
+        ),
+      "deny",
+      "runs",
+      "permissionDecision field more than once",
+    ],
+    [
+      "a deny's hookSpecificOutput then an empty one",
+      () =>
+        preToolUse(
+          answer('{"hookSpecificOutput":{"permissionDecision":"deny"},"hookSpecificOutput":{}}'),
+        ),
+      "deny",
+      "runs",
+      "hookSpecificOutput field more than once",
+    ],
+    [
+      "continue false then continue true",
+      () => preToolUse(answer('{"continue":false,"continue":true}')),
+      "deny",
+      "runs",
+      "continue field more than once",
+    ],
     [
       "continue that is not true or false",
       () => preToolUse(answer('{"continue":"no"}')),
@@ -406,6 +443,21 @@ describe("a hook written for another system", () => {
     };
     const after = await afterCall(crew(hooks, true), "claude", work, "Bash", {}, "ok");
     expect(after.fail).toBeUndefined();
+  });
+
+  it("is not run or counted when its drive path is written with forward slashes", async () => {
+    const forward = "C:/Tools/guard.exe";
+    const { outcome: was, words } = await outcome(crew(preToolUse(forward), true));
+    expect(was).toBe("deny");
+    expect(words).toContain("no organization hook");
+    const beside = joined(preToolUse(forward), preToolUse(script("exit 0")));
+    expect((await outcome(crew(beside, true))).outcome).toBe("runs");
+  });
+
+  it("is refused with the choice off when its drive path is written with forward slashes, as a file from the project's folder", async () => {
+    const { outcome: was, words } = await outcome(crew(preToolUse("C:/Tools/guard.exe"), false));
+    expect(was).toBe("deny");
+    expect(words).toContain("project's folder");
   });
 
   it("runs as it always has with the choice off, and its failed start stops the call", async () => {
