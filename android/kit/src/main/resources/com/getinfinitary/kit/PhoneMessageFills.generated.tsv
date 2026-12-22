@@ -794,6 +794,9 @@ cardConsentReplaces
 cardConsentReplacesBoth		
 cardConsentReplacesCrew		
 cardConsentReplacesFirstmate		
+cardConsentRolesPolicyOff		
+cardConsentRolesPolicyOn		
+cardConsentRolesStayOn		
 cardConsentRunbookPanels	count,here	count
 cardConsentRunbookPanelsThrough	count,here	count
 cardConsentShowsPanels	count	count

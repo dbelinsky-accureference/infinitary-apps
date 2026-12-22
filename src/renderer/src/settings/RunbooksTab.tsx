@@ -63,6 +63,9 @@ export function RunbooksTab() {
   const folderKeys = useCommandKeys("runbooks.open-folder");
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The row whose switch was turned last: a refused turn, such as a second
+  // role provider, is said on that row, beside the switch that asked.
+  const [attempted, setAttempted] = useState<string | null>(null);
   useEffect(() => {
     void saved.refresh();
   }, [saved.refresh]);
@@ -71,6 +74,7 @@ export function RunbooksTab() {
   useEffect(() => window.infinitary.policy.onChange(() => void saved.refresh()), [saved.refresh]);
   const open = async (id?: string) => {
     setOpening(id ?? "personal");
+    setAttempted(null);
     setError(null);
     try {
       if (id) await window.infinitary.settings.viewRunbook(id);
@@ -137,7 +141,7 @@ export function RunbooksTab() {
             </>
           ) : undefined
         }
-        error={book.error}
+        error={book.error ?? (attempted === book.id ? saved.error : null)}
         control={
           book.error ? null : book.policyOff ? (
             <PolicyLockedValue>{m.settingsPolicyOff()}</PolicyLockedValue>
@@ -165,9 +169,10 @@ export function RunbooksTab() {
                   aria-label={name}
                   checked={book.enabled}
                   disabled={saved.saving}
-                  onChange={(enabled) =>
-                    void saved.save(() => window.infinitary.settings.setRunbook(book.id, enabled))
-                  }
+                  onChange={(enabled) => {
+                    setAttempted(book.id);
+                    void saved.save(() => window.infinitary.settings.setRunbook(book.id, enabled));
+                  }}
                 />
               )}
             </div>
@@ -248,7 +253,7 @@ export function RunbooksTab() {
           </ul>
         </div>
       </section>
-      <SettingError error={saved.error ?? error} surface="runbooks" />
+      <SettingError error={(attempted ? null : saved.error) ?? error} surface="runbooks" />
     </div>
   );
 }

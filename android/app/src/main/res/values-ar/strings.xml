@@ -1077,6 +1077,9 @@
     <string name="cardConsentReplacesBoth">القواعد المضمّنة لنائب القبطان والطاقم</string>
     <string name="cardConsentReplacesCrew">القواعد المضمّنة للطاقم</string>
     <string name="cardConsentReplacesFirstmate">القواعد المضمّنة لنائب القبطان</string>
+    <string name="cardConsentRolesPolicyOff">لا، ما دامت مؤسستك تُبقيه متوقفًا.</string>
+    <string name="cardConsentRolesPolicyOn">فورًا: تُبقيه مؤسستك مشغّلًا.</string>
+    <string name="cardConsentRolesStayOn">فورًا، لأنك شغّلته: تُستخدم هذه النسخة من الدور التالي.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="zero">إضافته موافقة على لوحاته أيضًا. لا تشغّل أي شيفرة خاصة بها في التطبيق ولا ترسل شيئًا خارج %2$s.</item>
         <item quantity="one">إضافته موافقة على لوحته أيضًا. لا تشغّل أي شيفرة خاصة بها في التطبيق ولا ترسل شيئًا خارج %2$s.</item>

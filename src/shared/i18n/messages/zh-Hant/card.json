@@ -229,6 +229,9 @@
   "cardConsentReplacesBoth": "大副和船員的內建規則",
   "cardConsentReplacesCrew": "船員的內建規則",
   "cardConsentReplacesFirstmate": "大副的內建規則",
+  "cardConsentRolesPolicyOff": "你的組織讓它保持關閉時不會取代。",
+  "cardConsentRolesPolicyOn": "立即取代：你的組織讓它保持開啟。",
+  "cardConsentRolesStayOn": "立即取代：你已開啟它，從下一輪起使用這個版本。",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "新增它即表示你也同意它的面板。面板不在應用程式中執行自己的程式碼，也不會把任何內容送出{here}。"

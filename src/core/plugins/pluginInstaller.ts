@@ -368,7 +368,12 @@ export class PluginInstaller {
           },
           projects: Boolean(manifest.projects),
           ...(replacement ? { replacement } : {}),
-          ...(manifest.roles ? { roles: roleSidesOf(manifest) } : {}),
+          ...(manifest.roles
+            ? {
+                roles: roleSidesOf(manifest),
+                activation: books.roleActivation(id, Boolean(existing?.installedAt)),
+              }
+            : {}),
           panels: panelGrants,
         }),
         actions: [
@@ -496,6 +501,8 @@ export class PluginInstaller {
     await rm(join(this.options.stagingDir, id), { recursive: true, force: true });
     this.options.cards.withdraw(consentCardId(id), "removed");
     this.options.records.delete(id);
+    // A provider chosen and removed never comes back on by being installed again.
+    if (record.kind === "runbook") this.options.runbooks?.forgetRoleChoice(id);
     keptSharedState ??= record.kind === "panel" && (await this.options.hasOwnPanel?.(id));
     if (!keptSharedState) this.options.store.clearExtension(id);
     for (const slice of slices) this.options.store.clearExtension(slice);

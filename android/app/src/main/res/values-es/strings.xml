@@ -957,6 +957,9 @@
     <string name="cardConsentReplacesBoth">Las reglas incluidas de tu primer oficial y de la tripulación</string>
     <string name="cardConsentReplacesCrew">Las reglas incluidas de la tripulación</string>
     <string name="cardConsentReplacesFirstmate">Las reglas incluidas de tu primer oficial</string>
+    <string name="cardConsentRolesPolicyOff">No mientras tu organización lo mantenga desactivado.</string>
+    <string name="cardConsentRolesPolicyOn">De inmediato: tu organización lo mantiene activado.</string>
+    <string name="cardConsentRolesStayOn">De inmediato, porque lo tienes activado: esta versión se usa desde el siguiente turno.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Al agregarlo, también aceptas su panel. No ejecuta código propio en la app y no envía nada fuera de %2$s.</item>
         <item quantity="many">Al agregarlo, también aceptas sus paneles. No ejecutan código propio en la app y no envían nada fuera de %2$s.</item>

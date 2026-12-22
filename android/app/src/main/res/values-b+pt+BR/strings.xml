@@ -957,6 +957,9 @@
     <string name="cardConsentReplacesBoth">As regras incluídas do seu imediato e da tripulação</string>
     <string name="cardConsentReplacesCrew">As regras incluídas da tripulação</string>
     <string name="cardConsentReplacesFirstmate">As regras incluídas do seu imediato</string>
+    <string name="cardConsentRolesPolicyOff">Não enquanto sua organização o mantiver desativado.</string>
+    <string name="cardConsentRolesPolicyOn">Na hora: sua organização o mantém ativado.</string>
+    <string name="cardConsentRolesStayOn">Na hora, porque você o deixou ativado: esta versão é usada a partir do próximo turno.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Ao adicioná-lo, você também concorda com o painel dele. Ele não executa código próprio no app e não envia nada para fora de %2$s.</item>
         <item quantity="many">Ao adicioná-lo, você também concorda com os painéis dele. Eles não executam código próprio no app e não enviam nada para fora de %2$s.</item>

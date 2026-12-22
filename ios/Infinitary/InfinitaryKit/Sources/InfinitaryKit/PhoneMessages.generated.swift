@@ -800,6 +800,9 @@ public enum PhoneMessages {
     public static func `cardConsentReplacesBoth`() -> String { PhoneWords.format("cardConsentReplacesBoth", []) }
     public static func `cardConsentReplacesCrew`() -> String { PhoneWords.format("cardConsentReplacesCrew", []) }
     public static func `cardConsentReplacesFirstmate`() -> String { PhoneWords.format("cardConsentReplacesFirstmate", []) }
+    public static func `cardConsentRolesPolicyOff`() -> String { PhoneWords.format("cardConsentRolesPolicyOff", []) }
+    public static func `cardConsentRolesPolicyOn`() -> String { PhoneWords.format("cardConsentRolesPolicyOn", []) }
+    public static func `cardConsentRolesStayOn`() -> String { PhoneWords.format("cardConsentRolesStayOn", []) }
     public static func `cardConsentRunbookPanels`(`count`: Int, `here`: String) -> String { PhoneWords.format("cardConsentRunbookPanels", [`count`, `here`]) }
     public static func `cardConsentRunbookPanelsThrough`(`count`: Int, `here`: String) -> String { PhoneWords.format("cardConsentRunbookPanelsThrough", [`count`, `here`]) }
     public static func `cardConsentShowsPanels`(`count`: Int) -> String { PhoneWords.format("cardConsentShowsPanels", [`count`]) }
@@ -8173,6 +8176,9 @@ extension PhoneWords {
         "cardConsentReplacesBoth": [],
         "cardConsentReplacesCrew": [],
         "cardConsentReplacesFirstmate": [],
+        "cardConsentRolesPolicyOff": [],
+        "cardConsentRolesPolicyOn": [],
+        "cardConsentRolesStayOn": [],
         "cardConsentRunbookPanels": ["count", "here"],
         "cardConsentRunbookPanelsThrough": ["count", "here"],
         "cardConsentShowsPanels": ["count"],

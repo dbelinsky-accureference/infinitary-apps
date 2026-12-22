@@ -755,6 +755,9 @@
 "cardConsentReplacesBoth" = "一等航海士と乗組員の組み込みのルール";
 "cardConsentReplacesCrew" = "乗組員の組み込みのルール";
 "cardConsentReplacesFirstmate" = "一等航海士の組み込みのルール";
+"cardConsentRolesPolicyOff" = "組織がオフのままにしている間は置き換えません。";
+"cardConsentRolesPolicyOn" = "すぐにです。組織がオンのままにしています。";
+"cardConsentRolesStayOn" = "すぐにです。オンにしているため、次のターンからこのバージョンが使われます。";
 "cardConsentStartsOff" = "設定 → ランブック でオンにしたときだけです。";
 "cardConsentTurnBackOn" = "あとでオンに戻せます。";
 "cardConsentTurnsOff" = "オフにする";

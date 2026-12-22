@@ -11,6 +11,7 @@ import {
 } from "@shared/plugins/manifest";
 import type { RunbookRoleSide } from "@shared/runbooks";
 import { READ_WORDS, viewWords } from "@shared/vocabulary";
+import type { RoleActivation } from "../runbooks/roleProvider";
 
 /**
  * The consent cards' bodies (`pluginInstaller.ts`, A2a): a runbook's add
@@ -39,6 +40,13 @@ function replacesWords(
   return sides[0] === "crew" ? "cardConsentReplacesCrew" : "cardConsentReplacesFirstmate";
 }
 
+const ACTIVATION_WORDS = {
+  off: "cardConsentStartsOff",
+  on: "cardConsentRolesStayOn",
+  "policy-on": "cardConsentRolesPolicyOn",
+  "policy-off": "cardConsentRolesPolicyOff",
+} as const satisfies Record<RoleActivation, string>;
+
 /** A runbook's add card: its description, the rows, the quiet line and, with panels, Full details. */
 export function runbookConsentBody(input: {
   description: string;
@@ -47,6 +55,8 @@ export function runbookConsentBody(input: {
   replacement?: string;
   /** The sides whose built-in rules its roles replace (docs/runbooks.md, "Roles"). */
   roles?: readonly RunbookRoleSide[];
+  /** When those roles serve; absent, only once the person turns them on. */
+  activation?: RoleActivation;
   panels: readonly ConsentPanel[];
 }): string {
   const panels = input.panels.map((panel) => ({
@@ -74,10 +84,11 @@ export function runbookConsentBody(input: {
       : []),
     ...(input.roles?.length
       ? [
-          // Adding it never turns its roles on: only the person's switch in Settings does.
+          // When its roles replace them: an add never turns them on, only the person's switch
+          // or the organization's policy does, and an update keeps whichever holds.
           row(
             said("cardConsentReplaces"),
-            `<dd>${saidMark(said(replacesWords(input.roles)), "b")} ${saidMark(said("cardConsentStartsOff"), "span", 'class="inf-grants-quiet"')}</dd>`,
+            `<dd>${saidMark(said(replacesWords(input.roles)), "b")} ${saidMark(said(ACTIVATION_WORDS[input.activation ?? "off"]), "span", 'class="inf-grants-quiet"')}</dd>`,
           ),
         ]
       : []),

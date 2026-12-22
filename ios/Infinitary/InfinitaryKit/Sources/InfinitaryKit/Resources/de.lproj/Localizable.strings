@@ -755,6 +755,9 @@
 "cardConsentReplacesBoth" = "Die mitgelieferten Regeln deines ersten Offiziers und der Crew";
 "cardConsentReplacesCrew" = "Die mitgelieferten Regeln der Crew";
 "cardConsentReplacesFirstmate" = "Die mitgelieferten Regeln deines ersten Offiziers";
+"cardConsentRolesPolicyOff" = "Nicht, solange deine Organisation ihn ausgeschaltet hält.";
+"cardConsentRolesPolicyOn" = "Sofort: Deine Organisation hält ihn eingeschaltet.";
+"cardConsentRolesStayOn" = "Sofort, weil du ihn eingeschaltet hast: Diese Version wird ab der nächsten Runde verwendet.";
 "cardConsentStartsOff" = "Erst wenn du ihn unter Einstellungen → Leitfäden einschaltest.";
 "cardConsentTurnBackOn" = "Du kannst ihn wieder einschalten.";
 "cardConsentTurnsOff" = "Schaltet aus";

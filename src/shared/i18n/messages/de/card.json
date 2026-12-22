@@ -241,6 +241,9 @@
   "cardConsentReplacesBoth": "Die mitgelieferten Regeln deines ersten Offiziers und der Crew",
   "cardConsentReplacesCrew": "Die mitgelieferten Regeln der Crew",
   "cardConsentReplacesFirstmate": "Die mitgelieferten Regeln deines ersten Offiziers",
+  "cardConsentRolesPolicyOff": "Nicht, solange deine Organisation ihn ausgeschaltet hält.",
+  "cardConsentRolesPolicyOn": "Sofort: Deine Organisation hält ihn eingeschaltet.",
+  "cardConsentRolesStayOn": "Sofort, weil du ihn eingeschaltet hast: Diese Version wird ab der nächsten Runde verwendet.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Wenn du ihn hinzufügst, stimmst du auch seinem Panel zu. Es führt keinen eigenen Code in der App aus und sendet nichts von {here} weg.",

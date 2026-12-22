@@ -755,6 +755,9 @@
 "cardConsentReplacesBoth" = "大副和船员们的内置规则";
 "cardConsentReplacesCrew" = "船员们的内置规则";
 "cardConsentReplacesFirstmate" = "大副的内置规则";
+"cardConsentRolesPolicyOff" = "你的组织让它保持关闭时不会替换。";
+"cardConsentRolesPolicyOn" = "立即替换：你的组织让它保持开启。";
+"cardConsentRolesStayOn" = "立即替换：你已开启它，从下一轮起使用这个版本。";
 "cardConsentStartsOff" = "只有在 设置 → 操作手册 中开启后才会替换。";
 "cardConsentTurnBackOn" = "你可以重新开启它。";
 "cardConsentTurnsOff" = "关闭";

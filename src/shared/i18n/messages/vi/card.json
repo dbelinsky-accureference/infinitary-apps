@@ -229,6 +229,9 @@
   "cardConsentReplacesBoth": "Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn",
   "cardConsentReplacesCrew": "Các quy tắc có sẵn của thủy thủ đoàn",
   "cardConsentReplacesFirstmate": "Các quy tắc có sẵn của thuyền phó",
+  "cardConsentRolesPolicyOff": "Không, khi tổ chức của bạn còn giữ mục này tắt.",
+  "cardConsentRolesPolicyOn": "Ngay lập tức: tổ chức của bạn giữ mục này luôn bật.",
+  "cardConsentRolesStayOn": "Ngay lập tức, vì bạn đang bật mục này: phiên bản này được dùng từ lượt tiếp theo.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "Thêm quy trình này cũng đồng ý với các bảng đi kèm. Chúng không chạy mã riêng trong ứng dụng và không gửi gì ra khỏi {here}."

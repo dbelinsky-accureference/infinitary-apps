@@ -253,6 +253,9 @@
   "cardConsentReplacesBoth": "Les règles intégrées de votre second et de l’équipage",
   "cardConsentReplacesCrew": "Les règles intégrées de l’équipage",
   "cardConsentReplacesFirstmate": "Les règles intégrées de votre second",
+  "cardConsentRolesPolicyOff": "Pas tant que votre organisation la garde désactivée.",
+  "cardConsentRolesPolicyOn": "Tout de suite : votre organisation la garde activée.",
+  "cardConsentRolesStayOn": "Tout de suite, car vous l’avez activée : cette version est utilisée dès le prochain tour.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "L’ajouter vaut aussi accord pour son panneau. Il n’exécute aucun code à lui dans l’app et n’envoie rien hors de {here}.",

@@ -877,6 +877,9 @@
     <string name="cardConsentReplacesBoth">大副和船员们的内置规则</string>
     <string name="cardConsentReplacesCrew">船员们的内置规则</string>
     <string name="cardConsentReplacesFirstmate">大副的内置规则</string>
+    <string name="cardConsentRolesPolicyOff">你的组织让它保持关闭时不会替换。</string>
+    <string name="cardConsentRolesPolicyOn">立即替换：你的组织让它保持开启。</string>
+    <string name="cardConsentRolesStayOn">立即替换：你已开启它，从下一轮起使用这个版本。</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">添加它即表示你也同意它的面板。面板不在应用中运行自己的代码，也不会把任何内容发出%2$s。</item>
     </plurals>

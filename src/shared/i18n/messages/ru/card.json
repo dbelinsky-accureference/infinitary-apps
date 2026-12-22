@@ -265,6 +265,9 @@
   "cardConsentReplacesBoth": "Встроенные правила вашего старпома и экипажа",
   "cardConsentReplacesCrew": "Встроенные правила экипажа",
   "cardConsentReplacesFirstmate": "Встроенные правила вашего старпома",
+  "cardConsentRolesPolicyOff": "Нет, пока ваша организация держит его выключенным.",
+  "cardConsentRolesPolicyOn": "Сразу: ваша организация держит его включённым.",
+  "cardConsentRolesStayOn": "Сразу, потому что оно у вас включено: эта версия используется со следующего хода.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Добавляя его, вы соглашаетесь и на его панель. Она не запускает в приложении собственный код, и данные не покидают {here}.",
