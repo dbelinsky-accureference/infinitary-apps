@@ -54,12 +54,12 @@ const GUIDANCE_FILES = new Set([
   ".bmp",
 ]);
 
-/** Admission and every subsequent read share the guidance-only boundary. A panel folder holds
- * panel source, which the panel service checks and compiles as an added panel's while the runbook
- * is on (docs/runbooks.md, "Panels"). */
-export function checkRunbookFiles(
-  root: string,
-): RunbookManifest & { author: string; version: string } {
+/**
+ * A runbook folder's manifest as JSON, read only once the folder and its
+ * `runbook.json` pass as plain, so a scan that cannot admit the runbook
+ * reads its name and roles from no other file.
+ */
+export function readRunbookJson(root: string): unknown {
   if (!lstatSync(root).isDirectory() || lstatSync(root).isSymbolicLink())
     throw new Error("A runbook must be a plain folder.");
   if (
@@ -67,9 +67,17 @@ export function checkRunbookFiles(
     lstatSync(join(root, "runbook.json")).isSymbolicLink()
   )
     throw new Error("A runbook manifest must be a plain file.");
-  const manifest = runbookManifestSchema.parse(
-    JSON.parse(readFileSync(join(root, "runbook.json"), "utf8")),
-  );
+  return JSON.parse(readFileSync(join(root, "runbook.json"), "utf8"));
+}
+
+/** Admission and every subsequent read share the guidance-only boundary. A panel folder holds
+ * panel source, which the panel service checks and compiles as an added panel's while the runbook
+ * is on (docs/runbooks.md, "Panels"). `json` is the folder's manifest as `readRunbookJson` read it. */
+export function checkRunbookFiles(
+  root: string,
+  json: unknown = readRunbookJson(root),
+): RunbookManifest & { author: string; version: string } {
+  const manifest = runbookManifestSchema.parse(json);
   if (!manifest.author || !manifest.version)
     throw new Error("An added runbook must name its author and version.");
   const panels = (manifest.panels ?? []).map((file) => runbookPath(root, file));
@@ -95,6 +103,8 @@ export function checkRunbookFiles(
   };
   walk(root);
   const reference = runbookReference(root, manifest);
+  // Before any other guidance is read whole: a role's size is checked before its file is read.
+  checkRoles(root, manifest, reference);
   for (const file of [manifest.skills, manifest.parts]) {
     if (file && !lstatSync(reference(file)).isDirectory())
       throw new Error("Runbook skills and parts must be folders.");
@@ -134,7 +144,6 @@ export function checkRunbookFiles(
       throw new Error("A runbook section must be text.");
     if (crewFiles.has(file) && typeof body === "string") checkPlaceholders(body, path);
   }
-  checkRoles(root, manifest, reference);
   readCardSections(root, manifest);
   readReaderOffers(root, manifest);
   return { ...manifest, author: manifest.author, version: manifest.version };

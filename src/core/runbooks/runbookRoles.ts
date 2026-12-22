@@ -6,7 +6,13 @@ import {
   type RunbookRoleSide,
   roleSidesOf,
 } from "../../shared/runbooks";
-import { findUnknownAppToolPlaceholders, renderAppToolMentions } from "../axi/appToolWords";
+import { isBridgedAppTool } from "../axi/appToolRegistry";
+import {
+  malformedToolPlaceholder,
+  renderAppToolMentions,
+  replaceToolPlaceholders,
+  toolPlaceholderNames,
+} from "../axi/appToolWords";
 import { FIRSTMATE_TOOLS } from "../session/tools";
 import type { BUILTIN_RUNBOOK_ORDER } from "./runbooks";
 
@@ -50,7 +56,11 @@ const SIDE_WORDS: Record<RunbookRoleSide, string> = {
 };
 
 const FIRSTMATE_TOOL_NAMES = new Set(FIRSTMATE_TOOLS.map((tool) => tool.name));
-const TOOL_PLACEHOLDER = /\{\{tool:([a-z][a-z0-9_]*)\}\}/g;
+/** Whether a role's placeholder names a tool its side has. */
+const SIDE_TOOLS: Record<RunbookRoleSide, (name: string) => boolean> = {
+  firstmate: (name) => FIRSTMATE_TOOL_NAMES.has(name),
+  crew: isBridgedAppTool,
+};
 /** C0 controls other than tab, line feed and carriage return, and DEL: never in a role's text. */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the class names the control characters a role may not hold.
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
@@ -108,17 +118,17 @@ export function readRole(
   }
   if (CONTROL.test(text)) throw new Error(`${label} holds control characters.`);
   if (!text.trim()) throw new Error(`${label} is empty.`);
-  if (side === "crew") {
-    const unknown = findUnknownAppToolPlaceholders(text);
-    if (unknown.length > 0)
-      throw new Error(`Unknown tool placeholder {{tool:${unknown[0]}}} in ${named}.`);
-    return renderAppToolMentions(text.trim());
-  }
-  for (const match of text.matchAll(TOOL_PLACEHOLDER)) {
-    if (!FIRSTMATE_TOOL_NAMES.has(match[1] ?? ""))
-      throw new Error(`Unknown tool placeholder {{tool:${match[1]}}} in ${named}.`);
-  }
-  return text.trim().replace(TOOL_PLACEHOLDER, (_match, name: string) => name);
+  const malformed = malformedToolPlaceholder(text);
+  if (malformed !== undefined)
+    throw new Error(
+      `Malformed tool placeholder ${malformed} in ${named}: write {{tool:name}} with the tool's name.`,
+    );
+  const unknown = toolPlaceholderNames(text).find((name) => !SIDE_TOOLS[side](name));
+  if (unknown !== undefined)
+    throw new Error(`Unknown tool placeholder {{tool:${unknown}}} in ${named}.`);
+  return side === "crew"
+    ? renderAppToolMentions(text.trim())
+    : replaceToolPlaceholders(text.trim(), (name) => name);
 }
 
 /**

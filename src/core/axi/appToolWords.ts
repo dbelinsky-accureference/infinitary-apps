@@ -79,16 +79,43 @@ export function appTool(tool: BridgedAppToolName, given?: AppToolWordsMode): str
 }
 
 const TOOL_PLACEHOLDER = /\{\{tool:([a-z][a-z0-9_]*)\}\}/g;
+const PLACEHOLDER_OPENING = "{{tool:";
+
+/** Every well-formed `{{tool:<name>}}` placeholder's name in `text`, in order. */
+export function toolPlaceholderNames(text: string): string[] {
+  if (!text.includes(PLACEHOLDER_OPENING)) return [];
+  return [...text.matchAll(TOOL_PLACEHOLDER)].map((match) => match[1] ?? "");
+}
+
+/**
+ * The first `{{tool:` in `text` that opens no well-formed placeholder - a
+ * name of lower-case letters, digits and underscores, then `}}` - as written
+ * up to its closing braces or its first few characters; undefined when every
+ * one is well formed.
+ */
+export function malformedToolPlaceholder(text: string): string | undefined {
+  const wellFormed = /^\{\{tool:[a-z][a-z0-9_]*\}\}/;
+  for (let at = text.indexOf(PLACEHOLDER_OPENING); at !== -1; ) {
+    const rest = text.slice(at);
+    const match = wellFormed.exec(rest);
+    if (!match) {
+      const close = rest.indexOf("}}");
+      return close !== -1 && close < 64 ? rest.slice(0, close + 2) : `${rest.slice(0, 32)}…`;
+    }
+    at = text.indexOf(PLACEHOLDER_OPENING, at + match[0].length);
+  }
+  return undefined;
+}
+
+/** `text` with each well-formed placeholder replaced by what `render` gives for its name. */
+export function replaceToolPlaceholders(text: string, render: (name: string) => string): string {
+  if (!text.includes(PLACEHOLDER_OPENING)) return text;
+  return text.replace(TOOL_PLACEHOLDER, (_match, name: string) => render(name));
+}
 
 /** Returns every unknown `{{tool:<name>}}` placeholder name in `text`, in order. */
 export function findUnknownAppToolPlaceholders(text: string): string[] {
-  if (!text.includes("{{tool:")) return [];
-  const unknown: string[] = [];
-  for (const match of text.matchAll(TOOL_PLACEHOLDER)) {
-    const name = match[1];
-    if (name && !isBridgedAppTool(name)) unknown.push(name);
-  }
-  return unknown;
+  return toolPlaceholderNames(text).filter((name) => !isBridgedAppTool(name));
 }
 
 /**
