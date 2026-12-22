@@ -28276,6 +28276,130 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The first mate's built-in rules`;
   }
+  function cardConsentRolesPolicyHeld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا، ما دامت مؤسستك تُبقي دليل تشغيل آخر يحل محل القواعد المضمّنة مشغّلًا.`;
+      case "de":
+        return `Nicht, solange deine Organisation einen anderen Leitfaden eingeschaltet hält, der die mitgelieferten Regeln ersetzt.`;
+      case "es":
+        return `No mientras tu organización mantenga activado otro manual que reemplaza las reglas incluidas.`;
+      case "fr":
+        return `Pas tant que votre organisation garde activée une autre procédure qui remplace les règles intégrées.`;
+      case "ja":
+        return `組織が組み込みのルールを置き換える別のランブックをオンのままにしている間は置き換えません。`;
+      case "ko":
+        return `조직이 기본 제공 규칙을 대신하는 다른 런북을 켜 둔 동안에는 대신하지 않아요.`;
+      case "pt-BR":
+        return `Não enquanto sua organização mantiver ativado outro manual que substitui as regras incluídas.`;
+      case "ru":
+        return `Нет, пока ваша организация держит включённым другое руководство, которое заменяет встроенные правила.`;
+      case "vi":
+        return `Không, khi tổ chức của bạn còn giữ bật một quy trình khác thay thế các quy tắc có sẵn.`;
+      case "zh-Hans":
+        return `你的组织让另一个替换内置规则的操作手册保持开启时不会替换。`;
+      case "zh-Hant":
+        return `你的組織讓另一個取代內建規則的作業手冊保持開啟時不會取代。`;
+      case "en-XA":
+        return `[Ñöţ ŵĥîļé ýöûŕ öŕĝáñîžáţîöñ ķééþš áñöţĥéŕ ŕûñƀööķ ţĥáţ ŕéþļáçéš ţĥé ƀûîļţ-îñ ŕûļéš ţûŕñéð öñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not while your organization keeps another runbook that replaces the built-in rules turned on.‬`;
+    }
+    return `Not while your organization keeps another runbook that replaces the built-in rules turned on.`;
+  }
+  function cardConsentRolesPolicyOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا، ما دامت مؤسستك تُبقيه متوقفًا.`;
+      case "de":
+        return `Nicht, solange deine Organisation ihn ausgeschaltet hält.`;
+      case "es":
+        return `No mientras tu organización lo mantenga desactivado.`;
+      case "fr":
+        return `Pas tant que votre organisation la garde désactivée.`;
+      case "ja":
+        return `組織がオフのままにしている間は置き換えません。`;
+      case "ko":
+        return `조직이 꺼 둔 동안에는 대신하지 않아요.`;
+      case "pt-BR":
+        return `Não enquanto sua organização o mantiver desativado.`;
+      case "ru":
+        return `Нет, пока ваша организация держит его выключенным.`;
+      case "vi":
+        return `Không, khi tổ chức của bạn còn giữ mục này tắt.`;
+      case "zh-Hans":
+        return `你的组织让它保持关闭时不会替换。`;
+      case "zh-Hant":
+        return `你的組織讓它保持關閉時不會取代。`;
+      case "en-XA":
+        return `[Ñöţ ŵĥîļé ýöûŕ öŕĝáñîžáţîöñ ķééþš îţ ţûŕñéð öƒƒ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not while your organization keeps it turned off.‬`;
+    }
+    return `Not while your organization keeps it turned off.`;
+  }
+  function cardConsentRolesPolicyOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُبقيه مؤسستك مشغّلًا: يُستخدم من الجولة التالية لنائب القبطان ومن المحادثة التالية لكل فرد من الطاقم.`;
+      case "de":
+        return `Deine Organisation hält ihn eingeschaltet: Er wird ab dem nächsten Durchgang des ersten Offiziers und der nächsten Unterhaltung jedes Crewmitglieds verwendet.`;
+      case "es":
+        return `Tu organización lo mantiene activado: se usa desde el siguiente turno de tu primer oficial y la siguiente conversación de cada tripulante.`;
+      case "fr":
+        return `Votre organisation la garde activée : elle est utilisée dès le prochain tour de votre second et la prochaine conversation de chaque équipier.`;
+      case "ja":
+        return `組織がオンのままにしています。一等航海士の次のターンと、各乗組員の次の会話から使われます。`;
+      case "ko":
+        return `조직이 켜 둔 상태로 유지해요. 일등항해사의 다음 차례와 각 선원의 다음 대화부터 사용돼요.`;
+      case "pt-BR":
+        return `Sua organização o mantém ativado: ele é usado a partir do próximo turno do seu imediato e da próxima conversa de cada tripulante.`;
+      case "ru":
+        return `Ваша организация держит его включённым: оно используется со следующего хода старпома и следующего разговора каждого члена экипажа.`;
+      case "vi":
+        return `Tổ chức của bạn giữ mục này luôn bật: mục này được dùng từ lượt tiếp theo của thuyền phó và cuộc trò chuyện tiếp theo của mỗi thủy thủ.`;
+      case "zh-Hans":
+        return `你的组织让它保持开启：从大副的下一轮和每位船员的下一次对话起使用。`;
+      case "zh-Hant":
+        return `你的組織讓它保持開啟：從大副的下一輪和每位船員的下一次對話起使用。`;
+      case "en-XA":
+        return `[Ýöûŕ öŕĝáñîžáţîöñ ķééþš îţ ţûŕñéð öñ: îţ îš ûšéð ƒŕöɱ ţĥé ƒîŕšţ ɱáţé'š ñéẋţ ţûŕñ áñð éáçĥ çŕéŵɱáţé'š ñéẋţ çöñṽéŕšáţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your organization keeps it turned on: it is used from the first mate's next turn and each crewmate's next conversation.‬`;
+    }
+    return `Your organization keeps it turned on: it is used from the first mate's next turn and each crewmate's next conversation.`;
+  }
+  function cardConsentRolesStayOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لأنك شغّلته: تُستخدم هذه النسخة من الجولة التالية لنائب القبطان ومن المحادثة التالية لكل فرد من الطاقم.`;
+      case "de":
+        return `Weil du ihn eingeschaltet hast: Diese Version wird ab dem nächsten Durchgang des ersten Offiziers und der nächsten Unterhaltung jedes Crewmitglieds verwendet.`;
+      case "es":
+        return `Porque lo tienes activado: esta versión se usa desde el siguiente turno de tu primer oficial y la siguiente conversación de cada tripulante.`;
+      case "fr":
+        return `Car vous l’avez activée : cette version est utilisée dès le prochain tour de votre second et la prochaine conversation de chaque équipier.`;
+      case "ja":
+        return `オンにしているため、一等航海士の次のターンと、各乗組員の次の会話からこのバージョンが使われます。`;
+      case "ko":
+        return `켜 두었으니 일등항해사의 다음 차례와 각 선원의 다음 대화부터 이 버전이 사용돼요.`;
+      case "pt-BR":
+        return `Porque você o deixou ativado: esta versão é usada a partir do próximo turno do seu imediato e da próxima conversa de cada tripulante.`;
+      case "ru":
+        return `Потому что оно у вас включено: эта версия используется со следующего хода старпома и следующего разговора каждого члена экипажа.`;
+      case "vi":
+        return `Vì bạn đang bật mục này: phiên bản này được dùng từ lượt tiếp theo của thuyền phó và cuộc trò chuyện tiếp theo của mỗi thủy thủ.`;
+      case "zh-Hans":
+        return `你已开启它：从大副的下一轮和每位船员的下一次对话起使用这个版本。`;
+      case "zh-Hant":
+        return `你已開啟它：從大副的下一輪和每位船員的下一次對話起使用這個版本。`;
+      case "en-XA":
+        return `[Åš ýöû ĥáṽé îţ ţûŕñéð öñ: ţĥîš ṽéŕšîöñ îš ûšéð ƒŕöɱ ţĥé ƒîŕšţ ɱáţé'š ñéẋţ ţûŕñ áñð éáçĥ çŕéŵɱáţé'š ñéẋţ çöñṽéŕšáţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮As you have it turned on: this version is used from the first mate's next turn and each crewmate's next conversation.‬`;
+    }
+    return `As you have it turned on: this version is used from the first mate's next turn and each crewmate's next conversation.`;
+  }
   function cardConsentRunbookPanels(input2) {
     formatNumber(input2.count);
     const here = input2.here;
@@ -211033,6 +211157,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardConsentReplacesBoth,
     cardConsentReplacesCrew,
     cardConsentReplacesFirstmate,
+    cardConsentRolesPolicyHeld,
+    cardConsentRolesPolicyOff,
+    cardConsentRolesPolicyOn,
+    cardConsentRolesStayOn,
     cardConsentRunbookPanels,
     cardConsentRunbookPanelsThrough,
     cardConsentShowsPanels,
@@ -217094,6 +217222,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardConsentReplacesBoth": [],
     "cardConsentReplacesCrew": [],
     "cardConsentReplacesFirstmate": [],
+    "cardConsentRolesPolicyHeld": [],
+    "cardConsentRolesPolicyOff": [],
+    "cardConsentRolesPolicyOn": [],
+    "cardConsentRolesStayOn": [],
     "cardConsentRunbookPanels": ["count", "here"],
     "cardConsentRunbookPanelsThrough": ["count", "here"],
     "cardConsentShowsPanels": ["count"],
