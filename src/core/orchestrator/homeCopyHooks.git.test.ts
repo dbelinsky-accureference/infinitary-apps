@@ -75,7 +75,7 @@ function installedGuard() {
     allow: () => writeFileSync(verdict, "allow"),
     deny: () => writeFileSync(verdict, "deny"),
     off: () => {
-      required = undefined;
+      required = null;
     },
     calls: () =>
       readFileSync(log, "utf8")
