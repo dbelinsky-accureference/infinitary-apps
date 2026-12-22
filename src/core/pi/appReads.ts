@@ -55,7 +55,14 @@ export type ReadHost = {
   /** The window's installed keys (`HostCapabilities.installedKeys`); null or absent with no window open. */
   installedKeys?: () => KeymapSnapshot | null;
   /** The runbooks, which `runbooks.crew` and a runbook's `firstmate.guide` read; absent with none connected. */
-  runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide" | "roleServes">;
+  runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide">;
+  /**
+   * Whether the running turn's prompt serves a runbook's first mate role in
+   * place of the built-in rules (`FirstmateSeat.servesRole`): the guide read
+   * answers by it, not by a switch turned since the turn began. Absent, the
+   * built-in rules.
+   */
+  firstmateRole?: () => boolean;
 };
 
 /**
@@ -265,14 +272,14 @@ export const APP_READS = {
     run: async (_dispatch, args, host) => {
       const { name } = guideArgs.parse(args);
       // A first mate role replaces the judgment guides; a mixed one answers its mechanics alone.
-      const role = host.runbooks?.roleServes("firstmate") === true;
+      const role = host.firstmateRole?.() === true;
       const own = firstmateGuideText(name, role);
       if (own) return own;
       const guides = firstmateGuideNames(role).join(", ");
       if (!host.runbooks)
         throw new Error(`No guide "${name}". Guides: ${guides}; runbooks are not connected.`);
       try {
-        const guide = host.runbooks.firstmateGuide(name);
+        const guide = host.runbooks.firstmateGuide(name, role);
         return { guide: guide.runbook, runbook: guide.name, text: guide.text };
       } catch (error) {
         throw new Error(

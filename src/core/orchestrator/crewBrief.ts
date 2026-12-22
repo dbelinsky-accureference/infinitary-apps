@@ -169,6 +169,8 @@ export type CrewBriefHost = {
   /** This Mac's knowledge for a task, when the computer it runs on reads it. */
   knowledgeFor(taskId: string): KnowledgeService | undefined;
   backendOf(taskId: string): string | undefined;
+  /** Whether the task's open conversation was served a crew role (`TaskRuntime.crewRole`). */
+  crewRoleOf?(taskId: string): boolean | undefined;
   /** The notes section of a crewmate an automation's run started (docs/automation.md, "A rule's notes"). */
   ruleNotesSection?(taskId: string): Promise<string | undefined>;
   /** How the task's conversation names the app's tools, which its brief names them in. */
@@ -608,6 +610,7 @@ export class CrewBrief {
             "basis",
             builder,
             !builder && !isHostAssessment(record?.shape),
+            builder && this.crewRole(taskId),
           ),
         );
         base = withWords;
@@ -697,7 +700,8 @@ export class CrewBrief {
     const kind = this.options.tasks.get(taskId)?.shape?.kind;
     const worded: BriefPart[] = [];
     for (const part of parts) {
-      if (part === ANSWER_AUDIENCE) worded.push(renderAnswerShapeSection(crewAnswer, kind));
+      if (part === ANSWER_AUDIENCE)
+        worded.push(renderAnswerShapeSection(crewAnswer, kind, this.crewRole(taskId)));
       else if (part === CHANGE_AUDIENCE && crewAnswer) worded.push(FLEET_STARTED_CHANGE_WORDS);
       else if (part === OPERATION_AUDIENCE) worded.push(renderOperationShapeSection(crewAnswer));
       // No words: the separator joined before it goes too.
@@ -964,13 +968,35 @@ export class CrewBrief {
   }
 
   /**
+   * Whether a crew role serves the task (`Runbooks.crewRoleServes`): a brief
+   * is minted before its conversation opens, so it reads the role the
+   * switches select then, which that open serves.
+   */
+  private crewRole(taskId: string): boolean {
+    const record = this.options.tasks.get(taskId);
+    return (
+      this.options.runbooks?.crewRoleServes(
+        {
+          ...(record?.repoId ? { project: record.repoId } : {}),
+          reader: record?.shape?.unsafe_data_reader === true,
+        },
+        this.runbookServing(taskId),
+      ) ?? false
+    );
+  }
+
+  /**
    * How runbooks serve this task, as its crewmate's open read them from the
    * task's policy (`disablePersonalResources` and `runbooks`,
-   * docs/managed-policy.md), so a policy notice adds nothing its dispatch
-   * kept out.
+   * docs/managed-policy.md) and with the crew role its conversation was
+   * served or not, so a policy notice adds nothing its dispatch kept out.
    */
   private runbookServing(taskId: string): CrewServing {
-    return crewServing(this.options.policyOf?.(taskId) ?? NO_POLICY);
+    const role = this.host.crewRoleOf?.(taskId);
+    return {
+      ...crewServing(this.options.policyOf?.(taskId) ?? NO_POLICY),
+      ...(role !== undefined ? { role } : {}),
+    };
   }
 
   /**

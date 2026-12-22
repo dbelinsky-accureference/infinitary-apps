@@ -206,6 +206,12 @@ export type TaskRuntime = {
   /** The backend serving the open conversation, a fact the runbook selectors read. */
   backend?: string;
   /**
+   * Whether the open conversation was served a runbook's crew role in place
+   * of the built-in rules (docs/runbooks.md, "Roles"): a policy notice's
+   * guidance keeps to it until the next conversation opens.
+   */
+  crewRole?: boolean;
+  /**
    * How the open conversation's served text names the app's tools: as task
    * commands where its runtime's switch served them, otherwise as tools
    * (docs/axi-commands.md, "The switch"). Its wakes render in the same words.

@@ -218,6 +218,7 @@ export class CrewSessions {
         crewServing(policy),
       );
       servedRunbooks = runbooksUnder(served.served, policy);
+      task.crewRole = served.role !== undefined;
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
         ...(served.role !== undefined ? { role: served.role } : {}),

@@ -139,6 +139,14 @@ export class FirstmateSeat {
    */
   private opened: { prefix: FirstmatePrefix; sequences: ServedSequences } | undefined;
   /**
+   * Whether the bound session's prompt is the rails prompt a runbook's first
+   * mate role is served after: it changes only at an idle boundary
+   * (`admitTurn`), so a turn's guide reads answer by the prompt it runs on.
+   */
+  servesRole(): boolean {
+    return this.opened?.prefix === "rails";
+  }
+  /**
    * The dev-only local seat (roadmap 1.7): the Firstmate's model and
    * runtime outright while set. It changes only through
    * `setLocalOrchestrator`, and a change binds at an idle boundary.

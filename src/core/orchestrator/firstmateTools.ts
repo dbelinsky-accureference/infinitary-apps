@@ -99,6 +99,8 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
   sessionFile(): string | null;
+  /** Whether the bound session's prompt serves a runbook's first mate role (`FirstmateSeat.servesRole`). */
+  servesRole(): boolean;
 };
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
@@ -864,6 +866,7 @@ export function buildFirstmateTools(host: FirstmateToolHost, answerWhole?: numbe
       ...(host.options.platform ? { platform: host.options.platform } : {}),
       ...(host.options.installedKeys ? { installedKeys: host.options.installedKeys } : {}),
       ...(host.options.runbooks ? { runbooks: host.options.runbooks } : {}),
+      firstmateRole: () => host.servesRole(),
       dispatch: (channel, args, actor) => {
         const appDispatch = host.appDispatch();
         if (!appDispatch) throw new Error("App actions are not connected.");

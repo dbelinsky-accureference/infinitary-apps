@@ -1223,6 +1223,7 @@ export class FirstmateAgent {
       authority: () => this.authority(),
       replyEmote: (emote) => this.replyEmote(emote),
       sessionFile: () => this.sessionFile(),
+      servesRole: () => this.seat.servesRole(),
     };
   }
 
