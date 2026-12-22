@@ -33802,6 +33802,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Critique: not run, because it stopped before it reported.`;
   }
+  function cardPlanCritiqueWaiting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانتقاد: ينتظر دوره ليبدأ.`;
+      case "de":
+        return `Kritik: wartet auf ihren Start.`;
+      case "es":
+        return `Crítica: esperando su turno para empezar.`;
+      case "fr":
+        return `Critique : en attente de son tour pour démarrer.`;
+      case "ja":
+        return `批評：開始の順番を待っています。`;
+      case "ko":
+        return `비평: 시작 차례를 기다리는 중.`;
+      case "pt-BR":
+        return `Crítica: aguardando a vez de começar.`;
+      case "ru":
+        return `Критика: ждёт своей очереди.`;
+      case "vi":
+        return `Phản biện: đang chờ đến lượt bắt đầu.`;
+      case "zh-Hans":
+        return `评审：正在排队等待开始。`;
+      case "zh-Hant":
+        return `評審：正在排隊等待開始。`;
+      case "en-XA":
+        return `[Çŕîţîǫûé: ŵáîţîñĝ îñ ļîñé ţö šţáŕţ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Critique: waiting in line to start.‬`;
+    }
+    return `Critique: waiting in line to start.`;
+  }
   function cardQuickAnswer() {
     switch (currentLanguage()) {
       case "ar":
@@ -211307,6 +211338,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardPlanCritiqueRunning,
     cardPlanCritiqueStarting,
     cardPlanCritiqueStopped,
+    cardPlanCritiqueWaiting,
     cardQuickAnswer,
     cardReaderAsksTitle,
     cardReaderCallChanges,
@@ -217372,6 +217404,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardPlanCritiqueRunning": ["model"],
     "cardPlanCritiqueStarting": [],
     "cardPlanCritiqueStopped": [],
+    "cardPlanCritiqueWaiting": [],
     "cardQuickAnswer": [],
     "cardReaderAsksTitle": ["place"],
     "cardReaderCallChanges": [],
