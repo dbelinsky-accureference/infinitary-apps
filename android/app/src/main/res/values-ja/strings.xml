@@ -1046,6 +1046,7 @@
     <string name="cardPlanCritiqueRunning">批評：%1$sで実行中。</string>
     <string name="cardPlanCritiqueStarting">批評：開始中。</string>
     <string name="cardPlanCritiqueStopped">批評：未実行。報告の前に止まりました。</string>
+    <string name="cardPlanCritiqueWaiting">批評：開始の順番を待っています。</string>
     <string name="cardQuickAnswer">クイック回答</string>
     <string name="cardReaderAsksTitle">%1$s への書き込みと Web ページを許可しますか？</string>
     <string name="cardReaderCallChanges">プロジェクトの外にあるものを変更します。</string>
@@ -4052,11 +4053,16 @@
     <string name="phoneWorkspaceShow">表示</string>
     <string name="phoneWorkspaceTabs">タブ</string>
     <string name="placeAs">\u0020%1$s として</string>
+    <string name="placeCrewLimitWait">乗組員の作業が終わるのを待っています: %1$s はすでに上限いっぱいの乗組員 (%2$s) を動かしています。どれかが終わると自動で始まります。</string>
+    <string name="placeCrewLimitWaitHere">乗組員の作業が終わるのを待っています: このコンピューターはすでに上限いっぱいの乗組員 (%1$s) を動かしています。どれかが終わると自動で始まります。</string>
     <string name="placeHere">ここで</string>
     <string name="placeOn">\u0020%1$s で</string>
     <string name="placeOnOther">別のコンピューターで</string>
     <string name="placeOther">別のコンピューター</string>
     <string name="placePremiumModelWait">待機中: このタスクに指定されたモデル %1$s が今はプレミアムに置かれていますが、プレミアムは頼まれていません。既存の作業は始まった場所に残ります。</string>
+    <string name="placeProjectCrewLimitWait">乗組員の作業が終わるのを待っています: %2$s ではすでに上限いっぱいの乗組員 (%1$s) が作業しています。どれかが終わると自動で始まります。</string>
+    <string name="placeReviewLimitWait">レビューが終わるのを待っています: %1$s はすでに上限いっぱいのレビュー (%2$s) を動かしています。どれかが終わると自動で始まります。</string>
+    <string name="placeReviewLimitWaitHere">レビューが終わるのを待っています: このコンピューターはすでに上限いっぱいのレビュー (%1$s) を動かしています。どれかが終わると自動で始まります。</string>
     <string name="placeRunningAs">%1$s として実行</string>
     <string name="placeSignInWait">このコンピューターの %1$s のサインインが使えなくなったため待機中です。再び使えるようになると自動で始まります。</string>
     <string name="placeSourceHomeWait">%1$s から %2$s の作業が戻るのを待っています。その作業が保存されると自動で始まります。</string>
@@ -5064,6 +5070,13 @@
     <string name="settingsCrewActionsDescription">あなたの承認なしに乗組員がどこまで行うかを決めます。「フルアクセス」はすべてのコマンドと編集を実行します。「自動レビュー」では、レビュー担当が組織のルールに照らして一つずつ先に確認します。「先に確認」は、コマンドや作業コピー外の編集を、カードであなたが承認してから実行します。</string>
     <string name="settingsCrewActionsFull">フルアクセス</string>
     <string name="settingsCrewActionsRunsAs">乗組員は、組織が許可するモードのうち最も近い「%1$s」で動きます。</string>
+    <string name="settingsCrewLimitAutomatic">自動（%1$s）</string>
+    <string name="settingsCrewLimitBuilders">乗組員</string>
+    <string name="settingsCrewLimitDescription">各コンピューターが同時に動かす乗組員の上限と、それとは別のレビューの上限です。自動は各コンピューターのメモリに合わせます。表示される数は一等航海士のコンピューターのものです。新しいものは、どれかが終わるまで順番を待ちます。</string>
+    <string name="settingsCrewLimitNone">上限なし</string>
+    <string name="settingsCrewLimitReviews">レビュー</string>
+    <string name="settingsCrewLimitSaveFailed">作業する乗組員の上限を保存できませんでした。もう一度お試しください。</string>
+    <string name="settingsCrewLimitTitle">同時に作業する乗組員</string>
     <string name="settingsDecisionUseActionReviewName">乗組員の操作をレビュー</string>
     <string name="settingsDecisionUseActionReviewReads">自動レビューでは、乗組員が実行しようとするコマンド、ウェブリクエスト、作業コピー外の編集を実行前に一つずつ確かめ、危険なものを止めます。その操作、タスクの目標、あなたの言葉、乗組員の最近の作業、組織のレビュールールを読み取ります。</string>
     <string name="settingsDecisionUseCardReaderChoice">乗組員はどの確認が通らなかったかを見て、カードを書き直すかどうかを決めます。カードが止められることはありません。いつでもオフにできます。</string>
@@ -6006,6 +6019,7 @@
     <string name="settingsPlacePath">設定 › %1$s › %2$s</string>
     <string name="settingsPlaceSection">設定 › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">支出, 予算, お金, コスト, ドル</string>
+    <string name="settingsPlaceWordsCrewLimit">並列, 同時, 上限, ワーカー, レビュー</string>
     <string name="settingsPlaceWordsDiagnostics">クラッシュレポート, ログ, プライバシー, 共有</string>
     <string name="settingsPlaceWordsDictation">音声, 声, マイク, 話す</string>
     <string name="settingsPlaceWordsInbox">受信箱, メモ, コマンドライン, ターミナル</string>
@@ -6209,6 +6223,8 @@
     <plurals name="settingsProjectsCount">
         <item quantity="other">%1$s件のプロジェクト</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">同時に作業する乗組員</string>
+    <string name="settingsProjectsCrewLimitDescription">このプロジェクトの乗組員が同時に作業する上限です。すべてのコンピューターを合わせて数え、レビューは数えません。新しいものは、どれかが終わるまで順番を待ちます。</string>
     <string name="settingsProjectsDecisionCards">判断カード</string>
     <string name="settingsProjectsDecisionCardsAsk">毎回たずねる</string>
     <string name="settingsProjectsDecisionCardsAskDescription">乗組員が求める判断は、すべてあなたの選択を待ちます。</string>

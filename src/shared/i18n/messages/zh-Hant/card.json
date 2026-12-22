@@ -411,6 +411,7 @@
   "cardPlanCritiqueRunning": "評審：正在 {model} 上進行。",
   "cardPlanCritiqueStarting": "評審：正在開始。",
   "cardPlanCritiqueStopped": "評審：未進行，因為它在報告前停止了。",
+  "cardPlanCritiqueWaiting": "評審：正在排隊等待開始。",
   "cardQuickAnswer": "快速回答",
   "cardReaderAsksTitle": "允許在 {place} 上寫入並開啟網頁嗎？",
   "cardReaderCallChanges": "變更你專案之外的內容。",

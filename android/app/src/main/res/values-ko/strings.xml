@@ -1046,6 +1046,7 @@
     <string name="cardPlanCritiqueRunning">비평: %1$s에서 진행 중.</string>
     <string name="cardPlanCritiqueStarting">비평: 시작하는 중.</string>
     <string name="cardPlanCritiqueStopped">비평: 실행 안 됨. 보고 전에 멈췄습니다.</string>
+    <string name="cardPlanCritiqueWaiting">비평: 시작 차례를 기다리는 중.</string>
     <string name="cardQuickAnswer">빠른 답변</string>
     <string name="cardReaderAsksTitle">%1$s에 쓰기와 웹 페이지를 허용할까요?</string>
     <string name="cardReaderCallChanges">프로젝트 밖의 무언가를 바꿉니다.</string>
@@ -4052,11 +4053,16 @@
     <string name="phoneWorkspaceShow">보기</string>
     <string name="phoneWorkspaceTabs">탭</string>
     <string name="placeAs">%1$s(으)로</string>
+    <string name="placeCrewLimitWait">선원의 작업이 끝나기를 기다리는 중: %1$s에서 이미 한도만큼 선원(%2$s)이 일하고 있어요. 하나가 끝나면 저절로 시작해요.</string>
+    <string name="placeCrewLimitWaitHere">선원의 작업이 끝나기를 기다리는 중: 이 컴퓨터에서 이미 한도만큼 선원(%1$s)이 일하고 있어요. 하나가 끝나면 저절로 시작해요.</string>
     <string name="placeHere">여기에서</string>
     <string name="placeOn">%1$s에서</string>
     <string name="placeOnOther">다른 컴퓨터에서</string>
     <string name="placeOther">다른 컴퓨터</string>
     <string name="placePremiumModelWait">대기 중: 이 작업에 지정된 모델 %1$s이(가) 지금 프리미엄에 있지만, 프리미엄은 요청되지 않았어요. 기존 작업은 시작한 곳에 그대로 있어요.</string>
+    <string name="placeProjectCrewLimitWait">선원의 작업이 끝나기를 기다리는 중: %2$s에서 이미 한도만큼 선원(%1$s)이 일하고 있어요. 하나가 끝나면 저절로 시작해요.</string>
+    <string name="placeReviewLimitWait">검토가 끝나기를 기다리는 중: %1$s에서 이미 한도만큼 검토(%2$s)가 진행 중이에요. 하나가 끝나면 저절로 시작해요.</string>
+    <string name="placeReviewLimitWaitHere">검토가 끝나기를 기다리는 중: 이 컴퓨터에서 이미 한도만큼 검토(%1$s)가 진행 중이에요. 하나가 끝나면 저절로 시작해요.</string>
     <string name="placeRunningAs">%1$s(으)로 실행</string>
     <string name="placeSignInWait">이 컴퓨터의 %1$s 로그인이 더 이상 작동하지 않아 대기 중입니다. 다시 작동하면 저절로 시작됩니다.</string>
     <string name="placeSourceHomeWait">%1$s에서 %2$s의 작업이 돌아오기를 기다리는 중입니다. 그 작업이 저장되면 저절로 시작합니다.</string>
@@ -5064,6 +5070,13 @@
     <string name="settingsCrewActionsDescription">선원들이 허락 없이 얼마나 할 수 있는지 정해요. ‘전체 권한’은 모든 명령과 편집을 실행해요. ‘자동 검토’에서는 검토자가 조직의 규칙에 맞춰 하나씩 먼저 확인해요. ‘먼저 묻기’는 명령이나 작업 사본 밖의 편집을 카드에서 내가 허락한 뒤에만 실행해요.</string>
     <string name="settingsCrewActionsFull">전체 권한</string>
     <string name="settingsCrewActionsRunsAs">선원들은 조직에서 허용하는 가장 가까운 모드인 ‘%1$s’로 일해요.</string>
+    <string name="settingsCrewLimitAutomatic">자동(%1$s)</string>
+    <string name="settingsCrewLimitBuilders">선원</string>
+    <string name="settingsCrewLimitDescription">각 컴퓨터가 한 번에 돌리는 선원의 최대 수와, 그와 별도로 검토의 최대 수예요. 자동은 각 컴퓨터의 메모리에 맞춰요. 표시된 수는 일등항해사 컴퓨터의 값이에요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.</string>
+    <string name="settingsCrewLimitNone">제한 없음</string>
+    <string name="settingsCrewLimitReviews">검토</string>
+    <string name="settingsCrewLimitSaveFailed">일하는 선원 한도를 저장하지 못했어요. 다시 시도하세요.</string>
+    <string name="settingsCrewLimitTitle">동시에 일하는 선원</string>
     <string name="settingsDecisionUseActionReviewName">선원들의 동작 검토</string>
     <string name="settingsDecisionUseActionReviewReads">자동 검토에서는 선원이 실행하려는 명령, 웹 요청, 작업 사본 밖의 편집을 실행 전에 하나씩 확인하고 위험한 것은 멈춰요. 그 작업, 작업의 목표, 내 말, 선원의 최근 작업, 조직의 검토 규칙을 읽어요.</string>
     <string name="settingsDecisionUseCardReaderChoice">선원은 어떤 확인이 통과하지 못했는지 보고 카드를 고쳐 쓸지 정해요. 카드가 보류되는 일은 없어요. 언제든 끌 수 있어요.</string>
@@ -6006,6 +6019,7 @@
     <string name="settingsPlacePath">설정 › %1$s › %2$s</string>
     <string name="settingsPlaceSection">설정 › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">지출, 예산, 돈, 비용, 달러</string>
+    <string name="settingsPlaceWordsCrewLimit">병렬, 동시, 한도, 작업자, 검토</string>
     <string name="settingsPlaceWordsDiagnostics">충돌 보고서, 로그, 개인정보, 공유</string>
     <string name="settingsPlaceWordsDictation">음성, 말하기, 마이크, 받아쓰기</string>
     <string name="settingsPlaceWordsInbox">받은편지함, 메모, 명령줄, 터미널</string>
@@ -6209,6 +6223,8 @@
     <plurals name="settingsProjectsCount">
         <item quantity="other">프로젝트 %1$s개</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">동시에 일하는 선원</string>
+    <string name="settingsProjectsCrewLimitDescription">이 프로젝트의 선원이 한 번에 일하는 최대 수예요. 모든 컴퓨터를 합쳐서 세고, 검토는 세지 않아요. 새 작업은 하나가 끝날 때까지 줄을 서서 기다려요.</string>
     <string name="settingsProjectsDecisionCards">결정 카드</string>
     <string name="settingsProjectsDecisionCardsAsk">나에게 묻기</string>
     <string name="settingsProjectsDecisionCardsAskDescription">선원이 묻는 모든 결정은 선장님의 선택을 기다려요.</string>

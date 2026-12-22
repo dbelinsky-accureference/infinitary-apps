@@ -8,7 +8,9 @@
  * the card carries one Critique line.
  */
 
+import { readFileSync } from "node:fs";
 import * as m from "@shared/i18n/messages.generated";
+import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import {
   isPlanCritique,
   PLAN_CRITIQUE_ACTION,
@@ -25,13 +27,16 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { opus, realRouting, routedModels, sol } from "../../../tests/helpers/leftModelWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { initOverflowDir } from "../overflow";
 import { lintCardShape } from "../pi/cardLint";
+import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import { taskResultResponse } from "./answerTaskResponse";
 import { automaticChoice } from "./automaticChoice";
 import { cardChanges } from "./cardChanges";
+import { PLAN_CARD_FILE } from "./planCritiqueFacts";
 import { critiqueActionFor, critiqueLine } from "./planCritiques";
 import { PLAN_CRITIQUE_FINDINGS_OPENING } from "./planCritiqueWords";
 
@@ -97,6 +102,13 @@ async function briefed(critic: ReturnType<typeof fakeCrewmate>): Promise<void> {
   expect(critic.promptCalls).toHaveLength(1);
 }
 
+/** The plan card the critic's brief hands over, read from the path its delivered file line names. */
+function handedPlan(brief: string): string {
+  const line = new RegExp(`^Attached file ${PLAN_CARD_FILE}: (.+) \\(the full copy`, "m");
+  const path = line.exec(brief)?.[1];
+  return path ? readFileSync(path, "utf8") : "";
+}
+
 async function planned(
   card: Record<string, unknown> = PLAN,
   routing: Parameters<typeof setup>[1] = {
@@ -112,6 +124,7 @@ async function planned(
     path: scratchDir("infinitary-meter-"),
     origin: "https://github.com/meter-co/meter.git",
     delivery: "direct-pr",
+    runsOn: null,
   });
   const { taskId } = await h.supervisor.intake.commission({
     title: "Plan the meter's first paint",
@@ -145,6 +158,14 @@ async function planned(
   };
   return { ...h, planner, critic, taskId, shown, critiques, resolved, press };
 }
+
+const takeReviewSeat = (tasks: Parameters<typeof seedTask>[0]) =>
+  seedTask(tasks, {
+    id: "other-review",
+    title: "Review: another change",
+    status: "running",
+    shape: { kind: "review", kind_source: "host:review" },
+  });
 
 describe("Critique on a ready plan card", () => {
   it("is offered after the plan's own choices, so the footer puts it left of the default", async () => {
@@ -193,6 +214,117 @@ describe("Critique on a ready plan card", () => {
     const brief = h.critic.promptCalls[0] ?? "";
     expect(brief).toContain("Its report - the final answer it recorded:\nThe plan is up.");
     expect(brief).not.toContain("your review assignment carries");
+  });
+
+  it("hands the critic the plan card the captain saw, as a file its brief names", async () => {
+    const h = await planned();
+    h.press();
+    await briefed(h.critic);
+    expect(handedPlan(h.critic.promptCalls[0] ?? "")).toContain(PLAN.body);
+  });
+
+  it("waits while the reviews' pool is full, then starts on the plan card the captain saw and their words", async () => {
+    const h = await planned(PLAN, {
+      routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+    });
+    takeReviewSeat(h.tasks);
+    h.press("Look hard at part two");
+    await tick();
+    const [critique] = h.critiques();
+    expect(critique).toMatchObject({ status: "open", startPolicy: "when-ready" });
+    expect(critique?.shape?.placement_wait).toMatchObject({
+      kind: "room",
+      said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
+    });
+    expect(h.critic.promptCalls).toHaveLength(0);
+    expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting());
+    expect(h.shown()?.body).not.toContain(m.cardPlanCritiqueRunning({ model: CRITIC_MODEL }));
+    expect(h.shown()?.actions.some((action) => action.critique)).toBe(false);
+
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await briefed(h.critic);
+    expect(h.tasks.get(critique?.id ?? "")?.status).toBe("active");
+    await vi.waitFor(() =>
+      expect(h.shown()?.body).toContain(m.cardPlanCritiqueRunning({ model: CRITIC_MODEL })),
+    );
+    const brief = h.critic.promptCalls[0] ?? "";
+    expect(handedPlan(brief)).toContain(PLAN.body);
+    expect(brief).toContain("Look hard at part two");
+  });
+
+  it("names the model its session opened on, not the one it was routed to at the press", async () => {
+    const opened = { provider: "fm-mock", id: "mock-2" };
+    const h = await planned(
+      PLAN,
+      {
+        routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
+        crewLimit: () => ({ builders: null, reviews: 1 }),
+      },
+      fakeCrewmate({ model: opened }),
+    );
+    takeReviewSeat(h.tasks);
+    h.press();
+    await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting()));
+
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await briefed(h.critic);
+    await vi.waitFor(() =>
+      expect(h.shown()?.body).toContain(m.cardPlanCritiqueRunning({ model: opened.id })),
+    );
+  });
+
+  it("starts from the line on its planner's computer and another provider, once its project runs on Automatic", async () => {
+    const routing = realRouting([sol, opus]);
+    const compared: string[] = [];
+    const h = await planned(PLAN, {
+      realRouter: routing.make,
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+      automatic: {
+        choose: async (record) => {
+          compared.push(record.id);
+          return { computerId: null, routed: { choice: sol, bucket: "high", rule: "R2" } };
+        },
+      },
+    });
+    routing.placeHigh(opus);
+    takeReviewSeat(h.tasks);
+    h.press();
+    await vi.waitFor(() => expect(h.critiques()[0]).toMatchObject({ status: "open" }));
+
+    h.repos.setRunsOn("meter", AUTOMATIC_COMPUTER);
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await briefed(h.critic);
+    expect(compared).toEqual([]);
+    expect(routedModels(h, h.taskId).at(-1)).toBe(sol.id);
+    expect(routedModels(h, h.critiques()[0]?.id ?? "").at(-1)).toBe(opus.id);
+  });
+
+  it("says on the line that a critique the queue could not start did not run, and that it runs once started again", async () => {
+    const h = await planned(PLAN, {
+      routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+    });
+    takeReviewSeat(h.tasks);
+    h.press();
+    await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting()));
+
+    vi.mocked(h.workspace.createTaskWorktree).mockRejectedValueOnce(new Error("disk full"));
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueFailed()));
+
+    await h.supervisor.starts.startQueuedNow(h.critiques()[0]?.id ?? "", {
+      audience: "captain",
+      direct: true,
+    });
+    await briefed(h.critic);
+    await vi.waitFor(() =>
+      expect(h.shown()?.body).toContain(m.cardPlanCritiqueRunning({ model: CRITIC_MODEL })),
+    );
   });
 
   it("draws its line and hides Critique without the card reading as revised", async () => {

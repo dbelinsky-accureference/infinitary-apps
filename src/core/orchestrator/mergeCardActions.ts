@@ -339,7 +339,11 @@ export class MergeCardActions {
     const builder = this.core.options.tasks.get(taskId);
     if (!builder || TaskService.isClosed(builder)) return;
     try {
-      const { taskId: reviewId, review: assigned } = await this.core.intake.commissionReview(
+      const {
+        taskId: reviewId,
+        crewmate,
+        review: assigned,
+      } = await this.core.intake.commissionReview(
         {
           title: `Review: ${builder.title}`,
           intent: builder.intent ?? { goal: builder.goal?.trim() || builder.title, userWords: "" },
@@ -353,10 +357,12 @@ export class MergeCardActions {
       // when they differ (INF-3141).
       const offered = builder.delivery?.headSha;
       const at = assigned.head.slice(0, 7);
+      // A full reviews' pool or another hold puts it in line, to start by itself.
+      const queued = crewmate === "queued";
       if (this.core.options.tasks.get(taskId))
         this.core.options.tasks.note(
           taskId,
-          `the app started review ${review?.key || reviewId} of version ${at}${
+          `the app ${queued ? "opened" : "started"} review ${review?.key || reviewId} of version ${at}${
             offered && offered !== assigned.head
               ? `, newer than ${offered.slice(0, 7)} on the merge card`
               : ""
@@ -371,6 +377,7 @@ export class MergeCardActions {
             head: assigned.head,
             ...(offered && offered !== assigned.head ? { offered } : {}),
             ...(assigned.uncommitted ? { uncommitted: true as const } : {}),
+            ...(queued ? { queued: true as const } : {}),
           },
         },
         `review-from-card:${reviewId}`,
@@ -395,7 +402,15 @@ export class MergeCardActions {
   private toldBuilder(
     taskId: string,
     outcome:
-      | { review: { key: string; head: string; offered?: string; uncommitted?: true } }
+      | {
+          review: {
+            key: string;
+            head: string;
+            offered?: string;
+            uncommitted?: true;
+            queued?: true;
+          };
+        }
       | {
           undone: string;
         },

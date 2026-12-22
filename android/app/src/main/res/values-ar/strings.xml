@@ -1311,6 +1311,7 @@
     <string name="cardPlanCritiqueRunning">الانتقاد: يجري على %1$s.</string>
     <string name="cardPlanCritiqueStarting">الانتقاد: يبدأ.</string>
     <string name="cardPlanCritiqueStopped">الانتقاد: لم يجرِ، لأنه توقف قبل أن يقدّم تقريره.</string>
+    <string name="cardPlanCritiqueWaiting">الانتقاد: ينتظر دوره ليبدأ.</string>
     <string name="cardQuickAnswer">إجابة سريعة</string>
     <string name="cardReaderAsksTitle">هل تسمح بالكتابة على %1$s وبصفحات الويب؟</string>
     <string name="cardReaderCallChanges">يغيّر شيئًا خارج مشروعك.</string>
@@ -4767,11 +4768,16 @@
     <string name="phoneWorkspaceShow">عرض</string>
     <string name="phoneWorkspaceTabs">علامات التبويب</string>
     <string name="placeAs">باسم %1$s</string>
+    <string name="placeCrewLimitWait">في انتظار أن ينتهي أحد أفراد الطاقم: يشغّل %1$s بالفعل أقصى عدد من أفراد الطاقم يسمح به حدّه (%2$s). تبدأ من تلقاء نفسها عندما ينتهي أحدهم.</string>
+    <string name="placeCrewLimitWaitHere">في انتظار أن ينتهي أحد أفراد الطاقم: يشغّل هذا الحاسوب بالفعل أقصى عدد من أفراد الطاقم يسمح به حدّه (%1$s). تبدأ من تلقاء نفسها عندما ينتهي أحدهم.</string>
     <string name="placeHere">هنا</string>
     <string name="placeOn">على %1$s</string>
     <string name="placeOnOther">على الحاسوب الآخر</string>
     <string name="placeOther">الحاسوب الآخر</string>
     <string name="placePremiumModelWait">في الانتظار: %1$s، النموذج المسمّى لهذه المهمة، صار الآن في مستوى ممتاز، ولم يُطلب ممتاز. يبقى العمل الحالي حيث بدأ.</string>
+    <string name="placeProjectCrewLimitWait">في انتظار أن ينتهي أحد أفراد الطاقم: يعمل في %2$s بالفعل أقصى عدد من أفراد الطاقم يسمح به حدّه (%1$s). تبدأ من تلقاء نفسها عندما ينتهي أحدهم.</string>
+    <string name="placeReviewLimitWait">في انتظار أن تنتهي مراجعة: يشغّل %1$s بالفعل أقصى عدد من المراجعات يسمح به حدّه (%2$s). تبدأ من تلقاء نفسها عندما تنتهي إحداها.</string>
+    <string name="placeReviewLimitWaitHere">في انتظار أن تنتهي مراجعة: يشغّل هذا الحاسوب بالفعل أقصى عدد من المراجعات يسمح به حدّه (%1$s). تبدأ من تلقاء نفسها عندما تنتهي إحداها.</string>
     <string name="placeRunningAs">التشغيل باسم %1$s</string>
     <string name="placeSignInWait">في الانتظار: تسجيل الدخول إلى %1$s على هذا الحاسوب لم يعد يعمل. تبدأ تلقائيًا عندما يعمل مجددًا.</string>
     <string name="placeSourceHomeWait">في الانتظار: يعود عمل %2$s من %1$s. تبدأ من تلقاء نفسها بعد حفظ ذلك العمل.</string>
@@ -6014,6 +6020,13 @@
     <string name="settingsCrewActionsDescription">مقدار ما يفعله طاقمك دون موافقتك. «وصول كامل» يشغّل كل أمر وكل تعديل. وفي «مراجعة تلقائية» يتحقق مراجِع أولًا من كل واحد منها وفق قواعد مؤسستك. و«السؤال أولًا» لا يشغّل أمرًا أو تعديلًا خارج نسخة العمل إلا بعد موافقتك على بطاقة.</string>
     <string name="settingsCrewActionsFull">وصول كامل</string>
     <string name="settingsCrewActionsRunsAs">يعمل طاقمك وفق «%1$s»، وهو أقرب وضع تسمح به مؤسستك.</string>
+    <string name="settingsCrewLimitAutomatic">تلقائي (%1$s)</string>
+    <string name="settingsCrewLimitBuilders">أفراد الطاقم</string>
+    <string name="settingsCrewLimitDescription">أقصى عدد من أفراد الطاقم، وأقصى عدد من المراجعات إلى جانبهم، يشغّله كل حاسوب في وقت واحد. يعتمد التلقائي على ذاكرة كل حاسوب، والعدد الظاهر يخص حاسوب نائب القبطان. ينتظر الجديد دوره حتى ينتهي أحدهم.</string>
+    <string name="settingsCrewLimitNone">بلا حد</string>
+    <string name="settingsCrewLimitReviews">المراجعات</string>
+    <string name="settingsCrewLimitSaveFailed">تعذّر حفظ حد أفراد الطاقم العاملين. حاول مرة أخرى.</string>
+    <string name="settingsCrewLimitTitle">أفراد الطاقم العاملون في وقت واحد</string>
     <string name="settingsDecisionUseActionReviewName">مراجعة إجراءات الطاقم</string>
     <string name="settingsDecisionUseActionReviewReads">في المراجعة التلقائية، يُفحص كل أمر أو طلب ويب أو تعديل خارج نسخة العمل يوشك فرد الطاقم على تنفيذه قبل أن يعمل، ويُوقَف الخطِر منها. ويقرأ لذلك الإجراء وهدف المهمة وكلماتك وعمل فرد الطاقم الأخير وقواعد المراجعة في مؤسستك.</string>
     <string name="settingsDecisionUseCardReaderChoice">يرى فرد الطاقم أي القراءات لم تنجح ويقرر هل يعيد كتابة البطاقة؛ ولا تُحجب بطاقة أبدًا. أوقف هذا متى شئت.</string>
@@ -7036,6 +7049,7 @@
     <string name="settingsPlacePath">الإعدادات ‹ %1$s ‹ %2$s</string>
     <string name="settingsPlaceSection">الإعدادات ‹ %1$s</string>
     <string name="settingsPlaceWordsCostLimit">الإنفاق, ميزانية, مال, تكلفة, دولارات</string>
+    <string name="settingsPlaceWordsCrewLimit">متوازٍ, متزامن, في وقت واحد, حد, عاملون, مراجعات</string>
     <string name="settingsPlaceWordsDiagnostics">تقارير الأعطال, سجلات, الخصوصية, مشاركة</string>
     <string name="settingsPlaceWordsDictation">صوت, كلام, ميكروفون, تحدث</string>
     <string name="settingsPlaceWordsInbox">صندوق الوارد, ملاحظات, سطر الأوامر, الطرفية</string>
@@ -7274,6 +7288,8 @@
         <item quantity="many">%1$s مشروعًا</item>
         <item quantity="other">%1$s مشروع</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">أفراد الطاقم العاملون في وقت واحد</string>
+    <string name="settingsProjectsCrewLimitDescription">أقصى عدد من أفراد طاقم هذا المشروع يعملون في وقت واحد، على كل الحواسيب معًا. لا تُحتسب المراجعات. ينتظر الجديد دوره حتى ينتهي أحدهم.</string>
     <string name="settingsProjectsDecisionCards">بطاقات القرار</string>
     <string name="settingsProjectsDecisionCardsAsk">اسألني</string>
     <string name="settingsProjectsDecisionCardsAskDescription">كل قرار يطلبه فرد الطاقم ينتظر اختيارك.</string>

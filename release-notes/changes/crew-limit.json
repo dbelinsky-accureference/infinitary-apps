@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "crew-limit",
+      "kind": "feature",
+      "area": "crewmates",
+      "title": "Each computer runs only as many crewmates as its memory fits",
+      "body": "Crewmates running at once, in Settings → Intelligence, limits how many crewmates and reviews each computer runs. It starts on Automatic, which goes by memory: one crewmate per 16 GB, at least two, and one review per 32 GB, at least one. Choose a number instead, or No limit to run as many as before. A project's page has a limit of its own, across all your computers. A new crewmate past a limit waits in line, says what it waits for, and starts by itself once one finishes; an idle crewmate takes no seat. You can also ask your first mate to change it.",
+      "picture": {
+        "dark": "crew-limit-dark.webp",
+        "light": "crew-limit-light.webp",
+        "alt": "The Crewmates running at once row in Settings, with Crewmates on Automatic (3) and Reviews on Automatic (1)"
+      },
+      "docsSite": [
+        "projects"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

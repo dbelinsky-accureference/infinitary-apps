@@ -436,6 +436,7 @@
   "cardPlanCritiqueRunning": "Critique: running on {model}.",
   "cardPlanCritiqueStarting": "Critique: starting.",
   "cardPlanCritiqueStopped": "Critique: not run, because it stopped before it reported.",
+  "cardPlanCritiqueWaiting": "Critique: waiting in line to start.",
   "cardQuickAnswer": "Quick answer",
   "cardReaderAsksTitle": "Allow writes on {place} and web pages?",
   "cardReaderCallChanges": "Changes something outside your project.",

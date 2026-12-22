@@ -22,6 +22,8 @@ source:
     "0a8db2ad1713381e"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
+  "#how-many-crewmates-run-at-once":
+    "fc1815a2f3404292"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -288,6 +290,18 @@ Ein Repository kann seinen eigenen **Umfang**, seine **Sorgfalt**, **Überprüfu
 Sobald ein Konto mit **Verwenden für** eingeschränkt ist, zeigt die Seite eines Projekts in **Einstellungen → Projekte** eine Zeile **Konten**: die Konten, auf denen seine Arbeit laufen darf, auf diesem Computer und auf deinen anderen Computern.
 Um das zu ändern, öffne das Menü des Kontos in **Einstellungen → Intelligenz** und wähle **Verwenden für**; siehe [Wählen, welches Konto was tut](/de/subscriptions-and-quota/#choose-which-account-does-what).
 Darf kein Konto das Projekt ausführen, wartet seine Arbeit, bis eines es darf.
+
+## Wie viele Crewmitglieder gleichzeitig arbeiten {#how-many-crewmates-run-at-once}
+
+Ein Computer führt nur eine begrenzte Zahl von Crewmitgliedern gleichzeitig aus, damit ihre Builds und Tests seinen Speicher seltener aufbrauchen.
+**Gleichzeitig arbeitende Crewmitglieder** in **Einstellungen → Intelligenz** legt fest, wie viele Crewmitglieder, und getrennt davon wie viele Reviews, jeder Computer höchstens ausführt.
+Beide stehen anfangs auf **Automatisch**, das sich nach dem Speicher des Computers richtet: ein Crewmitglied je 16 GB und mindestens zwei, und ein Review je 32 GB und mindestens eines.
+Wähle stattdessen eine Zahl oder **Kein Limit**.
+
+Ein Projekt kann ein eigenes Limit haben: **Gleichzeitig arbeitende Crewmitglieder** im Feld **Projekt** auf seiner Seite, das anfangs auf **Kein Limit** steht.
+Es zählt die Crewmitglieder des Projekts auf all deinen Computern zusammen und lässt seine Reviews aus.
+
+Ein neues Crewmitglied über einem Limit wartet in der Reihe, sagt, worauf es wartet, und startet von selbst, sobald eines fertig ist.
 
 ## Ein Projekt entfernen {#remove-a-project}
 

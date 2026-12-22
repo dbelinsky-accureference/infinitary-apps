@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "Critique: running on %1$@.";
 "cardPlanCritiqueStarting" = "Critique: starting.";
 "cardPlanCritiqueStopped" = "Critique: not run, because it stopped before it reported.";
+"cardPlanCritiqueWaiting" = "Critique: waiting in line to start.";
 "cardQuickAnswer" = "Quick answer";
 "cardReaderAsksTitle" = "Allow writes on %1$@ and web pages?";
 "cardReaderCallChanges" = "Changes something outside your project.";
@@ -3621,11 +3622,16 @@
 "phoneWorkspaceShow" = "Show";
 "phoneWorkspaceTabs" = "Tabs";
 "placeAs" = "as %1$@";
+"placeCrewLimitWait" = "Waiting for a crewmate to finish: %1$@ already runs as many crewmates as its limit allows (%2$@). It starts by itself once one finishes.";
+"placeCrewLimitWaitHere" = "Waiting for a crewmate to finish: this computer already runs as many crewmates as its limit allows (%1$@). It starts by itself once one finishes.";
 "placeHere" = "here";
 "placeOn" = "on %1$@";
 "placeOnOther" = "on the other computer";
 "placeOther" = "The other computer";
 "placePremiumModelWait" = "Waiting: %1$@, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started.";
+"placeProjectCrewLimitWait" = "Waiting for a crewmate to finish: %2$@ already has as many crewmates running as its limit allows (%1$@). It starts by itself once one finishes.";
+"placeReviewLimitWait" = "Waiting for a review to finish: %1$@ already runs as many reviews as its limit allows (%2$@). It starts by itself once one finishes.";
+"placeReviewLimitWaitHere" = "Waiting for a review to finish: this computer already runs as many reviews as its limit allows (%1$@). It starts by itself once one finishes.";
 "placeRunningAs" = "Running as %1$@";
 "placeSignInWait" = "Waiting for the %1$@ sign-in on this computer, which no longer serves. It starts by itself once it serves again.";
 "placeSourceHomeWait" = "Waiting for %2$@'s work to come back from %1$@. It starts by itself once that work is saved.";
@@ -4492,6 +4498,13 @@
 "settingsCrewActionsDescription" = "How much your crew does without your yes. Full access runs every command and edit. Automatic review has a reviewer check each one against your organization's rules first. Ask first runs a command, or an edit outside the working copy, only after your yes on a card.";
 "settingsCrewActionsFull" = "Full access";
 "settingsCrewActionsRunsAs" = "Your crew runs under %1$@, the nearest mode your organization allows.";
+"settingsCrewLimitAutomatic" = "Automatic (%1$@)";
+"settingsCrewLimitBuilders" = "Crewmates";
+"settingsCrewLimitDescription" = "The most crewmates, and the most reviews beside them, that each computer runs at once. Automatic goes by each computer's memory; the number shown is for your first mate's computer. A new one waits in line until one finishes.";
+"settingsCrewLimitNone" = "No limit";
+"settingsCrewLimitReviews" = "Reviews";
+"settingsCrewLimitSaveFailed" = "The limit on running crewmates could not be saved. Try again.";
+"settingsCrewLimitTitle" = "Crewmates running at once";
 "settingsDecisionUseActionReviewName" = "Review crew actions";
 "settingsDecisionUseActionReviewReads" = "Under Automatic review, each command, web request or outside edit a crewmate is about to make is checked before it runs, and a risky one is stopped. It reads the action, the task's goal, your words, the crewmate's recent work and your organization's review rules.";
 "settingsDecisionUseCardReaderChoice" = "The crewmate sees which readings did not pass and decides whether to rewrite the card; a card is never held back. Turn this off at any time.";
@@ -5386,6 +5399,7 @@
 "settingsPlacePath" = "Settings › %1$@ › %2$@";
 "settingsPlaceSection" = "Settings › %1$@";
 "settingsPlaceWordsCostLimit" = "spending, budget, money, cost, dollars";
+"settingsPlaceWordsCrewLimit" = "parallel, concurrent, at once, limit, workers, reviews";
 "settingsPlaceWordsDiagnostics" = "crash reports, logs, privacy, sharing";
 "settingsPlaceWordsDictation" = "voice, speech, microphone, talk";
 "settingsPlaceWordsInbox" = "inbox, notes, command line, terminal";
@@ -5568,6 +5582,8 @@
 "settingsProjectsCostNone" = "No limit";
 "settingsProjectsCostOwn" = "Own amount";
 "settingsProjectsCostTitle" = "Cost limit";
+"settingsProjectsCrewLimit" = "Crewmates running at once";
+"settingsProjectsCrewLimitDescription" = "The most of this project's crewmates that run at once, on all computers together. Reviews do not count. A new one waits in line until one finishes.";
 "settingsProjectsDecisionCards" = "Decision cards";
 "settingsProjectsDecisionCardsAsk" = "Ask me";
 "settingsProjectsDecisionCardsAskDescription" = "Every decision a crewmate asks waits for your pick.";

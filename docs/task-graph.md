@@ -83,6 +83,33 @@ While the first mate's own open decision asks the captain about the task, or the
 A turn that read the wake and neither started nor held the task starts it as it is, and so does a first mate that cannot answer, a turn that failed or broke, or a lost row; the Activity note that stands in for the go says "started without applying your standing directions" and why, and shows in the record's Activity.
 Reviews and repair assessments follow their builder, a program's parts follow their program, and a task that already started, already had a go or saved a wait for room before goes were recorded asks nothing.
 
+## A limit on running crewmates
+
+A start waits in line while too many crewmates already run (`crewLimitHold.ts`).
+The limit is one setting, `{ builders, reviews, projects }` (`SettingsStore.getCrewLimit`).
+`builders` and `reviews` are each `automatic`, the default, a whole number, or null for no limit.
+Automatic goes by the computer's memory (`automaticCrewLimit`, `src/shared/crewLimit.ts`): one crewmate that is not a review per 16 GB and at least two, and one review per 32 GB and at least one, so a 60 GB computer runs three and one, and a 24 GB one two and one.
+The home's memory is what is installed, or the cap set on the app where that is lower (`thisComputerSize`), and another computer's is the installed memory it last reported (`ComputerResources.memoryFor`); a computer that has not reported it yet holds no start.
+It lowers the chance that the computer runs out of memory and does not rule it out, since a few crewmates can each run a large build at once.
+Settings → Intelligence's Crewmates running at once sets `builders` and `reviews`, and each computer gets them on its own: the crewmates that are not reviews running on the start's computer reach `builders`, or the reviews running there reach `reviews`.
+A computer is its hardware, so every user of one computer shares its limit: the hardware identity each computer answers (`AutomaticPlacement.hardwareOf`), or the one an Automatic choice that compared it saved (`PlacementSnapshot`), makes several entries on the devices list one computer, whoever chose them, and another user on this computer (`DevicePairing.onThisMac`) is this computer.
+Before a start on another computer is counted, that computer, even with no crewmate on it yet, and each other one running a crewmate of its pool are asked for the identity not known yet (`readCrewHardware`), and so is the computer of a crewmate that goes back to work while they answer; an entry that cannot say is counted on its own.
+Every start on another computer that is counted against its limit has checked for that computer's identity, and asked when it was not known, so two users of one computer whose starts overlap never both take its last seat, unless one of them cannot say.
+Reviews, repair assessments and plan critiques among them, take seats in their own pool and never count against the others.
+A plan critique and a repair assessment wait for a seat like any review and keep what their start carries: each keeps the brief the host wrote for it, a critique's plan card is kept on its record for its start to hand over whenever it begins (`TaskCapture.keepStartFiles`), and the hour a repair's reader has, its assessment or the review that settles it, runs from its start, so a wait in line for a seat never ends the approval or replaces the review.
+A critique starts on the computer it was commissioned on, its planner's, routed away from the planner's provider again, and Automatic never places it.
+A project's Crewmates running at once, in its page's Project box, sets its entry in `projects`, by the project's id (`TaskRecord.projectId`): the most of its crewmates that are not reviews running at once, across all its repositories and every computer together; it never holds a review.
+The first mate sets any of them with the `crew-limit` action, which changes only what it names; a project absent from `projects` has no limit of its own.
+A crewmate holds a seat while its task is active and starting or running; one idle at its prompt or interrupted holds none.
+The start's computer is the one placement chose (`placementOf`, or Automatic's choice), so the limit is counted after placement and never moves work to another computer.
+A queued start is counted just before its claim (`CrewStarts.dispatchOnce`), with nothing awaited between, so two starts in one tick never both take the last seat.
+A start born active, such as a review the host opened, is counted as it starts (`CrewStarts.startTask`), and two born in one tick each count the other: with seats for both, both start, and with one seat for the two, both go back in line and the queue starts one of them at a time.
+A held start goes back in line, set to start when ready, with a saved wait that names the full pool, its computer or project by name, and its limit (`placementCrewLimitWait`, `placementProjectCrewLimitWait`), said once in Activity; any reservation Automatic made for it and never began is let go.
+A sweep that holds it again on the same wait keeps when that wait began (`setPlacementWait` keeps a wait put back as it stood), and Automatic binds the same computer again keeping why it first chose it, the decision model's pick or the basis beside it, so its choice is news only the first time.
+The ready sweep starts it once a seat is free: the tick, a close and the launch each run one, so a seat a turn's end frees is taken by the next tick.
+Start now, `start_now` past a wait, does not pass the limit: it is the captain's own, not a model's ask.
+A running crewmate's later turns, such as a steer, a review round or a timed wait's end, are never held.
+
 ## A part that starts at approval
 
 On batched pull requests a part that waits on another part starts when that part is approved to merge, instead of when it merges.

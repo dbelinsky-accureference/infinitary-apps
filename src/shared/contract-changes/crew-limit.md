@@ -1,0 +1,4 @@
+Views may send `inf:settings:crew-limit:get`, which answers the limit on running crewmates, `{ builders, reviews, projects?, automatic }`: `builders` and `reviews` cap each computer on its own and `projects` caps a project's crewmates that are not reviews on every computer together, by the project's id, each a positive whole number, with null or an absent project for no limit.
+`builders` and `reviews` may also be `automatic`, the default, which goes by each computer's memory, and `automatic` in the answer is the `{ builders, reviews }` it allows on the home's computer.
+Views may send `inf:settings:crew-limit:set` with a change that names any of `builders`, `reviews` and `projects`, each project set or cleared by null, and it answers the saved limit; what the change leaves out stays.
+A window controlling a home without the change gets an error for either request, so its Settings row and its project page's select stay disabled.

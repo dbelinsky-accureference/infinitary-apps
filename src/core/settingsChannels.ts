@@ -4,6 +4,7 @@ import {
   type CrewActionsView,
   crewApprovalMode,
 } from "@shared/approvalMode";
+import { automaticCrewLimit, type CrewLimitChange, type CrewLimitView } from "@shared/crewLimit";
 import type { HooksChange } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import type { ImageGenerationRow } from "@shared/imageGeneration";
@@ -48,6 +49,8 @@ export function plainSettingsChannels(
     | "images"
     | "policy"
     | "hooks"
+    | "repos"
+    | "computerResources"
   > &
     Partial<Pick<CoreServices, "placed" | "policy">>,
 ) {
@@ -94,6 +97,17 @@ export function plainSettingsChannels(
     "inf:settings:hooks:get": () => services.hooks.view(),
     "inf:settings:hooks:change": (change: HooksChange) => services.hooks.change(change),
     "inf:settings:hooks:file": (id: string, sha256: string) => services.hooks.file(id, sha256),
+    "inf:settings:crew-limit:get": () => crewLimitView(services),
+    "inf:settings:crew-limit:set": (change: CrewLimitChange) => {
+      for (const [id, limit] of Object.entries(change.projects ?? {}))
+        if (limit !== null && !services.repos.liveProject(id))
+          // i18n-exempt: a refusal served to the first mate; a window names only projects it lists
+          throw new Error(
+            `Unknown project "${id}". Read each project's id in project-tags' current value (app_state area projects).`,
+          );
+      services.settings.changeCrewLimit(change);
+      return crewLimitView(services);
+    },
     "inf:settings:summary-point:get": () => summaryPointView(services),
     "inf:settings:summary-point:set": (point: SummaryPoint) => {
       services.settings.setSummaryPoint(point);
@@ -144,6 +158,15 @@ function summaryPointView(
       modelLookup(services.auth.modelRuntime),
       (model) => services.slots.nameOf(model),
     ),
+  };
+}
+
+function crewLimitView(
+  services: Pick<CoreServices, "settings" | "computerResources">,
+): CrewLimitView {
+  return {
+    ...services.settings.getCrewLimit(),
+    automatic: automaticCrewLimit(services.computerResources.memoryFor(null)),
   };
 }
 

@@ -907,6 +907,7 @@ export async function createServices(
   const actionGate = actionGateAtHome(tasks, crewApproval, crewRecords, decisions);
   const supervisor: CrewSupervisor = startHomeCrew({
     actionGate,
+    homeName,
     webSearch,
     images,
     captainPlaces,

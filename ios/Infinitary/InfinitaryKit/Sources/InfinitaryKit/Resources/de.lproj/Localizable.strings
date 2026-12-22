@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "Kritik: läuft auf %1$@.";
 "cardPlanCritiqueStarting" = "Kritik: startet.";
 "cardPlanCritiqueStopped" = "Kritik: nicht gelaufen, weil sie vor ihrem Bericht anhielt.";
+"cardPlanCritiqueWaiting" = "Kritik: wartet auf ihren Start.";
 "cardQuickAnswer" = "Schnelle Antwort";
 "cardReaderAsksTitle" = "Schreibzugriffe auf %1$@ und Webseiten erlauben?";
 "cardReaderCallChanges" = "Ändert etwas außerhalb deines Projekts.";
@@ -3621,11 +3622,16 @@
 "phoneWorkspaceShow" = "Anzeigen";
 "phoneWorkspaceTabs" = "Tabs";
 "placeAs" = "als %1$@";
+"placeCrewLimitWait" = "Wartet, bis ein Crewmitglied fertig ist: %1$@ führt schon so viele Crewmitglieder aus, wie sein Limit erlaubt (%2$@). Es startet von selbst, sobald eines fertig ist.";
+"placeCrewLimitWaitHere" = "Wartet, bis ein Crewmitglied fertig ist: Dieser Computer führt schon so viele Crewmitglieder aus, wie sein Limit erlaubt (%1$@). Es startet von selbst, sobald eines fertig ist.";
 "placeHere" = "hier";
 "placeOn" = "auf %1$@";
 "placeOnOther" = "auf dem anderen Computer";
 "placeOther" = "Der andere Computer";
 "placePremiumModelWait" = "Wartet: %1$@, das für diese Aufgabe genannte Modell, liegt jetzt auf Premium, und Premium wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat.";
+"placeProjectCrewLimitWait" = "Wartet, bis ein Crewmitglied fertig ist: In %2$@ arbeiten schon so viele Crewmitglieder, wie sein Limit erlaubt (%1$@). Es startet von selbst, sobald eines fertig ist.";
+"placeReviewLimitWait" = "Wartet, bis ein Review fertig ist: %1$@ führt schon so viele Reviews aus, wie sein Limit erlaubt (%2$@). Es startet von selbst, sobald eines fertig ist.";
+"placeReviewLimitWaitHere" = "Wartet, bis ein Review fertig ist: Dieser Computer führt schon so viele Reviews aus, wie sein Limit erlaubt (%1$@). Es startet von selbst, sobald eines fertig ist.";
 "placeRunningAs" = "Läuft als %1$@";
 "placeSignInWait" = "Wartet auf die %1$@-Anmeldung auf diesem Computer, die nicht mehr funktioniert. Sie startet von selbst, sobald die Anmeldung wieder funktioniert.";
 "placeSourceHomeWait" = "Wartet, bis die Arbeit von %2$@ von %1$@ zurückkommt. Sie startet von selbst, sobald diese Arbeit gesichert ist.";
@@ -4492,6 +4498,13 @@
 "settingsCrewActionsDescription" = "Wie viel deine Crew ohne dein Ja tut. „Voller Zugriff“ führt jeden Befehl und jede Bearbeitung aus. Bei „Automatisches Review“ prüft vorher ein Reviewer jeden Schritt anhand der Regeln deiner Organisation. „Vorher fragen“ führt einen Befehl oder eine Bearbeitung außerhalb der Arbeitskopie erst nach deinem Ja auf einer Karte aus.";
 "settingsCrewActionsFull" = "Voller Zugriff";
 "settingsCrewActionsRunsAs" = "Deine Crew arbeitet unter „%1$@“, dem nächstgelegenen Modus, den deine Organisation erlaubt.";
+"settingsCrewLimitAutomatic" = "Automatisch (%1$@)";
+"settingsCrewLimitBuilders" = "Crewmitglieder";
+"settingsCrewLimitDescription" = "Wie viele Crewmitglieder, und daneben wie viele Reviews, jeder Computer höchstens gleichzeitig ausführt. Automatisch richtet sich nach dem Speicher jedes Computers; die angezeigte Zahl gilt für den Computer deines ersten Offiziers. Ein neues wartet in der Reihe, bis eines fertig ist.";
+"settingsCrewLimitNone" = "Kein Limit";
+"settingsCrewLimitReviews" = "Reviews";
+"settingsCrewLimitSaveFailed" = "Das Limit für arbeitende Crewmitglieder konnte nicht gespeichert werden. Versuche es noch einmal.";
+"settingsCrewLimitTitle" = "Gleichzeitig arbeitende Crewmitglieder";
 "settingsDecisionUseActionReviewName" = "Crew-Aktionen prüfen";
 "settingsDecisionUseActionReviewReads" = "Beim Automatischen Review wird jeder Befehl, jede Webanfrage und jede Änderung außerhalb der Arbeitskopie eines Crewmitglieds geprüft, bevor sie läuft, und eine riskante wird gestoppt. Gelesen werden die Aktion, das Ziel der Aufgabe, deine Worte, die letzte Arbeit des Crewmitglieds und die Review-Regeln deiner Organisation.";
 "settingsDecisionUseCardReaderChoice" = "Das Crewmitglied sieht, welche Prüfungen nicht bestanden haben, und entscheidet, ob es die Karte umschreibt; eine Karte wird nie zurückgehalten. Schalte das jederzeit aus.";
@@ -5386,6 +5399,7 @@
 "settingsPlacePath" = "Einstellungen › %1$@ › %2$@";
 "settingsPlaceSection" = "Einstellungen › %1$@";
 "settingsPlaceWordsCostLimit" = "Ausgaben, Budget, Geld, Kosten, Dollar";
+"settingsPlaceWordsCrewLimit" = "parallel, gleichzeitig, Limit, Arbeiter, Reviews";
 "settingsPlaceWordsDiagnostics" = "Absturzberichte, Protokolle, Datenschutz, Teilen";
 "settingsPlaceWordsDictation" = "Stimme, Sprache, Mikrofon, sprechen";
 "settingsPlaceWordsInbox" = "Posteingang, Notizen, Befehlszeile, Terminal";
@@ -5568,6 +5582,8 @@
 "settingsProjectsCostNone" = "Keine Grenze";
 "settingsProjectsCostOwn" = "Eigener Betrag";
 "settingsProjectsCostTitle" = "Kostengrenze";
+"settingsProjectsCrewLimit" = "Gleichzeitig arbeitende Crewmitglieder";
+"settingsProjectsCrewLimitDescription" = "Wie viele Crewmitglieder dieses Projekts höchstens gleichzeitig arbeiten, auf allen Computern zusammen. Reviews zählen nicht. Ein neues wartet in der Reihe, bis eines fertig ist.";
 "settingsProjectsDecisionCards" = "Entscheidungskarten";
 "settingsProjectsDecisionCardsAsk" = "Mich fragen";
 "settingsProjectsDecisionCardsAskDescription" = "Jede Entscheidung, die ein Crewmitglied erfragt, wartet auf deine Wahl.";

@@ -262,6 +262,18 @@ Once an account is limited with **Use on**, a project's page in **Settings → P
 To change it, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
 If no account may run the project, its work waits until one does.
 
+## How many crewmates run at once
+
+A computer runs a limited number of crewmates at once, so their builds and tests are less likely to use up its memory.
+**Crewmates running at once** in **Settings → Intelligence** sets the most crewmates, and apart from them the most reviews, that each computer runs.
+Both start on **Automatic**, which goes by the computer's memory: one crewmate for every 16 GB and at least two, and one review for every 32 GB and at least one.
+Choose a number instead, or **No limit**.
+
+A project can have a limit of its own: **Crewmates running at once** in the **Project** box of its page, which starts on **No limit**.
+It counts the project's crewmates on all your computers together, and leaves out its reviews.
+
+A new crewmate past a limit waits in line, says what it waits for, and starts by itself once one finishes.
+
 ## Remove a project
 
 1. Open the project in **Settings → Projects**.

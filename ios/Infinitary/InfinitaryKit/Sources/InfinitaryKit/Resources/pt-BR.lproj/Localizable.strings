@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "Crítica: em andamento no %1$@.";
 "cardPlanCritiqueStarting" = "Crítica: começando.";
 "cardPlanCritiqueStopped" = "Crítica: não feita, porque parou antes de relatar.";
+"cardPlanCritiqueWaiting" = "Crítica: aguardando a vez de começar.";
 "cardQuickAnswer" = "Resposta rápida";
 "cardReaderAsksTitle" = "Permitir escritas em %1$@ e páginas da web?";
 "cardReaderCallChanges" = "Muda algo fora do seu projeto.";
@@ -3621,11 +3622,16 @@
 "phoneWorkspaceShow" = "Mostrar";
 "phoneWorkspaceTabs" = "Abas";
 "placeAs" = "como %1$@";
+"placeCrewLimitWait" = "Aguardando um tripulante terminar: %1$@ já executa tantos tripulantes quanto seu limite permite (%2$@). Ela começa sozinha assim que um terminar.";
+"placeCrewLimitWaitHere" = "Aguardando um tripulante terminar: este computador já executa tantos tripulantes quanto seu limite permite (%1$@). Ela começa sozinha assim que um terminar.";
 "placeHere" = "aqui";
 "placeOn" = "em %1$@";
 "placeOnOther" = "no outro computador";
 "placeOther" = "O outro computador";
 "placePremiumModelWait" = "Aguardando: %1$@, o modelo indicado para esta tarefa, agora está em Premium, e Premium não foi pedido. O trabalho existente fica onde começou.";
+"placeProjectCrewLimitWait" = "Aguardando um tripulante terminar: %2$@ já tem tantos tripulantes trabalhando quanto seu limite permite (%1$@). Ela começa sozinha assim que um terminar.";
+"placeReviewLimitWait" = "Aguardando uma revisão terminar: %1$@ já executa tantas revisões quanto seu limite permite (%2$@). Ela começa sozinha assim que uma terminar.";
+"placeReviewLimitWaitHere" = "Aguardando uma revisão terminar: este computador já executa tantas revisões quanto seu limite permite (%1$@). Ela começa sozinha assim que uma terminar.";
 "placeRunningAs" = "Rodando como %1$@";
 "placeSignInWait" = "Aguardando o login do %1$@ neste computador, que não funciona mais. Ela começa sozinha assim que o login voltar a funcionar.";
 "placeSourceHomeWait" = "Aguardando o trabalho de %2$@ voltar de %1$@. Ela começa sozinha assim que esse trabalho for salvo.";
@@ -4492,6 +4498,13 @@
 "settingsCrewActionsDescription" = "Quanto a sua tripulação faz sem o seu sim. “Acesso total” executa todo comando e toda edição. Em “Revisão automática”, um revisor confere antes cada um com as regras da sua organização. “Perguntar antes” executa um comando, ou uma edição fora da cópia de trabalho, só depois do seu sim em um cartão.";
 "settingsCrewActionsFull" = "Acesso total";
 "settingsCrewActionsRunsAs" = "Sua tripulação trabalha em “%1$@”, o modo mais próximo que a sua organização permite.";
+"settingsCrewLimitAutomatic" = "Automático (%1$@)";
+"settingsCrewLimitBuilders" = "Tripulantes";
+"settingsCrewLimitDescription" = "Quantos tripulantes, e quantas revisões além deles, cada computador executa no máximo ao mesmo tempo. Automático segue a memória de cada computador; o número mostrado é o do computador do seu imediato. Um novo espera na fila até outro terminar.";
+"settingsCrewLimitNone" = "Sem limite";
+"settingsCrewLimitReviews" = "Revisões";
+"settingsCrewLimitSaveFailed" = "Não foi possível salvar o limite de tripulantes trabalhando. Tente de novo.";
+"settingsCrewLimitTitle" = "Tripulantes trabalhando ao mesmo tempo";
 "settingsDecisionUseActionReviewName" = "Revisar ações da tripulação";
 "settingsDecisionUseActionReviewReads" = "Na Revisão automática, cada comando, requisição web ou edição fora da cópia de trabalho que um tripulante vai fazer é verificado antes de rodar, e um arriscado é interrompido. Lê a ação, o objetivo da tarefa, suas palavras, o trabalho recente do tripulante e as regras de revisão da sua organização.";
 "settingsDecisionUseCardReaderChoice" = "O tripulante vê quais leituras não passaram e decide se reescreve o cartão; um cartão nunca é retido. Desative quando quiser.";
@@ -5386,6 +5399,7 @@
 "settingsPlacePath" = "Ajustes › %1$@ › %2$@";
 "settingsPlaceSection" = "Ajustes › %1$@";
 "settingsPlaceWordsCostLimit" = "gastos, orçamento, dinheiro, custo, dólares";
+"settingsPlaceWordsCrewLimit" = "paralelo, simultâneo, ao mesmo tempo, limite, trabalhadores, revisões";
 "settingsPlaceWordsDiagnostics" = "relatórios de falhas, registros, privacidade, compartilhar";
 "settingsPlaceWordsDictation" = "voz, fala, microfone, falar";
 "settingsPlaceWordsInbox" = "caixa de entrada, notas, linha de comando, terminal";
@@ -5568,6 +5582,8 @@
 "settingsProjectsCostNone" = "Sem limite";
 "settingsProjectsCostOwn" = "Valor próprio";
 "settingsProjectsCostTitle" = "Limite de custo";
+"settingsProjectsCrewLimit" = "Tripulantes trabalhando ao mesmo tempo";
+"settingsProjectsCrewLimitDescription" = "Quantos tripulantes deste projeto trabalham no máximo ao mesmo tempo, em todos os computadores juntos. Revisões não contam. Um novo espera na fila até outro terminar.";
 "settingsProjectsDecisionCards" = "Cartões de decisão";
 "settingsProjectsDecisionCardsAsk" = "Me perguntar";
 "settingsProjectsDecisionCardsAskDescription" = "Cada decisão que um tripulante pede espera sua escolha.";

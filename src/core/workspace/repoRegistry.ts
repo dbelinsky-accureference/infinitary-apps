@@ -1303,6 +1303,14 @@ export class RepoRegistry {
     return { id, key, name, repositories: this.projects.repositoriesOf(id).length };
   }
 
+  /** A project that is here, by its id: Scratch, or one that holds a repository, never one archived. */
+  liveProject(projectId: string): { id: string; name: string } | undefined {
+    const project = this.projects.get(projectId);
+    return project && project.archivedAt === null
+      ? { id: project.id, name: project.name }
+      : undefined;
+  }
+
   /**
    * Check a move of repositories into another project (INF-5005,
    * `project-move`) and say what it would do, or refuse it in words;

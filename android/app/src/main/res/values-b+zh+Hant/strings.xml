@@ -1046,6 +1046,7 @@
     <string name="cardPlanCritiqueRunning">評審：正在 %1$s 上進行。</string>
     <string name="cardPlanCritiqueStarting">評審：正在開始。</string>
     <string name="cardPlanCritiqueStopped">評審：未進行，因為它在報告前停止了。</string>
+    <string name="cardPlanCritiqueWaiting">評審：正在排隊等待開始。</string>
     <string name="cardQuickAnswer">快速回答</string>
     <string name="cardReaderAsksTitle">允許在 %1$s 上寫入並開啟網頁嗎？</string>
     <string name="cardReaderCallChanges">變更你專案之外的內容。</string>
@@ -4052,11 +4053,16 @@
     <string name="phoneWorkspaceShow">顯示</string>
     <string name="phoneWorkspaceTabs">分頁</string>
     <string name="placeAs">以 %1$s 身分</string>
+    <string name="placeCrewLimitWait">正在等一位船員完成：%1$s 執行的船員已達上限（%2$s）。有一位完成後會自動開始。</string>
+    <string name="placeCrewLimitWaitHere">正在等一位船員完成：這台電腦執行的船員已達上限（%1$s）。有一位完成後會自動開始。</string>
     <string name="placeHere">在這裡</string>
     <string name="placeOn">在 %1$s 上</string>
     <string name="placeOnOther">在另一台電腦上</string>
     <string name="placeOther">另一台電腦</string>
     <string name="placePremiumModelWait">等待中：為此任務指定的模型 %1$s 現在位於頂級，但沒有要求頂級。現有的工作留在開始的地方。</string>
+    <string name="placeProjectCrewLimitWait">正在等一位船員完成：%2$s 正在工作的船員已達上限（%1$s）。有一位完成後會自動開始。</string>
+    <string name="placeReviewLimitWait">正在等一個審查完成：%1$s 執行的審查已達上限（%2$s）。有一個完成後會自動開始。</string>
+    <string name="placeReviewLimitWaitHere">正在等一個審查完成：這台電腦執行的審查已達上限（%1$s）。有一個完成後會自動開始。</string>
     <string name="placeRunningAs">以 %1$s 身分執行</string>
     <string name="placeSignInWait">等待中：這台電腦上的 %1$s 登入已無法使用。恢復可用後會自動開始。</string>
     <string name="placeSourceHomeWait">等待 %2$s 的工作從 %1$s 傳回。這項工作儲存後，它會自動開始。</string>
@@ -5064,6 +5070,13 @@
     <string name="settingsCrewActionsDescription">你的船員在沒有你同意時能做多少。「完整存取」會執行每個指令和每次編輯。「自動審查」會先讓審查者依你組織的規則逐一檢查。「先問過你」只有在你於卡片上同意後，才會執行指令或工作副本之外的編輯。</string>
     <string name="settingsCrewActionsFull">完整存取</string>
     <string name="settingsCrewActionsRunsAs">你的船員以「%1$s」執行，這是你的組織允許的最接近模式。</string>
+    <string name="settingsCrewLimitAutomatic">自動（%1$s）</string>
+    <string name="settingsCrewLimitBuilders">船員</string>
+    <string name="settingsCrewLimitDescription">每台電腦同時執行的船員上限，以及另外計算的審查上限。自動會依每台電腦的記憶體而定，顯示的數字是大副所在電腦的。新的會排隊等候，直到有一個完成。</string>
+    <string name="settingsCrewLimitNone">不限</string>
+    <string name="settingsCrewLimitReviews">審查</string>
+    <string name="settingsCrewLimitSaveFailed">無法儲存同時工作的船員上限。請再試一次。</string>
+    <string name="settingsCrewLimitTitle">同時工作的船員</string>
     <string name="settingsDecisionUseActionReviewName">審查船員操作</string>
     <string name="settingsDecisionUseActionReviewReads">在自動審查下，船員即將執行的每個命令、網路請求或工作副本之外的編輯都會在執行前檢查，有風險的會被攔下。它讀取該操作、任務目標、你的原話、船員最近的工作以及你所屬組織的審查規則。</string>
     <string name="settingsDecisionUseCardReaderChoice">船員會看到哪些檢查沒有通過，並決定是否改寫卡片；卡片從不會被扣住。你隨時可以關閉它。</string>
@@ -6006,6 +6019,7 @@
     <string name="settingsPlacePath">設定 › %1$s › %2$s</string>
     <string name="settingsPlaceSection">設定 › %1$s</string>
     <string name="settingsPlaceWordsCostLimit">花費, 預算, 錢, 費用, 美元</string>
+    <string name="settingsPlaceWordsCrewLimit">平行, 同時, 上限, 工作者, 審查</string>
     <string name="settingsPlaceWordsDiagnostics">當機報告, 記錄, 隱私, 分享</string>
     <string name="settingsPlaceWordsDictation">語音, 說話, 麥克風, 聽寫</string>
     <string name="settingsPlaceWordsInbox">收件匣, 筆記, 命令列, 終端機</string>
@@ -6209,6 +6223,8 @@
     <plurals name="settingsProjectsCount">
         <item quantity="other">%1$s 個專案</item>
     </plurals>
+    <string name="settingsProjectsCrewLimit">同時工作的船員</string>
+    <string name="settingsProjectsCrewLimitDescription">這個專案同時工作的船員上限，所有電腦合計。審查不計入。新的會排隊等候，直到有一個完成。</string>
     <string name="settingsProjectsDecisionCards">決定卡片</string>
     <string name="settingsProjectsDecisionCardsAsk">問我</string>
     <string name="settingsProjectsDecisionCardsAskDescription">船員提出的每個決定都等你來選。</string>

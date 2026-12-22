@@ -3,8 +3,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { cardPictureFiles } from "@shared/cardPictures";
 import type { Card } from "@shared/cards";
-import { type MessageFile, overflowFilePath } from "../overflow";
+import { overflowFilePath } from "../overflow";
 import type { TaskRecord } from "../storage/taskRecords";
+import type { StartFile } from "../tasks/taskCapture";
 import type { CardService } from "./cardService";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { PlanCritiqueFacts } from "./planCritiqueWords";
@@ -25,7 +26,7 @@ export function critiqueFacts(
   planner: TaskRecord,
   card: Card,
   pressWords: string | undefined,
-): { facts: PlanCritiqueFacts; files: MessageFile[] } {
+): { facts: PlanCritiqueFacts; files: StartFile[] } {
   const pictures = cardPictureFiles(card.body, options.paths.crewmatesDir);
   const page = `<h1>${escapeHtml(card.title)}</h1>\n${pictures.body}`;
   const kept = keptCard(card.id, page);
@@ -48,7 +49,7 @@ export function critiqueFacts(
   };
 }
 
-function keptCard(cardId: string, page: string): MessageFile | undefined {
+function keptCard(cardId: string, page: string): StartFile | undefined {
   const sha256 = createHash("sha256").update(page).digest("hex");
   const path = overflowFilePath(
     "plan-card",
