@@ -45,10 +45,10 @@ export function requiredRuns(runs: readonly HookRun[], platform: NodeJS.Platform
     const here = hookSystemHere(command, platform);
     if (here === "other") return [];
     if (here === "runs") return [hook];
-    // i18n-exempt: served to the crewmate's model, never shown
     return [{ ...hook, refuse: MIXED_REFUSAL }];
   });
 }
 
+// i18n-exempt: served to the crewmate's model, never shown
 const MIXED_REFUSAL =
   "the organization's policy writes it in a way Infinitary cannot run while hook answers are required: it runs programs written for more than one system";
