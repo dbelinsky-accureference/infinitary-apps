@@ -114,6 +114,10 @@ export class CrewTurns {
   private readonly accountRefusals = new AccountRefusals();
   /** Lane rows a conversation already holds from a turn its provider failed. */
   readonly held = new HeldWords();
+  /** Personal workspace commits still landing, by task: settles once the last one has. */
+  private readonly landing = new Map<string, Promise<void>>();
+  /** A handoff held for `landing`, by task, with the delivery that goes once it settles. */
+  private readonly handoffsLanding = new Map<string, { announce?: boolean }>();
 
   private readonly sorting: ReportSorting;
   private readonly renewals: CrewRenewals;
@@ -1490,6 +1494,7 @@ export class CrewTurns {
     report: string,
     personal: PersonalLiveDelegate,
   ): Promise<boolean> {
+    const landed = this.commitLanding(task.id);
     try {
       const commit = await personal.commitTurn(task.id, report);
       if (!this.core.options.tasks.get(task.id)) return false;
@@ -1516,8 +1521,23 @@ export class CrewTurns {
     } catch (caught) {
       this.commitFailed(task, caught);
       return false;
+    } finally {
+      landed();
     }
     return true;
+  }
+
+  /** Adds a workspace commit to `landing`; call what it returns once that commit lands or fails. */
+  private commitLanding(taskId: string): () => void {
+    let landed = () => {};
+    const mine = new Promise<void>((resolve) => {
+      landed = resolve;
+    });
+    const all: Promise<void> = Promise.all([this.landing.get(taskId), mine]).then(() => {
+      if (this.landing.get(taskId) === all) this.landing.delete(taskId);
+    });
+    this.landing.set(taskId, all);
+    return landed;
   }
 
   /**
@@ -1607,6 +1627,22 @@ export class CrewTurns {
     // opens with its note, and what waits goes there.
     const handoff = this.core.sessions.handedOff(task);
     if (handoff && (through === undefined || rows.length > 0)) {
+      // The workspace commits of the turns before it land first, so the new
+      // conversation's edits never enter them, whichever delivery comes first.
+      const landing = this.landing.get(task.id);
+      if (landing) {
+        const waiting = this.handoffsLanding.get(task.id);
+        if (waiting) waiting.announce ||= options.announce;
+        else {
+          const waits = { ...options };
+          this.handoffsLanding.set(task.id, waits);
+          void landing.then(() => {
+            this.handoffsLanding.delete(task.id);
+            this.deliverPendingToTask(task, waits);
+          });
+        }
+        return;
+      }
       if (announce) this.noteQueuedGuidance(task.id, true, []);
       void this.renewals.renewConversation(task, handoff);
       return;
