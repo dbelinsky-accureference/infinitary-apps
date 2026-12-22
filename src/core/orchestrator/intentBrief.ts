@@ -10,7 +10,14 @@ import {
 } from "@shared/routingPolicy";
 import { RIGOR_WORDS } from "@shared/vocabulary";
 import { type AppToolWordsMode, appTool, appToolWordsMode } from "../axi/appToolWords";
-import { ANSWER_CARD_AUTHORING, ANSWER_HANDOFF, BASIS_HANDOFF } from "../prompts/cardContract";
+import {
+  ANSWER_CARD_AUTHORING,
+  ANSWER_HANDOFF,
+  ANSWER_RAILS_CARD_AUTHORING,
+  ANSWER_RAILS_HANDOFF,
+  BASIS_HANDOFF,
+  BASIS_RAILS_HANDOFF,
+} from "../prompts/cardContract";
 import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
 import { localTimeZoneName } from "../prompts/timeZone";
 import { RESULT_WORDS, resultText } from "../tasks/taskResult";
@@ -686,14 +693,21 @@ export const ANSWER_MARK_WORDS = answerMarkWords("tools");
  * Both shapes say which of its cards closes it (INF-1226): the captain's
  * choice on a card its crewmate declared `continues` comes back to the
  * crewmate, and a choice on any other closes the task answered
- * (`SettleService.closeAnsweredTask`).
+ * (`SettleService.closeAnsweredTask`). `role` is whether a crew role
+ * serves the task (docs/runbooks.md, "Roles"): the role then decides how an
+ * answer and its plan read, and the section keeps only what the host does
+ * with a card, a report and the worktree.
  */
-export function renderAnswerShapeSection(internalStep = false, kind?: WorkKind): string {
-  const shape = answerShape(internalStep);
+export function renderAnswerShapeSection(
+  internalStep = false,
+  kind?: WorkKind,
+  role = false,
+): string {
+  const shape = answerShape(internalStep, role);
   // An internal step's answer goes to the next step, not to a card.
   return isQuickAnswer({ kind, internal_step: internalStep })
-    ? `${shape} ${retrievalBoundaryWords()}`
-    : `${shape} ${PLAN_AND_PREVIEW_WORDS}`;
+    ? `${shape} ${retrievalBoundaryWords(undefined, role)}`
+    : `${shape} ${role ? ROLE_PLAN_AND_PREVIEW_WORDS : PLAN_AND_PREVIEW_WORDS}`;
 }
 
 /**
@@ -705,10 +719,16 @@ export function renderAnswerShapeSection(internalStep = false, kind?: WorkKind):
  */
 // i18n-exempt: served to the crewmate's model in its brief, stays English
 export const PLAN_AND_PREVIEW_WORDS = `Previews and plans: ${ANSWER_CARD_AUTHORING} ${ANSWER_HANDOFF}`;
+/** The planner's words under a crew role: the preview and hand-over mechanics, never a plan's wording or process. */
+// i18n-exempt: served to the crewmate's model in its brief, stays English
+export const ROLE_PLAN_AND_PREVIEW_WORDS = `Previews and plans: ${ANSWER_RAILS_CARD_AUTHORING} ${ANSWER_RAILS_HANDOFF}`;
 
 /** What only a builder needs of the hand-over, served in its basis section. */
 // i18n-exempt: served to the crewmate's model in its brief, stays English
 export const BUILDER_HANDOFF_WORDS = `Building on an answer: ${BASIS_HANDOFF}`;
+/** A builder's hand-over under a crew role: what authorizes it, never how it starts. */
+// i18n-exempt: served to the crewmate's model in its brief, stays English
+export const ROLE_BUILDER_HANDOFF_WORDS = `Building on an answer: ${BASIS_RAILS_HANDOFF}`;
 
 /**
  * What an unsafe data reader's crewmate is told of its own fence
@@ -780,11 +800,11 @@ export const QUICK_ANSWER_REPLY_WORDS = quickAnswerReplyWords("tools");
 /** The captain's yes to one marked sentence from general knowledge, which the checked answer follows. */
 export const QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS =
   'That reply may add one sentence from general knowledge that begins "Not checked here:"; it never replaces the hand-off.';
-export function retrievalBoundaryWords(mode?: AppToolWordsMode): string {
+export function retrievalBoundaryWords(mode?: AppToolWordsMode, role = false): string {
   return [
     QUICK_ANSWER_REACH_WORDS,
     quickAnswerActWords(mode),
-    QUICK_ANSWER_FIRST_WORDS,
+    ...(role ? [] : [QUICK_ANSWER_FIRST_WORDS]),
     QUICK_ANSWER_LINE_WORDS,
     quickAnswerStraightDeeperWords(mode),
     quickAnswerReplyWords(mode),
@@ -797,7 +817,9 @@ export const RETRIEVAL_BOUNDARY_WORDS = retrievalBoundaryWords("tools");
 export const ANSWER_REPLY_WORDS =
   "A reply in the card's thread is the captain still working on their problem: answer what they are trying to get done, not only the words they asked, and put the next move in the card's actions as its default.";
 
-function answerShape(internalStep: boolean): string {
+function answerShape(internalStep: boolean, role: boolean): string {
+  // How an answer reads is a crew role's to say (docs/runbooks.md, "Roles").
+  const voice = (...texts: string[]) => (role ? [] : texts);
   if (internalStep) {
     // A step the crew started itself (docs/sequences.md, INF-4574): the
     // first mate's own, or one the app filed when a merge card listed it.
@@ -808,8 +830,12 @@ function answerShape(internalStep: boolean): string {
       "Answer shape: this task's deliverable is an answer, not a change - a step whose answer the first mate, and the next step when there is one, builds on.",
       "Your report is that answer and is handed to the next step verbatim, so put all of it there: what you found and the evidence, including paths, commands and a reproduction.",
       FLEET_STARTED_ANSWER_WORDS,
-      "A card you show opens with the answer in a sentence and draws it, with a figure for each part of the explanation, and the captain's replies come to you there, not through the first mate.",
-      "Each figure carries its own names and numbers, with one sentence beside it; everything else - reasoning, steps, caveats, evidence, paths - goes in <details> whose <summary> names what is inside.",
+      role
+        ? "The captain's replies to a card you show come to you there, not through the first mate."
+        : "A card you show opens with the answer in a sentence and draws it, with a figure for each part of the explanation, and the captain's replies come to you there, not through the first mate.",
+      ...voice(
+        "Each figure carries its own names and numbers, with one sentence beside it; everything else - reasoning, steps, caveats, evidence, paths - goes in <details> whose <summary> names what is inside.",
+      ),
       ANSWER_CONTINUES_CARD,
       "When the captain's replies change the answer, report it again in full - the final agreed version, with their tweaks and anything decided on the card - before they choose.",
       "Rigor: none - this task ships nothing.",
@@ -819,13 +845,15 @@ function answerShape(internalStep: boolean): string {
   }
   const shape = [
     "Answer shape: this task's deliverable is an answer, not a change, and it lands as one card.",
-    "The card opens with the answer in a sentence and then draws it - how the thing works, how the options differ, what the state or the layout is - with a figure for each part of the explanation.",
-    "Each figure carries its own names and numbers, the deciding number at display size, with one sentence beside it. The open card is the answer, the figures, their sentences and any questions; everything else - reasoning, steps, caveats, a plan's spec for the builder, evidence, paths and commands - goes in <details> whose <summary> names what is inside.",
-    "When your findings warrant a concrete next move, identify it and put it in the card's actions with one recommended default; do not invent an action when the answer is a pure fact, which stays a note.",
-    ANSWER_REPLY_WORDS,
+    ...voice(
+      "The card opens with the answer in a sentence and then draws it - how the thing works, how the options differ, what the state or the layout is - with a figure for each part of the explanation.",
+      "Each figure carries its own names and numbers, the deciding number at display size, with one sentence beside it. The open card is the answer, the figures, their sentences and any questions; everything else - reasoning, steps, caveats, a plan's spec for the builder, evidence, paths and commands - goes in <details> whose <summary> names what is inside.",
+      "When your findings warrant a concrete next move, identify it and put it in the card's actions with one recommended default; do not invent an action when the answer is a pure fact, which stays a note.",
+      ANSWER_REPLY_WORDS,
+    ),
     ANSWER_CONTINUES_CARD,
     answerMarkWords(),
-    "Your report stays the short factual account; the card is where the answer is shown.",
+    ...voice("Your report stays the short factual account; the card is where the answer is shown."),
     "Your report is also the answer this task keeps, and work built on it starts from it: when the captain's replies change the answer, report it again in full - the final agreed version, with their tweaks and anything decided on the card - before they choose.",
     "Rigor: none - this task ships nothing; the card is the deliverable.",
     "Your worktree is a laboratory: install, run, and edit there freely to find the answer, but commit nothing, push nothing, and open no pull request. Nothing in it ships; it is discarded when this task closes, and anything worth keeping - paths, commands, a reproduction, a sketch of a fix - goes in the card.",
@@ -1118,6 +1146,8 @@ export function basisSectionParts(
   source: "basis" | "origin" | "replacement" = "basis",
   builder = true,
   reviewer = false,
+  /** Whether a crew role serves the builder (docs/runbooks.md, "Roles"). */
+  role = false,
 ): BriefPart[] {
   const { taskId } = facts;
   const report = (eventId: number, text: string): BriefPart =>
@@ -1234,7 +1264,8 @@ export function basisSectionParts(
     "",
     "Build on it rather than re-deriving it, and say in your report where it turned out to be wrong.",
   );
-  if (source === "basis" && builder) lines.push("", BUILDER_HANDOFF_WORDS);
+  if (source === "basis" && builder)
+    lines.push("", role ? ROLE_BUILDER_HANDOFF_WORDS : BUILDER_HANDOFF_WORDS);
   return joinParts(
     lines.map((line) => [line]),
     "\n",

@@ -4,7 +4,7 @@ import { INFINITARY_COMMAND } from "../integrations";
 import {
   CREW_RAILS_CARDS,
   CREW_RAILS_HANDOFF,
-  cardReply,
+  cardReplyRails,
   FIRSTMATE_RAILS_CARDS,
   FIRSTMATE_RAILS_HANDOFF,
   ordinaryNoteReadGuidance,
@@ -66,7 +66,7 @@ GUIDES hold the app's mechanics only some turns need. When a guide's moment come
 
 CARD MECHANICS ${FIRSTMATE_RAILS_CARDS}
 
-${cardReply("tools")}
+${cardReplyRails("tools")}
 
 HANDOFF ${FIRSTMATE_RAILS_HANDOFF}`;
 
@@ -103,7 +103,7 @@ The user sees cards and their threads, never a chat of your own. Follow ${appToo
 
 CARD MECHANICS ${CREW_RAILS_CARDS}
 
-${cardReply(mode)}
+${cardReplyRails(mode)}
 
 HANDOFF ${CREW_RAILS_HANDOFF}`;
 }

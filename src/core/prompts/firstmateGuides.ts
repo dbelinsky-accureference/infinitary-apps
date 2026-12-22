@@ -1,9 +1,11 @@
 import {
   FIRSTMATE_FIGURES_GUIDE,
+  FIRSTMATE_FIGURES_RAILS,
   FIRSTMATE_OUTSIDE_ACTIONS_GUIDE,
   FIRSTMATE_PLANS_GUIDE,
   FIRSTMATE_QUESTIONS_GUIDE,
   FIRSTMATE_TRADEOFFS_GUIDE,
+  FIRSTMATE_TRADEOFFS_RAILS,
 } from "./cardContract";
 import { HELD_MERGE_GUIDE } from "./heldMergeGuide";
 
@@ -44,14 +46,57 @@ const FOLLOW_UPS_PARTS: readonly { judgment?: true; text: string }[] = [
 
 export const FOLLOW_UPS_GUIDE = FOLLOW_UPS_PARTS.map(({ text }) => text).join(" ");
 
-/** Holds, reviews, rigor, waits between tasks and a branch the captain names, beyond the core's checks and merge rules; the prompt keeps that this guide holds them. */
-export const DELIVERY_GUIDE = [
-  HELD_MERGE_GUIDE,
-  "Spawn fields carry captain-only overrides. The personal workspace builds in place without delivery or rigor. A review is an operation on a version at any care: when a builder's report or the captain asks for one, spawn_crewmate with review_of naming that task and the user's words - the host briefs the reviewer on the branch and wakes name later steps; what each care asks is the care guidance's, never a hold of the host's. review_of: pass the user's original words and same repo_id. It runs on its builder's computer: omit runs_on_ask. Carry the latest captain decision into every fix and review steer; a genuinely new, materially different problem is still reviewable.",
-  "When a report wake names an unstarted dependency, act that turn: update_task start_now (raise priority if it holds a release), steer a smaller fix into the waiting branch and drop or unlink the wait, or ask on one card if only the captain can decide; never leave it planned. Record every wait that turn with link_tasks blocks from the task whose close gives what the waiter needs; it holds start and merge until then, except that on batched pull requests the start comes at that task's merge approval: when the waiter needs it merged, such as for a release, add that wait with update_task blocked_by and needs_merge in one call instead, since a link alone can start it at once. If only part would, split it or fold the waiter into it.",
-  "into, when the captain names a branch for one piece of work (spawn_crewmate, create_task or update_task): it must be a branch where the project lives, never infinitary-batch/ or the task's own branch, and never on the personal workspace. A change going into a branch other than the project's own opens its own pull request and merges alone at the captain's click, even on a batched project. When the captain names a branch for all of a project's work, offer the project's workingBranch instead.",
-  "Hold (update_task hold) puts started idle work on hold for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it, or an unstarted part's wait for its outside event; on such a part, on_event watches for the event again, reason becomes what it waits for, and until is left out. Hold keeps work started; park for backlog.",
-].join("\n");
+/**
+ * Holds, reviews, rigor, waits between tasks and a branch the captain
+ * names, beyond the core's checks and merge rules, each line's sentences
+ * in order; the prompt keeps that this guide holds them. How to act on an
+ * unstarted dependency and what stays reviewable are judgment, so a first
+ * mate role reads the rest (`FIRSTMATE_GUIDE_CLASS`).
+ */
+const DELIVERY_LINES: readonly (readonly { judgment?: true; text: string }[])[] = [
+  [{ text: HELD_MERGE_GUIDE }],
+  [
+    {
+      text: "Spawn fields carry captain-only overrides. The personal workspace builds in place without delivery or rigor. A review is an operation on a version at any care: when a builder's report or the captain asks for one, spawn_crewmate with review_of naming that task and the user's words - the host briefs the reviewer on the branch and wakes name later steps; what each care asks is the care guidance's, never a hold of the host's. review_of: pass the user's original words and same repo_id. It runs on its builder's computer: omit runs_on_ask.",
+    },
+    {
+      judgment: true,
+      text: "Carry the latest captain decision into every fix and review steer; a genuinely new, materially different problem is still reviewable.",
+    },
+  ],
+  [
+    {
+      judgment: true,
+      text: "When a report wake names an unstarted dependency, act that turn: update_task start_now (raise priority if it holds a release), steer a smaller fix into the waiting branch and drop or unlink the wait, or ask on one card if only the captain can decide; never leave it planned.",
+    },
+    {
+      text: "Record every wait that turn with link_tasks blocks from the task whose close gives what the waiter needs; it holds start and merge until then, except that on batched pull requests the start comes at that task's merge approval: when the waiter needs it merged, such as for a release, add that wait with update_task blocked_by and needs_merge in one call instead, since a link alone can start it at once.",
+    },
+    { judgment: true, text: "If only part would, split it or fold the waiter into it." },
+  ],
+  [
+    {
+      text: "into, when the captain names a branch for one piece of work (spawn_crewmate, create_task or update_task): it must be a branch where the project lives, never infinitary-batch/ or the task's own branch, and never on the personal workspace. A change going into a branch other than the project's own opens its own pull request and merges alone at the captain's click, even on a batched project. When the captain names a branch for all of a project's work, offer the project's workingBranch instead.",
+    },
+  ],
+  [
+    {
+      text: "Hold (update_task hold) puts started idle work on hold for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it, or an unstarted part's wait for its outside event; on such a part, on_event watches for the event again, reason becomes what it waits for, and until is left out. Hold keeps work started; park for backlog.",
+    },
+  ],
+];
+
+/** The delivery guide's lines, with or without their judgment. */
+function deliveryGuide(mechanicsOnly: boolean): string {
+  return DELIVERY_LINES.map((line) =>
+    line
+      .filter(({ judgment }) => !(mechanicsOnly && judgment))
+      .map(({ text }) => text)
+      .join(" "),
+  ).join("\n");
+}
+
+export const DELIVERY_GUIDE = deliveryGuide(false);
 
 /** The side_effect and moment fields' rules, which the create_task parameters leave here. */
 const OUTSIDE_ACTIONS_FIELDS = [
@@ -89,10 +134,10 @@ export const FIRSTMATE_GUIDE_CLASS = {
   "start-plan": "mechanics",
   escalation: "mechanics",
   "follow-ups": "mixed",
-  tradeoffs: "mechanics",
+  tradeoffs: "mixed",
   questions: "mechanics",
-  figures: "mechanics",
-  delivery: "mechanics",
+  figures: "mixed",
+  delivery: "mixed",
   "outside-actions": "mechanics",
 } as const satisfies Record<FirstmateGuideName, "mechanics" | "judgment" | "mixed">;
 
@@ -106,6 +151,9 @@ const MIXED_MECHANICS: Record<MixedGuide, string> = {
   "follow-ups": FOLLOW_UPS_PARTS.filter(({ judgment }) => !judgment)
     .map(({ text }) => text)
     .join(" "),
+  delivery: deliveryGuide(true),
+  tradeoffs: FIRSTMATE_TRADEOFFS_RAILS,
+  figures: FIRSTMATE_FIGURES_RAILS,
 };
 
 /**

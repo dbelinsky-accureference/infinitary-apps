@@ -1,4 +1,5 @@
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
+import { FRAME_EXPAND_STATE_MAX } from "@shared/plugins/bridge";
 import { RISK_DIMENSIONS, RISK_WHY_MAX, RISK_WORDS } from "@shared/risk";
 import { SQL_VIEWS } from "@shared/sql";
 import { type AppToolWordsMode, appTool } from "../axi/appToolWords";
@@ -68,8 +69,9 @@ export const ORDINARY_NOTE_READ_GUIDANCE = ordinaryNoteReadGuidance("tools");
  * section of an answer task (`renderAnswerShapeSection`) and the basis
  * section of a change built on an answer (`basisSectionParts`). A plain
  * string is both prompts' and no brief's. Rendered with no reader, the
- * parts are the full approved source the digests in `piResources.test.ts`
- * hold, so moving a part between readers never rewrites it.
+ * parts every built-in text reads are the full approved source the digests
+ * in `piResources.test.ts` hold, so moving a part between readers never
+ * rewrites it; a part only the rails texts read is not in it.
  */
 type InstructionReader =
   | "firstmate"
@@ -87,10 +89,18 @@ type FirstmateGuideReader = "plans" | "tradeoffs" | "questions" | "figures" | "o
 /**
  * The rails texts (`roleRails.ts`, docs/runbooks.md "Roles"): what a seat
  * is served in place of the built-in rules while a runbook's role replaces
- * them. A part a rails text reads is a mechanic the renderer, the card lint,
- * a host effect or a consent rule reads, never a judgment of style.
+ * them, and the answer-shape and basis sections' parts a crewmate's brief
+ * carries under a crew role. A part a rails reader reads is a mechanic the
+ * renderer, the card lint, a host effect or a consent rule reads, never a
+ * judgment of style or process.
  */
-type RailsReader = "firstmate-rails" | "crew-rails";
+type RailsReader = "firstmate-rails" | "crew-rails" | "answer-rails" | "basis-rails";
+const RAILS_READERS: readonly InstructionReader[] = [
+  "firstmate-rails",
+  "crew-rails",
+  "answer-rails",
+  "basis-rails",
+];
 type InstructionPart = string | { readers: readonly InstructionReader[]; text: string };
 const PROMPT_READERS: readonly InstructionReader[] = ["firstmate", "crewmate"];
 const readBy = (readers: readonly InstructionReader[], text: string): InstructionPart => ({
@@ -98,6 +108,7 @@ const readBy = (readers: readonly InstructionReader[], text: string): Instructio
   text,
 });
 const crewOnly = (text: string): InstructionPart => readBy(["crewmate"], text);
+/** The two seats' rails texts. */
 const RAILS: readonly RailsReader[] = ["firstmate-rails", "crew-rails"];
 /** A part both prompts read and both rails texts serve. */
 const mechanic = (text: string): InstructionPart => readBy([...PROMPT_READERS, ...RAILS], text);
@@ -105,10 +116,12 @@ const plansOnly = (text: string): InstructionPart => readBy(["plans"], text);
 
 function renderInstructions(parts: readonly InstructionPart[], reader?: InstructionReader): string {
   return parts
-    .filter(
-      (part) =>
-        !reader || (typeof part === "string" ? PROMPT_READERS : part.readers).includes(reader),
-    )
+    .filter((part) => {
+      const readers = typeof part === "string" ? PROMPT_READERS : part.readers;
+      return reader
+        ? readers.includes(reader)
+        : readers.some((other) => !RAILS_READERS.includes(other));
+    })
     .map((part) => (typeof part === "string" ? part : part.text))
     .join(" ");
 }
@@ -138,7 +151,7 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // A preview is an answer's (INF-6570's budget card, the captain's choice):
   // its rules reach a crewmate in the answer-shape section, not every prompt.
   readBy(
-    ["answer"],
+    ["answer", "answer-rails"],
     "A playable preview is a decision body drawing the thing being chosen with its own controls. Its named controls are questions like any decision's, so its own controls stay unnamed and carry their settings in a hidden field or inf.stage(name, value, apply), as a JSON snapshot with stable names and units, at most 4,096 UTF-8 bytes; apply(value) sets the preview's own controls to a snapshot, so another window's or a restored setting shows as if picked. Controls update only the preview and the card's unsent draft, never an author turn; footer choices and author-directed replies submit current settings. A preview ships nothing: scratch stays private in the working copy, and revise the same card as feedback arrives.",
   ),
   "A card leads with its answer: one sentence in the open.",
@@ -158,6 +171,12 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
     ["crewmate", ...RAILS],
     "An inline <script> (no src) may add behavior, including inf.action(id, value) for a declared action, and loads nothing.",
   ),
+  // The built-in prompts leave this to the map part that carries it; under a role
+  // the rails name every attribute the card frame reads from a body (docs/card-authoring.md).
+  readBy(
+    RAILS,
+    `An element marked data-inf-expand may ask to open full screen with inf.expand(element, state), its state any JSON of at most ${FRAME_EXPAND_STATE_MAX.toLocaleString("en-US")} bytes; it returns false where the host offers no full screen, and inf.expanded(element) returns that state in the full-screen copy.`,
+  ),
   mechanic(
     'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
   ),
@@ -175,11 +194,25 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   "The open body holds the answer, figures, one sentence beside each, and questions; the rest - reasons, steps, caveats, a builder's spec, evidence, paths - folds in <details> whose <summary> names it.",
   readBy(
     ["crewmate", "figures", ...RAILS],
-    'Draw figures as inline <svg> with a viewBox, width="100%" at full width, in <figure> with an aria-label. Use design-system theme tokens (--fg-1..3, --bg-0..3, --line-1..2, --idle, and --accent, --ok, --warn and --danger with -dim fills) for light and dark. Use --accent for the lit or current element, one accent per figure, not per card; use ok/warn/danger for real state. Literal colors are fine where a token says no more. Draw whatever figure the explanation calls for.',
+    'Draw figures as inline <svg> with a viewBox, width="100%" at full width, in <figure> with an aria-label. Use design-system theme tokens (--fg-1..3, --bg-0..3, --line-1..2, --idle, and --accent, --ok, --warn and --danger with -dim fills) for light and dark.',
+  ),
+  // How a figure uses its colors and type is the built-in voice a role replaces; the
+  // frame's tokens, width and type scaling are the app's, which the rails keep.
+  readBy(
+    ["crewmate", "figures"],
+    "Use --accent for the lit or current element, one accent per figure, not per card; use ok/warn/danger for real state. Literal colors are fine where a token says no more. Draw whatever figure the explanation calls for.",
   ),
   readBy(
     ["crewmate", "figures", ...RAILS],
-    "A full-width drawing is 750 units wide, one per pixel. Use app label sizes: unsized for 12.5px, 14px for the important one, 11px mono for micro labels; never exceed body text except for a display number. SVG type, including foreignObject, scales below 11px in narrow cards; text elements do not wrap, so shorten labels or use foreignObject for flowing text.",
+    "A full-width drawing is 750 units wide, one per pixel.",
+  ),
+  readBy(
+    ["crewmate", "figures"],
+    "Use app label sizes: unsized for 12.5px, 14px for the important one, 11px mono for micro labels; never exceed body text except for a display number.",
+  ),
+  readBy(
+    ["crewmate", "figures", ...RAILS],
+    "SVG type, including foreignObject, scales below 11px in narrow cards; text elements do not wrap, so shorten labels or use foreignObject for flowing text.",
   ),
   readBy(
     ["crewmate", "crew-rails"],
@@ -194,7 +227,22 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // it in its tradeoffs guide, before such a question (INF-10098).
   readBy(
     ["crewmate", "tradeoffs", ...RAILS],
-    "A question whose options differ under two or more whole-product qualities carries a <table data-inf-tradeoff> inside its <fieldset>, after its options, which the app draws as a chart: a first row of an empty cell and a cell per heading, then a <tr data-inf-option=\"value\"> per option naming its own input's value, the option in a few words, and in each heading's cell data-inf-level high, medium or low (high is always better) with a few words. Headings are qualities wanted more of, named positively so high is better (save cost, never cost; easy to undo, never hard to undo), in one or two words that fit any change, the fewest that show the difference; choose whichever the choice turns on, such as user experience, security, privacy, reliability, control, save cost, maintainability or ship fast. Its options' labels are a dozen words at most; one line names headings where options are level, one the pick and what it gives up. An option for what the project does now marks its input data-inf-current, tagged As built, and has its row. No table for a look, wording or layout, one quality, a yes or no, a consent or the careful-review list.",
+    "A question whose options differ under two or more whole-product qualities carries a <table data-inf-tradeoff> inside its <fieldset>, after its options, which the app draws as a chart: a first row of an empty cell and a cell per heading, then a <tr data-inf-option=\"value\"> per option naming its own input's value, the option in a few words, and in each heading's cell data-inf-level high, medium or low (high is always better) with a few words.",
+  ),
+  // How headings and labels are worded is the built-in voice a role replaces; the chart's
+  // reading of high as better is the app's, which the rails keep.
+  readBy(
+    ["crewmate", "tradeoffs"],
+    "Headings are qualities wanted more of, named positively so high is better (save cost, never cost; easy to undo, never hard to undo), in one or two words that fit any change, the fewest that show the difference; choose whichever the choice turns on, such as user experience, security, privacy, reliability, control, save cost, maintainability or ship fast. Its options' labels are a dozen words at most; one line names headings where options are level, one the pick and what it gives up.",
+  ),
+  readBy(RAILS, "Each heading names a quality wanted more of, so high is better on every row."),
+  readBy(
+    ["crewmate", "tradeoffs", ...RAILS],
+    "An option for what the project does now marks its input data-inf-current, tagged As built, and has its row.",
+  ),
+  readBy(
+    ["crewmate", "tradeoffs"],
+    "No table for a look, wording or layout, one quality, a yes or no, a consent or the careful-review list.",
   ),
   // INF-11387's plan, part any-card-wording (outside request #406): every author,
   // the first mate included, confirms reworded guidance in one element the app marks.
@@ -202,7 +250,7 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
     "A card that asks to confirm a change to wording already in force - a standing direction, an automation rule's prompt, a runbook, a project's instructions file - shows it in <figure data-inf-wording>, the wording in force in <blockquote data-inf-before> and the proposed wording in <blockquote data-inf-after>, plain text, whole when short and otherwise one figure per changed paragraph; the app marks what changed.",
   ),
   readBy(
-    ["answer"],
+    ["answer", "answer-rails"],
     "A preview or drawing of a project's screens takes that project's own look from its source (colors, type, spacing, controls; for Infinitary, the design system above). It may bring its own <style>, classes, CSS lengths and colors, and data-* hooks for its script, and restyles every element it draws. The card's own answer, explanation and questions keep the app's look. A preview loads a font file only by path: an @font-face src url() naming a WOFF2, WOFF, TTF or OTF file by its working-copy path or absolute evidence-folder path, which the host checks, keeps and serves like a picture; nothing else loads.",
   ),
   "Card copy is sentence case, factual and free of exclamation points and emoji; title and body each stand alone and name the work plainly, not only a PR number or SHA.",
@@ -238,6 +286,8 @@ export const CARD_AUTHORING = renderInstructions(CARD_AUTHORING_PARTS);
 export const CREWMATE_CARD_AUTHORING = renderInstructions(CARD_AUTHORING_PARTS, "crewmate");
 /** An answer task's preview rules, served in its answer-shape section. */
 export const ANSWER_CARD_AUTHORING = renderInstructions(CARD_AUTHORING_PARTS, "answer");
+/** An answer task's preview mechanics under a crew role. */
+export const ANSWER_RAILS_CARD_AUTHORING = renderInstructions(CARD_AUTHORING_PARTS, "answer-rails");
 /** Firstmate authors static SVG, not previews, motion, demos or working-copy pictures. */
 export const FIRSTMATE_CARD_AUTHORING = renderInstructions(CARD_AUTHORING_PARTS, "firstmate");
 /** The first mate's tradeoffs guide: the tradeoff chart a question carries. */
@@ -246,6 +296,19 @@ export const FIRSTMATE_TRADEOFFS_GUIDE = renderInstructions(CARD_AUTHORING_PARTS
 export const FIRSTMATE_QUESTIONS_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, "questions");
 /** The first mate's figures guide: how a card's figure is drawn. */
 export const FIRSTMATE_FIGURES_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, "figures");
+/** A first mate guide's parts its rails also serve: what the guide answers a first mate role. */
+function guideRails(guide: FirstmateGuideReader): string {
+  return renderInstructions(
+    CARD_AUTHORING_PARTS.filter(
+      (part) => typeof part !== "string" && part.readers.includes("firstmate-rails"),
+    ),
+    guide,
+  );
+}
+/** The tradeoffs guide under a first mate role: the chart's structure, never its wording. */
+export const FIRSTMATE_TRADEOFFS_RAILS = guideRails("tradeoffs");
+/** The figures guide under a first mate role: what the frame draws, never a figure's style. */
+export const FIRSTMATE_FIGURES_RAILS = guideRails("figures");
 /** The card mechanics the first mate's rails text serves (`roleRails.ts`). */
 export const FIRSTMATE_RAILS_CARDS = renderInstructions(CARD_AUTHORING_PARTS, "firstmate-rails");
 /** The card mechanics the crew's rails text serves (`roleRails.ts`). */
@@ -281,15 +344,46 @@ export const CREW_RAILS_CARDS = renderInstructions(CARD_AUTHORING_PARTS, "crew-r
  * A reply never moves the card (INF-770 direction A).
  */
 export function cardReply(mode?: AppToolWordsMode): string {
+  return renderInstructions(cardReplyParts(mode), "crewmate");
+}
+
+/**
+ * The reply rule's mechanics alone, which the rails texts serve
+ * (`roleRails.ts`): where an answer goes, what a reply resolves and what the
+ * host refuses, never how long or in what voice it is written.
+ */
+export function cardReplyRails(mode?: AppToolWordsMode): string {
+  return renderInstructions(cardReplyParts(mode), "crew-rails");
+}
+
+/**
+ * The reply rule's parts: the prompts read them all, whole, as one text;
+ * the rails read the mechanical parts and, in place of the two sentences
+ * that also say how an answer is written, the facts they carry.
+ */
+function cardReplyParts(mode: AppToolWordsMode | undefined): InstructionPart[] {
   return [
-    "CARD REPLIES",
-    `Work first, then answer in-thread once, in one to three sentences of sentence-case prose: results, never acknowledgements, promises, actions or scripts. For changes, ${appTool("emit_card", mode)} with SAME id and answer as reply on every revision while answering; otherwise ${appTool("reply", mode)}.`,
+    mechanic("CARD REPLIES"),
+    "Work first, then answer in-thread once, in one to three sentences of sentence-case prose: results, never acknowledgements, promises, actions or scripts.",
+    readBy(RAILS, "An answer to words under a card goes in that card's thread."),
+    mechanic(
+      `For changes, ${appTool("emit_card", mode)} with SAME id and answer as reply on every revision while answering; otherwise ${appTool("reply", mode)}.`,
+    ),
     "The thread line is the answer, which the card's body never repeats, and a reply never moves its card from its thread.",
-    "Replies resolve nothing but signs_off and settles; buttons stay: a reply is not a closing choice and does not authorize merging; never close merely for a reply.",
-    "When the captain's words decide what your own decision asks, however put, answer naming answers_message with settles: what they decided, in a few words; its choices go and their message is its answer. The host refuses it on a card only their click answers (a merge, settle, write or host action, browser hand-off, allows or validation_request); there its choices stay for their click, so answer in the thread without settles.",
-    "When their words ask to continue this same work on another model, named or described, report them verbatim with needs_firstmate, naming the card's id, and leave the card up: a model switch keeps the task's cards and the captain's unsent picks.",
-    "For merging, discarding, a fresh try after they reject the result or unrelated work, close your card and report the captain's words verbatim with needs_firstmate, naming the card's id; the first mate acts.",
-  ].join(" ");
+    readBy(RAILS, "A reply never moves its card from its thread."),
+    mechanic(
+      "Replies resolve nothing but signs_off and settles; buttons stay: a reply is not a closing choice and does not authorize merging; never close merely for a reply.",
+    ),
+    mechanic(
+      "When the captain's words decide what your own decision asks, however put, answer naming answers_message with settles: what they decided, in a few words; its choices go and their message is its answer. The host refuses it on a card only their click answers (a merge, settle, write or host action, browser hand-off, allows or validation_request); there its choices stay for their click, so answer in the thread without settles.",
+    ),
+    mechanic(
+      "When their words ask to continue this same work on another model, named or described, report them verbatim with needs_firstmate, naming the card's id, and leave the card up: a model switch keeps the task's cards and the captain's unsent picks.",
+    ),
+    mechanic(
+      "For merging, discarding, a fresh try after they reject the result or unrelated work, close your card and report the captain's words verbatim with needs_firstmate, naming the card's id; the first mate acts.",
+    ),
+  ];
 }
 
 export const CARD_REPLY = cardReply("tools");
@@ -332,26 +426,26 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     "Declare asking true on a question card and design_only true for design-only exploration. Do not guess either from sentences, and repeat it on a revision.",
   ),
   readBy(
-    ["firstmate", "basis", "firstmate-rails"],
+    ["firstmate", "basis", "firstmate-rails", "basis-rails"],
     "Acceptance queues approved plan pieces (when-ready); the host starts each as its prerequisites clear. It authorizes no credential command, permission change, merge, or repair outside the approved work; fixing the approved work's own failures is part of building it. Backlog (on-request) waits for the captain's word; do not requeue a piece they moved there without fresh authorization. At a captain-only action, its crewmate asks on a card, unless it is a plan's step already its own task; design-only limits even a filed build.",
   ),
   readBy(
-    ["plans", "answer"],
+    ["plans", "answer", "answer-rails"],
     `The captain's ${APPROVE_AND_BUILD} submits the current values, including unchanged defaults, and authorizes implementation, not merging; explicit build or ship words authorize implementation the same way, in a reply too, without another approval click. No prior capture or second approval is required.`,
   ),
   readBy(
-    ["plans", "answer"],
+    ["plans", "answer", "answer-rails"],
     "Selection alone, praise, finish/keep, dismissal and script-triggered actions are not build permission, and neither is a preview's own report, settings capture or a control; feedback with settings builds nothing, and ordinary feedback revises the preview. Record their facts if needed and build nothing on them; a closed answer is acknowledgement, not build permission. Do not reinterpret old offers or start unrelated backlog work.",
   ),
   plansOnly(
     `${SAVE_AND_DEFER} keeps the agreed plan for later, starts nothing, and authorizes no build: in that turn the first mate reuses the plan's planned successor, or else files one with create_task, on request, titled "Build the saved plan: …", with the plan as basis, the implement constraint and the plan's original user words - never a second, and with no card or reminder. Abandon files nothing.`,
   ),
   readBy(
-    ["answer"],
+    ["answer", "answer-rails"],
     "Careful review is never an option of another question. On a plan card that declares parts, one included, the app draws a careful review tick on each change part's row, never an answer part's, beside the answer a part's when names, and the body asks no careful question: give each part you recommend a careful review of its reason in review, which ticks it and marks it recommended. A plan card that builds work without declaring parts asks one optional checkbox question listing each piece for careful review, a lone piece too, its fieldset data-inf-options-only: none ticked means none; write each piece you recommend, with a reason, checked and marked data-inf-recommended: the one exception to choices arriving unpicked.",
   ),
   readBy(
-    ["answer"],
+    ["answer", "answer-rails"],
     "A plan card names each step only the captain alone can give, such as a purchase or a request in their name, in required_actions as a merge card does, never a step the crew can do; approval makes each its own task with its own card, so put up no card of your own for one. It declares in parts each task its approval files, with the kind of what it delivers, and what each needs at the earliest moment that suffices; a part that finds something out and ships nothing takes an answer kind, never only a goal that says not to commit. Each need: approved, the default, when the part needs the other work's code, files or generated output, which its approved version holds, since on batched pull requests the part starts on that version and merges behind it; merged only when something outside the part's working copy must see it merged or released, such as a release, a deploy or a workflow that runs only from the default branch, saying what in why. A step's prerequisites name the parts it needs done first, a part or step filed only for some answers carries when, and a part or step that also waits for an outside event, such as another project's release, names it in waits_for, and one that waits until a tag holds its work, such as telling someone a fix shipped, takes moment tag.",
   ),
   readBy(
@@ -362,14 +456,14 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     "In the approval's turn the first mate calls update_task start_plan on a plan whose card declared parts or steps: it files every part, step and link in one write, each waiting on exactly what it needs, so file and link none of them by hand and put up no card for a step. Words or notes sent with the approval that drop a part or step, file a part or step its when left out, add or remove a need, change a need's moment, or change a part's title, goal, project or outside event go in its changes; for any other words or notes, ask the captain on a card first. A saved plan's start_plan waits until the captain starts its build or asks to build it. On a plan whose card declared parts, that approves the plan as Approve and build would: call start_plan then, with changes for words or notes sent when saving, never start_now on the build; start_plan drops a build the captain pressed Start on. Abandon files none.",
   ),
   readBy(
-    ["answer"],
+    ["answer", "answer-rails"],
     "A planner never edits product code: on an approval by reply it reports the approval words and current settings with needs_firstmate, for the first mate to start implementation grounded on its answer.",
   ),
   plansOnly(
     "Once implementation is authorized, the first mate starts the builder without planning again, naming the answer's task as basis - the chosen plan or investigation - and the host carries its report, card, thread, choice and latest answers into the builder's brief.",
   ),
   readBy(
-    ["firstmate", "answer", "basis", "firstmate-rails"],
+    ["firstmate", "answer", "basis", "firstmate-rails", "answer-rails", "basis-rails"],
     "Latest submitted values supersede earlier ones. Actual submissions override proposal defaults and old unresolved report prose; do not re-ask saved answers. Every planned or recovered builder keeps the full accepted specification and actual selections, not a digest.",
   ),
   readBy(
@@ -377,7 +471,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     "The builder records and acknowledges the resolved implementation spec before product edits, without reopening approval, and separates product settings from demo-only theme, sample crew, layout and playback.",
   ),
   readBy(
-    ["plans", "basis"],
+    ["plans", "basis", "basis-rails"],
     `The captain's Start on a saved build, or their words to build it, authorizes it; its basis's ${SAVE_AND_DEFER} choice is not a refusal.`,
   ),
   readBy(
@@ -417,19 +511,23 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     "Never steer an unstarted builder or closed planner; steer only an active author who can revise its card.",
   ),
   readBy(
-    ["firstmate", "basis", "firstmate-rails"],
+    ["firstmate", "basis", "firstmate-rails", "basis-rails"],
     "Start bounded work only when the settled scope authorizes it.",
   ),
   plansOnly(
     "For authorized ready unstarted work, reuse the successor. If its basis is missing, call update_task basis first, read success, then call update_task start_now separately in this same turn. Never combine them or stop at attachment alone. On refusal, repair the reason or record the real dependency; claim no start. If no successor exists, spawn it (or create then start it) with shape.basis and the implement constraint.",
   ),
   readBy(
-    ["answer"],
+    ["answer", "answer-rails"],
     "After an answer authorizes a build, report without a new captain wait: a bare authorization needs no card update.",
   ),
   readBy(
     ["plans", "answer"],
     "A click needs nothing more; answer a reply with one thread line naming who is next, card unchanged, marked settles when it decides the card's question. Revise the same card once, naming the started builder as next owner, only when the captain expects information. Closing the planning card never starts, cancels or merges its successor.",
+  ),
+  readBy(
+    ["answer-rails"],
+    "A click needs nothing more, and closing the planning card never starts, cancels or merges its successor.",
   ),
   mechanic(
     "Implementation approval, plan closure, saved answers and passing validation never grant merge permission. With autonomy off (read the task’s current fact), merging needs the captain’s merge card click or explicit merge words; checks are verification, never consent.",
@@ -451,6 +549,10 @@ export const CREW_RAILS_HANDOFF = renderInstructions(HANDOFF_PARTS, "crew-rails"
 export const ANSWER_HANDOFF = renderInstructions(HANDOFF_PARTS, "answer");
 /** What a builder reads of the hand-over, in the basis section of the answer it builds on. */
 export const BASIS_HANDOFF = renderInstructions(HANDOFF_PARTS, "basis");
+/** What a planner reads of the hand-over under a crew role: its consent and field mechanics. */
+export const ANSWER_RAILS_HANDOFF = renderInstructions(HANDOFF_PARTS, "answer-rails");
+/** What a builder reads of the hand-over under a crew role: its consent mechanics. */
+export const BASIS_RAILS_HANDOFF = renderInstructions(HANDOFF_PARTS, "basis-rails");
 
 /**
  * How to CALL the tool: the descriptor's shared half. Kept small on purpose -
