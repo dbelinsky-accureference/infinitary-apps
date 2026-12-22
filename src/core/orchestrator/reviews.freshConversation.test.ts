@@ -125,9 +125,10 @@ it("opens the next round with no note or earlier transcript when a reviewer hand
     sessionId: "s2",
     resume: { backend: "pi", sessionFile: savedTranscript("r2") },
   });
+  const roundFile = savedTranscript("r3");
   const round = fakeCrewmate({
     sessionId: "s3",
-    resume: { backend: "pi", sessionFile: savedTranscript("r3") },
+    resume: { backend: "pi", sessionFile: roundFile },
   });
   const env = setup(builder, { crewmates: [reviewer, handedOff, round] });
   const repo = gitRepo();
@@ -162,7 +163,7 @@ it("opens the next round with no note or earlier transcript when a reviewer hand
     expect(told).not.toContain(NOTE);
     expect(told).not.toContain("handoff note");
     expect(told).not.toContain(first);
-    expect(env.tasks.get(reviewId)?.sessionFile).toBe(round.resume()?.sessionFile);
+    expect(env.tasks.get(reviewId)?.sessionFile).toBe(roundFile);
   } finally {
     repo.dispose();
   }
