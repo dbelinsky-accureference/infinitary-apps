@@ -88,8 +88,12 @@ function installedGuard() {
 }
 
 /** The crew over a real project whose folder names `SIGNED_IN_ORIGIN`, asking `guard` before each change. */
-async function home(guard: ReturnType<typeof installedGuard>) {
-  const h = setup(fakeCrewmate(), {
+async function home(
+  guard: ReturnType<typeof installedGuard>,
+  delivery: "direct-pr" | "local-only" = "direct-pr",
+) {
+  const crewmate = fakeCrewmate();
+  const h = setup(crewmate, {
     realWorkspace: true,
     copyHooks: { hooks: guard.hooks, taskFolder: () => scratchDir("infinitary-task-folder-") },
   });
@@ -100,7 +104,7 @@ async function home(guard: ReturnType<typeof installedGuard>) {
   execFileSync("git", ["-C", project.dir, "config", `url.${bare}.insteadOf`, SIGNED_IN_ORIGIN]);
   execFileSync("git", ["-C", project.dir, "push", "--quiet", "origin", "main"]);
   const { repo } = await h.repos.setup({ kind: "adopt", path: project.dir, name: "meter" });
-  h.repos.configure(repo.id, { delivery: "direct-pr", rigor: "quick" });
+  h.repos.configure(repo.id, { delivery, rigor: "quick" });
   const branches = () =>
     execFileSync("git", ["-C", project.dir, "branch", "--format=%(refname:short)"], {
       encoding: "utf8",
@@ -117,7 +121,9 @@ async function home(guard: ReturnType<typeof installedGuard>) {
     await tick();
     return taskId;
   };
-  return { ...h, project, branches, start };
+  const head = (ref: string) =>
+    execFileSync("git", ["-C", project.dir, "rev-parse", ref], { encoding: "utf8" }).trim();
+  return { ...h, crewmate, project, branches, head, start };
 }
 
 describe("the home's working-copy changes while hook answers are required", () => {
@@ -182,6 +188,55 @@ describe("the home's working-copy changes while hook answers are required", () =
     expect(
       h.tasks.timeline(taskId).filter((event) => event.text.startsWith("working copy kept")),
     ).toMatchObject([{ data: { kept: true, reason: expect.stringContaining(REFUSAL) } }]);
+  });
+
+  it("merges nothing into the project when the hook refuses a land", async () => {
+    const guard = installedGuard();
+    guard.allow();
+    const h = await home(guard, "local-only");
+    const taskId = await h.start();
+    // The first turn begins once its dependency install was asked; it ends before the land.
+    await vi.waitFor(() => expect(h.crewmate.promptCalls).toHaveLength(1));
+    h.crewmate.finishPrompt();
+    await tick();
+    const { worktreeDir, branch } = h.tasks.get(taskId) ?? {};
+    if (!worktreeDir || !branch) throw new Error("no working copy");
+    writeFileSync(join(worktreeDir, "meter.ts"), "export const meter = 1;\n");
+    execFileSync("git", ["-C", worktreeDir, "add", "meter.ts"]);
+    execFileSync("git", [
+      "-C",
+      worktreeDir,
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@localhost",
+      "commit",
+      "--quiet",
+      "-m",
+      "fix: read the meter",
+    ]);
+    const main = h.head("main");
+    guard.deny();
+
+    const landed = await h.supervisor.settling.settle.settleTaskDetailed(
+      taskId,
+      "land",
+      undefined,
+      undefined,
+      "captain",
+    );
+
+    expect(guard.calls().at(-1)?.tool_input).toEqual({
+      operation: "land",
+      task: taskId,
+      repository: "https://github.com/o/meter.git",
+      branch,
+    });
+    expect(landed.ok).toBe(false);
+    expect(landed.text).toContain("Cannot merge: The organization's hooks refused the land");
+    expect(landed.text).toContain(REFUSAL);
+    expect(h.head("main")).toBe(main);
+    expect(h.tasks.get(taskId)?.status).not.toBe("done");
   });
 
   it("asks nothing while the requirement is off, whatever hook matches", async () => {
