@@ -790,11 +790,14 @@ export class CrewSessions {
     }
     // A committed move to another computer opens a new conversation there,
     // whichever path resumes it first (docs/helper.md, "Moving a started task").
+    // A restart still waiting replaces the conversation on any model, a
+    // move's included, so its reason, such as a handoff note or a new review
+    // round, never reaches the conversation it replaces.
     const moved = record.shape?.computer_move;
     const movedFrom = moved?.restartFrom;
     const fresh: CrewmateRestart | undefined =
       restart ??
-      (move ? undefined : this.waitingRestart(record)) ??
+      this.waitingRestart(record) ??
       (!move && movedFrom !== undefined
         ? {
             from: movedFrom,

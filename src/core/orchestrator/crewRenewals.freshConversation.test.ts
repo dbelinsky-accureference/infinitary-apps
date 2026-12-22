@@ -26,6 +26,7 @@ import {
   savedTranscript,
 } from "../../../tests/helpers/freshConversation";
 import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftModelWorld";
+import type { Router } from "../routing/router";
 import { InboxStore } from "../storage/inboxStore";
 import { legacyStateOf } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -402,6 +403,63 @@ it("opens the handoff's conversation before a switch to another model asked in t
   expect(told.split(NOTE)).toHaveLength(2);
   expect(told.split(GOAL)).toHaveLength(2);
   await env.supervisor.disposeAll();
+});
+
+it("opens a handoff kept across a quit fresh on the model a waiting switch moves it to, with the note once", async () => {
+  const grok = { provider: "xai", id: "grok-5" };
+  const codex = { provider: "openai-codex", id: "gpt-6.1-sol" };
+  const opened: { crewmate: ReturnType<typeof fakeCrewmate>; resumed?: string }[] = [];
+  const open = vi.fn(async (spec: SessionSpec) => {
+    const crewmate = fakeCrewmate({
+      model: spec.model ?? grok,
+      sessionId: `s${opened.length + 1}`,
+      resume: { backend: "pi", sessionFile: savedTranscript(`s${opened.length + 1}`) },
+    });
+    const shape = spec.shape;
+    opened.push({
+      crewmate,
+      ...(shape.turns === "rolling" && shape.record.resume?.backend === "pi"
+        ? { resumed: shape.record.resume.sessionFile }
+        : {}),
+    });
+    return crewmate as ModelSession;
+  });
+  const env = setup(fakeCrewmate(), {
+    routedModel: grok,
+    movePick: (shape) => (shape.override_model_id ? codex : grok),
+    modelName: (model) => model.id,
+    open,
+  });
+  const { taskId } = await env.supervisor.intake.commission({
+    title: "Add the export flag",
+    intent: intentOf("add the export flag and document it"),
+  });
+  await vi.waitFor(() => expect(opened[0]?.crewmate.promptCalls).toHaveLength(1));
+  const first = env.tasks.get(taskId)?.sessionFile;
+  await env.supervisor.moves.requestMove(taskId, {
+    by: "captain",
+    model: "openai-codex/gpt-6.1-sol",
+  });
+  await freshConversation(env, taskId)(NOTE);
+  // The app quits while the turn that asked is still running.
+  await env.supervisor.disposeAll();
+
+  const inbox = new InboxStore(env.db);
+  inbox.resetInFlight();
+  const relaunched = reboot(env, open, {
+    tasks: new TaskService({ db: env.db, repos: env.repos, strict: true }),
+    inbox,
+    ...(env.router ? { router: env.router as unknown as Router } : {}),
+    modelName: (model) => model.id,
+  });
+  relaunched.watch.announceCarryOn();
+  await relaunched.watch.sweepInbox(Date.now());
+  await vi.waitFor(() => expect(opened[1]?.crewmate.promptCalls.length).toBeGreaterThan(0));
+  expect(opened[1]?.crewmate.modelRef()).toEqual(codex);
+  expect(opened[1]?.resumed).toBeUndefined();
+  expect(opened.map((each) => each.resumed).filter((file) => file === first)).toEqual([]);
+  expect((opened[1]?.crewmate.promptCalls[0] ?? "").split(NOTE)).toHaveLength(2);
+  await relaunched.disposeAll();
 });
 
 it("opens one new conversation when the turn that handed off then fails at the context limit", async () => {
