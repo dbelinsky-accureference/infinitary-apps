@@ -4,6 +4,7 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import { type SpeedSelection, speedNote } from "@shared/crewSpeed";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
+import { NO_POLICY } from "@shared/managedPolicy";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { isPullRepair } from "@shared/routingPolicy";
 import { planOf } from "@shared/taskPlan";
@@ -22,6 +23,8 @@ import type {
   GithubWriteInput,
   ReadWorkflowInput,
 } from "../forge";
+import { organizationRuns } from "../hooks/organizationHooks";
+import { requiresHookAnswers } from "../hooks/requiredAnswers";
 import { hostEnv } from "../hostEnv";
 import { knowledgeBinding } from "../knowledge/knowledgeTools";
 import {
@@ -34,6 +37,7 @@ import {
 } from "../paths";
 import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
+import { hostPlatform } from "../platform";
 import { forOlderComputer } from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
 import {
@@ -205,18 +209,22 @@ export class CrewToolHooks {
               Promise.reject(new Error("No action gate.")),
           }
         : {}),
-      ...(this.core.options.hooks
-        ? {
-            hooks: {
-              runs: () =>
-                this.core.options.hooks?.runsFor(
-                  this.core.options.tasks.get(task.id)?.repoId ?? null,
-                  this.core.options.policyOf?.(task.id),
-                ) ?? [],
-              context: { copies: this.core.options.hooks.copies(), owner: task.id },
-            },
-          }
-        : {}),
+      hooks: {
+        runs: () => {
+          const policy = this.core.options.policyOf?.(task.id);
+          return (
+            this.core.options.hooks?.runsFor(
+              this.core.options.tasks.get(task.id)?.repoId ?? null,
+              policy,
+            ) ?? organizationRuns(policy?.hooks)
+          );
+        },
+        // Used only where the call runs: a task here reads the home's own policy, and a task
+        // on another computer is gated there against that computer's own.
+        required: () =>
+          requiresHookAnswers(this.core.options.policyOf?.(task.id) ?? NO_POLICY, hostPlatform()),
+        context: { copies: this.core.options.hooks?.copies(), owner: task.id },
+      },
       requestedSpeed: (model) =>
         this.core.options.tasks.get(task.id)?.shape?.override_speed ??
         this.core.options.crewSpeed?.(model) ??

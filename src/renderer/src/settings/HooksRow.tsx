@@ -176,7 +176,14 @@ function OrganizationHooks({ rows }: { rows: readonly OrganizationHookRow[] }) {
         <div
           key={row.id}
           data-organization-hook={row.id}
-          data-hook-state={row.notRun ? "not-run" : row.problem ? "stops" : "runs"}
+          data-hook-state={
+            row.notRun || row.system === "other"
+              ? "not-run"
+              : row.problem || row.system === "mixed"
+                ? "stops"
+                : "runs"
+          }
+          {...(row.system ? { "data-hook-system": row.system } : {})}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -197,9 +204,9 @@ function OrganizationHooks({ rows }: { rows: readonly OrganizationHookRow[] }) {
                     calls: hookCallsWords(row.problem === "matcher" ? "" : row.matcher),
                   })}
             </div>
-            {row.notRun ? (
+            {row.notRun || row.system === "other" ? (
               <Badge tone="neutral">{m.settingsHooksStateNotRun()}</Badge>
-            ) : row.problem ? (
+            ) : row.problem || row.system === "mixed" ? (
               <Badge tone="warn">{m.settingsHooksOrganizationStops()}</Badge>
             ) : (
               <Badge tone="ok" dot>
@@ -209,6 +216,11 @@ function OrganizationHooks({ rows }: { rows: readonly OrganizationHookRow[] }) {
           </div>
           {row.notRun ? <div style={QUIET}>{hookNotRunWords(row.notRun)}</div> : null}
           {row.problem ? <div style={QUIET}>{organizationProblemWords(row.problem)}</div> : null}
+          {row.system === "other" ? (
+            <div style={QUIET}>{m.settingsHooksOrganizationOtherSystem()}</div>
+          ) : row.system === "mixed" ? (
+            <div style={QUIET}>{m.settingsHooksOrganizationMixedSystems()}</div>
+          ) : null}
           {row.if !== undefined && !row.notRun ? (
             <div style={QUIET} data-hook-if="">
               {m.settingsHooksIfIgnored({ rule: row.if })}

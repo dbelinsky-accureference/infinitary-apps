@@ -114,6 +114,23 @@ export async function declareRebuild(
   };
   const before = refusal();
   if (before) return { refused: before };
+  // A copy on another computer asks there, as its adopt-branch order arrives.
+  if (!read.deviceId) {
+    const hooks = await options.workspace
+      ?.askBeforeChange({
+        operation: "adopt-branch",
+        taskId: read.id,
+        repoDir: read.repoDir,
+        branch,
+        cwd: read.worktreeDir,
+      })
+      .then(
+        () => undefined,
+        (caught: unknown) => (caught instanceof Error ? caught.message : String(caught)),
+      );
+    // i18n-exempt: served to the crewmate in check_change's answer, never shown to a person
+    if (hooks) return { refused: `Rebuild declaration refused: ${hooks}\nNothing moved.` };
+  }
   const adopt = (from: string, to: string, restore = false) =>
     read.deviceId
       ? (options.adoptBranch?.(read.id, from, to, restore) ??

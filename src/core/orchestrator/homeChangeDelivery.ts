@@ -96,6 +96,7 @@ export function startHomeChangeDelivery({
     filesElsewhere: (deviceId) => placed.copies.writesEvidenceFiles(deviceId),
     fileElsewhere: (taskId, deviceId, name, file) =>
       placed.copies.writeEvidenceFile(taskId, deviceId, name, file),
+    workspace,
   });
   const presentations: ChangePresentations = new ChangePresentations({
     namingRule,

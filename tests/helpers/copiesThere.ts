@@ -5,9 +5,11 @@ import {
   type CopyingConversation,
   workingCopyOrder,
 } from "../../src/core/helper/workingCopyOrders";
+import { isWorkingCopyChannel, WorkingCopyHooks } from "../../src/core/hooks/workingCopyHooks";
 import { appPathsFor } from "../../src/core/paths";
 import { PlacedCopies } from "../../src/core/placed/placedCopies";
 import type { TaskRecord } from "../../src/core/storage/taskRecords";
+import { NO_POLICY } from "../../src/shared/managedPolicy";
 import type { WorkOrderChannel } from "../../src/shared/work";
 import { scratchDir } from "./scratchDirs";
 
@@ -58,6 +60,8 @@ export function copiesThere(options: {
       version: () => ({ changes: options.changes ?? [...CONTRACT_CHANGES.names] }),
       ask: async (_deviceId: string, channel: WorkOrderChannel, args: unknown) => {
         if (!inReach()) throw new Error("That computer is out of reach, so nothing was sent.");
+        if (!isWorkingCopyChannel(channel))
+          throw new Error(`${channel} is not a request this computer answers.`);
         return workingCopyOrder(
           {
             copies: options.copies,
@@ -66,6 +70,7 @@ export function copiesThere(options: {
             remember: (conversation, orderId, answer) => conversation.orders.set(orderId, answer),
             busy: () => false,
             releaseConversation: async () => {},
+            hooks: new WorkingCopyHooks({ policy: () => NO_POLICY, platform: process.platform }),
           },
           channel,
           args,

@@ -183,6 +183,12 @@ export const organizationHookRowSchema = z.object({
   problem: organizationHookProblemSchema.optional(),
   /** Claude Code's `if` rule as the policy writes it, which Infinitary does not read. */
   if: z.string().max(HOOK_COMMAND_MAX).optional(),
+  /**
+   * While hook answers are required on this computer: `other` when it runs
+   * only programs written for the other system, so this computer never runs
+   * it, `mixed` when it runs programs for both, so it stops every call it covers.
+   */
+  system: z.enum(["other", "mixed"]).optional(),
 });
 export type OrganizationHookRow = z.infer<typeof organizationHookRowSchema>;
 

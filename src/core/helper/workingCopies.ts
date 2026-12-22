@@ -22,6 +22,7 @@ import {
 import type { BundledRef, ReadableRef } from "@shared/workCopies";
 import { checkKeptFile, refuseUnkeptWork } from "../computers/copies";
 import { writePiece } from "../files/pieces";
+import { repositoryId } from "../hooks/workingCopyHooks";
 import { KeyedTurns } from "../keyedTurns";
 import { adoptTaskBranch } from "../workspace/adoptTaskBranch";
 import { writeArtifact } from "../workspace/artifacts";
@@ -190,6 +191,24 @@ export class WorkingCopies {
   }
 
   /**
+   * The project and branch the task's working copy here names, as an
+   * organization's hook reads a change to it; each null when there is no
+   * copy yet or it names none.
+   */
+  async named(task: string): Promise<{ repository: string | null; branch: string | null }> {
+    if (!this.has(task)) return { repository: null, branch: null };
+    const read = (args: string[]) =>
+      git(this.dir(task), args).then(
+        (out) => out || null,
+        () => null,
+      );
+    return {
+      repository: repositoryId(await read(["config", "--get", "remote.origin.url"])),
+      branch: await read(["symbolic-ref", "--quiet", "--short", "HEAD"]),
+    };
+  }
+
+  /**
    * Boot: finish what a quit left of the pool and the trash, and forget
    * pieces of an artifact that never arrived whole.
    */
@@ -325,9 +344,14 @@ export class WorkingCopies {
    */
   seed(
     request: WorkOrderRequest<"inf:working-copy:seed">[0],
+    beforeWrite: () => Promise<void> = async () => {},
   ): Promise<WorkOrderResponse<"inf:working-copy:seed">> {
     const { task, sha, piece } = request;
     return this.serial(`${task}:seed`, async () => {
+      // The pieces between gather outside every repository: only the first
+      // ask, which may make the default workspace and move its ref, and the
+      // last piece, which fetches the bundle into it, change one.
+      if (!piece) await beforeWrite();
       const repo = await this.workspace.ensureDefaultRepo();
       if (!piece) {
         const seeded = await commitOf(repo, SEEDED_REF);
@@ -349,6 +373,7 @@ export class WorkingCopies {
       if (!(await writePiece(file, piece, "workspace")).complete)
         return { outcome: "partial" as const };
       try {
+        await beforeWrite();
         await takeBundle(
           repo,
           file,
@@ -879,6 +904,7 @@ export class WorkingCopies {
    */
   artifact(
     request: WorkOrderRequest<"inf:working-copy:artifact">[0],
+    beforeWrite: () => Promise<void> = async () => {},
   ): Promise<WorkOrderResponse<"inf:working-copy:artifact">> {
     const { task, runId, artifactId, part, size, sha256 } = request;
     return this.serial(`${task}:artifact`, async () => {
@@ -897,6 +923,8 @@ export class WorkingCopies {
       try {
         if ((await sha256Of(arriving.file)) !== sha256)
           throw new Error("The artifact that arrived is not the one the home downloaded.");
+        // Its pieces gather outside the working copy; only the whole one is written into it.
+        await beforeWrite();
         await writeArtifact(this.dir(task), runId, artifactId, await readFile(arriving.file), part);
         return { outcome: "written" as const };
       } catch (caught) {

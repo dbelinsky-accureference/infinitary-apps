@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
@@ -46,6 +47,7 @@ import { PassSteps, type StepRunner } from "./freeze/passSteps";
 import { startHomeNotifier } from "./homeNotifier";
 import { startHomeProjects } from "./homeProjects";
 import { openHomeHooks } from "./hooks/openHomeHooks";
+import { WorkingCopyHooks } from "./hooks/workingCopyHooks";
 import type { HostCapabilities } from "./host";
 import { captureLoginPath } from "./hostEnv";
 import { HomeImages } from "./image/homeImages";
@@ -69,7 +71,7 @@ import { OfferAnswers } from "./orchestrator/offerAnswers";
 import { Ticker, tickPeriodFor } from "./orchestrator/ticker";
 import type { TypedWake } from "./orchestrator/wakes";
 import { initOverflowDir } from "./overflow";
-import { appPathsFor } from "./paths";
+import { appPathsFor, crewmateTempDir } from "./paths";
 import { watchHomeLaunch } from "./personal/homeLaunchWatch";
 import { startHomePersonal } from "./personal/homePersonal";
 import { PanelOutsideData } from "./personal/panelOutsideData";
@@ -84,6 +86,7 @@ import { servePlacedToCrew } from "./placed/homePlacedCrew";
 import { startHomePlacedSessions } from "./placed/homePlacedSessions";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { shellGroupsOf } from "./placed/shellGroups";
+import { hostPlatform } from "./platform";
 import { startHomePlugins } from "./plugins/homePlugins";
 import { createMediatedFetch } from "./plugins/mediatedFetch";
 import { actionGateAtHome } from "./policy/actionGateAtHome";
@@ -131,6 +134,7 @@ import { startHomeWorkPresentation } from "./tasks/homeWorkPresentation";
 import { keptRunningAt } from "./tasks/keptRunning";
 import { leftoverProgramsAt } from "./tasks/leftoverPrograms";
 import { TaskService } from "./tasks/taskService";
+import { provisionTaskTemp } from "./tasks/taskTemp";
 import { startTerminalSteps } from "./terminalStep/startTerminalSteps";
 import { DEV_STARTER_SETTING, readStarterSession } from "./update/devStarter";
 import { startHomeUpdateChecker } from "./update/homeUpdateChecker";
@@ -281,11 +285,28 @@ export async function createServices(
     appPath: host.app.appDir,
   });
   const namingRule = () => runbooks.naming();
-  const workspace = homeCopyKeeper(paths, namingRule, knownHosts, (repoDir, taskId) =>
-    branchWorkGoesInto(
-      taskId ? tasks.get(taskId) : undefined,
-      repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
-    ),
+  const workspace = homeCopyKeeper(
+    paths,
+    namingRule,
+    knownHosts,
+    (repoDir, taskId) =>
+      branchWorkGoesInto(
+        taskId ? tasks.get(taskId) : undefined,
+        repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
+      ),
+    {
+      // This computer's own policy, read at each change (docs/hooks.md, "Working-copy calls").
+      hooks: new WorkingCopyHooks({
+        policy: () => policy.current().effective,
+        platform: hostPlatform(),
+      }),
+      taskFolder: (taskId) => {
+        const folder = join(paths.crewmatesDir, taskId);
+        provisionTaskTemp(folder);
+        const temp = crewmateTempDir(paths, taskId);
+        return existsSync(temp) ? temp : folder;
+      },
+    },
   );
   const { settings, pluginRecords, runbooks, repos, fseventsdWatched } = await startHomeRunbooks({
     db,

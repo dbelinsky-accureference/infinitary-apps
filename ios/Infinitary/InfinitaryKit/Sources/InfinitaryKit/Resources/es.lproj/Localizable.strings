@@ -5087,8 +5087,10 @@
 "settingsHooksNotRunType" = "Infinitary solo ejecuta hooks de comando.";
 "settingsHooksNotRunWorkingCopyFile" = "Su comando indica un archivo del proyecto del que Infinitary no puede guardar copia, así que la copia de trabajo de un tripulante decidiría qué se ejecuta.";
 "settingsHooksOrganization" = "Establecidos por tu organización";
-"settingsHooksOrganizationClaudeNote" = "En un tripulante de Claude, un hook que también tienen los ajustes administrados de Claude Code queda en manos de Claude Code: lo responde según sus propias reglas, lo ejecuta junto a tus hooks y no escribe ninguna línea en la cronología de la tarea.";
+"settingsHooksOrganizationClaudeNote" = "En un tripulante de Claude, un hook que también tienen los ajustes administrados de Claude Code queda en manos de Claude Code: lo responde según sus propias reglas, lo ejecuta junto a tus hooks y no escribe ninguna línea en la cronología de la tarea. Mientras las respuestas de hooks sean obligatorias, Infinitary también lo ejecuta.";
+"settingsHooksOrganizationMixedSystems" = "Ejecuta programas escritos para más de un sistema, así que detiene cada llamada que cubre.";
 "settingsHooksOrganizationNote" = "Se ejecutan antes que tus propios hooks en cada llamada de un tripulante, esté Hooks activado o no. Solo tu organización puede cambiarlos.";
+"settingsHooksOrganizationOtherSystem" = "Está escrito para otro sistema, así que esta computadora no lo ejecuta.";
 "settingsHooksOrganizationRuns" = "Se ejecuta";
 "settingsHooksOrganizationStops" = "Detiene cada llamada";
 "settingsHooksProblemArgs" = "Indica argumentos aparte de su comando, así que detiene cada llamada que cubre.";
@@ -5426,7 +5428,7 @@
 "settingsPolicyFrom" = "Desde %1$@";
 "settingsPolicyHeading" = "Establecido por tu organización";
 "settingsPolicyHooks" = "Hooks de la organización";
-"settingsPolicyHooksRun" = "Se ejecutan antes o después de cada llamada de un tripulante, antes que tus propios hooks. Ajustes, General enumera cada uno. En Claude, uno que también tienen los ajustes administrados de Claude Code se ejecuta en cambio según las reglas de Claude Code.";
+"settingsPolicyHooksRun" = "Se ejecutan antes o después de cada llamada de un tripulante, antes que tus propios hooks. Ajustes, General enumera cada uno. En Claude, uno que también tienen los ajustes administrados de Claude Code se ejecuta según las reglas de Claude Code, e Infinitary también lo ejecuta solo mientras las respuestas de hooks sean obligatorias.";
 "settingsPolicyIntro" = "Tu organización administra estos ajustes en esta computadora. No se pueden cambiar aquí.";
 "settingsPolicyLimited" = "Limitado";
 "settingsPolicyListAllowedNone" = "No se permite nada.";
@@ -5463,6 +5465,11 @@
 "settingsPolicyRepositorySkills" = "Habilidades del proyecto";
 "settingsPolicyRepositorySkillsBehind" = "Actualiza Infinitary en %1$@ antes de que ejecute esta tarea: tu organización desactivó las habilidades del proyecto y solo una versión más reciente las deja fuera.";
 "settingsPolicyRepositorySkillsOff" = "Desactivado. Los tripulantes no reciben habilidades de las carpetas propias de un proyecto. Su AGENTS.md o CLAUDE.md se sigue cargando.";
+"settingsPolicyRequireHookAnswers" = "Respuestas de hooks obligatorias";
+"settingsPolicyRequireHookAnswersEverywhere" = "Todas las computadoras";
+"settingsPolicyRequireHookAnswersEverywhereMeans" = "Salvo las lecturas y búsquedas de archivos y las herramientas propias de Infinitary, cada llamada de un tripulante y cada cambio en la copia de trabajo de una tarea necesita una respuesta limpia de un hook de la organización que la cubra. Sin ella, se detiene.";
+"settingsPolicyRequireHookAnswersWindows" = "Solo computadoras con Windows";
+"settingsPolicyRequireHookAnswersWindowsMeans" = "En una computadora con Windows, salvo las lecturas y búsquedas de archivos y las herramientas propias de Infinitary, cada llamada de un tripulante y cada cambio en la copia de trabajo de una tarea necesita una respuesta limpia de un hook de la organización que la cubra. Sin ella, se detiene. Las demás computadoras no se ven afectadas.";
 "settingsPolicyRunbook" = "el manual %1$@";
 "settingsPolicyRunbooks" = "Manuales";
 "settingsPolicyRunbooksMissing" = "No instalados aquí: %1$@.";

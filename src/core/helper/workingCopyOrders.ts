@@ -1,6 +1,14 @@
 import { join } from "node:path";
 import { cutText } from "@shared/textCut";
-import type { WorkOrderChannel, WorkOrderRequest, WorkOrderResponse } from "@shared/work";
+import type { WorkOrderRequest, WorkOrderResponse } from "@shared/work";
+import {
+  repositoryId,
+  WORKING_COPY_ORDERS,
+  type WorkingCopyCall,
+  type WorkingCopyChannel,
+  type WorkingCopyHooks,
+  WorkingCopyRefused,
+} from "../hooks/workingCopyHooks";
 import type { ModelSession } from "../session/session";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
@@ -32,6 +40,8 @@ export type WorkingCopyHost<H extends CopyingConversation> = {
   busy(held: H): boolean;
   /** Lets go of the open conversation without closing it, so it can open again. */
   releaseConversation(held: H): Promise<void>;
+  /** The organization's hooks, asked before each change to a task's working copy here. */
+  hooks: Pick<WorkingCopyHooks, "check">;
 };
 
 /**
@@ -43,20 +53,40 @@ export type WorkingCopyHost<H extends CopyingConversation> = {
  */
 export async function workingCopyOrder<H extends CopyingConversation>(
   host: WorkingCopyHost<H>,
-  channel: WorkOrderChannel,
+  channel: WorkingCopyChannel,
   request: unknown,
 ): Promise<unknown> {
   const copies = host.copies;
   if (!copies) throw new Error("This computer keeps no working copies.");
+  // Each change asks the hooks as it runs, never as a saved answer returns.
+  const ask = async (named: Partial<Pick<WorkingCopyCall, "repository" | "branch">> = {}) => {
+    if (WORKING_COPY_ORDERS[channel] !== "write") return;
+    const [{ task }] = request as [{ task: string }];
+    await host.hooks.check(async () => {
+      const found = await copies.named(task);
+      return {
+        call: {
+          operation: channel.slice("inf:working-copy:".length),
+          task,
+          repository: named.repository !== undefined ? named.repository : found.repository,
+          branch: named.branch !== undefined ? named.branch : found.branch,
+        },
+        // Before its working copy is made, the hook runs in the task's own temporary folder.
+        cwd: copies.has(task) ? copies.dir(task) : host.tasks.ensure(task).temp,
+      };
+    });
+  };
   switch (channel) {
     case "inf:working-copy:source-ref": {
       const [source] = request as WorkOrderRequest<"inf:working-copy:source-ref">;
       const file = `${host.tasks.folders(source.task).sourceCards}/${source.name}`;
+      await ask();
       return copies.sourceRef(source, file);
     }
     case "inf:working-copy:revision": {
       const [{ task, headSha, builtOn, batchBases, freshReading, workingBranch, since }] =
         request as WorkOrderRequest<"inf:working-copy:revision">;
+      await ask();
       return copies.revision(
         task,
         headSha,
@@ -85,11 +115,11 @@ export async function workingCopyOrder<H extends CopyingConversation>(
     }
     case "inf:working-copy:seed": {
       const [seed] = request as WorkOrderRequest<"inf:working-copy:seed">;
-      return copies.seed(seed);
+      return copies.seed(seed, () => ask());
     }
     case "inf:working-copy:artifact": {
       const [piece] = request as WorkOrderRequest<"inf:working-copy:artifact">;
-      return copies.artifact(piece);
+      return copies.artifact(piece, () => ask());
     }
     default:
       break;
@@ -114,6 +144,21 @@ export async function workingCopyOrder<H extends CopyingConversation>(
           throw new Error("This task's conversation was closed here, so it takes no working copy.");
         if (prepare.base && held.state.running)
           throw new Error("The conversation is running; its working copy cannot move yet.");
+        try {
+          await ask({
+            ...(prepare.project ? { repository: repositoryId(prepare.project.origin) } : {}),
+            ...(prepare.branch ? { branch: prepare.branch } : {}),
+          });
+        } catch (caught) {
+          if (!(caught instanceof WorkingCopyRefused)) throw caught;
+          // Refused before it changed anything: a known failure, unless an
+          // earlier try of this order may have changed something already.
+          const message = cutText(caught.message, 2000);
+          answer = retryingPreparation
+            ? { refused: "preparation-unknown", message }
+            : { refused: "preparation-failed", message };
+          break;
+        }
         // Persist uncertainty before any asynchronous preparation. After a
         // restart a failed reconciliation cannot prove the earlier work ended.
         host.remember(held, fields.orderId, { refused: "preparation-unknown" });
@@ -152,12 +197,14 @@ export async function workingCopyOrder<H extends CopyingConversation>(
         break;
       }
       case "inf:working-copy:install":
+        await ask();
         answer = await copies.install(held.task);
         break;
       case "inf:working-copy:keep":
         // Its conversation is closed for good first, so nothing changes the copy after.
         if (held.session || held.opening || held.state.running)
           throw new Error("This task's conversation is still open here.");
+        await ask();
         answer = await copies.keep(
           held.task,
           (request as WorkOrderRequest<"inf:working-copy:keep">)[0].always === true,
@@ -165,6 +212,7 @@ export async function workingCopyOrder<H extends CopyingConversation>(
         break;
       case "inf:working-copy:adopt-branch": {
         const [adopt] = request as WorkOrderRequest<"inf:working-copy:adopt-branch">;
+        await ask({ branch: adopt.to });
         await copies.adoptBranch(held.task, adopt.from, adopt.to, adopt.restore === true);
         answer = { ok: true };
         break;
@@ -175,8 +223,12 @@ export async function workingCopyOrder<H extends CopyingConversation>(
           // As a keep's: nothing may change the copy while it goes.
           if (held.session || held.opening || held.state.running)
             throw new Error("This task's conversation is still open here.");
+          await ask();
           await copies.discard(held.task);
-        } else await copies.retire(held.task, retire.kept);
+        } else {
+          await ask();
+          await copies.retire(held.task, retire.kept);
+        }
         answer = { ok: true };
         break;
       }
@@ -188,6 +240,7 @@ export async function workingCopyOrder<H extends CopyingConversation>(
         if (host.busy(held)) throw new Error("This task's conversation is in a turn here.");
         if (host.tasks.jobs(held.task).some((job) => !job.exit && !job.stoppedAt))
           throw new Error("A command this task started is still running here.");
+        await ask();
         await host.releaseConversation(held);
         const [out] = request as WorkOrderRequest<"inf:working-copy:move-out">;
         answer = await copies.moveOut(held.task, movedFolders(host.tasks, held.task), out?.keep);
@@ -199,6 +252,12 @@ export async function workingCopyOrder<H extends CopyingConversation>(
           throw new Error(
             "This task's earlier conversation here was closed and is not removed yet, so it takes no moved work.",
           );
+        await ask({
+          ...(move.project && "origin" in move.project
+            ? { repository: repositoryId(move.project.origin) }
+            : {}),
+          ...(move.branch ? { branch: move.branch } : {}),
+        });
         const sources = host.tasks.folders(held.task).sourceCards;
         answer = await copies.moveIn(
           move,

@@ -139,13 +139,21 @@ export class CrewTurns {
     images?: TurnImage[],
   ): Promise<void> {
     task.turn.prepare(inboxIds);
-    const cwd = task.workspace?.cwd;
+    const here = task.workspace;
     const machine = this.core.facts.machineOf(task.id);
     const installing =
       machine !== LOCAL_MACHINE_ID
         ? this.core.options.machines?.install(machine, task.id)
-        : cwd
-          ? this.core.options.workspace.installDependencies(cwd)
+        : here?.cwd
+          ? this.core.options.workspace
+              .askBeforeChange({
+                operation: "install",
+                taskId: task.id,
+                repoDir: here.repoDir,
+                branch: here.branch,
+                cwd: here.cwd,
+              })
+              .then(() => this.core.options.workspace.installDependencies(here.cwd))
           : undefined;
     if (installing) {
       const install = await installing.catch(

@@ -5297,7 +5297,9 @@ public enum PhoneMessages {
     public static func `settingsHooksNotRunWorkingCopyFile`() -> String { PhoneWords.format("settingsHooksNotRunWorkingCopyFile", []) }
     public static func `settingsHooksOrganization`() -> String { PhoneWords.format("settingsHooksOrganization", []) }
     public static func `settingsHooksOrganizationClaudeNote`() -> String { PhoneWords.format("settingsHooksOrganizationClaudeNote", []) }
+    public static func `settingsHooksOrganizationMixedSystems`() -> String { PhoneWords.format("settingsHooksOrganizationMixedSystems", []) }
     public static func `settingsHooksOrganizationNote`() -> String { PhoneWords.format("settingsHooksOrganizationNote", []) }
+    public static func `settingsHooksOrganizationOtherSystem`() -> String { PhoneWords.format("settingsHooksOrganizationOtherSystem", []) }
     public static func `settingsHooksOrganizationRuns`() -> String { PhoneWords.format("settingsHooksOrganizationRuns", []) }
     public static func `settingsHooksOrganizationStops`() -> String { PhoneWords.format("settingsHooksOrganizationStops", []) }
     public static func `settingsHooksProblemArgs`() -> String { PhoneWords.format("settingsHooksProblemArgs", []) }
@@ -5674,6 +5676,11 @@ public enum PhoneMessages {
     public static func `settingsPolicyRepositorySkills`() -> String { PhoneWords.format("settingsPolicyRepositorySkills", []) }
     public static func `settingsPolicyRepositorySkillsBehind`(`computer`: String) -> String { PhoneWords.format("settingsPolicyRepositorySkillsBehind", [`computer`]) }
     public static func `settingsPolicyRepositorySkillsOff`() -> String { PhoneWords.format("settingsPolicyRepositorySkillsOff", []) }
+    public static func `settingsPolicyRequireHookAnswers`() -> String { PhoneWords.format("settingsPolicyRequireHookAnswers", []) }
+    public static func `settingsPolicyRequireHookAnswersEverywhere`() -> String { PhoneWords.format("settingsPolicyRequireHookAnswersEverywhere", []) }
+    public static func `settingsPolicyRequireHookAnswersEverywhereMeans`() -> String { PhoneWords.format("settingsPolicyRequireHookAnswersEverywhereMeans", []) }
+    public static func `settingsPolicyRequireHookAnswersWindows`() -> String { PhoneWords.format("settingsPolicyRequireHookAnswersWindows", []) }
+    public static func `settingsPolicyRequireHookAnswersWindowsMeans`() -> String { PhoneWords.format("settingsPolicyRequireHookAnswersWindowsMeans", []) }
     public static func `settingsPolicyRunbook`(`name`: String) -> String { PhoneWords.format("settingsPolicyRunbook", [`name`]) }
     public static func `settingsPolicyRunbooks`() -> String { PhoneWords.format("settingsPolicyRunbooks", []) }
     public static func `settingsPolicyRunbooksMissing`(`items`: String) -> String { PhoneWords.format("settingsPolicyRunbooksMissing", [`items`]) }
@@ -12659,7 +12666,9 @@ extension PhoneWords {
         "settingsHooksNotRunWorkingCopyFile": [],
         "settingsHooksOrganization": [],
         "settingsHooksOrganizationClaudeNote": [],
+        "settingsHooksOrganizationMixedSystems": [],
         "settingsHooksOrganizationNote": [],
+        "settingsHooksOrganizationOtherSystem": [],
         "settingsHooksOrganizationRuns": [],
         "settingsHooksOrganizationStops": [],
         "settingsHooksProblemArgs": [],
@@ -13036,6 +13045,11 @@ extension PhoneWords {
         "settingsPolicyRepositorySkills": [],
         "settingsPolicyRepositorySkillsBehind": ["computer"],
         "settingsPolicyRepositorySkillsOff": [],
+        "settingsPolicyRequireHookAnswers": [],
+        "settingsPolicyRequireHookAnswersEverywhere": [],
+        "settingsPolicyRequireHookAnswersEverywhereMeans": [],
+        "settingsPolicyRequireHookAnswersWindows": [],
+        "settingsPolicyRequireHookAnswersWindowsMeans": [],
         "settingsPolicyRunbook": ["name"],
         "settingsPolicyRunbooks": [],
         "settingsPolicyRunbooksMissing": ["items"],

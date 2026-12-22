@@ -5701,8 +5701,10 @@
     <string name="settingsHooksNotRunType">Infinitary が実行するのはコマンドフックだけです。</string>
     <string name="settingsHooksNotRunWorkingCopyFile">コマンドが Infinitary がコピーを保持できないプロジェクトのファイルを指定しているため、クルーの作業コピーが実行内容を決めてしまいます。</string>
     <string name="settingsHooksOrganization">組織による設定</string>
-    <string name="settingsHooksOrganizationClaudeNote">Claude の乗組員では、Claude Code 自身の管理設定にも含まれるフックは Claude Code に任されます。Claude Code は独自のルールでそのフックに応答し、自分のフックと並行して実行し、タスクのタイムラインには何も書きません。</string>
+    <string name="settingsHooksOrganizationClaudeNote">Claude の乗組員では、Claude Code 自身の管理設定にも含まれるフックは Claude Code に任されます。Claude Code は独自のルールでそのフックに応答し、自分のフックと並行して実行し、タスクのタイムラインには何も書きません。フックの応答が必須の間は、Infinitary も実行します。</string>
+    <string name="settingsHooksOrganizationMixedSystems">複数のシステム向けのプログラムを実行するため、対象のすべての呼び出しを停止します。</string>
     <string name="settingsHooksOrganizationNote">フックがオンかどうかにかかわらず、乗組員の呼び出しのたびに自分のフックより先に実行されます。変更できるのは組織だけです。</string>
+    <string name="settingsHooksOrganizationOtherSystem">別のシステム向けに書かれているため、このコンピューターでは実行しません。</string>
     <string name="settingsHooksOrganizationRuns">実行</string>
     <string name="settingsHooksOrganizationStops">すべての呼び出しを停止</string>
     <string name="settingsHooksProblemArgs">コマンドとは別に引数が指定されているため、対象のすべての呼び出しを停止します。</string>
@@ -6046,7 +6048,7 @@
     <string name="settingsPolicyFrom">%1$s から</string>
     <string name="settingsPolicyHeading">組織による設定</string>
     <string name="settingsPolicyHooks">組織のフック</string>
-    <string name="settingsPolicyHooksRun">乗組員の呼び出しの前後に、自分のフックより先に実行されます。設定の「一般」にそれぞれが表示されます。 Claude では、Claude Code 自身の管理設定にも含まれるフックは、代わりに Claude Code のルールで実行されます。</string>
+    <string name="settingsPolicyHooksRun">乗組員の呼び出しの前後に、自分のフックより先に実行されます。設定の「一般」にそれぞれが表示されます。 Claude では、Claude Code 自身の管理設定にも含まれるフックは Claude Code のルールで実行され、Infinitary も実行するのはフックの応答が必須の間だけです。</string>
     <string name="settingsPolicyIntro">このコンピューターでは、これらの設定を組織が管理しています。ここでは変更できません。</string>
     <string name="settingsPolicyLimited">制限中</string>
     <string name="settingsPolicyListAllowedNone">何も許可されていません。</string>
@@ -6083,6 +6085,11 @@
     <string name="settingsPolicyRepositorySkills">プロジェクトのスキル</string>
     <string name="settingsPolicyRepositorySkillsBehind">このタスクを実行する前に %1$s の Infinitary を更新してください。組織がプロジェクトのスキルをオフにしており、それを除外できるのは新しいバージョンだけです。</string>
     <string name="settingsPolicyRepositorySkillsOff">オフ。乗組員はプロジェクト自身のフォルダーにあるスキルを受け取りません。AGENTS.md または CLAUDE.md は引き続き読み込まれます。</string>
+    <string name="settingsPolicyRequireHookAnswers">必須のフックの応答</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">すべてのコンピューター</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">ファイルの読み取りと検索、Infinitary 独自のツールを除き、乗組員の呼び出しとタスクの作業コピーへの変更には、それを対象とする組織のフックからの明確な応答が必要です。応答がなければ停止します。</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">Windows コンピューターのみ</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">Windows コンピューターでは、ファイルの読み取りと検索、Infinitary 独自のツールを除き、乗組員の呼び出しとタスクの作業コピーへの変更には、それを対象とする組織のフックからの明確な応答が必要です。応答がなければ停止します。ほかのコンピューターには影響しません。</string>
     <string name="settingsPolicyRunbook">ランブック「%1$s」</string>
     <string name="settingsPolicyRunbooks">ランブック</string>
     <string name="settingsPolicyRunbooksMissing">ここにはインストールされていません: %1$s。</string>

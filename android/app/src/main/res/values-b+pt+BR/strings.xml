@@ -6109,8 +6109,10 @@
     <string name="settingsHooksNotRunType">O Infinitary só executa hooks de comando.</string>
     <string name="settingsHooksNotRunWorkingCopyFile">O comando dele indica um arquivo do projeto do qual o Infinitary não pode guardar cópia, então a cópia de trabalho de um tripulante decidiria o que roda.</string>
     <string name="settingsHooksOrganization">Definidos pela sua organização</string>
-    <string name="settingsHooksOrganizationClaudeNote">Em um tripulante do Claude, um hook que as configurações gerenciadas do próprio Claude Code também têm fica a cargo do Claude Code: ele responde a esse hook pelas próprias regras, executa-o junto com os seus hooks e não escreve nenhuma linha na linha do tempo da tarefa.</string>
+    <string name="settingsHooksOrganizationClaudeNote">Em um tripulante do Claude, um hook que as configurações gerenciadas do próprio Claude Code também têm fica a cargo do Claude Code: ele responde a esse hook pelas próprias regras, executa-o junto com os seus hooks e não escreve nenhuma linha na linha do tempo da tarefa. Enquanto as respostas de hooks forem obrigatórias, o Infinitary também o executa.</string>
+    <string name="settingsHooksOrganizationMixedSystems">Ele executa programas escritos para mais de um sistema, então para toda chamada que cobre.</string>
     <string name="settingsHooksOrganizationNote">Eles são executados antes dos seus próprios hooks em cada chamada de um tripulante, com Hooks ativado ou não. Só a sua organização pode alterá-los.</string>
+    <string name="settingsHooksOrganizationOtherSystem">Ele foi escrito para outro sistema, então este computador não o executa.</string>
     <string name="settingsHooksOrganizationRuns">Executa</string>
     <string name="settingsHooksOrganizationStops">Para toda chamada</string>
     <string name="settingsHooksProblemArgs">Ele indica argumentos separados do comando, então para toda chamada que cobre.</string>
@@ -6458,7 +6460,7 @@
     <string name="settingsPolicyFrom">De %1$s</string>
     <string name="settingsPolicyHeading">Definido pela sua organização</string>
     <string name="settingsPolicyHooks">Hooks da organização</string>
-    <string name="settingsPolicyHooksRun">Eles são executados antes ou depois de cada chamada de um tripulante, antes dos seus próprios hooks. Ajustes, Geral lista cada um. No Claude, um que as configurações gerenciadas do próprio Claude Code também têm é executado pelas regras do Claude Code.</string>
+    <string name="settingsPolicyHooksRun">Eles são executados antes ou depois de cada chamada de um tripulante, antes dos seus próprios hooks. Ajustes, Geral lista cada um. No Claude, um que as configurações gerenciadas do próprio Claude Code também têm é executado pelas regras do Claude Code, e o Infinitary também o executa só enquanto as respostas de hooks forem obrigatórias.</string>
     <string name="settingsPolicyIntro">Sua organização gerencia estes ajustes neste computador. Eles não podem ser alterados aqui.</string>
     <string name="settingsPolicyLimited">Limitado</string>
     <string name="settingsPolicyListAllowedNone">Nada é permitido.</string>
@@ -6495,6 +6497,11 @@
     <string name="settingsPolicyRepositorySkills">Habilidades do projeto</string>
     <string name="settingsPolicyRepositorySkillsBehind">Atualize o Infinitary em %1$s antes que ele execute esta tarefa: sua organização desativou as habilidades do projeto, e só uma versão mais nova as deixa de fora.</string>
     <string name="settingsPolicyRepositorySkillsOff">Desativado. Os tripulantes não recebem habilidades das pastas do próprio projeto. O AGENTS.md ou CLAUDE.md dele continua sendo carregado.</string>
+    <string name="settingsPolicyRequireHookAnswers">Respostas de hooks obrigatórias</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">Todos os computadores</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">Exceto leituras e buscas de arquivos e as ferramentas do próprio Infinitary, cada chamada de um tripulante e cada mudança na cópia de trabalho de uma tarefa precisa de uma resposta limpa de um hook da organização que a cubra. Sem ela, para.</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">Só computadores com Windows</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">Em um computador com Windows, exceto leituras e buscas de arquivos e as ferramentas do próprio Infinitary, cada chamada de um tripulante e cada mudança na cópia de trabalho de uma tarefa precisa de uma resposta limpa de um hook da organização que a cubra. Sem ela, para. Os outros computadores não são afetados.</string>
     <string name="settingsPolicyRunbook">o manual %1$s</string>
     <string name="settingsPolicyRunbooks">Manuais</string>
     <string name="settingsPolicyRunbooksMissing">Não instalados aqui: %1$s.</string>

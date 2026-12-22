@@ -184,6 +184,13 @@ export class RepositoryMoves {
       } else if (record.worktreeDir && existsSync(record.worktreeDir)) {
         // Whatever it holds that never landed is saved on the task's kept
         // ref first, and the copy stays when that save fails.
+        await this.host.workspace.askBeforeChange({
+          operation: "retire",
+          taskId: record.id,
+          repoDir: record.repoDir,
+          branch: record.branch,
+          cwd: record.worktreeDir,
+        });
         const retired = await this.host.workspace.retireTaskWorktree({
           taskId: record.id,
           cwd: record.worktreeDir,

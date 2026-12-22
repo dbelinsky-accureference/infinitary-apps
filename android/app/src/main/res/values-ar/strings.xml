@@ -6721,8 +6721,10 @@
     <string name="settingsHooksNotRunType">لا يشغّل Infinitary إلا خطافات الأوامر.</string>
     <string name="settingsHooksNotRunWorkingCopyFile">يذكر أمره ملفًا في المشروع لا يستطيع Infinitary الاحتفاظ بنسخة منه، فتحدد نسخة العمل لدى أحد أفراد الطاقم ما يعمل.</string>
     <string name="settingsHooksOrganization">مضبوطة من مؤسستك</string>
-    <string name="settingsHooksOrganizationClaudeNote">عند فرد طاقم يعمل على Claude، يُترك الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة إلى Claude Code: فهو يجيب عنه بقواعده الخاصة، ويشغّله بجانب خطافاتك، ولا يكتب أي سطر في المخطط الزمني للمهمة.</string>
+    <string name="settingsHooksOrganizationClaudeNote">عند فرد طاقم يعمل على Claude، يُترك الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة إلى Claude Code: فهو يجيب عنه بقواعده الخاصة، ويشغّله بجانب خطافاتك، ولا يكتب أي سطر في المخطط الزمني للمهمة. وما دامت إجابات الخطافات مطلوبة، يشغّله Infinitary أيضًا.</string>
+    <string name="settingsHooksOrganizationMixedSystems">يشغّل برامج مكتوبة لأكثر من نظام، لذا يوقف كل استدعاء يشمله.</string>
     <string name="settingsHooksOrganizationNote">تعمل هذه قبل خطافاتك الخاصة في كل استدعاء من أفراد الطاقم، سواء كانت الخطافات مشغّلة أم لا. لا يستطيع تغييرها إلا مؤسستك.</string>
+    <string name="settingsHooksOrganizationOtherSystem">كُتب لنظام آخر، لذا لا يشغّله هذا الحاسوب.</string>
     <string name="settingsHooksOrganizationRuns">يعمل</string>
     <string name="settingsHooksOrganizationStops">يوقف كل استدعاء</string>
     <string name="settingsHooksProblemArgs">يذكر وسائط منفصلة عن أمره، لذا يوقف كل استدعاء يشمله.</string>
@@ -7076,7 +7078,7 @@
     <string name="settingsPolicyFrom">من %1$s</string>
     <string name="settingsPolicyHeading">مضبوط من مؤسستك</string>
     <string name="settingsPolicyHooks">خطافات المؤسسة</string>
-    <string name="settingsPolicyHooksRun">تعمل قبل كل استدعاء من أفراد الطاقم أو بعده، قبل خطافاتك الخاصة. تسرد الإعدادات، عام كل واحد منها. على Claude، يعمل الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة وفق قواعد Claude Code بدلًا من ذلك.</string>
+    <string name="settingsPolicyHooksRun">تعمل قبل كل استدعاء من أفراد الطاقم أو بعده، قبل خطافاتك الخاصة. تسرد الإعدادات، عام كل واحد منها. على Claude، يعمل الخطاف الذي تحمله أيضًا إعدادات Claude Code المُدارة وفق قواعد Claude Code، ولا يشغّله Infinitary أيضًا إلا ما دامت إجابات الخطافات مطلوبة.</string>
     <string name="settingsPolicyIntro">تدير مؤسستك هذه الإعدادات على هذا الحاسوب، ولا يمكن تغييرها هنا.</string>
     <string name="settingsPolicyLimited">مقيّد</string>
     <string name="settingsPolicyListAllowedNone">لا شيء مسموح.</string>
@@ -7113,6 +7115,11 @@
     <string name="settingsPolicyRepositorySkills">مهارات المشروع</string>
     <string name="settingsPolicyRepositorySkillsBehind">حدّث Infinitary على %1$s قبل أن يشغّل هذه المهمة: أوقفت مؤسستك مهارات المشروع، ولا يستبعدها إلا إصدار أحدث.</string>
     <string name="settingsPolicyRepositorySkillsOff">متوقفة. لا يحصل أفراد الطاقم على أي مهارات من مجلدات المشروع نفسه. يبقى ملف AGENTS.md أو CLAUDE.md الخاص به محمّلًا.</string>
+    <string name="settingsPolicyRequireHookAnswers">إجابات الخطافات المطلوبة</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">كل حاسوب</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">باستثناء قراءة الملفات والبحث فيها وأدوات Infinitary الخاصة، يحتاج كل استدعاء من أفراد الطاقم وكل تغيير في نسخة العمل لمهمة إلى إجابة سليمة من خطاف للمؤسسة يشمله. وبدونها يتوقف.</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">حواسيب Windows فقط</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">على حاسوب Windows، باستثناء قراءة الملفات والبحث فيها وأدوات Infinitary الخاصة، يحتاج كل استدعاء من أفراد الطاقم وكل تغيير في نسخة العمل لمهمة إلى إجابة سليمة من خطاف للمؤسسة يشمله. وبدونها يتوقف. لا تتأثر الحواسيب الأخرى.</string>
     <string name="settingsPolicyRunbook">دليل التشغيل %1$s</string>
     <string name="settingsPolicyRunbooks">أدلة التشغيل</string>
     <string name="settingsPolicyRunbooksMissing">غير مثبّتة هنا: %1$s.</string>

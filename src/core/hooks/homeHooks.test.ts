@@ -79,6 +79,7 @@ function store(hooks: unknown): HomeHooks {
 function crewHooks(hooks: HomeHooks): CrewHooks {
   return {
     runs: () => hooks.runsFor(null),
+    required: () => false,
     context: { copies: hooks.copies(), owner: "task-1" },
     sessionId: () => "session-1",
   };

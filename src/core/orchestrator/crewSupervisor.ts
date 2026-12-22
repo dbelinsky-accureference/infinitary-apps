@@ -1567,11 +1567,31 @@ export class CrewSupervisor {
         this.sessions.releaseSession(runtime, true);
         this.tasks.delete(record.id);
       }
+      const copy = record.worktreeDir && record.workspaceState !== "removed";
+      // Asked before its folder goes, where a hook with no working copy to run in would run.
+      const allowed =
+        copy &&
+        (await this.options.workspace
+          .askBeforeChange({
+            operation: "retire",
+            taskId: record.id,
+            repoDir: record.repoDir,
+            branch: record.branch,
+            cwd: record.worktreeDir,
+          })
+          .then(
+            () => true,
+            (caught: unknown) => {
+              // Kept, as a copy no record explains, for the next start's hygiene to ask again.
+              console.warn(`[crew] kept ${record.worktreeDir}:`, caught);
+              return false;
+            },
+          ));
       await rm(join(this.options.paths.crewmatesDir, record.id), {
         recursive: true,
         force: true,
       });
-      if (record.worktreeDir && record.workspaceState !== "removed") {
+      if (copy && allowed) {
         await this.options.workspace
           .removeTaskWorktree({
             taskId: record.id,

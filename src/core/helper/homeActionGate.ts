@@ -7,6 +7,8 @@ import type { WorkInvokeChannel } from "@shared/ipc";
 import { type EffectivePolicy, NO_POLICY } from "@shared/managedPolicy";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import { organizationRuns } from "../hooks/organizationHooks";
+import { requiresHookAnswers } from "../hooks/requiredAnswers";
+import { hostPlatform } from "../platform";
 import type { SessionSpec } from "../session/session";
 
 /** A home that decides crewmate calls through its action gate (`action-gate.md`). */
@@ -49,7 +51,8 @@ export function homeActionGate(
  * missing stops its call (docs/hooks.md, "On another computer"). This
  * computer's own administrator's hooks join the organization's hooks the
  * home sent, and its own `allowManagedHooksOnly` leaves only those, so an
- * older home, which sends none, still runs them.
+ * older home, which sends none, still runs them. Whether hook answers are
+ * required is read from this computer's own policy at each call.
  */
 export function homeCrewHooks(
   homeChanges: readonly string[] | null | undefined,
@@ -68,5 +71,11 @@ export function homeCrewHooks(
     if (own.allowManagedHooksOnly) return organization;
     return [...organization, ...sent.filter((hook) => !hook.organization)];
   };
-  return { hooks: { runs, context: { copies, owner: held.task } } };
+  return {
+    hooks: {
+      runs,
+      required: () => requiresHookAnswers(ownPolicy(), hostPlatform()),
+      context: { copies, owner: held.task },
+    },
+  };
 }

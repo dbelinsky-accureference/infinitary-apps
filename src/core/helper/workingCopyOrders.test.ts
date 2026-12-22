@@ -1,0 +1,411 @@
+import { createHash } from "node:crypto";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { EffectivePolicy } from "@shared/managedPolicy";
+import { describe, expect, it, vi } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { type WorkingCopyChannel, WorkingCopyHooks } from "../hooks/workingCopyHooks";
+import { git } from "../workspace/git";
+import { keptRefFor } from "../workspace/workspaceService";
+import { PlacedTasks } from "./placedTasks";
+import { WorkingCopies } from "./workingCopies";
+import { type CopyingConversation, workingCopyOrder } from "./workingCopyOrders";
+
+/**
+ * Issue #15, phase 1, clauses 6 to 8: while the organization's
+ * `requireHookAnswers` holds on a computer that runs work, each order that
+ * changes a task's working copy there asks the organization's hooks first,
+ * as a `WorkingCopy` call naming the operation, the task, the project
+ * without any sign-in and the branch, null where not yet known; a refusal
+ * changes nothing and its words reach the home; a read, and a saved answer
+ * returned again, ask nothing; with the choice off nothing is asked. Real
+ * git, a real hook script at an absolute path, and the computer's real
+ * order handler.
+ */
+
+// Integration budget (docs/test-cohorts.md): real git and a real hook per
+// order; the slowest case prepares a copy and sends eleven refused orders.
+vi.setConfig({ testTimeout: 30_000 });
+
+vi.mock("../utilityQos", async (importOriginal) =>
+  (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
+);
+
+const REFUSAL = "The guard holds working copies today.";
+
+/** A project where it lives, with one commit on `main`. */
+async function project() {
+  const root = scratchDir("infinitary-copy-hooks-project-");
+  const origin = join(root, "origin.git");
+  await git(root, ["init", "--quiet", "--bare", "--initial-branch=main", origin]);
+  const seed = join(root, "seed");
+  await git(root, ["clone", "--quiet", origin, seed]);
+  writeFileSync(join(seed, "README.md"), "# website\n");
+  await git(seed, ["add", "-A"]);
+  await git(seed, [
+    "-c",
+    "user.name=Crewmate",
+    "-c",
+    "user.email=crew@localhost",
+    "commit",
+    "-q",
+    "-m",
+    "chore: start the website",
+  ]);
+  await git(seed, ["push", "--quiet", "origin", "HEAD:main"]);
+  return { origin, main: await git(seed, ["rev-parse", "HEAD"]) };
+}
+
+/**
+ * A computer that runs work, with an organization hook installed as an
+ * administrator installs one: it writes each call it reads to a log, and
+ * refuses with exit 2 while `verdict` says so.
+ */
+function computer() {
+  const dataDir = scratchDir("infinitary-copy-hooks-computer-");
+  const installed = scratchDir("infinitary-copy-hooks-installed-");
+  const log = join(installed, "calls.log");
+  const verdict = join(installed, "verdict");
+  const guard = join(installed, "guard.sh");
+  writeFileSync(log, "");
+  writeFileSync(verdict, "allow");
+  writeFileSync(
+    guard,
+    [
+      "#!/bin/sh",
+      `input=$(cat); printf '%s\\n' "$input" >> '${log}'`,
+      `if [ "$(cat '${verdict}')" = deny ]; then echo '${REFUSAL}' >&2; exit 2; fi`,
+      "exit 0",
+    ].join("\n"),
+  );
+  chmodSync(guard, 0o755);
+  let required: EffectivePolicy["requireHookAnswers"] = "everywhere";
+  const copies = new WorkingCopies(dataDir, { pool: false });
+  const tasks = new PlacedTasks(dataDir, copies.worktreesDir);
+  const held = new Map<string, CopyingConversation>();
+  const released: string[] = [];
+  const host = {
+    copies,
+    tasks,
+    hold: (task: string) => {
+      let found = held.get(task);
+      if (!found) {
+        found = {
+          task,
+          state: { turn: 0, seq: 0, kept: 0, closed: false },
+          session: null,
+          opening: null,
+          orders: new Map(),
+          copying: new Map(),
+        };
+        held.set(task, found);
+      }
+      return found;
+    },
+    remember: (conversation: CopyingConversation, orderId: string, answer: unknown) =>
+      conversation.orders.set(orderId, answer),
+    busy: () => false,
+    releaseConversation: async (conversation: CopyingConversation) => {
+      released.push(conversation.task);
+    },
+    hooks: new WorkingCopyHooks({
+      policy: () => ({
+        requireHookAnswers: required,
+        hooks: {
+          PreToolUse: [{ matcher: "WorkingCopy", hooks: [{ type: "command", command: guard }] }],
+        },
+      }),
+      platform: process.platform,
+    }),
+  };
+  return {
+    dataDir,
+    copies,
+    tasks,
+    held,
+    released,
+    order: (channel: WorkingCopyChannel, request: object) =>
+      workingCopyOrder(host, channel, [request]),
+    refuse: (refusing: boolean) => writeFileSync(verdict, refusing ? "deny" : "allow"),
+    require: (choice: EffectivePolicy["requireHookAnswers"]) => {
+      required = choice;
+    },
+    /** Each call the hook read, in order. */
+    calls: (): Record<string, unknown>[] =>
+      readFileSync(log, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line)),
+  };
+}
+
+const failure = (promise: Promise<unknown>): Promise<string> =>
+  promise.then(
+    () => {
+      throw new Error("expected the order to be refused");
+    },
+    (caught: Error) => caught.message,
+  );
+
+describe("a computer that runs work while its organization requires hook answers", () => {
+  it("asks before a task's first working copy is made, and a refusal makes none and names the hook's reason", async () => {
+    const at = computer();
+    at.refuse(true);
+
+    const answer = await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-1",
+      task: "t-refused",
+      project: { origin: "https://builder:not-a-password@example.invalid/acme/website.git" },
+      branch: "inf/website-footer",
+    });
+
+    expect(answer).toEqual({
+      refused: "preparation-failed",
+      message: expect.stringContaining(REFUSAL),
+    });
+    expect((answer as { message: string }).message).toContain(
+      "The organization's hooks refused the prepare of this task's working copy.",
+    );
+    expect(at.copies.has("t-refused")).toBe(false);
+    expect(existsSync(join(at.dataDir, "repos"))).toBe(false);
+    const [call, ...more] = at.calls();
+    expect(more).toEqual([]);
+    expect(call).toMatchObject({
+      hook_event_name: "PreToolUse",
+      tool_name: "WorkingCopy",
+      session_id: "t-refused",
+      cwd: at.tasks.folders("t-refused").temp,
+    });
+    expect(call?.tool_input).toEqual({
+      operation: "prepare",
+      task: "t-refused",
+      repository: "https://example.invalid/acme/website.git",
+      branch: "inf/website-footer",
+    });
+    // No conversation is open yet, so no transcript is named.
+    expect(call).not.toHaveProperty("transcript_path");
+  });
+
+  it("asks again on each retry of a preparation whose earlier try is unknown, and keeps it unknown with the reason", async () => {
+    const at = computer();
+    at.refuse(true);
+    at.held.set("t-retry", {
+      task: "t-retry",
+      state: { turn: 0, seq: 0, kept: 0, closed: false },
+      session: null,
+      opening: null,
+      orders: new Map([["prepare-2", { refused: "preparation-unknown" }]]),
+      copying: new Map(),
+    });
+    const retry = () =>
+      at.order("inf:working-copy:prepare", {
+        orderId: "prepare-2",
+        task: "t-retry",
+        branch: "inf/website-footer",
+      });
+
+    expect(await retry()).toEqual({
+      refused: "preparation-unknown",
+      message: expect.stringContaining(REFUSAL),
+    });
+    expect(await retry()).toEqual({
+      refused: "preparation-unknown",
+      message: expect.stringContaining(REFUSAL),
+    });
+    expect(at.calls()).toHaveLength(2);
+    expect(at.copies.has("t-retry")).toBe(false);
+  });
+
+  it("goes on once the hooks answer clean, and returns a saved answer again without asking", async () => {
+    const { origin } = await project();
+    const at = computer();
+    const prepare = () =>
+      at.order("inf:working-copy:prepare", {
+        orderId: "prepare-3",
+        task: "t-clean",
+        project: { origin },
+        branch: "inf/website-footer",
+      });
+
+    const made = await prepare();
+    expect(made).toMatchObject({ branch: "inf/website-footer" });
+    expect(at.copies.has("t-clean")).toBe(true);
+    expect(await prepare()).toEqual(made);
+    expect(at.calls().map((call) => call.tool_input)).toEqual([
+      { operation: "prepare", task: "t-clean", repository: origin, branch: "inf/website-footer" },
+    ]);
+  });
+
+  it("asks before every other change to a working copy, with its project and branch, and a refusal leaves it as it was", async () => {
+    const { origin, main } = await project();
+    const at = computer();
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-4",
+      task: "t-guarded",
+      project: { origin },
+      branch: "inf/website-footer",
+    });
+    const dir = at.copies.dir("t-guarded");
+    const head = await git(dir, ["rev-parse", "HEAD"]);
+    const repo = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    const artifact = Buffer.from("a run's artifact\n");
+    at.refuse(true);
+
+    const refused = [
+      ["inf:working-copy:install", { orderId: "install-1", task: "t-guarded" }],
+      ["inf:working-copy:keep", { orderId: "keep-1", task: "t-guarded" }],
+      ["inf:working-copy:retire", { orderId: "retire-1", task: "t-guarded", kept: null }],
+      [
+        "inf:working-copy:retire",
+        { orderId: "retire-2", task: "t-guarded", kept: null, discard: true },
+      ],
+      ["inf:working-copy:move-out", { orderId: "move-out-1", task: "t-guarded" }],
+      ["inf:working-copy:revision", { task: "t-guarded", freshReading: true }],
+      [
+        "inf:working-copy:source-ref",
+        {
+          task: "t-guarded",
+          name: "source-1.bundle",
+          from: "refs/heads/main",
+          to: "refs/infinitary/sources/source-1",
+          sha: main,
+          size: 1,
+          sha256: "0".repeat(64),
+        },
+      ],
+      [
+        "inf:working-copy:artifact",
+        {
+          task: "t-guarded",
+          runId: 7,
+          artifactId: 9,
+          size: artifact.length,
+          sha256: createHash("sha256").update(artifact).digest("hex"),
+          offset: 0,
+          data: artifact.toString("base64"),
+        },
+      ],
+    ] as const;
+    for (const [channel, request] of refused)
+      expect(await failure(at.order(channel, request)), channel).toContain(REFUSAL);
+    const adopt = await failure(
+      at.order("inf:working-copy:adopt-branch", {
+        orderId: "adopt-1",
+        task: "t-guarded",
+        from: "inf/website-footer",
+        to: "inf/website-rebuilt",
+      }),
+    );
+    expect(adopt).toContain(REFUSAL);
+
+    const asked = (operation: string, branch = "inf/website-footer") => ({
+      operation,
+      task: "t-guarded",
+      repository: origin,
+      branch,
+    });
+    expect(at.calls().map((call) => call.tool_input)).toEqual([
+      { operation: "prepare", task: "t-guarded", repository: origin, branch: "inf/website-footer" },
+      asked("install"),
+      asked("keep"),
+      asked("retire"),
+      asked("retire"),
+      asked("move-out"),
+      asked("revision"),
+      asked("source-ref"),
+      asked("artifact"),
+      asked("adopt-branch", "inf/website-rebuilt"),
+    ]);
+    expect(
+      at
+        .calls()
+        .slice(1)
+        .every((call) => call.cwd === dir),
+    ).toBe(true);
+    // Nothing changed: the same checkout, branch and refs, no kept save, no
+    // artifact, the conversation never let go, and nothing remembered.
+    expect(at.copies.has("t-guarded")).toBe(true);
+    expect(await git(dir, ["rev-parse", "HEAD"])).toBe(head);
+    expect(await git(dir, ["symbolic-ref", "--short", "HEAD"])).toBe("inf/website-footer");
+    await expect(
+      git(repo, ["rev-parse", "--verify", "--quiet", keptRefFor("t-guarded")]),
+    ).rejects.toThrow();
+    await expect(
+      git(repo, ["rev-parse", "--verify", "--quiet", "refs/infinitary/sources/source-1"]),
+    ).rejects.toThrow();
+    await expect(
+      git(repo, ["rev-parse", "--verify", "--quiet", "refs/heads/inf/website-rebuilt"]),
+    ).rejects.toThrow();
+    expect(existsSync(join(dir, ".infinitary-artifacts"))).toBe(false);
+    expect(existsSync(join(dir, "node_modules"))).toBe(false);
+    expect(at.released).toEqual([]);
+    expect([...(at.held.get("t-guarded")?.orders.keys() ?? [])]).toEqual(["prepare-4"]);
+  });
+
+  it("asks before moved work or a seed makes a working copy or a workspace, and a refusal makes neither", async () => {
+    const { origin, main } = await project();
+    const at = computer();
+    at.refuse(true);
+
+    const moved = await failure(
+      at.order("inf:working-copy:move-in", {
+        orderId: "move-in-1",
+        task: "t-moved",
+        project: { origin },
+        head: main,
+        branch: "inf/website-moved",
+      }),
+    );
+    const seeded = await failure(
+      at.order("inf:working-copy:seed", { task: "t-seeded", sha: main }),
+    );
+
+    expect(moved).toContain(REFUSAL);
+    expect(seeded).toContain(REFUSAL);
+    expect(at.calls().map((call) => call.tool_input)).toEqual([
+      { operation: "move-in", task: "t-moved", repository: origin, branch: "inf/website-moved" },
+      { operation: "seed", task: "t-seeded", repository: null, branch: null },
+    ]);
+    expect(at.copies.has("t-moved")).toBe(false);
+    expect(existsSync(join(at.dataDir, "default-workspace"))).toBe(false);
+  });
+
+  it("asks nothing for a read, even while every hook refuses", async () => {
+    const { origin } = await project();
+    const at = computer();
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-5",
+      task: "t-read",
+      project: { origin },
+    });
+    at.refuse(true);
+    const asked = at.calls().length;
+
+    expect(await at.order("inf:working-copy:status", { task: "t-read" })).toMatchObject({
+      present: true,
+    });
+    expect(await at.order("inf:working-copy:check-files", { task: "t-read", files: [] })).toEqual({
+      checks: [],
+    });
+    expect(
+      await at.order("inf:working-copy:bundle", { task: "t-read", ref: "branch", have: [] }),
+    ).toMatchObject({ sha: expect.any(String) });
+    expect(at.calls()).toHaveLength(asked);
+  });
+
+  it("asks nothing with the choice off, so a refusing hook changes nothing", async () => {
+    const { origin } = await project();
+    const at = computer();
+    at.require(null);
+    at.refuse(true);
+
+    expect(
+      await at.order("inf:working-copy:prepare", {
+        orderId: "prepare-6",
+        task: "t-off",
+        project: { origin },
+      }),
+    ).toMatchObject({ cloned: true });
+    expect(at.calls()).toEqual([]);
+  });
+});

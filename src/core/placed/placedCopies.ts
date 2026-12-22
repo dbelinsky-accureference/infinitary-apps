@@ -147,7 +147,19 @@ const REVIEW_SINCE_READ = contractChange("review-since-read");
 /** A keep there saves always, a retire there discards, and files are checked there (`working-copy-shape.md`). */
 const WORKING_COPY_SHAPE = contractChange("working-copy-shape");
 
-export class PreparationUnknown extends Error {}
+/**
+ * A preparation whose outcome is unknown. `refusal` is what refused the
+ * latest try there before it changed anything, in its words.
+ */
+export class PreparationUnknown extends Error {
+  constructor(
+    message?: string,
+    options?: ErrorOptions,
+    readonly refusal?: string,
+  ) {
+    super(message, options);
+  }
+}
 export class PreparationFailed extends Error {}
 
 export class PlacedCopies {
@@ -260,7 +272,7 @@ export class PlacedCopies {
     // starts by itself once the computer reports it (docs/forge.md, "A
     // computer's own sign-in").
     if ("refused" in answer && answer.refused === "preparation-unknown")
-      throw new PreparationUnknown();
+      throw new PreparationUnknown(undefined, undefined, answer.message);
     if ("refused" in answer && answer.refused === "preparation-failed") {
       if (committed)
         this.options.tasks.placement.releasePlacement(taskId, committed.orderId, "ended");
@@ -339,7 +351,11 @@ export class PlacedCopies {
       },
     ]);
     if ("refused" in answer)
-      throw new Error("The working copy could not follow the project's approved address.");
+      throw new Error(
+        "message" in answer && answer.message
+          ? `The working copy could not follow the project's approved address.\n${answer.message}`
+          : "The working copy could not follow the project's approved address.",
+      );
     return origin;
   }
 

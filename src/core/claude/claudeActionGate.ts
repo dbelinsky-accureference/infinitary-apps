@@ -76,13 +76,14 @@ export function claudeActionGate(input: ClaudeActionGateInput): {
     gateCall(input.approval(), input.ask, action(tool, toolInput, held), signal);
   const hook: HookCallback = async (hookInput, toolUseId, options) => {
     if (hookInput.hook_event_name !== "PreToolUse") return {};
+    const pass = claudePass(input.cwd, hookInput.tool_name, hookInput.tool_input);
     const hooks = await beforeCall(
       input.hooks,
       "claude",
       input.cwd,
       hookInput.tool_name,
       hookInput.tool_input,
-      { signal: options.signal },
+      { signal: options.signal, ...(pass ? { pass } : {}) },
     );
     const verdict = hooks.stop
       ? await gateCall(

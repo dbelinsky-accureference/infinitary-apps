@@ -197,7 +197,16 @@ export function hookInput(input: {
 
 /** How one hook ended: its exit code and what it printed, or why it did not finish. */
 export type HookEnd =
-  | { ran: true; code: number; stdout: string; stderr: string }
+  | {
+      ran: true;
+      code: number;
+      stdout: string;
+      stderr: string;
+      /** It printed more than the runner reads, so `stdout` is its start. */
+      cut?: true;
+      /** What it printed is not UTF-8 text, so `stdout` holds replacement characters. */
+      garbled?: true;
+    }
   | { ran: false; why: "start" | "copy" | "timeout"; detail: string };
 
 /** A hook's answer before a call. */
@@ -258,6 +267,80 @@ export function preAnswer(end: HookEnd): PreAnswer {
   if (decision === "ask") return { kind: "ask", words: reason || NO_REASON };
   if (decision === "allow" || decision === "approve") return { kind: "allow" };
   return { kind: "none" };
+}
+
+const MEANINGS = new Map<unknown, "allow" | "deny" | "ask">([
+  ["allow", "allow"],
+  ["approve", "allow"],
+  ["deny", "deny"],
+  ["block", "deny"],
+  ["ask", "ask"],
+]);
+
+/** A decision field's meaning, `unknown` when it holds anything else, undefined when absent. */
+function meaning(holder: Json, field: string): "allow" | "deny" | "ask" | "unknown" | undefined {
+  if (!Object.hasOwn(holder, field)) return undefined;
+  return MEANINGS.get(holder[field]) ?? "unknown";
+}
+
+/**
+ * A covering organization hook's answer while hook answers are required
+ * (docs/hooks.md, "Required hook answers"): exit 2 denies, and exit 0 answers
+ * only with whitespace or one whole JSON object whose every decision field
+ * holds a meaning Claude Code reads. Anything else, a failed start, a time
+ * limit, a cancellation or another exit included, fails.
+ */
+export function requiredPreAnswer(end: HookEnd): PreAnswer {
+  if (!end.ran) return { kind: "failed", words: unfinished(end) };
+  if (end.code === 2) return { kind: "deny", words: said({ stdout: "", stderr: end.stderr }) };
+  const fail = (why: string): PreAnswer => ({ kind: "failed", words: why });
+  // i18n-exempt: served to the crewmate's model, never shown
+  if (end.code !== 0) return fail(`it exited with code ${end.code}: ${said(end)}`);
+  // i18n-exempt: served to the crewmate's model, never shown
+  if (end.cut) return fail("its answer is longer than the 64 KiB Infinitary reads");
+  // i18n-exempt: served to the crewmate's model, never shown
+  if (end.garbled) return fail("its answer is not UTF-8 text");
+  const text = end.stdout.trim();
+  if (text === "") return { kind: "none" };
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    value = undefined;
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    // i18n-exempt: served to the crewmate's model, never shown
+    return fail("its answer is not one JSON object");
+  const out = value as Json;
+  if (Object.hasOwn(out, "continue") && typeof out.continue !== "boolean")
+    // i18n-exempt: served to the crewmate's model, never shown
+    return fail("its continue field is not true or false");
+  const specific = out.hookSpecificOutput;
+  if (
+    Object.hasOwn(out, "hookSpecificOutput") &&
+    (typeof specific !== "object" || specific === null || Array.isArray(specific))
+  )
+    // i18n-exempt: served to the crewmate's model, never shown
+    return fail("its hookSpecificOutput field is not an object");
+  const fields = record(specific);
+  const decision = meaning(out, "decision");
+  const permission = meaning(fields, "permissionDecision");
+  // i18n-exempt: served to the crewmate's model, never shown
+  if (decision === "unknown") return fail("its decision field holds no meaning Infinitary reads");
+  if (permission === "unknown")
+    // i18n-exempt: served to the crewmate's model, never shown
+    return fail("its permissionDecision field holds no meaning Infinitary reads");
+  if (decision && permission && decision !== permission)
+    // i18n-exempt: served to the crewmate's model, never shown
+    return fail("its decision and permissionDecision fields disagree");
+  const reason =
+    str(fields.permissionDecisionReason) ?? str(out.reason) ?? str(out.stopReason) ?? "";
+  if (out.continue === false)
+    return { kind: "deny", words: str(out.stopReason) ?? (reason || NO_REASON) };
+  const chosen = permission ?? decision;
+  if (chosen === "deny") return { kind: "deny", words: reason || NO_REASON };
+  if (chosen === "ask") return { kind: "ask", words: reason || NO_REASON };
+  return chosen === "allow" ? { kind: "allow" } : { kind: "none" };
 }
 
 /** A hook's answer after a call. */

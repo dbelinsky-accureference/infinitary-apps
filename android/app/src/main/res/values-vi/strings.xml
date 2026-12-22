@@ -5701,8 +5701,10 @@
     <string name="settingsHooksNotRunType">Infinitary chỉ chạy hook dạng lệnh.</string>
     <string name="settingsHooksNotRunWorkingCopyFile">Lệnh của nó nêu một tệp dự án mà Infinitary không thể giữ bản sao, nên bản sao làm việc của một thuyền viên sẽ quyết định thứ được chạy.</string>
     <string name="settingsHooksOrganization">Do tổ chức của bạn đặt</string>
-    <string name="settingsHooksOrganizationClaudeNote">Với thủy thủ chạy Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ được để cho Claude Code: nó trả lời hook đó theo quy tắc riêng, chạy hook song song với hook của bạn và không ghi dòng nào vào dòng thời gian của nhiệm vụ.</string>
+    <string name="settingsHooksOrganizationClaudeNote">Với thủy thủ chạy Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ được để cho Claude Code: nó trả lời hook đó theo quy tắc riêng, chạy hook song song với hook của bạn và không ghi dòng nào vào dòng thời gian của nhiệm vụ. Khi câu trả lời hook là bắt buộc, Infinitary cũng chạy hook đó.</string>
+    <string name="settingsHooksOrganizationMixedSystems">Nó chạy chương trình viết cho nhiều hơn một hệ thống, nên nó dừng mọi lệnh gọi mà nó áp dụng.</string>
     <string name="settingsHooksOrganizationNote">Các hook này chạy trước hook của riêng bạn ở mọi lệnh gọi của thủy thủ, dù Hook có bật hay không. Chỉ tổ chức của bạn mới thay đổi được chúng.</string>
+    <string name="settingsHooksOrganizationOtherSystem">Nó được viết cho hệ thống khác, nên máy tính này không chạy nó.</string>
     <string name="settingsHooksOrganizationRuns">Chạy</string>
     <string name="settingsHooksOrganizationStops">Dừng mọi lệnh gọi</string>
     <string name="settingsHooksProblemArgs">Nó nêu đối số tách riêng khỏi lệnh, nên nó dừng mọi lệnh gọi mà nó áp dụng.</string>
@@ -6046,7 +6048,7 @@
     <string name="settingsPolicyFrom">Từ %1$s</string>
     <string name="settingsPolicyHeading">Do tổ chức của bạn đặt</string>
     <string name="settingsPolicyHooks">Hook của tổ chức</string>
-    <string name="settingsPolicyHooksRun">Chúng chạy trước hoặc sau mỗi lệnh gọi của thủy thủ, trước hook của riêng bạn. Cài đặt, Chung liệt kê từng hook. Trên Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ chạy theo quy tắc của Claude Code thay vào đó.</string>
+    <string name="settingsPolicyHooksRun">Chúng chạy trước hoặc sau mỗi lệnh gọi của thủy thủ, trước hook của riêng bạn. Cài đặt, Chung liệt kê từng hook. Trên Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ chạy theo quy tắc của Claude Code, và Infinitary chỉ chạy thêm hook đó khi câu trả lời hook là bắt buộc.</string>
     <string name="settingsPolicyIntro">Tổ chức của bạn quản lý các cài đặt này trên máy tính này. Không thể thay đổi chúng ở đây.</string>
     <string name="settingsPolicyLimited">Bị giới hạn</string>
     <string name="settingsPolicyListAllowedNone">Không cho phép gì.</string>
@@ -6083,6 +6085,11 @@
     <string name="settingsPolicyRepositorySkills">Kỹ năng của dự án</string>
     <string name="settingsPolicyRepositorySkillsBehind">Hãy cập nhật Infinitary trên %1$s trước khi nó chạy tác vụ này: tổ chức của bạn đã tắt kỹ năng của dự án, và chỉ phiên bản mới hơn mới bỏ chúng ra.</string>
     <string name="settingsPolicyRepositorySkillsOff">Tắt. Thủy thủ không nhận kỹ năng nào từ thư mục riêng của dự án. AGENTS.md hoặc CLAUDE.md của dự án vẫn được nạp.</string>
+    <string name="settingsPolicyRequireHookAnswers">Câu trả lời hook bắt buộc</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">Mọi máy tính</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">Trừ việc đọc và tìm kiếm tệp cùng công cụ riêng của Infinitary, mỗi lệnh gọi của thủy thủ và mỗi thay đổi trên bản làm việc của một nhiệm vụ cần một câu trả lời rõ ràng từ hook của tổ chức áp dụng cho nó. Nếu không có, nó dừng lại.</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">Chỉ máy tính Windows</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">Trên máy tính Windows, trừ việc đọc và tìm kiếm tệp cùng công cụ riêng của Infinitary, mỗi lệnh gọi của thủy thủ và mỗi thay đổi trên bản làm việc của một nhiệm vụ cần một câu trả lời rõ ràng từ hook của tổ chức áp dụng cho nó. Nếu không có, nó dừng lại. Các máy tính khác không bị ảnh hưởng.</string>
     <string name="settingsPolicyRunbook">quy trình %1$s</string>
     <string name="settingsPolicyRunbooks">Quy trình</string>
     <string name="settingsPolicyRunbooksMissing">Chưa cài đặt ở đây: %1$s.</string>

@@ -718,6 +718,35 @@ export class TaskClosing {
       return this.host.placed.retireClosedCopy(record.id, options.force ? { discard: true } : {});
     }
     const workspace = workspaceOf(record);
+    // Saving its work and removing its copy and branch ask this computer's
+    // hooks first; refused, the copy stays with its work and the close goes on.
+    if (record.worktreeDir || record.branch) {
+      const refused = await this.host.workspace
+        .askBeforeChange({
+          operation: "retire",
+          taskId: record.id,
+          repoDir: record.repoDir,
+          branch: record.branch,
+          cwd: record.worktreeDir,
+        })
+        .then(
+          () => undefined,
+          (caught: unknown) => (caught instanceof Error ? caught.message : String(caught)),
+        );
+      if (refused !== undefined) {
+        if (options.noteKept !== false)
+          this.host.tasks.note(
+            record.id,
+            "working copy kept - the organization's hooks refused its removal",
+            {
+              news: true,
+              feed: true,
+              data: { kept: true, reason: refused },
+            },
+          );
+        return "kept";
+      }
+    }
     const closed = await retireClosedCopy(
       this.host.tasks,
       record.id,

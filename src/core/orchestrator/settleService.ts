@@ -324,6 +324,14 @@ export class SettleService {
     // The close gate (children, blockers) is settleTaskOnce's single check,
     // which honors proceed_with_open before it reaches here (WI-12).
     try {
+      // The merge lands here, in this computer's clone, so this computer's hooks answer first.
+      await this.host.workspace.askBeforeChange({
+        operation: "land",
+        taskId,
+        repoDir: record.repoDir,
+        branch: record.branch,
+        cwd: record.worktreeDir,
+      });
       // A branch on a computer that runs work merges from here once it is
       // home, in the repository it came home to.
       const home = record.deviceId ? await this.host.placed?.bringBranchHome(taskId) : undefined;

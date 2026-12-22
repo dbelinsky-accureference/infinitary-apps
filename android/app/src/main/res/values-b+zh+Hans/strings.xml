@@ -5701,8 +5701,10 @@
     <string name="settingsHooksNotRunType">Infinitary 只运行命令钩子。</string>
     <string name="settingsHooksNotRunWorkingCopyFile">它的命令指定了一个 Infinitary 无法保留副本的项目文件，因此船员的工作副本会决定运行什么。</string>
     <string name="settingsHooksOrganization">由你的组织设置</string>
-    <string name="settingsHooksOrganizationClaudeNote">在 Claude 船员上，Claude Code 自己的托管设置中也有的钩子交给 Claude Code：它按自己的规则答复该钩子，与你的钩子并行运行，并且不在任务时间线上写任何一行。</string>
+    <string name="settingsHooksOrganizationClaudeNote">在 Claude 船员上，Claude Code 自己的托管设置中也有的钩子交给 Claude Code：它按自己的规则答复该钩子，与你的钩子并行运行，并且不在任务时间线上写任何一行。钩子答复为必需时，Infinitary 也会运行它。</string>
+    <string name="settingsHooksOrganizationMixedSystems">它运行为多个系统编写的程序，所以会停止它涵盖的每次调用。</string>
     <string name="settingsHooksOrganizationNote">无论钩子是否打开，它们都会在每次船员调用时先于你自己的钩子运行。只有你的组织能更改它们。</string>
+    <string name="settingsHooksOrganizationOtherSystem">它是为其他系统编写的，所以这台电脑不运行它。</string>
     <string name="settingsHooksOrganizationRuns">运行</string>
     <string name="settingsHooksOrganizationStops">停止每次调用</string>
     <string name="settingsHooksProblemArgs">它在命令之外另行指定了参数，所以会停止它涵盖的每次调用。</string>
@@ -6046,7 +6048,7 @@
     <string name="settingsPolicyFrom">来自%1$s</string>
     <string name="settingsPolicyHeading">由你的组织设置</string>
     <string name="settingsPolicyHooks">组织的钩子</string>
-    <string name="settingsPolicyHooksRun">它们在每次船员调用之前或之后运行，先于你自己的钩子。设置的“通用”中逐个列出。在 Claude 上，Claude Code 自己的托管设置中也有的钩子改为按 Claude Code 的规则运行。</string>
+    <string name="settingsPolicyHooksRun">它们在每次船员调用之前或之后运行，先于你自己的钩子。设置的“通用”中逐个列出。在 Claude 上，Claude Code 自己的托管设置中也有的钩子按 Claude Code 的规则运行，只有在钩子答复为必需时 Infinitary 才也运行它。</string>
     <string name="settingsPolicyIntro">你的组织在这台电脑上管理这些设置，无法在这里更改。</string>
     <string name="settingsPolicyLimited">受限</string>
     <string name="settingsPolicyListAllowedNone">不允许任何内容。</string>
@@ -6083,6 +6085,11 @@
     <string name="settingsPolicyRepositorySkills">项目技能</string>
     <string name="settingsPolicyRepositorySkillsBehind">请先更新 %1$s 上的 Infinitary，再让它运行这个任务：你的组织关闭了项目技能，只有较新的版本才会把它们排除在外。</string>
     <string name="settingsPolicyRepositorySkillsOff">已关闭。船员不会获得项目自身文件夹中的技能。项目的 AGENTS.md 或 CLAUDE.md 仍会加载。</string>
+    <string name="settingsPolicyRequireHookAnswers">必需的钩子答复</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">每台电脑</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">除读取和搜索文件以及 Infinitary 自己的工具外，每次船员调用和对任务工作副本的每次更改，都需要涵盖它的组织钩子给出明确答复。没有答复就会停止。</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">仅 Windows 电脑</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">在 Windows 电脑上，除读取和搜索文件以及 Infinitary 自己的工具外，每次船员调用和对任务工作副本的每次更改，都需要涵盖它的组织钩子给出明确答复。没有答复就会停止。其他电脑不受影响。</string>
     <string name="settingsPolicyRunbook">操作手册“%1$s”</string>
     <string name="settingsPolicyRunbooks">操作手册</string>
     <string name="settingsPolicyRunbooksMissing">未在这里安装：%1$s。</string>

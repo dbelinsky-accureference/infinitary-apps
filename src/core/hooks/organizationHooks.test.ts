@@ -106,6 +106,7 @@ function store(personal: unknown, policy: () => ManagedPolicy): HomeHooks {
 function crewHooks(hooks: HomeHooks, policy: ManagedPolicy): CrewHooks {
   return {
     runs: () => hooks.runsFor(null, policy.effective),
+    required: () => false,
     context: { copies: hooks.copies(), owner: "task-1" },
     sessionId: () => "session-1",
   };

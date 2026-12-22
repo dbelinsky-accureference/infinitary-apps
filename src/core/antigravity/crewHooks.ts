@@ -154,7 +154,14 @@ export class CrewGate {
     const spec = this.spec();
     const action = this.actionOf(call, tool);
     // The person's hooks read the call whole, by the protocol's kind and locations.
-    const ran = await beforeCall(this.hooks(), "antigravity", spec.cwd, tool, call);
+    const ran = await beforeCall(
+      this.hooks(),
+      "antigravity",
+      spec.cwd,
+      tool,
+      call,
+      action.pass ? { pass: action.pass } : {},
+    );
     const verdict = await gateCall(
       spec.approval?.(),
       spec.actionGate,

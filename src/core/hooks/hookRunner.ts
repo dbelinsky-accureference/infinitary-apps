@@ -30,6 +30,40 @@ export type HookRunContext = {
   platform?: NodeJS.Platform;
 };
 
+/**
+ * One stream's first `OUTPUT_MAX` bytes, kept whole so a character split
+ * across chunks decodes as one, and whether it printed more.
+ */
+function kept() {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  let over = false;
+  return {
+    add: (chunk: Buffer) => {
+      if (size >= OUTPUT_MAX) {
+        over ||= chunk.length > 0;
+        return;
+      }
+      const part = chunk.subarray(0, OUTPUT_MAX - size);
+      over ||= part.length < chunk.length;
+      chunks.push(part);
+      size += part.length;
+    },
+    bytes: () => Buffer.concat(chunks),
+    text: () => new TextDecoder("utf-8").decode(Buffer.concat(chunks)),
+    cut: () => over,
+  };
+}
+
+function utf8(bytes: Buffer): boolean {
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function runHook(
   hook: HookRun,
   input: Record<string, unknown>,
@@ -57,8 +91,8 @@ export async function runHook(
   );
   if (line === undefined) return { ran: false, why: "copy", detail: missing.join(", ") };
   return new Promise<HookEnd>((done) => {
-    let stdout = "";
-    let stderr = "";
+    const stdout = kept();
+    const stderr = kept();
     let settled = false;
     const finish = (end: HookEnd) => {
       if (settled) return;
@@ -108,14 +142,8 @@ export async function runHook(
       finish({ ran: false, why: "start", detail: "the call was cancelled" });
     };
     context.signal?.addEventListener("abort", onAbort, { once: true });
-    child.stdout?.on("data", (chunk: Buffer) => {
-      if (stdout.length < OUTPUT_MAX)
-        stdout += chunk.toString("utf8").slice(0, OUTPUT_MAX - stdout.length);
-    });
-    child.stderr?.on("data", (chunk: Buffer) => {
-      if (stderr.length < OUTPUT_MAX)
-        stderr += chunk.toString("utf8").slice(0, OUTPUT_MAX - stderr.length);
-    });
+    child.stdout?.on("data", stdout.add);
+    child.stderr?.on("data", stderr.add);
     child.on("error", (error) => {
       release();
       finish({ ran: false, why: "start", detail: error.message });
@@ -128,8 +156,18 @@ export async function runHook(
       // The system shell answers 126 or 127 when the program cannot start or is not found.
       else if (code === 126 || code === 127)
         // i18n-exempt: served to the crewmate model as why its call stopped.
-        finish({ ran: false, why: "start", detail: stderr.trim() || `exit ${code}` });
-      else finish({ ran: true, code, stdout, stderr });
+        finish({ ran: false, why: "start", detail: stderr.text().trim() || `exit ${code}` });
+      else {
+        const out = stdout.text();
+        finish({
+          ran: true,
+          code,
+          stdout: out,
+          stderr: stderr.text(),
+          ...(stdout.cut() ? { cut: true as const } : {}),
+          ...(!stdout.cut() && !utf8(stdout.bytes()) ? { garbled: true as const } : {}),
+        });
+      }
     });
     // A hook that never reads its input closes the pipe early; that is no failure of the hook.
     child.stdin?.on("error", () => {});

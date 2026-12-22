@@ -5701,8 +5701,10 @@
     <string name="settingsHooksNotRunType">Infinitary 只執行指令 Hook。</string>
     <string name="settingsHooksNotRunWorkingCopyFile">它的指令指定了一個 Infinitary 無法保留副本的專案檔案，因此船員的工作副本會決定執行什麼。</string>
     <string name="settingsHooksOrganization">由你的組織設定</string>
-    <string name="settingsHooksOrganizationClaudeNote">在 Claude 船員上，Claude Code 自己的受管設定中也有的 Hook 交給 Claude Code：它依自己的規則回應該 Hook，與你的 Hook 並行執行，且不在任務時間軸上寫任何一行。</string>
+    <string name="settingsHooksOrganizationClaudeNote">在 Claude 船員上，Claude Code 自己的受管設定中也有的 Hook 交給 Claude Code：它依自己的規則回應該 Hook，與你的 Hook 並行執行，且不在任務時間軸上寫任何一行。Hook 回應為必要時，Infinitary 也會執行它。</string>
+    <string name="settingsHooksOrganizationMixedSystems">它執行為多個系統撰寫的程式，所以會停止它涵蓋的每次呼叫。</string>
     <string name="settingsHooksOrganizationNote">無論 Hook 是否開啟，它們都會在每次船員呼叫時先於你自己的 Hook 執行。只有你的組織能變更它們。</string>
+    <string name="settingsHooksOrganizationOtherSystem">它是為其他系統撰寫的，所以這台電腦不執行它。</string>
     <string name="settingsHooksOrganizationRuns">執行</string>
     <string name="settingsHooksOrganizationStops">停止每次呼叫</string>
     <string name="settingsHooksProblemArgs">它在命令之外另行指定了引數，所以會停止它涵蓋的每次呼叫。</string>
@@ -6046,7 +6048,7 @@
     <string name="settingsPolicyFrom">來自%1$s</string>
     <string name="settingsPolicyHeading">由你的組織設定</string>
     <string name="settingsPolicyHooks">組織的 Hook</string>
-    <string name="settingsPolicyHooksRun">它們在每次船員呼叫之前或之後執行，先於你自己的 Hook。設定的「一般」中逐一列出。在 Claude 上，Claude Code 自己的受管設定中也有的 Hook 改為依 Claude Code 的規則執行。</string>
+    <string name="settingsPolicyHooksRun">它們在每次船員呼叫之前或之後執行，先於你自己的 Hook。設定的「一般」中逐一列出。在 Claude 上，Claude Code 自己的受管設定中也有的 Hook 依 Claude Code 的規則執行，只有在 Hook 回應為必要時 Infinitary 才也執行它。</string>
     <string name="settingsPolicyIntro">你的組織在這台電腦上管理這些設定，無法在這裡更改。</string>
     <string name="settingsPolicyLimited">受限</string>
     <string name="settingsPolicyListAllowedNone">不允許任何內容。</string>
@@ -6083,6 +6085,11 @@
     <string name="settingsPolicyRepositorySkills">專案技能</string>
     <string name="settingsPolicyRepositorySkillsBehind">請先更新 %1$s 上的 Infinitary，再讓它執行這個任務：你的組織關閉了專案技能，只有較新的版本才會將它們排除在外。</string>
     <string name="settingsPolicyRepositorySkillsOff">已關閉。船員不會取得專案自身資料夾中的技能。專案的 AGENTS.md 或 CLAUDE.md 仍會載入。</string>
+    <string name="settingsPolicyRequireHookAnswers">必要的 Hook 回應</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">每台電腦</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">除讀取和搜尋檔案以及 Infinitary 自己的工具外，每次船員呼叫和對任務工作副本的每次變更，都需要涵蓋它的組織 Hook 給出明確回應。沒有回應就會停止。</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">僅 Windows 電腦</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">在 Windows 電腦上，除讀取和搜尋檔案以及 Infinitary 自己的工具外，每次船員呼叫和對任務工作副本的每次變更，都需要涵蓋它的組織 Hook 給出明確回應。沒有回應就會停止。其他電腦不受影響。</string>
     <string name="settingsPolicyRunbook">作業手冊「%1$s」</string>
     <string name="settingsPolicyRunbooks">作業手冊</string>
     <string name="settingsPolicyRunbooksMissing">未在這裡安裝：%1$s。</string>

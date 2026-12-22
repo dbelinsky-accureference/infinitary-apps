@@ -1381,7 +1381,15 @@ export const workOrders = {
       workingBranch: z.string().min(1).max(250).optional(),
     }),
     response: z.union([
-      z.object({ refused: z.literal("preparation-unknown") }),
+      z.object({
+        refused: z.literal("preparation-unknown"),
+        /**
+         * What refused this try before it changed anything, such as the
+         * organization's hooks, when an earlier try may have changed
+         * something already. An older computer never sends it.
+         */
+        message: z.string().max(2000).optional(),
+      }),
       z.object({ refused: z.literal("preparation-failed"), message: z.string().max(2000) }),
       z.object({
         dir: z.string(),

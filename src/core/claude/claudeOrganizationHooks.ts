@@ -6,16 +6,21 @@ import { clientHookKey } from "./claudePermissionMode";
  * managed tier already runs left out (docs/hooks.md, "An organization's
  * hooks"): the same command never gates one call twice. One the policy
  * wrote in a way Infinitary refuses stays, since its refusal is the stop.
+ * While hook answers are required every one stays, read again at each call,
+ * since the client's own rules would let a call run on an answer
+ * Infinitary refuses (docs/hooks.md, "Required hook answers").
  */
 export function clientRunsOnce(
   runs: () => readonly HookRun[],
   clientHooks: readonly string[] | undefined,
+  required: () => boolean,
 ): () => readonly HookRun[] {
   if (!clientHooks || clientHooks.length === 0) return runs;
   const held = new Set(clientHooks);
   return () =>
     runs().filter(
       (hook) =>
+        required() ||
         !hook.organization ||
         hook.refuse !== undefined ||
         !held.has(

@@ -41,11 +41,13 @@ export function gatePiCalls(
     if (result?.block) return result;
     const { name } = context.toolCall;
     const input = context.args;
+    const pass = piPass(spec.cwd, name, input, appTools);
     const ran = await beforeCall(hooks, "pi", spec.cwd, name, input, {
       appTools,
       ...(signal ? { signal } : {}),
+      ...(pass ? { pass } : {}),
     });
-    const action = gateAction("pi", name, input, piPass(spec.cwd, name, input, appTools));
+    const action = gateAction("pi", name, input, pass);
     const verdict = await gateCall(
       spec.approval?.(),
       spec.actionGate,

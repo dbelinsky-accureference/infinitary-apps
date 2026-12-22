@@ -23,7 +23,15 @@ export async function retireLeftoverBranches(core: CrewCore): Promise<string[]> 
     for (const { branch, taskId } of await core.options.workspace.listTaskBranches(repoDir)) {
       const record = core.options.tasks.get(taskId);
       if (record && (record.status === "active" || record.workspaceState === "present")) continue;
-      const outcome = await core.options.workspace.retireTaskBranch(repoDir, branch, taskId);
+      const outcome = await core.options.workspace
+        .askBeforeChange({ operation: "retire", taskId, repoDir, branch })
+        .then(
+          () => core.options.workspace.retireTaskBranch(repoDir, branch, taskId),
+          (caught: unknown) => ({
+            outcome: "kept" as const,
+            reason: caught instanceof Error ? caught.message : String(caught),
+          }),
+        );
       if (outcome.outcome === "kept") kept.push(`${branch} in ${repoName} (${outcome.reason})`);
     }
   }

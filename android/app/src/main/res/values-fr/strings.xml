@@ -6109,8 +6109,10 @@
     <string name="settingsHooksNotRunType">Infinitary n’exécute que les hooks de commande.</string>
     <string name="settingsHooksNotRunWorkingCopyFile">Sa commande nomme un fichier du projet dont Infinitary ne peut pas garder de copie, donc la copie de travail d\'un membre d\'équipage déciderait de ce qui s\'exécute.</string>
     <string name="settingsHooksOrganization">Définis par votre organisation</string>
-    <string name="settingsHooksOrganizationClaudeNote">Sur un équipier Claude, un hook que les réglages gérés de Claude Code contiennent aussi est laissé à Claude Code : il y répond selon ses propres règles, l’exécute à côté de vos hooks et n’écrit aucune ligne dans la chronologie de la tâche.</string>
+    <string name="settingsHooksOrganizationClaudeNote">Sur un équipier Claude, un hook que les réglages gérés de Claude Code contiennent aussi est laissé à Claude Code : il y répond selon ses propres règles, l’exécute à côté de vos hooks et n’écrit aucune ligne dans la chronologie de la tâche. Tant que les réponses de hooks sont obligatoires, Infinitary l’exécute aussi.</string>
+    <string name="settingsHooksOrganizationMixedSystems">Il exécute des programmes écrits pour plus d’un système, il arrête donc chaque appel qu’il couvre.</string>
     <string name="settingsHooksOrganizationNote">Ils s’exécutent avant vos propres hooks à chaque appel d’un équipier, que Hooks soit activé ou non. Seule votre organisation peut les modifier.</string>
+    <string name="settingsHooksOrganizationOtherSystem">Il est écrit pour un autre système, cet ordinateur ne l’exécute donc pas.</string>
     <string name="settingsHooksOrganizationRuns">S’exécute</string>
     <string name="settingsHooksOrganizationStops">Arrête chaque appel</string>
     <string name="settingsHooksProblemArgs">Il indique des arguments à part de sa commande, il arrête donc chaque appel qu’il couvre.</string>
@@ -6458,7 +6460,7 @@
     <string name="settingsPolicyFrom">Depuis %1$s</string>
     <string name="settingsPolicyHeading">Défini par votre organisation</string>
     <string name="settingsPolicyHooks">Hooks de l’organisation</string>
-    <string name="settingsPolicyHooksRun">Ils s’exécutent avant ou après chaque appel d’un équipier, avant vos propres hooks. Réglages, Général les liste un par un. Sur Claude, un hook que les réglages gérés de Claude Code contiennent aussi s’exécute plutôt selon les règles de Claude Code.</string>
+    <string name="settingsPolicyHooksRun">Ils s’exécutent avant ou après chaque appel d’un équipier, avant vos propres hooks. Réglages, Général les liste un par un. Sur Claude, un hook que les réglages gérés de Claude Code contiennent aussi s’exécute selon les règles de Claude Code, et Infinitary ne l’exécute aussi que tant que les réponses de hooks sont obligatoires.</string>
     <string name="settingsPolicyIntro">Votre organisation gère ces réglages sur cet ordinateur. Ils ne peuvent pas être modifiés ici.</string>
     <string name="settingsPolicyLimited">Limité</string>
     <string name="settingsPolicyListAllowedNone">Rien n’est autorisé.</string>
@@ -6495,6 +6497,11 @@
     <string name="settingsPolicyRepositorySkills">Compétences du projet</string>
     <string name="settingsPolicyRepositorySkillsBehind">Mettez à jour Infinitary sur %1$s avant qu’il exécute cette tâche : votre organisation a désactivé les compétences du projet, et seule une version plus récente les laisse de côté.</string>
     <string name="settingsPolicyRepositorySkillsOff">Désactivées. Les équipiers ne reçoivent aucune compétence des dossiers propres à un projet. Son AGENTS.md ou CLAUDE.md est toujours chargé.</string>
+    <string name="settingsPolicyRequireHookAnswers">Réponses de hooks obligatoires</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">Tous les ordinateurs</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">Hors lectures et recherches de fichiers et outils propres à Infinitary, chaque appel d’un équipier et chaque modification de la copie de travail d’une tâche a besoin d’une réponse nette d’un hook de l’organisation qui le couvre. Sans elle, il s’arrête.</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">Ordinateurs Windows uniquement</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">Sur un ordinateur Windows, hors lectures et recherches de fichiers et outils propres à Infinitary, chaque appel d’un équipier et chaque modification de la copie de travail d’une tâche a besoin d’une réponse nette d’un hook de l’organisation qui le couvre. Sans elle, il s’arrête. Les autres ordinateurs ne sont pas concernés.</string>
     <string name="settingsPolicyRunbook">la procédure %1$s</string>
     <string name="settingsPolicyRunbooks">Procédures</string>
     <string name="settingsPolicyRunbooksMissing">Non installées ici : %1$s.</string>

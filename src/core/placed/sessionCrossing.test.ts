@@ -73,6 +73,7 @@ const SET: { [K in keyof SessionSpec]?: Partial<HeldSpec> } = {
           files: [],
         },
       ],
+      required: () => false,
       context: { copies: undefined, owner: "task-1" },
     },
   },

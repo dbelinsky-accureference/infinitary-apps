@@ -5905,8 +5905,10 @@
     <string name="settingsHooksNotRunType">Infinitary führt nur Befehls-Hooks aus.</string>
     <string name="settingsHooksNotRunWorkingCopyFile">Sein Befehl nennt eine Projektdatei, von der Infinitary keine Kopie behalten kann, also würde die Arbeitskopie eines Crewmitglieds bestimmen, was läuft.</string>
     <string name="settingsHooksOrganization">Von deiner Organisation festgelegt</string>
-    <string name="settingsHooksOrganizationClaudeNote">Bei einem Claude-Crewmitglied bleibt ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, Claude Code überlassen: Es beantwortet ihn nach seinen eigenen Regeln, führt ihn neben deinen Hooks aus und schreibt keine Zeile in den Verlauf der Aufgabe.</string>
+    <string name="settingsHooksOrganizationClaudeNote">Bei einem Claude-Crewmitglied bleibt ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, Claude Code überlassen: Es beantwortet ihn nach seinen eigenen Regeln, führt ihn neben deinen Hooks aus und schreibt keine Zeile in den Verlauf der Aufgabe. Solange Hook-Antworten erforderlich sind, führt Infinitary ihn zusätzlich aus.</string>
+    <string name="settingsHooksOrganizationMixedSystems">Er führt Programme für mehr als ein System aus, deshalb stoppt er jeden Aufruf, den er abdeckt.</string>
     <string name="settingsHooksOrganizationNote">Diese laufen bei jedem Aufruf eines Crewmitglieds vor deinen eigenen Hooks, ob Hooks eingeschaltet ist oder nicht. Nur deine Organisation kann sie ändern.</string>
+    <string name="settingsHooksOrganizationOtherSystem">Er ist für ein anderes System geschrieben, deshalb führt dieser Computer ihn nicht aus.</string>
     <string name="settingsHooksOrganizationRuns">Läuft</string>
     <string name="settingsHooksOrganizationStops">Stoppt jeden Aufruf</string>
     <string name="settingsHooksProblemArgs">Er nennt Argumente getrennt von seinem Befehl, deshalb stoppt er jeden Aufruf, den er abdeckt.</string>
@@ -6252,7 +6254,7 @@
     <string name="settingsPolicyFrom">Aus %1$s</string>
     <string name="settingsPolicyHeading">Von deiner Organisation festgelegt</string>
     <string name="settingsPolicyHooks">Hooks der Organisation</string>
-    <string name="settingsPolicyHooksRun">Sie laufen vor oder nach jedem Aufruf eines Crewmitglieds, vor deinen eigenen Hooks. Einstellungen, Allgemein listet jeden auf. Auf Claude läuft ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, stattdessen nach den Regeln von Claude Code.</string>
+    <string name="settingsPolicyHooksRun">Sie laufen vor oder nach jedem Aufruf eines Crewmitglieds, vor deinen eigenen Hooks. Einstellungen, Allgemein listet jeden auf. Auf Claude läuft ein Hook, den auch die verwalteten Einstellungen von Claude Code enthalten, nach den Regeln von Claude Code, und Infinitary führt ihn nur dann zusätzlich aus, solange Hook-Antworten erforderlich sind.</string>
     <string name="settingsPolicyIntro">Deine Organisation verwaltet diese Einstellungen auf diesem Computer. Sie lassen sich hier nicht ändern.</string>
     <string name="settingsPolicyLimited">Eingeschränkt</string>
     <string name="settingsPolicyListAllowedNone">Nichts ist erlaubt.</string>
@@ -6289,6 +6291,11 @@
     <string name="settingsPolicyRepositorySkills">Projekt-Skills</string>
     <string name="settingsPolicyRepositorySkillsBehind">Aktualisiere Infinitary auf %1$s, bevor es diese Aufgabe ausführt: Deine Organisation hat Projekt-Skills ausgeschaltet, und nur eine neuere Version lässt sie weg.</string>
     <string name="settingsPolicyRepositorySkillsOff">Aus. Crewmitglieder bekommen keine Skills aus den Ordnern eines Projekts. Seine AGENTS.md oder CLAUDE.md wird weiter geladen.</string>
+    <string name="settingsPolicyRequireHookAnswers">Erforderliche Hook-Antworten</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">Jeder Computer</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">Außer beim Lesen und Durchsuchen von Dateien und bei den eigenen Werkzeugen von Infinitary braucht jeder Aufruf eines Crewmitglieds und jede Änderung an der Arbeitskopie einer Aufgabe eine saubere Antwort von einem Hook der Organisation, der ihn abdeckt. Ohne sie stoppt er.</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">Nur Windows-Computer</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">Auf einem Windows-Computer braucht jeder Aufruf eines Crewmitglieds und jede Änderung an der Arbeitskopie einer Aufgabe, außer beim Lesen und Durchsuchen von Dateien und bei den eigenen Werkzeugen von Infinitary, eine saubere Antwort von einem Hook der Organisation, der ihn abdeckt. Ohne sie stoppt er. Andere Computer sind nicht betroffen.</string>
     <string name="settingsPolicyRunbook">der Leitfaden %1$s</string>
     <string name="settingsPolicyRunbooks">Leitfäden</string>
     <string name="settingsPolicyRunbooksMissing">Hier nicht installiert: %1$s.</string>

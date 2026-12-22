@@ -117,6 +117,7 @@ async function crewRuns(b: ClaudeSeatBox, command: string, runs: HookRun[]) {
   const gate = home();
   const hooks: NonNullable<SessionSpec["hooks"]> = {
     runs: () => runs,
+    required: () => false,
     context: { copies: undefined, owner: "task-1" },
   };
   const session = await b.sessions.open({

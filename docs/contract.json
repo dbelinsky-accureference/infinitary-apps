@@ -20039,6 +20039,10 @@
                         },
                         "allowManagedHooksOnly": {
                           "type": "boolean"
+                        },
+                        "requireHookAnswers": {
+                          "type": "string",
+                          "maxLength": 2048
                         }
                       }
                     },
@@ -20264,6 +20268,10 @@
                         },
                         "allowManagedHooksOnly": {
                           "type": "boolean"
+                        },
+                        "requireHookAnswers": {
+                          "type": "string",
+                          "maxLength": 2048
                         }
                       }
                     },
@@ -20544,6 +20552,18 @@
                   "allowManagedHooksOnly": {
                     "default": false,
                     "type": "boolean"
+                  },
+                  "requireHookAnswers": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -90896,6 +90916,10 @@
                     },
                     "allowManagedHooksOnly": {
                       "type": "boolean"
+                    },
+                    "requireHookAnswers": {
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   }
                 },
@@ -91122,6 +91146,10 @@
                     },
                     "allowManagedHooksOnly": {
                       "type": "boolean"
+                    },
+                    "requireHookAnswers": {
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   }
                 },
@@ -91409,6 +91437,18 @@
               "allowManagedHooksOnly": {
                 "default": false,
                 "type": "boolean"
+              },
+              "requireHookAnswers": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -91428,7 +91468,8 @@
               "updateChannel",
               "runbooks",
               "hooks",
-              "allowManagedHooksOnly"
+              "allowManagedHooksOnly",
+              "requireHookAnswers"
             ]
           }
         },
@@ -170681,6 +170722,10 @@
                     },
                     "allowManagedHooksOnly": {
                       "type": "boolean"
+                    },
+                    "requireHookAnswers": {
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   }
                 },
@@ -170907,6 +170952,10 @@
                     },
                     "allowManagedHooksOnly": {
                       "type": "boolean"
+                    },
+                    "requireHookAnswers": {
+                      "type": "string",
+                      "maxLength": 2048
                     }
                   }
                 },
@@ -171194,6 +171243,18 @@
               "allowManagedHooksOnly": {
                 "default": false,
                 "type": "boolean"
+              },
+              "requireHookAnswers": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -171213,7 +171274,8 @@
               "updateChannel",
               "runbooks",
               "hooks",
-              "allowManagedHooksOnly"
+              "allowManagedHooksOnly",
+              "requireHookAnswers"
             ]
           }
         },

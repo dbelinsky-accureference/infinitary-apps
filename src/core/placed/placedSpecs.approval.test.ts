@@ -81,7 +81,9 @@ describe("a computer that cannot run the person's hooks", () => {
 
   it("is refused while a hook is turned on for the task, until none is", () => {
     let on: HookRun[] = [GUARD];
-    const spec = { hooks: { runs: () => on, context: { copies: undefined, owner: "t" } } };
+    const spec = {
+      hooks: { runs: () => on, required: () => false, context: { copies: undefined, owner: "t" } },
+    };
     const refusal = hooksRefusal(spec, "work-mac", () => false);
     expect(refusal?.change).toBe(PERSONAL_HOOKS);
     expect(refusal?.stillRequired?.()).toBe(true);
@@ -90,7 +92,13 @@ describe("a computer that cannot run the person's hooks", () => {
   });
 
   it("is not refused with no hook on, or once it lists the change", () => {
-    const spec = { hooks: { runs: () => [GUARD], context: { copies: undefined, owner: "t" } } };
+    const spec = {
+      hooks: {
+        runs: () => [GUARD],
+        required: () => false,
+        context: { copies: undefined, owner: "t" },
+      },
+    };
     expect(hooksRefusal({}, "work-mac", () => false)).toBe(undefined);
     expect(hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS)).toBe(undefined);
   });
@@ -122,7 +130,13 @@ describe("a computer and an organization's hooks", () => {
 
   it("is refused with the organization's words when it lacks the change, until no organization hook is left", () => {
     let runs: HookRun[] = BOTH;
-    const spec = { hooks: { runs: () => runs, context: { copies: undefined, owner: "t" } } };
+    const spec = {
+      hooks: {
+        runs: () => runs,
+        required: () => false,
+        context: { copies: undefined, owner: "t" },
+      },
+    };
     const behind = hooksRefusal(spec, "work-mac", () => false);
     expect(behind?.change).toBe(ORGANIZATION_HOOKS);
     expect(behind?.message).toContain("organization's policy sets hooks");

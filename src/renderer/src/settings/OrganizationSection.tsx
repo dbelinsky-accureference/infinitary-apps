@@ -188,6 +188,17 @@ export const keyWords = (
     title: m.settingsPolicyManagedHooksOnly,
     off: m.settingsPolicyManagedHooksOnlyOff,
   },
+  requireHookAnswers: {
+    title: m.settingsPolicyRequireHookAnswers,
+    name: (choice) =>
+      choice === "windows"
+        ? m.settingsPolicyRequireHookAnswersWindows()
+        : m.settingsPolicyRequireHookAnswersEverywhere(),
+    means: (choice) =>
+      choice === "windows"
+        ? m.settingsPolicyRequireHookAnswersWindowsMeans()
+        : m.settingsPolicyRequireHookAnswersEverywhereMeans(),
+  },
 });
 
 /** What a list comes to, in words: what it allows only, that it allows nothing, or what it blocks. */

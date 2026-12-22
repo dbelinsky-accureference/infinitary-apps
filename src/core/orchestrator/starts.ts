@@ -468,6 +468,17 @@ export class CrewStarts {
     // Whether the working copy begins at its branch_from source (the brief says so).
     let fromSource = false;
     try {
+      // The organization's hooks answer before this start's first change
+      // here, to the project's clone or a working copy (docs/hooks.md,
+      // "Working-copy calls"); the personal workspace and a folder repair
+      // work in the project's own folder and make neither.
+      if (!live && !inPlace && !readerFolder)
+        await this.core.options.workspace.askBeforeChange({
+          operation: "prepare",
+          taskId,
+          repoDir,
+          branch: record?.branch || null,
+        });
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
@@ -901,7 +912,9 @@ export class CrewStarts {
         this.core.tasks.delete(taskId);
         this.core.options.tasks.starts.returnStart(taskId, {
           kind: "retry",
-          text: UNCONFIRMED_START_RETURNED,
+          text: caught.refusal
+            ? `${UNCONFIRMED_START_RETURNED}: ${caught.refusal}`
+            : UNCONFIRMED_START_RETURNED,
         });
         this.core.options.tasks.starts.markStartChecking(taskId);
         // A Start from the backlog keeps its go: the next sweep reconciles it.

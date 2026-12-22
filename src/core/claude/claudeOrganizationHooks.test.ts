@@ -29,17 +29,33 @@ describe("an organization's hook the client's managed tier also runs", () => {
     files: [],
   };
   const runs = (hooks: object) => [...organizationRuns(hooks as never), PERSON];
+  const OFF = () => false;
 
   it("is left to the client, and the person's hook with the same command still runs", () => {
     const { clientHooks } = claudeModePolicy(tier());
-    const left = clientRunsOnce(() => runs(tier().hooks as object), clientHooks)();
+    const left = clientRunsOnce(() => runs(tier().hooks as object), clientHooks, OFF)();
     expect(left).toEqual([PERSON]);
+  });
+
+  it("runs at the app's gate as well while hook answers are required, read at each call", () => {
+    // Issue #15, phase 1: "The app must run required hooks even if Claude independently runs the same command."
+    const { clientHooks } = claudeModePolicy(tier());
+    const all = runs(tier().hooks as object);
+    let required = true;
+    const left = clientRunsOnce(
+      () => all,
+      clientHooks,
+      () => required,
+    );
+    expect(left()).toEqual(all);
+    required = false;
+    expect(left()).toEqual([PERSON]);
   });
 
   it("runs at the app's gate when the tier turns all its hooks off", () => {
     const { clientHooks } = claudeModePolicy(tier({ disableAllHooks: true }));
     const all = runs(tier().hooks as object);
-    expect(clientRunsOnce(() => all, clientHooks)()).toEqual(all);
+    expect(clientRunsOnce(() => all, clientHooks, OFF)()).toEqual(all);
   });
 
   it("runs at the app's gate under another matcher, since the client gates other calls with it", () => {
@@ -48,7 +64,7 @@ describe("an organization's hook the client's managed tier also runs", () => {
       PreToolUse: [{ matcher: "Edit", hooks: [{ type: "command", command: GUARD }] }],
     };
     const all = runs(other);
-    expect(clientRunsOnce(() => all, clientHooks)()).toEqual(all);
+    expect(clientRunsOnce(() => all, clientHooks, OFF)()).toEqual(all);
   });
 
   it.each([
@@ -66,7 +82,7 @@ describe("an organization's hook the client's managed tier also runs", () => {
       } as Settings;
       const { clientHooks } = claudeModePolicy(held);
       const all = runs(tier().hooks as object);
-      expect(clientRunsOnce(() => all, clientHooks)()).toEqual(all);
+      expect(clientRunsOnce(() => all, clientHooks, OFF)()).toEqual(all);
     },
   );
 
@@ -79,6 +95,6 @@ describe("an organization's hook the client's managed tier also runs", () => {
     const { clientHooks } = claudeModePolicy({ hooks: bad } as Settings);
     const all = runs(bad);
     expect(all[0]?.refuse).toBeDefined();
-    expect(clientRunsOnce(() => all, clientHooks)()).toEqual(all);
+    expect(clientRunsOnce(() => all, clientHooks, OFF)()).toEqual(all);
   });
 });

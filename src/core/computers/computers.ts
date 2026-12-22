@@ -32,7 +32,11 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { copyKeeper } from "../workspace/copyKeeper";
 import { REMOTE_TIMEOUT_MS } from "../workspace/git";
-import type { WorkspacePaths, WorkspaceService } from "../workspace/workspaceService";
+import type {
+  WorkspacePaths,
+  WorkspaceService,
+  WorkspaceServiceOptions,
+} from "../workspace/workspaceService";
 import type { ComputerCopiesSide } from "./copies";
 import { type DeviceComputerOptions, deviceComputer } from "./deviceComputer";
 import { type HomeComputerOptions, homeComputer } from "./homeComputer";
@@ -267,14 +271,16 @@ export class ComputerPort {
 
 /**
  * The home's copy keeper: the naming runbook's rule, the hosts the person
- * signs in to, the pool's own limits, the dispatch fetch's bound and each
- * project's working branch.
+ * signs in to, the pool's own limits, the dispatch fetch's bound, each
+ * project's working branch and the organization's hooks its own policy
+ * asks before a change to a task's working copy.
  */
 export function homeCopyKeeper(
   paths: WorkspacePaths,
   namingRule: () => NamingRule | null,
   knownHosts: () => readonly KnownForgeHost[],
   workingBranch?: (repoDir: string, taskId?: string) => string | null | undefined,
+  copyHooks?: WorkspaceServiceOptions["copyHooks"],
 ): WorkspaceService {
   return copyKeeper(paths, {
     namingRule,
@@ -282,6 +288,7 @@ export function homeCopyKeeper(
     pool: {},
     fetchTimeoutMs: REMOTE_TIMEOUT_MS,
     ...(workingBranch ? { workingBranch } : {}),
+    ...(copyHooks ? { copyHooks } : {}),
   });
 }
 

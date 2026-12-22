@@ -256,7 +256,14 @@ export class CrewWatch {
         continue;
       }
       const retired = await this.core.options.workspace
-        .retireTaskWorktree(workspace)
+        .askBeforeChange({
+          operation: "retire",
+          taskId: name,
+          repoDir: workspace.repoDir,
+          branch: workspace.branch,
+          cwd: workspace.cwd,
+        })
+        .then(() => this.core.options.workspace.retireTaskWorktree(workspace))
         .catch((caught): { outcome: "kept"; reason: string } => ({
           outcome: "kept",
           reason: caught instanceof Error ? caught.message : String(caught),

@@ -183,6 +183,9 @@ export function hookCommandFiles(
   return { files, parts, large, unkept };
 }
 
+/** An absolute path in Windows form: a drive letter's, or a share's. */
+const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/;
+
 /**
  * Why an organization's hook command cannot run as written, or undefined
  * when it can (docs/hooks.md, "An organization's hooks"): each program the
@@ -196,7 +199,7 @@ export function organizationCommandProblem(
 ): "not-absolute" | "working-copy" | undefined {
   const absolute = (word: string) => {
     const text = unquoted(word);
-    return posix.isAbsolute(text) || /^(?:[A-Za-z]:[\\/]|\\\\)/.test(text);
+    return posix.isAbsolute(text) || WINDOWS_ABSOLUTE.test(text);
   };
   let any = false;
   for (const { word, runs } of lineWords(command)) {
@@ -205,6 +208,28 @@ export function organizationCommandProblem(
     if (runs && !absolute(word)) return "not-absolute";
   }
   return any ? undefined : "not-absolute";
+}
+
+/**
+ * Which system an organization's hook command is written for, from the
+ * absolute form of each program it runs and each script a shell or
+ * interpreter it names runs (docs/hooks.md, "A hook for another system"):
+ * a drive letter's or share's path is Windows', one starting with a single
+ * `/` is the others'. Arguments and switches are what a program reads, so
+ * they count for neither; a line naming no such path, or only `//` ones,
+ * which both read, is `either`.
+ */
+export function commandSystem(command: string): "windows" | "posix" | "either" | "mixed" {
+  let windows = false;
+  let others = false;
+  for (const { word, runs } of lineWords(command)) {
+    if (!runs) continue;
+    const text = unquoted(word);
+    if (WINDOWS_ABSOLUTE.test(text)) windows = true;
+    else if (/^\/(?!\/)/.test(text)) others = true;
+  }
+  if (windows && others) return "mixed";
+  return windows ? "windows" : others ? "posix" : "either";
 }
 
 /** A path as one shell word, in single quotes. */

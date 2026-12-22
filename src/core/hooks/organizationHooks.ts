@@ -14,8 +14,10 @@ import {
   type PolicyHook,
   type PolicyHooks,
 } from "@shared/managedPolicy";
+import { hostPlatform } from "../platform";
 import { organizationCommandProblem } from "./hookCommand";
 import { matcherReads } from "./hookWire";
+import { hookSystemHere, requiresHookAnswers } from "./requiredAnswers";
 
 /**
  * An administrator's hooks (docs/hooks.md, "An organization's hooks"): the
@@ -124,8 +126,16 @@ export function organizationRuns(hooks: PolicyHooks | undefined): HookRun[] {
   return runs;
 }
 
-/** The organization's hooks as Settings lists them, read-only, with each source that names one. */
-export function organizationRows(policy: ManagedPolicy): OrganizationHookRow[] {
+/**
+ * The organization's hooks as Settings lists them, read-only, with each
+ * source that names one, and, while hook answers are required on a computer
+ * running `platform`, each one written for another system or for both.
+ */
+export function organizationRows(
+  policy: ManagedPolicy,
+  platform: NodeJS.Platform = hostPlatform(),
+): OrganizationHookRow[] {
+  const required = requiresHookAnswers(policy.effective, platform);
   const sources = allSources(policy).filter((source) => source.state === "read");
   const holders = new Map<string, { kind: string; location: string }[]>();
   for (const source of sources)
@@ -146,6 +156,10 @@ export function organizationRows(policy: ManagedPolicy): OrganizationHookRow[] {
     const event = (HOOK_EVENTS as readonly string[]).includes(each.event);
     const command = each.hook.type === "command";
     const problem = event && command ? problemOf(each, limit.bad) : undefined;
+    const here =
+      required && event && command && !problem
+        ? hookSystemHere(each.hook.command?.trim() ?? "", platform)
+        : "runs";
     return {
       id: idOf(each),
       event: each.event,
@@ -157,6 +171,7 @@ export function organizationRows(policy: ManagedPolicy): OrganizationHookRow[] {
       ...(!event ? { notRun: "event" as const } : !command ? { notRun: "type" as const } : {}),
       ...(problem ? { problem } : {}),
       ...(each.hook.if !== undefined ? { if: each.hook.if } : {}),
+      ...(here !== "runs" ? { system: here } : {}),
     };
   });
 }

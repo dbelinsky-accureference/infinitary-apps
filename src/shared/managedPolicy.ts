@@ -78,6 +78,7 @@ export const POLICY_KEY_RULES = {
   runbooks: { kind: "locks", item: runbookIdSchema },
   hooks: { kind: "hooks" },
   allowManagedHooksOnly: { kind: "switch" },
+  requireHookAnswers: { kind: "choice", choices: ["everywhere", "windows"] },
 } as const satisfies PolicyRules;
 export type ManagedPolicyKey = keyof typeof POLICY_KEY_RULES;
 
@@ -723,6 +724,8 @@ export function policyKeyTitle(key: ManagedPolicyKey): string {
       return m.settingsPolicyHooks();
     case "allowManagedHooksOnly":
       return m.settingsPolicyManagedHooksOnly();
+    case "requireHookAnswers":
+      return m.settingsPolicyRequireHookAnswers();
   }
 }
 

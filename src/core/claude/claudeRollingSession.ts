@@ -801,7 +801,11 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
                     ? {
                         hooks: {
                           ...this.spec.hooks,
-                          runs: clientRunsOnce(this.spec.hooks.runs, policy.clientHooks),
+                          runs: clientRunsOnce(
+                            this.spec.hooks.runs,
+                            policy.clientHooks,
+                            this.spec.hooks.required,
+                          ),
                           sessionId: () => this.sessionId,
                           transcriptPath: () => this.recordPath(),
                         },

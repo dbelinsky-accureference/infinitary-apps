@@ -188,6 +188,13 @@ export class ReviewReads {
       if (review.deviceId) {
         await this.host.options.machines?.prepare(review.deviceId, review.id, review.repoId, base);
       } else {
+        await this.host.options.workspace.askBeforeChange({
+          operation: "prepare",
+          taskId: review.id,
+          repoDir: review.repoDir,
+          branch: review.branch,
+          cwd: task.workspace?.cwd,
+        });
         task.workspace = await this.host.options.workspace.createTaskWorktree(
           review.id,
           review.repoDir,

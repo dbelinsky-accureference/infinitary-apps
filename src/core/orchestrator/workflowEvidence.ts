@@ -18,10 +18,12 @@ import {
 import { WORKFLOW_ARTIFACT_MAX_BYTES } from "../forge/workflows";
 import { zipFile } from "../forge/zipFile";
 import { isUnder, packedBytes, type ZipEntry, zipEntries, zipOf } from "../forge/zipParts";
+import { WorkingCopyRefused } from "../hooks/workingCopyHooks";
 import { evidenceDirectory, writeEvidenceFile } from "../tasks/evidenceFile";
 import { TaskService } from "../tasks/taskService";
 import { ArtifactFolderError, writeArtifact } from "../workspace/artifacts";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { WorkspaceService } from "../workspace/workspaceService";
 import {
   failedRunJobs,
   RUN_WATCH_LIMIT,
@@ -68,6 +70,8 @@ export class WorkflowEvidenceService {
         file: string,
       ) => Promise<string>;
       filesElsewhere?: (deviceId: string) => boolean;
+      /** Asks this computer's organization hooks before an artifact goes into a task's working copy here. */
+      workspace?: Pick<WorkspaceService, "askBeforeChange">;
       now?: () => number;
     },
   ) {}
@@ -344,6 +348,14 @@ export class WorkflowEvidenceService {
   ): Promise<string> {
     try {
       if (deviceId) return await this.elsewhere(taskId, deviceId, artifact);
+      const record = this.options.tasks.get(taskId);
+      await this.options.workspace?.askBeforeChange({
+        operation: "artifact",
+        taskId,
+        repoDir: record?.repoDir,
+        branch: record?.branch,
+        cwd,
+      });
       return await writeArtifact(
         cwd as string,
         artifact.runId,
@@ -352,7 +364,8 @@ export class WorkflowEvidenceService {
         artifact.part,
       );
     } catch (caught) {
-      if (caught instanceof ArtifactFolderError) throw new ForgeError("refused", caught.message);
+      if (caught instanceof ArtifactFolderError || caught instanceof WorkingCopyRefused)
+        throw new ForgeError("refused", caught.message);
       throw caught;
     }
   }

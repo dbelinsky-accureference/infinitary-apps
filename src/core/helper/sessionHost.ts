@@ -38,6 +38,7 @@ import {
   HomeRefusalError,
   WorkRequestAbortedError,
 } from "../devices/homeLink";
+import { isWorkingCopyChannel, WorkingCopyHooks } from "../hooks/workingCopyHooks";
 import { hostEnv } from "../hostEnv";
 import {
   ClaudeFiles,
@@ -54,6 +55,7 @@ import {
   crewmateResumeToken,
 } from "../orchestrator/crewSession";
 import { crewmateToolsFor } from "../pi/crewmateTaskTools";
+import { hostPlatform } from "../platform";
 import { sessionPolicy } from "../policy/sessionPolicy";
 import { sourceContext } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
@@ -303,6 +305,11 @@ export class SessionHost {
       remember: (held, orderId, answer) => this.remember(held, orderId, answer),
       busy: (held) => conversationBusy(this.facts(held)),
       releaseConversation: (held) => this.releaseConversation(held),
+      // This computer's own policy alone: the home's hooks do not come with these orders.
+      hooks: new WorkingCopyHooks({
+        policy: () => options.policy?.() ?? NO_POLICY,
+        platform: hostPlatform(),
+      }),
     };
     // A turn left running by a quit, or a crash, ended then: say so first.
     for (const task of options.tasks.list()) {
@@ -490,7 +497,7 @@ export class SessionHost {
       return workingCopyOrder(this.copyHost, channel, request).then((answer) =>
         revisionFor(answer, this.options.homeChanges?.()),
       ) as Promise<WorkOrderResponse<C>>;
-    if (channel.startsWith("inf:working-copy:"))
+    if (isWorkingCopyChannel(channel))
       return workingCopyOrder(this.copyHost, channel, request) as Promise<WorkOrderResponse<C>>;
     const held = this.hold(fields.task);
     // A new order is news from the home: what it refused before goes again.

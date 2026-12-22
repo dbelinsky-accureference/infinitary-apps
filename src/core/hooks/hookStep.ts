@@ -2,11 +2,24 @@ import {
   GATE_HOOK_NAME_MAX,
   GATE_HOOK_WORDS_MAX,
   type GateAction,
+  type GatePass,
   type GateRuntime,
 } from "@shared/actionGate";
 import type { HookRun } from "@shared/hooks";
+import { hostPlatform } from "../platform";
 import { type HookRunContext, runHook } from "./hookRunner";
-import { hookInput, matches, postAnswer, preAnswer, type WireCall, wireCall } from "./hookWire";
+import {
+  type HookEnd,
+  hookInput,
+  matches,
+  type PreAnswer,
+  postAnswer,
+  preAnswer,
+  requiredPreAnswer,
+  type WireCall,
+  wireCall,
+} from "./hookWire";
+import { requiredRuns } from "./requiredAnswers";
 
 /**
  * The hooks at one crewmate call (docs/hooks.md, "Answers"): the
@@ -16,6 +29,12 @@ import { hookInput, matches, postAnswer, preAnswer, type WireCall, wireCall } fr
  * organization's stop or ask is the answer without the person's hooks
  * running. After a call, any block or unfinished hook fails its result, and
  * each hook's added words join it.
+ *
+ * While the organization requires hook answers on this computer
+ * (docs/hooks.md, "Required hook answers"), a call the gate's first step
+ * does not pass as a read or the app's own tool runs only after a clean
+ * answer from every organization hook for this system that covers it, and
+ * stops when none covers it.
  */
 
 /** What a crewmate's runtime needs to run its task's hooks at a call. */
@@ -25,6 +44,8 @@ export type CrewHooks = {
    * Hooks is on, and the person's turned-on hooks, none while Hooks is off.
    */
   runs: () => readonly HookRun[];
+  /** Whether the organization requires hook answers on the computer that runs the call, read at each call. */
+  required: () => boolean;
   context: Omit<HookRunContext, "signal" | "cwd">;
   sessionId: () => string;
   transcriptPath?: () => string | undefined;
@@ -47,28 +68,58 @@ export type PostHooks = {
 
 const NONE: PreHooks = { notes: [] };
 
-function covering(hooks: CrewHooks, event: HookRun["event"], tool: string): HookRun[] {
-  return hooks.runs().filter((hook) => hook.event === event && matches(hook.matcher, tool));
+function covering(
+  hooks: CrewHooks,
+  required: boolean,
+  event: HookRun["event"],
+  tool: string,
+): HookRun[] {
+  const runs = required
+    ? requiredRuns(hooks.runs(), hooks.context.platform ?? hostPlatform())
+    : hooks.runs();
+  return runs.filter((hook) => hook.event === event && matches(hook.matcher, tool));
 }
 
-/** Run the hooks before a call, on the call as Claude Code names it. */
+/** The stop for a call that needs an organization hook's answer while none covers it. */
+function uncovered(tool: string): PreHooks {
+  return {
+    stop: {
+      answer: "deny",
+      // i18n-exempt: served to the crewmate model and the first mate with the gate's line.
+      hook: "Required hook answers",
+      // i18n-exempt: served to the crewmate model and the first mate with the gate's line.
+      words: `Required hook answers: no organization hook written for this computer covers ${tool}, and the organization's policy requires a clean answer from one before it runs.`,
+    },
+    notes: [],
+  };
+}
+
+/**
+ * Run the hooks before a call, on the call as Claude Code names it. `pass`
+ * is how the gate's first step types the call, which decides whether it
+ * needs an answer while answers are required.
+ */
 export async function beforeCall(
   hooks: CrewHooks | undefined,
   runtime: GateRuntime,
   cwd: string,
   tool: string,
   input: unknown,
-  options: { appTools?: ReadonlySet<string>; signal?: AbortSignal } = {},
+  options: { appTools?: ReadonlySet<string>; signal?: AbortSignal; pass?: GatePass } = {},
 ): Promise<PreHooks> {
   if (!hooks) return NONE;
+  const required = hooks.required();
   const call = wireCall(runtime, cwd, tool, input, options.appTools);
-  const run = covering(hooks, "PreToolUse", call.tool);
+  const run = covering(hooks, required, "PreToolUse", call.tool);
+  const organization = run.filter((hook) => hook.organization);
+  const answers = required && options.pass !== "read" && options.pass !== "app";
+  if (answers && organization.length === 0) return uncovered(call.tool);
   if (run.length === 0) return NONE;
-  const runSet = (set: readonly HookRun[]) =>
+  const runSet = (set: readonly HookRun[], read: (end: HookEnd) => PreAnswer) =>
     Promise.all(
       set.map(async (hook) => ({
         hook,
-        answer: preAnswer(
+        answer: read(
           await runHook(hook, wireInput(hooks, "PreToolUse", call, cwd), {
             ...hooks.context,
             cwd,
@@ -77,16 +128,22 @@ export async function beforeCall(
         ),
       })),
     );
-  const first = await runSet(run.filter((hook) => hook.organization));
+  const first = await runSet(organization, answers ? requiredPreAnswer : preAnswer);
   const stopped = first.some(({ answer }) => ["deny", "failed", "ask"].includes(answer.kind));
-  const answers = stopped
+  const all = stopped
     ? first
-    : [...first, ...(await runSet(run.filter((hook) => !hook.organization)))];
-  const notes = answers.flatMap(({ hook, answer }) =>
+    : [
+        ...first,
+        ...(await runSet(
+          run.filter((hook) => !hook.organization),
+          preAnswer,
+        )),
+      ];
+  const notes = all.flatMap(({ hook, answer }) =>
     answer.kind === "note" ? [`${hook.name}: ${answer.words}`] : [],
   );
-  const stops = answers.filter(({ answer }) => answer.kind === "deny" || answer.kind === "failed");
-  const asks = answers.filter(({ answer }) => answer.kind === "ask");
+  const stops = all.filter(({ answer }) => answer.kind === "deny" || answer.kind === "failed");
+  const asks = all.filter(({ answer }) => answer.kind === "ask");
   const chosen = stops.length > 0 ? stops : asks;
   if (chosen.length === 0) return { notes };
   return {
@@ -114,7 +171,7 @@ export async function afterCall(
   const none: PostHooks = { context: [], notes: [] };
   if (!hooks) return none;
   const call = wireCall(runtime, cwd, tool, input, options.appTools);
-  const run = covering(hooks, "PostToolUse", call.tool);
+  const run = covering(hooks, hooks.required(), "PostToolUse", call.tool);
   if (run.length === 0) return none;
   const runSet = (set: readonly HookRun[]) =>
     Promise.all(

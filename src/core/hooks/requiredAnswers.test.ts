@@ -1,0 +1,400 @@
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { GatePass } from "@shared/actionGate";
+import type { HookRun } from "@shared/hooks";
+import type { PolicyHooks } from "@shared/managedPolicy";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterCall, beforeCall, type CrewHooks } from "./hookStep";
+import { organizationRuns } from "./organizationHooks";
+
+/**
+ * Issue #15, phase 1: while the organization's `requireHookAnswers` holds on
+ * the computer that runs a call, every crewmate call but a read or the app's
+ * own tool runs only after a clean answer from an organization hook written
+ * for this system that covers it; "unknown, malformed, conflicting or
+ * truncated output", "failed starts, cancellation, timeout, crashes and any
+ * other exit" stop it; "deny wins over ask, and ask wins over allow or a
+ * neutral answer"; personal and after-call hooks cannot cover a call; a hook
+ * for another system is never run or counted; with the choice off, nothing
+ * changes. Each hook is a real script at an absolute path, as an
+ * administrator installs one.
+ */
+
+let root: string;
+let installed: string;
+let work: string;
+
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), "inf-required-answers-"));
+  installed = join(root, "opt", "company", "hooks");
+  work = join(root, "work");
+  mkdirSync(installed, { recursive: true });
+  mkdirSync(work, { recursive: true });
+});
+
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+let named = 0;
+function script(body: string): string {
+  named += 1;
+  const path = join(installed, `hook-${named}.sh`);
+  writeFileSync(path, `#!/bin/sh\ncat >/dev/null\n${body}\n`);
+  chmodSync(path, 0o755);
+  return path;
+}
+
+/** A script that prints `text` exactly and exits 0. */
+function prints(text: string): string {
+  const data = join(installed, `out-${named + 1}.txt`);
+  writeFileSync(data, text);
+  return script(`cat '${data}'`);
+}
+
+const before = (command: string, matcher = "Bash", timeout?: number): PolicyHooks => ({
+  PreToolUse: [{ matcher, hooks: [{ type: "command", command, ...(timeout ? { timeout } : {}) }] }],
+});
+
+const joined = (...sets: PolicyHooks[]): PolicyHooks => ({
+  PreToolUse: sets.flatMap((set) => set.PreToolUse ?? []),
+  PostToolUse: sets.flatMap((set) => set.PostToolUse ?? []),
+});
+
+/** A hook the person turned on, which runs after the organization's. */
+function personal(command: string): HookRun {
+  return {
+    id: `personal-${command}`,
+    name: `Mine: ${command}`,
+    event: "PreToolUse",
+    matcher: "Bash",
+    timeout: 5,
+    parts: [command],
+    files: [],
+  };
+}
+
+function crew(policy: PolicyHooks, required: boolean, mine: HookRun[] = []): CrewHooks {
+  return {
+    runs: () => [...organizationRuns(policy), ...mine],
+    required: () => required,
+    context: { copies: undefined, owner: "task-1" },
+    sessionId: () => "session-1",
+  };
+}
+
+type Outcome = "runs" | "deny" | "ask";
+
+async function outcome(
+  hooks: CrewHooks,
+  options: { pass?: GatePass; signal?: AbortSignal; tool?: string } = {},
+): Promise<{ outcome: Outcome; words: string }> {
+  const { stop } = await beforeCall(
+    hooks,
+    "claude",
+    work,
+    options.tool ?? "Bash",
+    { command: "git push" },
+    {
+      ...(options.pass ? { pass: options.pass } : {}),
+      ...(options.signal ? { signal: options.signal } : {}),
+    },
+  );
+  return { outcome: stop ? stop.answer : "runs", words: stop?.words ?? "" };
+}
+
+const answer = (json: string) => prints(json);
+const allowJson = JSON.stringify({
+  hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow" },
+});
+
+describe("a covering organization hook's answer", () => {
+  // [case, hooks, outcome while required, outcome with the choice off, words while required]
+  const rows: [string, () => PolicyHooks, Outcome, Outcome, string?][] = [
+    ["no hook at all", () => ({}), "deny", "runs", "no organization hook"],
+    [
+      "a hook whose matcher takes another tool",
+      () => before(script("exit 0"), "Write"),
+      "deny",
+      "runs",
+      "no organization hook",
+    ],
+    [
+      "only an after-call hook",
+      () => ({
+        PostToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: script("exit 0") }] }],
+      }),
+      "deny",
+      "runs",
+      "no organization hook",
+    ],
+    ["exit 0 with no output", () => before(script("exit 0")), "runs", "runs"],
+    ["exit 0 with only whitespace", () => before(prints(" \n\t\n")), "runs", "runs"],
+    ["an allow decision", () => before(answer(allowJson)), "runs", "runs"],
+    ["the older approve decision", () => before(answer('{"decision":"approve"}')), "runs", "runs"],
+    ["an empty object, no decision", () => before(answer("{}")), "runs", "runs"],
+    ["continue true", () => before(answer('{"continue":true}')), "runs", "runs"],
+    [
+      "a block decision",
+      () => before(answer('{"decision":"block","reason":"no pushes"}')),
+      "deny",
+      "deny",
+      "no pushes",
+    ],
+    [
+      "a deny permission decision",
+      () =>
+        before(
+          answer(
+            '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"main is frozen"}}',
+          ),
+        ),
+      "deny",
+      "deny",
+      "main is frozen",
+    ],
+    [
+      "an ask permission decision",
+      () =>
+        before(
+          answer(
+            '{"hookSpecificOutput":{"permissionDecision":"ask","permissionDecisionReason":"a person decides"}}',
+          ),
+        ),
+      "ask",
+      "ask",
+      "a person decides",
+    ],
+    [
+      "continue false",
+      () => before(answer('{"continue":false,"stopReason":"halted"}')),
+      "deny",
+      "deny",
+      "halted",
+    ],
+    [
+      "exit 2",
+      () => before(script(`echo "pushes need review" >&2; exit 2`)),
+      "deny",
+      "deny",
+      "pushes need review",
+    ],
+    [
+      "output that is not JSON",
+      () => before(answer("looks fine to me")),
+      "deny",
+      "runs",
+      "JSON object",
+    ],
+    ["a JSON array", () => before(answer("[1]")), "deny", "runs", "JSON object"],
+    [
+      "two JSON objects",
+      () => before(answer('{"decision":"approve"}{"decision":"approve"}')),
+      "deny",
+      "runs",
+      "JSON object",
+    ],
+    ["JSON cut short", () => before(answer('{"decision":"appr')), "deny", "runs", "JSON object"],
+    [
+      "an unknown decision",
+      () => before(answer('{"decision":"maybe"}')),
+      "deny",
+      "runs",
+      "decision",
+    ],
+    [
+      "a decision that is not text",
+      () => before(answer('{"decision":true}')),
+      "deny",
+      "runs",
+      "decision",
+    ],
+    [
+      "an unknown permission decision",
+      () => before(answer('{"hookSpecificOutput":{"permissionDecision":"defer"}}')),
+      "deny",
+      "runs",
+      "permissionDecision",
+    ],
+    [
+      "an allow and a deny in one answer",
+      () =>
+        before(answer('{"decision":"approve","hookSpecificOutput":{"permissionDecision":"deny"}}')),
+      "deny",
+      "deny",
+      "disagree",
+    ],
+    [
+      "an allow and an ask in one answer",
+      () =>
+        before(answer('{"decision":"approve","hookSpecificOutput":{"permissionDecision":"ask"}}')),
+      "deny",
+      "ask",
+      "disagree",
+    ],
+    [
+      "continue that is not true or false",
+      () => before(answer('{"continue":"no"}')),
+      "deny",
+      "runs",
+      "continue",
+    ],
+    [
+      "hookSpecificOutput that is not an object",
+      () => before(answer('{"hookSpecificOutput":"allow"}')),
+      "deny",
+      "runs",
+      "hookSpecificOutput",
+    ],
+    ["exit 1", () => before(script(`echo "lint warning" >&2; exit 1`)), "deny", "runs", "code 1"],
+    ["exit 3", () => before(script("exit 3")), "deny", "runs", "code 3"],
+    [
+      "an answer past 64 KiB",
+      () => before(answer(JSON.stringify({ decision: "approve", reason: "x".repeat(70_000) }))),
+      "deny",
+      "runs",
+      "64 KiB",
+    ],
+    [
+      "output that is not UTF-8",
+      () => before(script(`printf '{"reason":"\\377"}'`)),
+      "deny",
+      "runs",
+      "UTF-8",
+    ],
+    [
+      "a hook past its time limit",
+      () => before(script("sleep 5"), "Bash", 1),
+      "deny",
+      "deny",
+      "time limit",
+    ],
+    // The system shell that runs the line reports its program's crash as 128 plus the signal's number.
+    ["a hook that crashes", () => before(script("kill -9 $$")), "deny", "runs", "code 137"],
+    [
+      "a program that is not there",
+      () => before(join(installed, "missing.sh")),
+      "deny",
+      "deny",
+      "could not start",
+    ],
+    [
+      "an allow beside an ask",
+      () =>
+        joined(
+          before(answer(allowJson)),
+          before(answer('{"hookSpecificOutput":{"permissionDecision":"ask"}}')),
+        ),
+      "ask",
+      "ask",
+    ],
+    [
+      "an ask beside a deny",
+      () =>
+        joined(
+          before(answer('{"hookSpecificOutput":{"permissionDecision":"ask"}}')),
+          before(script("exit 2")),
+        ),
+      "deny",
+      "deny",
+    ],
+    [
+      "an allow beside output it cannot read",
+      () => joined(before(answer(allowJson)), before(answer("not json"))),
+      "deny",
+      "runs",
+      "JSON object",
+    ],
+  ];
+
+  it.each(rows)("%s", async (_case, policy, required, off, words) => {
+    const hooks = policy();
+    const on = await outcome(crew(hooks, true));
+    expect(on.outcome).toBe(required);
+    if (words) expect(on.words).toContain(words);
+    expect((await outcome(crew(hooks, false))).outcome).toBe(off);
+  });
+
+  it("stops a call whose hook is cancelled", async () => {
+    const hooks = before(script("sleep 5"));
+    const stop = new AbortController();
+    const asked = outcome(crew(hooks, true), { signal: stop.signal });
+    setTimeout(() => stop.abort(), 200);
+    expect(await asked).toEqual({ outcome: "deny", words: expect.stringContaining("cancelled") });
+  });
+});
+
+describe("which calls need a covering hook", () => {
+  it.each([
+    ["a read", "read", "runs"],
+    ["one of the app's own tools", "app", "runs"],
+    ["an edit inside the working copy", "edit", "deny"],
+    ["any other call", undefined, "deny"],
+  ] as const)("%s with no hook", async (_case, pass, want) => {
+    expect((await outcome(crew({}, true), pass ? { pass } : {})).outcome).toBe(want);
+  });
+
+  it("still lets a hook that covers a read stop it, by the rules that hold with the choice off", async () => {
+    const stops = before(script(`echo "no reading secrets" >&2; exit 2`), "Read");
+    expect(await outcome(crew(stops, true), { pass: "read", tool: "Read" })).toEqual({
+      outcome: "deny",
+      words: expect.stringContaining("no reading secrets"),
+    });
+    const warns = before(script(`echo "slow disk" >&2; exit 1`), "Read");
+    expect((await outcome(crew(warns, true), { pass: "read", tool: "Read" })).outcome).toBe("runs");
+  });
+
+  it("never counts a person's hook as covering", async () => {
+    const mine = personal(script("exit 0"));
+    expect((await outcome(crew({}, true, [mine]))).outcome).toBe("deny");
+  });
+
+  it("runs the person's hooks after a clean organization answer, and their stop still stops", async () => {
+    const mine = personal(script(`echo "not on Fridays" >&2; exit 2`));
+    expect(await outcome(crew(before(script("exit 0")), true, [mine]))).toEqual({
+      outcome: "deny",
+      words: expect.stringContaining("not on Fridays"),
+    });
+  });
+
+  it("reads the choice at each call, so a policy lifted mid-session lifts the requirement", async () => {
+    let required = true;
+    const hooks: CrewHooks = { ...crew({}, true), required: () => required };
+    expect((await outcome(hooks)).outcome).toBe("deny");
+    required = false;
+    expect((await outcome(hooks)).outcome).toBe("runs");
+  });
+});
+
+describe("a hook written for another system", () => {
+  const windowsOnly = String.raw`C:\Tools\guard.exe`;
+
+  it("is not run or counted, so a call it alone would cover has no covering hook", async () => {
+    const { outcome: was, words } = await outcome(crew(before(windowsOnly), true));
+    expect(was).toBe("deny");
+    expect(words).toContain("no organization hook");
+  });
+
+  it("is not run beside a hook for this system, which answers alone", async () => {
+    const hooks = joined(before(windowsOnly), before(script("exit 0")));
+    expect((await outcome(crew(hooks, true))).outcome).toBe("runs");
+  });
+
+  it("is not run after a call", async () => {
+    const hooks: PolicyHooks = {
+      PostToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: windowsOnly }] }],
+    };
+    const after = await afterCall(crew(hooks, true), "claude", work, "Bash", {}, "ok");
+    expect(after.fail).toBeUndefined();
+  });
+
+  it("runs as it always has with the choice off, and its failed start stops the call", async () => {
+    expect((await outcome(crew(before(windowsOnly), false))).outcome).toBe("deny");
+  });
+
+  it("stops every call it covers when one line runs programs for both systems", async () => {
+    const both = `${script("exit 0")} || ${windowsOnly}`;
+    const { outcome: was, words } = await outcome(crew(before(both), true));
+    expect(was).toBe("deny");
+    expect(words).toContain("more than one system");
+  });
+});

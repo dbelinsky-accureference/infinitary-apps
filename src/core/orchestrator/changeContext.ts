@@ -61,10 +61,11 @@ export type ChangeDeliveryOptions = {
   repos: RepoRegistry;
   /**
    * Reads a version's change reading in a folder, bringing the default
-   * branch up to date first when it may be stale (`taskChangeReader`);
-   * absent in tests, which read as last fetched.
+   * branch up to date first when it may be stale (`taskChangeReader`), and
+   * asks the organization's hooks before a change to a task's working copy
+   * here; absent in tests, which read as last fetched.
    */
-  workspace?: Pick<WorkspaceService, "reviewChangeReading">;
+  workspace?: Pick<WorkspaceService, "reviewChangeReading" | "askBeforeChange">;
   presentations?: ChangePresentations;
   /**
    * The line and open batch of projects whose approved changes combine in

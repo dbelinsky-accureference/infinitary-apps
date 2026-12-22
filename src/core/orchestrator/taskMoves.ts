@@ -1346,6 +1346,26 @@ export class TaskMoves {
         // A conversation on a computer out of reach closes there once it is back.
         if (!away) await runtime.session?.closed().catch(() => {});
       }
+      // A move here asks this computer's hooks before its first change: the
+      // branch it takes into the clone, then the working copy.
+      if (move.to === RUNS_ON_THIS_MAC) {
+        const refused = await this.options.workspace
+          .askBeforeChange({
+            operation: "move-in",
+            taskId,
+            repoDir: record.repoDir,
+            branch: record.branch,
+          })
+          .then(
+            () => undefined,
+            (caught: unknown) => errorText(caught),
+          );
+        if (refused !== undefined) {
+          this.options.tasks.placement.setComputerMove(taskId, { ...move, problem: refused });
+          this.host.broadcastCrewCounts();
+          return true;
+        }
+      }
       // A copy it left there when it moved off that computer out of reach
       // goes first, its work saved here: its closed conversation there
       // takes no moved work.
@@ -1529,11 +1549,20 @@ export class TaskMoves {
     try {
       const resumed = this.host.runtime(taskId) ?? (await this.host.resumeTask(taskId));
       const machine = this.host.machineOf(taskId);
+      const here = resumed.workspace;
       const installing =
         machine !== LOCAL_MACHINE_ID
           ? this.options.machines?.install(machine, taskId)
-          : resumed.workspace?.cwd
-            ? this.options.workspace.installDependencies(resumed.workspace.cwd)
+          : here?.cwd
+            ? this.options.workspace
+                .askBeforeChange({
+                  operation: "install",
+                  taskId,
+                  repoDir: here.repoDir,
+                  branch: here.branch,
+                  cwd: here.cwd,
+                })
+                .then(() => this.options.workspace.installDependencies(here.cwd))
             : undefined;
       const install = await installing?.catch(
         (caught): DependencyInstall => ({ outcome: "failed", ms: 0, error: errorText(caught) }),
@@ -1662,13 +1691,21 @@ export class TaskMoves {
     this.clearingMoves.add(taskId);
     try {
       if (move.from === RUNS_ON_THIS_MAC) {
-        if (move.fromDir && existsSync(move.fromDir))
+        if (move.fromDir && existsSync(move.fromDir)) {
+          await this.options.workspace.askBeforeChange({
+            operation: "move-out",
+            taskId,
+            repoDir: record.repoDir,
+            branch: record.branch,
+            cwd: move.fromDir,
+          });
           await this.options.workspace.removeTaskWorktree({
             taskId,
             cwd: move.fromDir,
             branch: record.branch || defaultTaskBranch(taskId),
             repoDir: record.repoDir,
           });
+        }
       } else {
         if (!this.options.machines?.retireMoved)
           throw new Error(`${this.computerName(move.from)} cannot remove it`);

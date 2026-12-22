@@ -5905,8 +5905,10 @@
     <string name="settingsHooksNotRunType">Infinitary runs only command hooks.</string>
     <string name="settingsHooksNotRunWorkingCopyFile">Its command names a project file Infinitary cannot keep a copy of, so a crewmate\'s working copy would decide what runs.</string>
     <string name="settingsHooksOrganization">Set by your organization</string>
-    <string name="settingsHooksOrganizationClaudeNote">On a Claude crewmate, a hook that Claude Code\'s own managed settings also hold is left to Claude Code: it answers that hook by its own rules, runs it beside your hooks and writes no line on the task\'s timeline.</string>
+    <string name="settingsHooksOrganizationClaudeNote">On a Claude crewmate, a hook that Claude Code\'s own managed settings also hold is left to Claude Code: it answers that hook by its own rules, runs it beside your hooks and writes no line on the task\'s timeline. While hook answers are required, Infinitary runs it as well.</string>
+    <string name="settingsHooksOrganizationMixedSystems">It runs programs written for more than one system, so it stops every call it covers.</string>
     <string name="settingsHooksOrganizationNote">These run before your own hooks on every crewmate call, whether or not Hooks is on. Only your organization can change them.</string>
+    <string name="settingsHooksOrganizationOtherSystem">It is written for another system, so this computer does not run it.</string>
     <string name="settingsHooksOrganizationRuns">Runs</string>
     <string name="settingsHooksOrganizationStops">Stops every call</string>
     <string name="settingsHooksProblemArgs">It names arguments apart from its command, so it stops every call it covers.</string>
@@ -6252,7 +6254,7 @@
     <string name="settingsPolicyFrom">From %1$s</string>
     <string name="settingsPolicyHeading">Set by your organization</string>
     <string name="settingsPolicyHooks">Organization hooks</string>
-    <string name="settingsPolicyHooksRun">They run before or after each crewmate call, ahead of your own hooks. Settings, General lists each one. On Claude, one that Claude Code\'s own managed settings also hold runs under Claude Code\'s rules instead.</string>
+    <string name="settingsPolicyHooksRun">They run before or after each crewmate call, ahead of your own hooks. Settings, General lists each one. On Claude, one that Claude Code\'s own managed settings also hold runs under Claude Code\'s rules, and Infinitary runs it as well only while hook answers are required.</string>
     <string name="settingsPolicyIntro">Your organization manages these settings on this computer. They cannot be changed here.</string>
     <string name="settingsPolicyLimited">Limited</string>
     <string name="settingsPolicyListAllowedNone">Nothing is allowed.</string>
@@ -6289,6 +6291,11 @@
     <string name="settingsPolicyRepositorySkills">Project skills</string>
     <string name="settingsPolicyRepositorySkillsBehind">Update Infinitary on %1$s before it runs this task: your organization turned off project skills, and only a newer version leaves them out.</string>
     <string name="settingsPolicyRepositorySkillsOff">Off. Crewmates get no skills from a project\'s own folders. Its AGENTS.md or CLAUDE.md still loads.</string>
+    <string name="settingsPolicyRequireHookAnswers">Required hook answers</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhere">Every computer</string>
+    <string name="settingsPolicyRequireHookAnswersEverywhereMeans">Except file reads, file searches and Infinitary\'s own tools, each crewmate call and each change to a task\'s working copy needs a clean answer from an organization hook that covers it. Without one, it stops.</string>
+    <string name="settingsPolicyRequireHookAnswersWindows">Windows computers only</string>
+    <string name="settingsPolicyRequireHookAnswersWindowsMeans">On a Windows computer, except file reads, file searches and Infinitary\'s own tools, each crewmate call and each change to a task\'s working copy needs a clean answer from an organization hook that covers it. Without one, it stops. Other computers are not affected.</string>
     <string name="settingsPolicyRunbook">the %1$s runbook</string>
     <string name="settingsPolicyRunbooks">Runbooks</string>
     <string name="settingsPolicyRunbooksMissing">Not installed here: %1$s.</string>

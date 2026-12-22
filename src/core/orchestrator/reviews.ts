@@ -183,6 +183,15 @@ export class Reviews {
       base = read.base;
       evidenceDir = folders.evidence;
     } else {
+      // The read may fetch the builder's own base into the clone, as a
+      // revision order there does, so it asks the hooks that order asks.
+      await this.options.workspace.askBeforeChange({
+        operation: "revision",
+        taskId: builder.id,
+        repoDir: builder.repoDir,
+        branch: builder.branch,
+        cwd: builder.worktreeDir,
+      });
       headSha = builder.branch
         ? ((await checkedOutHead(this.options, builder)) ??
           (await this.options.workspace.branchHead(builder.repoDir, builder.branch)))
