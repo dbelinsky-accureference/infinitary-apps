@@ -228,6 +228,8 @@ export class Reviews {
             headSha,
             ownBase,
             readingBases,
+            true,
+            builder,
           )) ?? undefined)
         : undefined;
       filesTree = headSha

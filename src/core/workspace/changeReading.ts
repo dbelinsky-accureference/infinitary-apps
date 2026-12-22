@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { WorkingCopyRefused } from "../hooks/workingCopyHooks";
 import { generatedPaths, git, nearestAncestor } from "./git";
 
 /**
@@ -33,7 +34,9 @@ export type ChangeReadingBase = {
   /**
    * Brings the default branch up to date from where the project lives. Run
    * only when its last-read tip is part of the commit, the one case where
-   * newer commits of it could be counted as the change's own.
+   * newer commits of it could be counted as the change's own. Its
+   * `WorkingCopyRefused` makes no reading: the organization's hooks refused
+   * the fetch, which a stale branch must not stand in for.
    */
   refresh?: () => Promise<void>;
 };
@@ -60,7 +63,8 @@ export async function readChangeReading(
   let base: string;
   try {
     base = await changeReadingBase(repoDir, headSha, from);
-  } catch {
+  } catch (caught) {
+    if (caught instanceof WorkingCopyRefused) throw caught;
     return null;
   }
   const options = [
@@ -121,8 +125,10 @@ async function changeReadingBase(
   const forkOf = () => git(repoDir, ["merge-base", ref, headSha]);
   let fork = await forkOf();
   if (from.refresh && fork === (await resolveCommit(repoDir, ref))) {
-    // A refresh that fails leaves the branch as last read.
-    await from.refresh().catch(() => undefined);
+    // A refresh that fails leaves the branch as last read; a refused one reads nothing.
+    await from.refresh().catch((caught: unknown) => {
+      if (caught instanceof WorkingCopyRefused) throw caught;
+    });
     fork = await forkOf();
   }
   const batch = await nearestAncestor(repoDir, headSha, from.batchBases ?? []);

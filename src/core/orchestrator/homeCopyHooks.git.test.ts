@@ -125,7 +125,7 @@ async function home(
     execFileSync("git", ["-C", project.dir, "rev-parse", ref], { encoding: "utf8" }).trim();
   const workspace = h.realWorkspace;
   if (!workspace) throw new Error("the crew has no real workspace");
-  return { ...h, workspace, crewmate, project, branches, head, start };
+  return { ...h, workspace, crewmate, project, origin: bare, branches, head, start };
 }
 
 describe("the home's working-copy changes while hook answers are required", () => {
@@ -264,6 +264,59 @@ describe("the home's working-copy changes while hook answers are required", () =
       { operation: "prepare", task: "t-first", repository: null, branch: null },
       { operation: "prepare", task: "t-second", repository: null, branch: null },
     ]);
+  });
+
+  it("fetches the default branch for a review's reading only once the hook answers for its task", async () => {
+    const guard = installedGuard();
+    const h = await home(guard);
+    const dir = h.project.dir;
+    const commit = (cwd: string, message: string) =>
+      execFileSync("git", [
+        "-C",
+        cwd,
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@localhost",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        message,
+      ]);
+    execFileSync("git", ["-C", dir, "fetch", "--quiet", "origin"]);
+    // A version built on main as last fetched, while main moved on where the project lives.
+    execFileSync("git", ["-C", dir, "checkout", "--quiet", "-b", "inf/meter-reading"]);
+    commit(dir, "fix: read the meter");
+    const version = h.head("HEAD");
+    execFileSync("git", ["-C", dir, "checkout", "--quiet", "main"]);
+    const lastFetched = h.head("refs/remotes/origin/main");
+    const elsewhere = scratchDir("infinitary-origin-clone-");
+    execFileSync("git", ["clone", "--quiet", "--branch", "main", h.origin, elsewhere]);
+    commit(elsewhere, "chore: move main on");
+    execFileSync("git", ["-C", elsewhere, "push", "--quiet", "origin", "HEAD:main"]);
+    const task = { id: "t-reviewed", branch: "inf/meter-reading", worktreeDir: null };
+
+    await expect(
+      h.workspace.reviewChangeReading(dir, version, undefined, [], true, task),
+    ).rejects.toThrow(REFUSAL);
+    expect(h.head("refs/remotes/origin/main")).toBe(lastFetched);
+    // With no task named, the reading reads main as last fetched and asks nothing.
+    expect(await h.workspace.reviewChangeReading(dir, version)).toEqual(expect.any(String));
+    expect(h.head("refs/remotes/origin/main")).toBe(lastFetched);
+    guard.allow();
+    expect(await h.workspace.reviewChangeReading(dir, version, undefined, [], true, task)).toEqual(
+      expect.any(String),
+    );
+    expect(h.head("refs/remotes/origin/main")).not.toBe(lastFetched);
+
+    const revision = {
+      operation: "revision",
+      task: "t-reviewed",
+      repository: "https://github.com/o/meter.git",
+      branch: "inf/meter-reading",
+    };
+    expect(guard.calls().map((call) => call.tool_input)).toEqual([revision, revision]);
   });
 
   it("asks nothing while the requirement is off, whatever hook matches", async () => {

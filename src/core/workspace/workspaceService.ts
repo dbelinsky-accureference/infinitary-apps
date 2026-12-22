@@ -26,7 +26,7 @@ import {
   resolveCommit,
   reviewDiffBase,
 } from "./changeReading";
-import { askCopyHooks, type CopyChange, type CopyHooks } from "./copyHooks";
+import { askCopyHooks, type CopyChange, type CopyHooks, recordChange } from "./copyHooks";
 import { forgeAuthRequired } from "./forgeAuth";
 import {
   APP_GIT_EMAIL,
@@ -468,7 +468,10 @@ export class WorkspaceService {
    * rebuild on a batch keeps the reading; an edited line, dropped line,
    * added change or spacing change does not (INF-148, INF-8988). `origin`'s
    * default branch is fetched when the reading needs it; a routed one
-   * (`routedReviewBase`) was fetched when it was named.
+   * (`routedReviewBase`) was fetched when it was named. With the
+   * organization's hooks set, the fetch asks them first as a `revision` of
+   * `task`, the task whose version this is, and with no task named the
+   * branch is read as last fetched (docs/hooks.md, "Working-copy calls").
    */
   async reviewChangeReading(
     repoDir: string,
@@ -482,18 +485,22 @@ export class WorkspaceService {
      * reading compared with another; a read that only shows it skips the fetch.
      */
     fresh = true,
+    task?: { id: string; branch?: string | null; worktreeDir?: string | null },
   ): Promise<string | null> {
     const working = defaultBranch ? undefined : this.options.workingBranch?.(repoDir)?.trim();
+    const refreshes = !defaultBranch && fresh && (task !== undefined || !this.options.copyHooks);
     return readChangeReading(repoDir, headSha, {
       ...(defaultBranch ? { defaultBranch } : {}),
       ...(working ? { workingBranch: working } : {}),
       batchBases,
-      ...(defaultBranch || !fresh
-        ? {}
-        : {
-            refresh: async () =>
-              this.fetchDefaultBranch(repoDir, working || (await defaultBranchName(repoDir))),
-          }),
+      ...(refreshes
+        ? {
+            refresh: async () => {
+              if (task) await this.askBeforeChange({ ...recordChange("revision", task), repoDir });
+              await this.fetchDefaultBranch(repoDir, working || (await defaultBranchName(repoDir)));
+            },
+          }
+        : {}),
     });
   }
 

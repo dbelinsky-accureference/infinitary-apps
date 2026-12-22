@@ -46,6 +46,8 @@ export function taskChangeReader(
         headSha: string,
         defaultBranch?: string,
         batchBases?: readonly string[],
+        fresh?: boolean,
+        task?: Pick<TaskRecord, "id" | "branch" | "worktreeDir">,
       ): Promise<string | null>;
       /** The ref a task's own branch is read at for a review (`WorkspaceService.taskReviewBase`). */
       taskReviewBase?(repoDir: string, taskId: string, fetch: boolean): Promise<string | undefined>;
@@ -64,7 +66,8 @@ export function taskChangeReader(
       ): Promise<{ headSha: string; changeReading?: string }>;
     };
   },
-  record: Pick<TaskRecord, "id" | "repoId" | "deviceId"> & { shape?: TaskRecord["shape"] },
+  record: Pick<TaskRecord, "id" | "repoId" | "deviceId"> &
+    Partial<Pick<TaskRecord, "branch" | "worktreeDir">> & { shape?: TaskRecord["shape"] },
 ): ChangeReader {
   const bases = readingBasesOf(host.repos, record);
   const project = record.repoId ? host.repos.get(record.repoId) : undefined;
@@ -75,7 +78,7 @@ export function taskChangeReader(
       ?.taskReviewBase?.(repoDir, record.id, false)
       .catch(() => undefined);
     const here = await (workspace
-      ? workspace.reviewChangeReading(repoDir, sha, ownBase, bases)
+      ? workspace.reviewChangeReading(repoDir, sha, ownBase, bases, true, record)
       : readChangeReading(repoDir, sha, {
           batchBases: bases,
           workingBranch: branchWorkGoesInto(record, project),

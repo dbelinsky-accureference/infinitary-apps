@@ -164,7 +164,7 @@ The Hooks row names `WorkingCopy` in a matcher as changes to a task's working co
 | `source-ref` | Fetching a source task's kept work into a computer that runs work |
 | `install` | Installing a working copy's dependencies |
 | `artifact` | Writing a workflow artifact into a working copy |
-| `revision` | Reading a builder's version for its review, which may fetch the review's base into the clone |
+| `revision` | Reading a builder's version for its review, which may fetch the review's base into the clone, and fetching the default branch into the clone to read whether a task's new version is the change a review passed; a reading that names no task uses the default branch as last fetched |
 | `adopt-branch` | Moving a task's mark to the branch it was rebuilt on |
 | `keep` | Saving what a working copy holds that never merged, on a computer that runs work, once its conversation closes |
 | `move-in`, `move-out` | Bringing a task's work into a computer when it moves there, and deleting the copy it left |
