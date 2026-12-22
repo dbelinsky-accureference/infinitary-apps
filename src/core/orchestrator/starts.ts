@@ -468,17 +468,6 @@ export class CrewStarts {
     // Whether the working copy begins at its branch_from source (the brief says so).
     let fromSource = false;
     try {
-      // The organization's hooks answer before this start's first change
-      // here, to the project's clone or a working copy (docs/hooks.md,
-      // "Working-copy calls"); the personal workspace and a folder repair
-      // work in the project's own folder and make neither.
-      if (!live && !inPlace && !readerFolder)
-        await this.core.options.workspace.askBeforeChange({
-          operation: "prepare",
-          taskId,
-          repoDir,
-          branch: record?.branch || null,
-        });
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
@@ -611,6 +600,15 @@ export class CrewStarts {
             ),
           );
         }
+        // The organization's hooks answer before the first change this start
+        // makes here, the default workspace's creation included (docs/hooks.md,
+        // "Working-copy calls"); a computer that runs work asks its own.
+        await this.core.options.workspace.askBeforeChange({
+          operation: "prepare",
+          taskId,
+          repoDir,
+          branch: record?.branch || null,
+        });
         const headSha = this.core.reviewBuilderOf(record) ? record?.delivery?.headSha : undefined;
         // A task that branches from another starts at that task's last commit (INF-799).
         const branchFrom = headSha

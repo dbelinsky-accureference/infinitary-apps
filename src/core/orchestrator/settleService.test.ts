@@ -479,7 +479,7 @@ describe("a local story at the final dispatch boundary", () => {
       taskDelivery: () => "local-only",
       taskAutonomy: () => false,
       validateLocalStory,
-      workspace: { landTaskWork },
+      workspace: { landTaskWork, askBeforeChange: async () => {} },
       cards: { releaseMerged: () => undefined, values: () => new Map().values() },
     } as unknown as SettleServiceHost).settle;
     const outcome = await service.settleTask(story.taskId, "land", undefined, "captain");

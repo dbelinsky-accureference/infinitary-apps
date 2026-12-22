@@ -219,6 +219,7 @@ export function keptMerge(at: ReturnType<typeof home>, { autonomy = false } = {}
     inbox: new InboxStore(at.db, { now }),
     workspace: {
       retireTaskWorktree: async () => ({ outcome: "removed" }),
+      askBeforeChange: async () => {},
     } as unknown as SettleServiceHost["workspace"],
     repos: at.repos,
     cards,

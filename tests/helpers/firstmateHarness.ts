@@ -446,6 +446,7 @@ export function setup(
       removeTaskWorktree: vi.fn(async () => {}),
       retireTaskWorktree: vi.fn(async () => ({ outcome: "removed" as const, kept: null })),
       installDependencies: vi.fn(async () => ({ outcome: "skipped" as const })),
+      askBeforeChange: vi.fn(async () => {}),
     } as unknown as WorkspaceService,
     repos,
     tasks,

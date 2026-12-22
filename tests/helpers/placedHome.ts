@@ -147,10 +147,10 @@ export type PlacedHome = {
 
 /**
  * A workspace that is asked for nothing but this Mac's default workspace,
- * where a task with no project merges, a merge of a branch brought here,
- * a new task's branch name, read among this Mac's branches, and the default
- * branch fetched before starting work crosses: a placed task keeps no
- * working copy here.
+ * where a task with no project merges, a merge of a branch brought here and
+ * this Mac's hooks' answer before it, a new task's branch name, read among
+ * this Mac's branches, and the default branch fetched before starting work
+ * crosses: a placed task keeps no working copy here.
  */
 export function homeWorkspace(paths: AppPaths): WorkspaceService {
   const real = new WorkspaceService(paths, { pool: false });
@@ -158,6 +158,7 @@ export function homeWorkspace(paths: AppPaths): WorkspaceService {
     get: (_target, name) =>
       name === "ensureDefaultRepo" ||
       name === "landTaskWork" ||
+      name === "askBeforeChange" ||
       name === "taskBranchName" ||
       name === "dispatchBase"
         ? real[name].bind(real)

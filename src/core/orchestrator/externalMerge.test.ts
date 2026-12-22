@@ -119,7 +119,10 @@ function fixture() {
     cards,
     askEnding: askEndingOf(tasks, cards),
     now: () => now,
-    workspace: { retireTaskWorktree: retire } as unknown as SettleServiceHost["workspace"],
+    workspace: {
+      retireTaskWorktree: retire,
+      askBeforeChange: async () => {},
+    } as unknown as SettleServiceHost["workspace"],
     readPull: (id, number) => delivery.merges.pullState(id, number),
     mergePullRequest: merge,
     runtimeState: () => "idle",

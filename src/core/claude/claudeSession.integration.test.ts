@@ -361,6 +361,7 @@ function crewOn(b: ReturnType<typeof box>, limit?: number, onUsage?: () => void)
     retireTaskWorktree: async () => ({ outcome: "removed" as const, kept: null }),
     removeTaskWorktree: async () => {},
     taskWorkStatus: async () => ({ dirty: false, unlandedCommits: 0 }),
+    askBeforeChange: async () => {},
   } as unknown as WorkspaceService;
   const supervisor = new CrewSupervisor({
     sessions: { pi: fakeSessionFactory("pi"), claude },

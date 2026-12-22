@@ -166,6 +166,7 @@ export function settleWorld(
     removeTaskWorktree: async () => {
       log.push(`remove worktree: ${state()}`);
     },
+    askBeforeChange: async () => {},
   } as unknown as SettleServiceHost["workspace"];
   const host: SettleServiceHost = {
     now: () => now,
