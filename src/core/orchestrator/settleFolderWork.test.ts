@@ -336,7 +336,7 @@ it("retires an operation’s scratch working copy without merging it", async () 
     shape: { kind: "unclear", deliverable: "operation" },
   });
   const retire = vi.fn(async () => ({ outcome: "removed", kept: null }));
-  h.host.workspace = { retireTaskWorktree: retire };
+  h.host.workspace = { askBeforeChange: async () => {}, retireTaskWorktree: retire };
   expect((await h.done.close(h.task.id, { why: "finished", evidence })).text).toContain(
     "as finished",
   );
@@ -366,7 +366,11 @@ describe("a change task that delivered no change", () => {
       if (work instanceof Error) throw work;
       return work;
     });
-    h.host.workspace = { taskWorkStatus: read, retireTaskWorktree: retire };
+    h.host.workspace = {
+      askBeforeChange: async () => {},
+      taskWorkStatus: read,
+      retireTaskWorktree: retire,
+    };
     return { ...h, retire, read };
   }
 

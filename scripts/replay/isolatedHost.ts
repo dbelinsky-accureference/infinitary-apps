@@ -36,6 +36,8 @@ export function isolatedWorkspace(paths: AppPaths, allowReplayMerge = false): Wo
     ensureDefaultRepo: async () => paths.defaultWorkspaceDir,
     installDependencies: async () => ({ outcome: "skipped" as const }),
     listTaskBranches: async () => [] as { branch: string; taskId: string }[],
+    // An isolated host has no organization policy, so no hook is asked.
+    askBeforeChange: async () => {},
   } as unknown as WorkspaceService;
 }
 

@@ -115,6 +115,8 @@ const ALL_ON = {
   // INF-11292's plan, part organization-hooks: an unreadable address keeps only the organization's hooks and adds none.
   allowManagedHooksOnly: true,
   hooks: {},
+  // Issue #15, phase 1: an unreadable source requires hook answers on every computer.
+  requireHookAnswers: "everywhere",
   // An unreadable address leaves only the ask approval mode and adds no review rule.
   allowedApprovalModes: [],
   autoReview: { environment: [], allow: [], soft_deny: [], hard_deny: [] },
