@@ -654,12 +654,13 @@ export class TaskClosing {
   }
 
   /**
-   * A closed task's worktree ALWAYS goes (captain, 2026-09-22: "when a
-   * task closes, its worktree gets cleaned up period. no exceptions"): a
-   * done or dropped row never keeps `present`. What it holds that never
-   * landed is saved on the task's hidden kept ref first
-   * (`WorkspaceService.retireTaskWorktree`), so nothing is destroyed; the
-   * one exception is a save that fails, which keeps the tree and says so.
+   * A closed task's worktree goes (captain, 2026-09-22: "when a task
+   * closes, its worktree gets cleaned up period. no exceptions"), what it
+   * holds that never landed saved on the task's hidden kept ref first
+   * (`WorkspaceService.retireTaskWorktree`), so nothing is destroyed. Two
+   * cases keep the tree, its row still `present`, and say so: a save that
+   * fails, and a retire this computer's organization hooks refuse while its
+   * policy requires their answers (docs/hooks.md, "Working-copy calls").
    */
   retireWorkspace(
     taskId: string,

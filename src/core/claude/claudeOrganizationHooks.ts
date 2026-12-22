@@ -4,10 +4,11 @@ import { clientHookKey } from "./claudePermissionMode";
 /**
  * A Claude crewmate's hooks with each organization's hook the client's own
  * managed tier already runs left out (docs/hooks.md, "An organization's
- * hooks"): the same command never gates one call twice. One the policy
- * wrote in a way Infinitary refuses stays, since its refusal is the stop.
- * While hook answers are required every one stays, read again at each call,
- * since the client's own rules would let a call run on an answer
+ * hooks"), so while hook answers are not required the same command never
+ * gates one call twice. One the policy wrote in a way Infinitary refuses
+ * stays, since its refusal is the stop. While hook answers are required
+ * every one stays, read again at each call, and the client runs its own
+ * as well, since the client's rules would let a call run on an answer
  * Infinitary refuses (docs/hooks.md, "Required hook answers").
  */
 export function clientRunsOnce(
