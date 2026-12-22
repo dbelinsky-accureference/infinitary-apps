@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
+import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { WorkingCopyChannel } from "../hooks/workingCopyHooks";
 import { StartFailure, startFailureReason } from "../orchestrator/startSettle";
@@ -24,10 +24,6 @@ import { type CopyingConversation, workingCopyOrder } from "./workingCopyOrders"
  * git, a real hook script at an absolute path, and the computer's real
  * order handler.
  */
-
-// Integration budget (docs/test-cohorts.md): real git and a real hook per
-// order; the slowest case prepares a copy and sends eleven refused orders.
-vi.setConfig({ testTimeout: 30_000 });
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),

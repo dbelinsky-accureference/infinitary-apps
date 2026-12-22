@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { GatePass } from "@shared/actionGate";
 import type { HookRun } from "@shared/hooks";
 import type { PolicyHooks } from "@shared/managedPolicy";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { afterCall, beforeCall, type CrewHooks } from "./hookStep";
 import { organizationRuns } from "./organizationHooks";
 
@@ -20,6 +20,9 @@ import { organizationRuns } from "./organizationHooks";
  * changes. Each hook is a real script at an absolute path, as an
  * administrator installs one.
  */
+
+// Integration budget (docs/test-cohorts.md): a real hook per case, one past its 1 s time limit.
+vi.setConfig({ testTimeout: 15_000 });
 
 let root: string;
 let installed: string;

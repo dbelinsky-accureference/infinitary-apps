@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
+import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -26,7 +26,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 
 // Integration budget (docs/test-cohorts.md): real git for a project, a start
 // and a close, and a real hook per change.
-vi.setConfig({ testTimeout: 30_000 });
+vi.setConfig({ testTimeout: 15_000 });
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),

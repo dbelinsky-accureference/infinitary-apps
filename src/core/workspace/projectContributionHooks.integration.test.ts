@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ContributionProject } from "@shared/contributions";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
+import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { ForgeContributions } from "../forge/contributions";
 import { appPathsFor } from "../paths";

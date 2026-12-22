@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { copiesThere, THERE } from "../../../tests/helpers/copiesThere";
-import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
+import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { WorkingCopies } from "../helper/workingCopies";
 import type { TaskRecord } from "../storage/taskRecords";
