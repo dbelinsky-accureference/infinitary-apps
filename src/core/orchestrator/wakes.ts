@@ -465,6 +465,7 @@ export const RESTART_REPLAY_NOTE =
  * conversation's reason, which serves the brief's words: it carries only the pictures, which no
  * other row holds (`placeBriefAgain`).
  */
+// i18n-exempt: served to the crewmate's model
 export const BRIEF_PICTURES_LINE = "The pictures your task's brief came with; its words are above.";
 
 /**
