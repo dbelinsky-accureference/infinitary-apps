@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ Cada pessoa escolhe **Ações da tripulação** em Ajustes → **Geral**: o quan
 | `ask` | **Perguntar antes** | Roda só depois do sim da pessoa em um cartão que nomeia exatamente essa ação, uma vez. |
 
 Ler arquivos, e editar dentro da própria cópia do projeto do tripulante, rodam em todos os modos.
+Onde as respostas dos seus hooks são obrigatórias, uma edição dentro dessa cópia também espera por elas ([Exigir respostas dos seus hooks](#require-answers-from-your-hooks)).
 O modo vale para todo modelo que a tripulação usa, seja qual for o provedor que o executa.
 
 Enquanto nenhum lugar define `allowedApprovalModes`, todos os modos são permitidos e **Acesso total** é o padrão.
@@ -159,6 +162,43 @@ O revisor é o modelo de decisão que a pessoa escolheu nos Ajustes; quando nenh
 
 As regras de todos os lugares são somadas.
 Cada lista guarda no máximo 64 regras, e todas as listas juntas no máximo 16.000 caracteres; além disso, **Revisão automática** não é permitida, porque uma regra nunca é cortada.
+
+## Exigir respostas dos seus hooks {#require-answers-from-your-hooks}
+
+`hooks` define os hooks da própria organização, no formato da configuração `hooks` do Claude Code, então os hooks que você já roda no Claude Code continuam valendo.
+Cada comando nomeia os programas que executa por caminhos absolutos que você instala.
+Seus hooks rodam antes de cada ação da tripulação que cobrem, em qualquer modelo e antes dos hooks da própria pessoa, e a pessoa não pode desativá-los.
+
+`requireHookAnswers` torna obrigatória uma resposta deles:
+
+| Valor | Onde as respostas são obrigatórias |
+| --- | --- |
+| `everywhere` | Em todo computador cuja política a define |
+| `windows` | Em cada computador com Windows cuja política a define |
+
+Onde as respostas são obrigatórias, cada ação da tripulação, exceto ler um arquivo, buscar em arquivos ou usar uma das ferramentas do próprio Infinitary, roda só depois de uma resposta limpa de um hook seu que a cubra, incluindo edições dentro da própria cópia do projeto do tripulante.
+O mesmo vale para cada mudança que o próprio Infinitary faz na cópia de trabalho de uma tarefa, como criá-la, mesclá-la ou apagá-la.
+Uma ação que nenhum hook seu cobre para.
+Um hook responde limpo quando sai com 0 e não imprime nada, ou imprime a resposta JSON do Claude Code sem parar nem perguntar.
+Qualquer outro código de saída, uma saída que o Claude Code não leria, um hook que não consegue iniciar e um que passa do tempo limite param a ação.
+Um hook que pergunta segura uma ação da tripulação até o sim da pessoa em um cartão, e para a mudança do próprio Infinitary em uma cópia de trabalho, já que ninguém pode responder ali.
+
+O Infinitary chama suas próprias mudanças em uma cópia de trabalho de `WorkingCopy`, para um matcher ler.
+Este matcher cobre cada ação que precisa de uma resposta, e deixa de fora as leituras de arquivos e as ferramentas do próprio Infinitary, que não precisam:
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+Quando um script de um tripulante faz push com o Git ou roda qualquer outro comando, isso faz parte da ação que iniciou o script, e não é perguntado de novo.
+
+Cada computador lê `requireHookAnswers` da própria política, então defina-a em cada computador onde as respostas devem ser obrigatórias.
+Ali, um hook cujo comando só roda programas em caminhos do Windows, como `C:\Tools\guard.exe`, roda só no Windows, e um cujos caminhos de programa começam com `/` roda só em um Mac ou no Linux, então uma política pode ter um hook para cada sistema.
+Um hook cujo comando roda programas para os dois para toda ação que cobre.
+
+Em um arquivo de política, `hooks` é um objeto como nas configurações do Claude Code, e `requireHookAnswers` é uma string.
+Em uma chave de política do Windows, cada um é um `REG_SZ`, com `hooks` guardando o texto JSON dos hooks; o modelo administrativo não oferece nenhum dos dois.
+Em um perfil do Mac, `hooks` é um `<dict>` por evento, e `requireHookAnswers` é uma `<string>`.
 
 ## Baixe os exemplos {#download-the-samples}
 
@@ -217,8 +257,10 @@ No Windows, crie `C:\ProgramData\Infinitary` você mesmo e dê aos usuários pad
 Quando mais de um lugar define uma chave, o valor mais rígido vence: uma parte fica desativada quando qualquer lugar a desativa.
 Um lugar que define uma chave como `false` nunca reativa o que outro lugar desativou, então a única forma de suspender um ajuste é excluí-lo de todos os lugares que o definem.
 Para `allowedApprovalModes`, um modo continua permitido só quando todo lugar que define a chave o lista, e `autoReview` soma as regras de todos os lugares.
+Para `requireHookAnswers`, `everywhere` vence `windows`, e `hooks` junta os hooks de todos os lugares.
 
 Um lugar que contém uma política mas não pode ser lido por inteiro, como um arquivo que não é JSON válido ou um valor do tipo errado, conta como desativando todas as partes e permite só **Perguntar antes**.
+Ele também exige as respostas dos seus hooks nesse computador, então, sem nenhum hook seu ali, toda ação da tripulação que precisa de uma resposta para e nenhuma tarefa começa.
 Os Ajustes o mostram, para você ver qual lugar corrigir.
 
 ## Sirva a política do seu próprio endereço {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ Um lugar que não pode ser lido, e chaves ou valores que esta versão não conhe
 - Com uma permissão exigida, a linha dela nomeia a regra, e cada permissão em vigor aparece listada com **Encerrar todas as permissões** ao lado.
 - Com os modos de aprovação limitados, **Ações da tripulação** em Ajustes → **Geral** mostra todos os modos mas deixa a pessoa escolher só um permitido, e diz em qual modo a tripulação trabalha quando a escolha dela não é permitida.
   **Definido pela sua organização** lista os modos permitidos e quantas regras cada lista de revisão tem.
+- Com as respostas dos seus hooks obrigatórias, **Definido pela sua organização** mostra onde elas são, e a linha **Hooks** em Ajustes → **Geral** mostra um hook seu escrito para outro sistema como **Não executado**.
 
 Veja [Ajustes](/pt-br/settings/#general) para o resto de Geral, e [O que sai do seu computador](/pt-br/what-leaves-your-computer/) para o que cada parte envia.
 

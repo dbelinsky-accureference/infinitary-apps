@@ -73,6 +73,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | connection file | файл подключений | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | разговор | Replaces session and transcript. |
 | could not start (the Tasks count) | сбой запуска | "1 сбой запуска": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps "Не удалось запустить". |
+| covering hook (an organization's hook whose matcher names the call) | охватывать | A verb, never a noun: «ни один хук вашей организации не охватывает этот вызов». |
 | credits (a provider's, paid past the allowance) | кредиты | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | экипаж | A ship's crew; kept apart from "команда", which names a keyboard command. |
 | Crew actions | Действия экипажа | Settings → General's setting |
@@ -120,6 +121,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | hold (on a task) | задерживать, задержка | "как только её перестанут задерживать". |
 | holds an override passes (named on a task's Activity) | asking first: сначала спросить; the open decisions: открытые решения; the waits: ожидание другой работы; the open parts: открытые части; the checks: проверки; the delivery proof: подтверждение доставки; the saved story: сохранённая история; the heavy-run line: очередь тяжёлых запусков; the cost limit: лимит затрат; a retired hold: задержка, которой больше нет | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | хук | Masculine, plural "хуки", the word Russian developers and Claude Code's Russian docs use; the setting is «Хуки». |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | написан для другой системы | «Он написан для другой системы»; the Hooks row shows it as «Не запускается». |
 | How to get it (an ask for a secret) | Как его получить | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (where an allowance reader reads from) | хаб | |
 | idle (a task or crewmate count) | простаивает | |
@@ -209,6 +211,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | repair (the task repairing a held batch) | починка | Feminine ("починка"); "{key} чинит его" for the task at work; the change it makes stays "исправление". |
 | report | отчёт, сообщить | |
 | repository (one of a project's) | репозиторий | Masculine, plural "репозитории"; "Добавить репозиторий", "2 репозитория". Names one of a project's repositories; what work belongs to stays "проект". |
+| required hook answers (the policy key `requireHookAnswers`) | Обязательные ответы хуков | The row under Set by your organization; «ответы хуков обязательны» in a sentence. |
 | reset (Infinitary on this computer) | сбросить | Settings → General's row that deletes everything the app keeps on this computer; apart from "удалить безвозвратно", which clears tasks only. |
 | retire / Retired (a knowledge entry) | отозвать / Отозвано | |
 | Retry / Try again | Повторить / Попробовать снова | |

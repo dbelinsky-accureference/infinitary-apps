@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略
 | `ask` | “**先询问**” | 只有在这个人对一张指明这项确切操作的卡片表示同意后才运行，且只运行一次。 |
 
 读取文件，以及在船员自己的项目副本中编辑，在每种模式下都会运行。
+在你的钩子答复为必需的地方，在这个副本中编辑也要等待答复（[要求钩子答复](#require-answers-from-your-hooks)）。
 这个模式适用于船员使用的每个模型，无论由哪个服务商运行。
 
 在没有任何位置设置 `allowedApprovalModes` 时，每种模式都允许，默认为“**完全访问**”。
@@ -159,6 +162,43 @@ description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略
 
 所有位置的规则会合并在一起。
 每个列表最多 64 条规则，所有列表加起来最多 16,000 个字符；超出时就不允许使用“**自动审查**”，因为规则永远不会被截断。
+
+## 要求钩子答复 {#require-answers-from-your-hooks}
+
+`hooks` 设置你的组织自己的钩子，形式与 Claude Code 的 `hooks` 设置相同，所以你已在 Claude Code 中运行的钩子可以直接沿用。
+每条命令都用你安装的绝对路径指明它运行的程序。
+你的钩子会在它们涵盖的每项船员操作之前运行，在每个模型上都先于这个人自己的钩子，而且这个人无法关闭它们。
+
+`requireHookAnswers` 让它们的答复成为必需：
+
+| 值 | 答复为必需的地方 |
+| --- | --- |
+| `everywhere` | 策略设置了它的每台电脑 |
+| `windows` | 策略设置了它的每台 Windows 电脑 |
+
+在答复为必需的地方，除了读取文件、搜索文件和 Infinitary 自己的工具，每项船员操作都要先得到涵盖它的你的钩子给出的明确答复才会运行，在船员自己的项目副本中编辑也一样。
+Infinitary 自己对任务工作副本做的每次更改也是如此，例如创建、合并或删除它。
+没有你的钩子涵盖的操作会停止。
+钩子以 0 退出且不输出任何内容，或输出既不停止也不询问的 Claude Code JSON 答复时，就算给出了明确答复。
+其他任何退出代码、Claude Code 不会读取的输出、无法启动的钩子和运行超过时间限制的钩子，都会停止这项操作。
+询问的钩子会让船员操作等到这个人在卡片上同意，而 Infinitary 自己对工作副本的更改则会停止，因为那里没有人能回答。
+
+Infinitary 把自己对工作副本的更改命名为 `WorkingCopy`，供匹配器读取。
+这个匹配器涵盖每项需要答复的操作，并排除不需要答复的读取文件和 Infinitary 自己的工具：
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+船员的脚本用 Git 推送或运行任何其他命令时，这属于启动该脚本的那项操作，不会再次询问。
+
+每台电脑都从自己的策略读取 `requireHookAnswers`，所以要在每台需要必需答复的电脑上设置它。
+在那里，命令只运行 Windows 路径下程序的钩子（例如 `C:\Tools\guard.exe`）只在 Windows 上运行，程序路径以 `/` 开头的钩子只在 Mac 或 Linux 上运行，所以一份策略可以为每个系统各放一个钩子。
+命令运行两种系统程序的钩子，会停止它涵盖的每项操作。
+
+在策略文件中，`hooks` 是一个与 Claude Code 设置中相同的对象，`requireHookAnswers` 是一个字符串。
+在 Windows 策略注册表项下，两者都是 `REG_SZ`，`hooks` 存放钩子的 JSON 文本；管理模板两者都不提供。
+在 Mac 描述文件中，`hooks` 是按事件组织的 `<dict>`，`requireHookAnswers` 是 `<string>`。
 
 ## 下载示例 {#download-the-samples}
 
@@ -217,8 +257,10 @@ sudo install -m 644 managed-policy.json /etc/infinitary/managed-policy.json
 当多个位置设置了同一个键时，最严格的值生效：只要有一个位置关闭了某个部分，它就是关闭的。
 把某个键设为 `false` 的位置，永远不会重新开启另一个位置关闭的内容，所以解除一项设置的唯一办法，是从每个设置了它的位置删除它。
 对于 `allowedApprovalModes`，只有每个设置了这个键的位置都列出的模式才保持允许；`autoReview` 则会合并所有位置的规则。
+对于 `requireHookAnswers`，`everywhere` 优先于 `windows`；`hooks` 则会合并所有位置的钩子。
 
 一个存有策略却无法完整读取的位置，例如不是有效 JSON 的文件，或类型不对的值，会被视为关闭了每个部分，并且只允许“**先询问**”。
+它还会在那台电脑上要求你的钩子答复，所以如果那里没有你的任何钩子，每项需要答复的船员操作都会停止，任何任务都不会开始。
 设置会指出这个位置，方便你看清要修正哪里。
 
 ## 从你自己的地址提供策略 {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 - 需要许可时，它的那一行会写明这条规则，并列出每个仍然有效的许可，旁边有“**结束全部许可**”。
 - 审批模式受到限制后，设置 → “**通用**”中的“**船员操作**”会列出每种模式，但只让这个人选择允许的模式；如果所选模式不被允许，它会说明船员按哪种模式运行。
   “**由你的组织设置**”会列出允许的模式，以及每个审查列表中有多少条规则。
+- 当你的钩子答复为必需时，“**由你的组织设置**”会指出在哪里必需，设置 → “**通用**”中的“**钩子**”行会把你为其他系统编写的钩子显示为“**未运行**”。
 
 “通用”的其余内容请参阅[设置](/zh-hans/settings/#general)，每个部分发送什么请参阅[哪些内容会离开你的电脑](/zh-hans/what-leaves-your-computer/)。
 

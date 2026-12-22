@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "29a5c99d0d2bd918"
+    "9b86c0cdd0979775"
   "#appearance":
     "edcfa9907ae23156"
   "#fonts":
@@ -70,6 +70,8 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
   Chaque fichier qu’une commande exécute a un bouton **Lire** qui affiche son texte, et la ligne indique que les hooks s’exécutent sur l’ordinateur qui exécute l’équipier, dans sa copie de travail.
   Sur un ordinateur que gère votre organisation, ses hooks apparaissent d’abord sous **Définis par votre organisation**, avec l’endroit où chacun a été défini ; ils s’exécutent avant les vôtres sur tous les modèles, que Hooks soit activé ou non, et vous ne pouvez pas les modifier.
   Sur un équipier Claude, un hook que les réglages gérés de Claude Code contiennent aussi est laissé à Claude Code, qui y répond selon ses propres règles et l’exécute à côté des vôtres.
+  Tant que les réponses de hooks sont obligatoires, Infinitary exécute aussi ce hook.
+  Un hook de votre organisation écrit pour un autre système affiche alors **Non exécuté**, et un hook écrit pour plus d’un système affiche **Arrête chaque appel**.
   Si votre organisation n’exécute que ses propres hooks, Hooks affiche **Désactivé** avec l’endroit où cela a été défini, et les vôtres restent désactivés.
 - **Dictée** vous permet d’appuyer sur une touche ou de la maintenir pour parler au lieu de taper, transformé en mots sur votre ordinateur.
   Désactivée, elle laisse la touche et le micro aux autres apps.

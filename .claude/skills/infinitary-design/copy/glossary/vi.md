@@ -66,6 +66,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | conversation | cuộc trò chuyện | Never "phiên" or "bản ghi" for a crewmate's notes. |
 | cost limit | giới hạn chi phí | A project's estimated-dollar cap; kept apart from the plan's allowance ("hạn mức"). |
 | could not start (the Tasks count) | không khởi chạy được | Short enough for the collapsed Tasks header; a task's own status keeps its full wording. |
+| covering hook (an organization's hook whose matcher names the call) | áp dụng cho | A verb, never a noun: "không hook nào của tổ chức áp dụng cho lệnh gọi này". |
 | credits (a provider's, paid past the allowance) | tín dụng | ChatGPT's Codex credits; Claude's are called mức dùng thêm. |
 | crew | thủy thủ đoàn | |
 | Crew actions | Thao tác của thủy thủ đoàn | Settings → General's setting |
@@ -110,6 +111,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | hold (on a task) | tạm giữ | "đang tạm giữ", "khi hết tạm giữ". |
 | holds an override passes (named on a task's Activity) | asking first: hỏi trước; the open decisions: các quyết định đang mở; the waits: các mục đang chờ; the open parts: các phần đang mở; the checks: các kiểm tra; the delivery proof: bằng chứng bàn giao; the saved story: bản mô tả đã lưu; the heavy-run line: hàng chờ tác vụ nặng; the cost limit: giới hạn chi phí; a retired hold: một mục tạm giữ không còn dùng | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | hook | Kept in English, as Claude Code's Vietnamese docs and Vietnamese developers say it; the setting is "Hook". |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | được viết cho hệ thống khác | "Nó được viết cho hệ thống khác"; the Hooks row shows it as "Không chạy". |
 | How to get it (an ask for a secret) | Cách lấy | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | hub | |
 | idle (a count under Working) | đang nghỉ | The tasks under Working whose row mark is not the ember working mark. |
@@ -198,6 +200,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | repo (never said) | dự án | The app's noun for what work belongs to stays dự án. |
 | report | báo cáo | "báo cáo lại", "Báo cáo: …". |
 | repository (one of a project's) | kho lưu trữ | "Thêm kho lưu trữ", "{count} kho lưu trữ". |
+| required hook answers (the policy key `requireHookAnswers`) | Câu trả lời hook bắt buộc | The row under Set by your organization; "câu trả lời hook là bắt buộc" in a sentence. |
 | reset (Infinitary on this computer) | đặt lại | Settings → General's row that deletes everything the app keeps on this computer; apart from "xóa sạch" (purge tasks). |
 | resets | đặt lại | "đặt lại vào Th 6" for an allowance. |
 | retire (a direction) | ngừng dùng | "Đã ngừng dùng"; kept apart from "gỡ bỏ" (Remove). |

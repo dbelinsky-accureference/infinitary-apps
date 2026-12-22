@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原
 | `ask` | **先問過你** | 只有在這個人對一張指明這項確切操作的卡片表示同意後才執行，而且只執行一次。 |
 
 讀取檔案，以及在船員自己的專案副本中編輯，在每種模式下都會執行。
+在你的 Hook 回應為必要的地方，在這個副本中編輯也要等待回應（[要求 Hook 回應](#require-answers-from-your-hooks)）。
 這個模式適用於船員使用的每個模型，不論由哪個供應商執行。
 
 在沒有任何位置設定 `allowedApprovalModes` 時，每種模式都允許，預設為 **完整存取**。
@@ -159,6 +162,43 @@ description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原
 
 所有位置的規則會合併在一起。
 每個清單最多 64 條規則，所有清單加起來最多 16,000 個字元；超過時就不允許使用 **自動審查**，因為規則永遠不會被截斷。
+
+## 要求 Hook 回應 {#require-answers-from-your-hooks}
+
+`hooks` 設定你的組織自己的 Hook，形式與 Claude Code 的 `hooks` 設定相同，所以你已在 Claude Code 中執行的 Hook 可以直接沿用。
+每個指令都用你安裝的絕對路徑指明它執行的程式。
+你的 Hook 會在它們涵蓋的每項船員操作之前執行，在每個模型上都先於這個人自己的 Hook，而且這個人無法關閉它們。
+
+`requireHookAnswers` 讓它們的回應成為必要：
+
+| 值 | 回應為必要的地方 |
+| --- | --- |
+| `everywhere` | 原則設定了它的每台電腦 |
+| `windows` | 原則設定了它的每台 Windows 電腦 |
+
+在回應為必要的地方，除了讀取檔案、搜尋檔案和 Infinitary 自己的工具，每項船員操作都要先得到涵蓋它的你的 Hook 給出的明確回應才會執行，在船員自己的專案副本中編輯也一樣。
+Infinitary 自己對任務工作副本做的每次變更也是如此，例如建立、合併或刪除它。
+沒有你的 Hook 涵蓋的操作會停止。
+Hook 以 0 結束且不輸出任何內容，或輸出既不停止也不詢問的 Claude Code JSON 回應時，就算給出了明確回應。
+其他任何結束代碼、Claude Code 不會讀取的輸出、無法啟動的 Hook 和執行超過時間限制的 Hook，都會停止這項操作。
+詢問的 Hook 會讓船員操作等到這個人在卡片上同意，而 Infinitary 自己對工作副本的變更則會停止，因為那裡沒有人能回答。
+
+Infinitary 把自己對工作副本的變更命名為 `WorkingCopy`，供比對器讀取。
+這個比對器涵蓋每項需要回應的操作，並排除不需要回應的讀取檔案和 Infinitary 自己的工具：
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+船員的指令碼用 Git 推送或執行任何其他指令時，這屬於啟動該指令碼的那項操作，不會再次詢問。
+
+每台電腦都從自己的原則讀取 `requireHookAnswers`，所以要在每台需要必要回應的電腦上設定它。
+在那裡，指令只執行 Windows 路徑下程式的 Hook（例如 `C:\Tools\guard.exe`）只在 Windows 上執行，程式路徑以 `/` 開頭的 Hook 只在 Mac 或 Linux 上執行，所以一份原則可以為每個系統各放一個 Hook。
+指令執行兩種系統程式的 Hook，會停止它涵蓋的每項操作。
+
+在原則檔中，`hooks` 是一個與 Claude Code 設定中相同的物件，`requireHookAnswers` 是一個字串。
+在 Windows 原則登錄機碼底下，兩者都是 `REG_SZ`，`hooks` 存放 Hook 的 JSON 文字；系統管理範本兩者都不提供。
+在 Mac 設定描述檔中，`hooks` 是按事件組織的 `<dict>`，`requireHookAnswers` 是 `<string>`。
 
 ## 下載範例 {#download-the-samples}
 
@@ -217,8 +257,10 @@ sudo install -m 644 managed-policy.json /etc/infinitary/managed-policy.json
 當多個位置設定了同一個鍵時，最嚴格的值優先：只要有一個位置關閉了某個部分，它就是關閉的。
 把某個鍵設為 `false` 的位置，永遠不會重新打開另一個位置關閉的東西，所以解除一項設定的唯一方法，是從每個設定了它的位置刪除它。
 對於 `allowedApprovalModes`，只有每個設定了這個鍵的位置都列出的模式才會保持允許；`autoReview` 則會合併所有位置的規則。
+對於 `requireHookAnswers`，`everywhere` 優先於 `windows`；`hooks` 則會合併所有位置的 Hook。
 
 一個存有原則卻無法完整讀取的位置，例如不是有效 JSON 的檔案，或類型不對的值，會被當成關閉了每個部分，並且只允許 **先問過你**。
+它也會在那台電腦上要求你的 Hook 回應，所以如果那裡沒有你的任何 Hook，每項需要回應的船員操作都會停止，任何任務都不會開始。
 設定會指出這個位置，讓你知道要修正哪裡。
 
 ## 從你自己的位址提供原則 {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 - 需要許可時，它的那一列會寫明這條規則，並列出每個仍然有效的許可，旁邊有 **結束全部許可**。
 - 核准模式受到限制後，設定 → **一般** 中的 **船員操作** 會列出每種模式，但只讓這個人選擇允許的模式；如果所選模式不被允許，它會說明船員依照哪種模式執行。
   **由你的組織設定** 會列出允許的模式，以及每個審查清單中有多少條規則。
+- 當你的 Hook 回應為必要時，**由你的組織設定** 會指出在哪裡必要，設定 → **一般** 中的 **Hook** 列會把你為其他系統撰寫的 Hook 顯示為 **未執行**。
 
 「一般」的其他內容請看 [設定](/zh-hant/settings/#general)，每個部分會傳送什麼請看 [哪些東西會離開你的電腦](/zh-hant/what-leaves-your-computer/)。
 

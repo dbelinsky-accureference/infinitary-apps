@@ -320,10 +320,10 @@ A placed crewmate's `inf:work:read-workflow` may leave out `jobId` for the run's
 A placed crewmate's `inf:work:github-write` may name an `allowance`, the captain's yes the write rests on, which the home checks (`docs/forge.md`, "A write that asks"); an older home drops the field and keeps the write for the captain's click.
 A placed crewmate's `inf:work:followup` may carry `issue` and `startAs` (`followup-build-rows`), its `inf:work:report` `waitsOn` (`report-waits-on`) and its `inf:work:tasks` `tag` (`tasks-tag`); an older home would drop each, so the computer refuses the call in words before sending it.
 
-The read-only `inf:working-copy:revision` order reads a task's committed revision.
+The `inf:working-copy:revision` order reads a task's committed revision, and may fetch the review's base into the project's clone to do it.
 It accepts optional `batchBases` for measuring the merge card's text line count; these do not change the revision's review evidence.
 `inf:working-copy:prepare` takes an optional exact `base`, whose `headSha` its answer must acknowledge, so a computer that ignores the base never starts a review at another commit.
-It may answer the closed variants `preparation-failed` and `preparation-unknown`.
+It may answer the closed variants `preparation-failed` and `preparation-unknown`; `preparation-unknown` may carry a `message` naming what refused this try, such as the organization's hooks, which an older computer never sends.
 
 The `inf:session:source-file` and `inf:working-copy:source-ref` orders carry verified source cards, media and starting work to the destination computer (`docs/helper.md`, "Starting from a source task"), and the home names destination paths and refs only after that computer acknowledges them.
 `inf:working-copy:source-ref` fetches into `refs/infinitary/sources/` from a kept ref under `refs/infinitary/kept/`, and accepts Firstmate 3000's `refs/fm3000/` names too, which the home names to a computer older than `INFINITARY_NAMES_SINCE`.

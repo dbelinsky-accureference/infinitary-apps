@@ -63,6 +63,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | connection file | 接続ファイル | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | 会話 | Replaces session and transcript. |
 | could not start (the Tasks count) | 開始できず | 「1件が開始できず」: short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
+| covering hook (an organization's hook whose matcher names the call) | 対象とする | A verb, never a noun: 「組織のフックがどれもこの呼び出しを対象としない」. |
 | credits (a provider's, paid past the allowance) | クレジット | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | 乗組員 | The native ship word reads warmer than クルー and works for one or many. |
 | Crew actions | 乗組員の操作 | Settings → General's setting |
@@ -110,6 +111,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | hold (on a task) | 保留 | 「保留が解ける」 for a hold ending. |
 | holds an override passes (named on a task's Activity) | asking first: 先に確認; the open decisions: 未決の判断; the waits: ほかの作業の待ち; the open parts: 未完了のパート; the checks: チェック; the delivery proof: 完了の証明; the saved story: 保存したストーリー; the heavy-run line: 重い実行の順番待ち; the cost limit: コスト上限; a retired hold: 廃止された項目 | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | フック | As Claude Code's Japanese docs name it; the setting is「フック」. |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | 別のシステム向けに書かれた | 「別のシステム向けに書かれている」; the Hooks row shows it as「実行対象外」. |
 | How to get it (an ask for a secret) | 入手方法 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | ハブ | |
 | Idle (a task's state) | アイドル | 待機中 is Queued; both appear in one list. |
@@ -192,6 +194,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | repair (the task repairing a held batch) | 修復 | 「{key} が修復しています」 for the task at work; the change it makes stays 修正. |
 | report | 報告 | 「報告：{summary}」. |
 | repository (one of a project's) | リポジトリ | 「リポジトリを追加」「2 個のリポジトリ」. Names one of a project's repositories, or GitHub's own; what work belongs to stays プロジェクト. |
+| required hook answers (the policy key `requireHookAnswers`) | 必須のフックの応答 | The row under Set by your organization; 「フックの応答が必須」in a sentence. |
 | reset (Infinitary on this computer) | リセット | Settings → General's row that deletes everything the app keeps on this computer; distinct from 消去, which clears tasks only. |
 | review (the reviewer's pass) | レビュー | 「慎重なレビュー」 for a careful review; the rigor level stays 慎重. |
 | reviewer (the automatic review's) | レビュー担当 | The model that checks each action under 自動レビュー, as Settings calls it. |

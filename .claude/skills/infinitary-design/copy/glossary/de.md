@@ -65,6 +65,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | connection file | Verbindungsdatei | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | Unterhaltung | Replaces session and transcript. |
 | could not start (the Tasks count) | Start gescheitert | "1 Start gescheitert": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps "Konnte nicht starten". |
+| covering hook (an organization's hook whose matcher names the call) | abdecken | A verb, never a noun: "kein Hook deiner Organisation deckt den Aufruf ab". |
 | credits (a provider's, paid past the allowance) | Guthaben | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | Crew | Common in German; "Besatzung" reads stiffer. |
 | Crew actions | Crew-Aktionen | Settings → General's setting |
@@ -110,6 +111,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | hold (on a task) | zurückhalten | "sobald sie nicht mehr zurückgehalten wird" instead of a noun |
 | holds an override passes (named on a task's Activity) | asking first: das Fragen vorher; the open decisions: die offenen Entscheidungen; the waits: das Warten auf andere Arbeit; the open parts: die offenen Teile; the checks: die Überprüfungen; the delivery proof: der Nachweis der Auslieferung; the saved story: die gespeicherte Geschichte; the heavy-run line: die Warteschlange für aufwendige Läufe; the cost limit: die Kostengrenze; a retired hold: ein Halt, den es nicht mehr gibt | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | Hook | Masculine, plural "Hooks", as Claude Code's German docs keep it; the setting is „Hooks“. |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | für ein anderes System geschrieben | "Er ist für ein anderes System geschrieben"; the Hooks row shows it as „Nicht ausgeführt“. |
 | How to get it (an ask for a secret) | So bekommst du es | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | Hub | |
 | idle (a count under Working) | im Leerlauf | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
@@ -185,6 +187,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | repair (the task repairing a held batch) | Reparatur | Feminine ("die Reparatur"); "{key} repariert es" for the task at work; the change it makes stays Korrektur. |
 | report | Bericht, berichten | |
 | repository (one of a project's) | Repository | Neuter, plural Repositorys; "Ein Repository hinzufügen", "2 Repositorys". Names one of a project's repositories; what work belongs to stays Projekt. |
+| required hook answers (the policy key `requireHookAnswers`) | Erforderliche Hook-Antworten | The row under Set by your organization; "Hook-Antworten erforderlich" in a sentence. |
 | reset (Infinitary on this computer) | zurücksetzen | Settings → General's row that deletes everything the app keeps on this computer; apart from "endgültig löschen", which clears tasks only. |
 | review | Review | Neuter ("das Review"), so it does not collide with "Überprüfungen". |
 | reviewer (the one Automatic review uses) | Reviewer | Masculine ("der Reviewer"), matching "das Review". |

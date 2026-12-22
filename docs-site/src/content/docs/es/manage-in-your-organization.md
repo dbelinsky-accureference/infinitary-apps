@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ Cada persona elige **Acciones de la tripulación** en Configuración → **Gener
 | `ask` | **Preguntar antes** | Se ejecuta solo después del sí de la persona en una tarjeta que nombra exactamente esa acción, una sola vez. |
 
 Leer archivos, y editar dentro de la copia del proyecto propia del tripulante, se ejecutan en todos los modos.
+Donde las respuestas de tus hooks son obligatorias, una edición dentro de esa copia también las espera ([Exigir respuestas de tus hooks](#require-answers-from-your-hooks)).
 El modo rige para cada modelo que usa la tripulación, sea cual sea el proveedor que lo ejecuta.
 
 Mientras ningún lugar establezca `allowedApprovalModes`, todos los modos están permitidos y **Acceso total** es el predeterminado.
@@ -159,6 +162,43 @@ El revisor es el modelo de decisión que la persona eligió en Configuración; c
 
 Las reglas de todos los lugares se unen.
 Cada lista contiene como máximo 64 reglas, y todas las listas juntas como máximo 16.000 caracteres; por encima de eso, **Revisión automática** no está permitida, porque una regla nunca se recorta.
+
+## Exigir respuestas de tus hooks {#require-answers-from-your-hooks}
+
+`hooks` establece los hooks propios de tu organización, con la forma del ajuste `hooks` de Claude Code, así que los hooks que ya ejecutas en Claude Code sirven tal cual.
+Cada comando nombra los programas que ejecuta con rutas absolutas que tú instalas.
+Tus hooks se ejecutan antes de cada acción de la tripulación que cubren, en cualquier modelo y antes que los hooks propios de la persona, y la persona no puede desactivarlos.
+
+`requireHookAnswers` hace obligatoria una respuesta de ellos:
+
+| Valor | Dónde son obligatorias las respuestas |
+| --- | --- |
+| `everywhere` | En cada computadora cuya directiva lo establece |
+| `windows` | En cada computadora con Windows cuya directiva lo establece |
+
+Donde las respuestas son obligatorias, cada acción de la tripulación, salvo leer un archivo, buscar en archivos o usar una de las herramientas propias de Infinitary, se ejecuta solo después de una respuesta limpia de un hook tuyo que la cubra, incluidas las ediciones dentro de la copia del proyecto propia del tripulante.
+Lo mismo vale para cada cambio que Infinitary hace por sí mismo en la copia de trabajo de una tarea, como crearla, fusionarla o borrarla.
+Una acción que no cubre ningún hook tuyo se detiene.
+Un hook responde limpio cuando sale con 0 y no imprime nada, o imprime la respuesta JSON de Claude Code sin detener ni preguntar.
+Cualquier otro código de salida, una salida que Claude Code no leería, un hook que no puede iniciarse y uno que supera su tiempo límite detienen la acción.
+Un hook que pregunta retiene una acción de la tripulación hasta el sí de la persona en una tarjeta, y detiene el cambio propio de Infinitary en una copia de trabajo, porque allí nadie puede responder.
+
+Infinitary llama `WorkingCopy` a sus propios cambios en una copia de trabajo, para que un matcher los lea.
+Este matcher cubre cada acción que necesita una respuesta, y deja fuera las lecturas de archivos y las herramientas propias de Infinitary, que no la necesitan:
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+Cuando un script de un tripulante inserta con Git o ejecuta cualquier otro comando, eso forma parte de la acción que inició el script, y no se pregunta de nuevo.
+
+Cada computadora lee `requireHookAnswers` de su propia directiva, así que establécelo en cada computadora donde las respuestas deban ser obligatorias.
+Allí, un hook cuyo comando solo ejecuta programas en rutas de Windows, como `C:\Tools\guard.exe`, se ejecuta solo en Windows, y uno cuyas rutas de programa empiezan con `/` se ejecuta solo en una Mac o en Linux, así que una directiva puede contener un hook para cada sistema.
+Un hook cuyo comando ejecuta programas para ambos detiene cada acción que cubre.
+
+En un archivo de directiva, `hooks` es un objeto como en los ajustes de Claude Code, y `requireHookAnswers` es una cadena.
+Bajo una clave de directiva de Windows, cada uno es un `REG_SZ`, y `hooks` contiene el texto JSON de los hooks; la plantilla administrativa no ofrece ninguno de los dos.
+En un perfil de Mac, `hooks` es un `<dict>` por evento, y `requireHookAnswers` es un `<string>`.
 
 ## Descargar los ejemplos {#download-the-samples}
 
@@ -217,8 +257,10 @@ En Windows, crea tú mismo `C:\ProgramData\Infinitary` y da a los usuarios está
 Cuando más de un lugar establece una clave, gana el valor más estricto: una parte está desactivada cuando cualquier lugar la desactiva.
 Un lugar que pone una clave en `false` nunca vuelve a activar lo que otro lugar desactivó, así que la única forma de levantar un ajuste es eliminarlo de cada lugar que lo establece.
 Para `allowedApprovalModes`, un modo sigue permitido solo cuando cada lugar que establece la clave lo incluye, y `autoReview` une las reglas de todos los lugares.
+Para `requireHookAnswers`, `everywhere` gana sobre `windows`, y `hooks` une los hooks de todos los lugares.
 
 Un lugar que contiene una directiva pero no se puede leer entera, como un archivo que no es JSON válido o un valor del tipo equivocado, cuenta como si desactivara todas las partes y permite solo **Preguntar antes**.
+También exige las respuestas de tus hooks en esa computadora, así que, sin ningún hook tuyo allí, cada acción de la tripulación que necesita una respuesta se detiene y ninguna tarea empieza.
 Configuración lo nombra, para que veas qué lugar corregir.
 
 ## Servir la directiva desde tu propia dirección {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ Un lugar que no se puede leer, y las claves o valores que esta versión no conoc
 - Con un permiso obligatorio, su fila nombra la regla, y cada permiso vigente aparece en la lista con **Retirar todos los permisos** al lado.
 - Con los modos de aprobación limitados, **Acciones de la tripulación** en Configuración → **General** ofrece todos los modos pero deja que la persona elija solo uno permitido, y dice en qué modo trabaja la tripulación cuando su elección no está permitida.
   **Establecido por tu organización** muestra los modos permitidos y cuántas reglas contiene cada lista de revisión.
+- Con las respuestas de tus hooks obligatorias, **Establecido por tu organización** indica dónde lo son, y la fila **Hooks** en Configuración → **General** muestra como **Sin ejecutar** un hook tuyo escrito para otro sistema.
 
 Consulta [Configuración](/es/settings/#general) para el resto de General, y [Lo que sale de tu computadora](/es/what-leaves-your-computer/) para lo que envía cada parte.
 

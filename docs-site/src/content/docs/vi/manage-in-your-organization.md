@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ Mỗi người chọn **Thao tác của thủy thủ đoàn** trong Cài đặt 
 | `ask` | **Hỏi trước** | Chỉ chạy sau khi người dùng đồng ý trên một thẻ nêu đúng thao tác đó, và chỉ một lần. |
 
 Việc đọc tệp, và chỉnh sửa bên trong bản sao dự án riêng của thủy thủ, đều chạy ở mọi chế độ.
+Ở nơi câu trả lời từ hook của bạn là bắt buộc, việc chỉnh sửa bên trong bản sao đó cũng phải chờ chúng ([Yêu cầu câu trả lời từ hook của bạn](#require-answers-from-your-hooks)).
 Chế độ áp dụng cho mọi mô hình thủy thủ đoàn dùng, bất kể nhà cung cấp nào chạy mô hình đó.
 
 Khi chưa nơi nào đặt `allowedApprovalModes`, mọi chế độ đều được phép và **Toàn quyền** là mặc định.
@@ -159,6 +162,43 @@ Trình rà soát là mô hình quyết định mà người dùng đã chọn tr
 
 Quy tắc của mọi nơi được kết hợp lại.
 Mỗi danh sách chứa tối đa 64 quy tắc, và tất cả danh sách cộng lại tối đa 16.000 ký tự; vượt quá mức đó, **Rà soát tự động** không được phép, vì một quy tắc không bao giờ bị cắt bớt.
+
+## Yêu cầu câu trả lời từ hook của bạn {#require-answers-from-your-hooks}
+
+`hooks` đặt các hook riêng của tổ chức bạn, theo dạng của cài đặt `hooks` trong Claude Code, nên các hook bạn đang chạy trong Claude Code dùng được ngay.
+Mỗi lệnh nêu các chương trình nó chạy bằng đường dẫn tuyệt đối do bạn cài đặt.
+Hook của bạn chạy trước mỗi thao tác của thủy thủ đoàn mà chúng áp dụng, trên mọi mô hình và trước hook riêng của người dùng, và người dùng không thể tắt chúng.
+
+`requireHookAnswers` khiến câu trả lời từ chúng trở thành bắt buộc:
+
+| Giá trị | Nơi câu trả lời là bắt buộc |
+| --- | --- |
+| `everywhere` | Trên mọi máy tính có chính sách đặt nó |
+| `windows` | Trên mỗi máy tính Windows có chính sách đặt nó |
+
+Ở nơi câu trả lời là bắt buộc, mọi thao tác của thủy thủ đoàn, trừ việc đọc tệp, tìm kiếm tệp hoặc một công cụ riêng của Infinitary, chỉ chạy sau một câu trả lời rõ ràng từ một hook của bạn áp dụng cho nó, kể cả chỉnh sửa bên trong bản sao dự án riêng của thủy thủ.
+Mỗi thay đổi mà chính Infinitary thực hiện trên bản sao làm việc của một tác vụ cũng vậy, chẳng hạn như tạo, hợp nhất hoặc xóa nó.
+Một thao tác không có hook nào của bạn áp dụng sẽ dừng lại.
+Một hook trả lời rõ ràng khi nó thoát với mã 0 và không in gì, hoặc in câu trả lời JSON của Claude Code mà không dừng hay hỏi.
+Mọi mã thoát khác, đầu ra mà Claude Code không đọc được, một hook không khởi động được và một hook chạy quá giới hạn thời gian đều dừng thao tác.
+Một hook hỏi sẽ giữ thao tác của thủy thủ đoàn lại chờ người dùng đồng ý trên một thẻ, và dừng thay đổi riêng của Infinitary trên bản sao làm việc, vì ở đó không ai trả lời được.
+
+Infinitary gọi các thay đổi riêng của nó trên bản sao làm việc là `WorkingCopy` để matcher đọc.
+Matcher này áp dụng cho mọi thao tác cần câu trả lời, và bỏ qua việc đọc tệp cùng các công cụ riêng của Infinitary, vốn không cần:
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+Khi một script của thủy thủ đẩy lên bằng Git hay chạy bất kỳ lệnh nào khác, việc đó thuộc về thao tác đã khởi chạy script, và không được hỏi lại.
+
+Mỗi máy tính đọc `requireHookAnswers` từ chính sách của riêng nó, nên hãy đặt nó trên mọi máy tính cần bắt buộc câu trả lời.
+Ở đó, một hook có lệnh chỉ chạy chương trình ở đường dẫn Windows, chẳng hạn `C:\Tools\guard.exe`, chỉ chạy trên Windows, còn một hook có đường dẫn chương trình bắt đầu bằng `/` chỉ chạy trên Mac hoặc Linux, nên một chính sách có thể chứa một hook cho mỗi hệ thống.
+Một hook có lệnh chạy chương trình cho cả hai sẽ dừng mọi thao tác mà nó áp dụng.
+
+Trong tệp chính sách, `hooks` là một đối tượng như trong cài đặt của Claude Code, còn `requireHookAnswers` là một chuỗi.
+Dưới một khóa chính sách Windows, mỗi khóa là một `REG_SZ`, trong đó `hooks` chứa văn bản JSON của các hook; mẫu quản trị không cung cấp khóa nào trong hai khóa này.
+Trong hồ sơ Mac, `hooks` là một `<dict>` theo sự kiện, còn `requireHookAnswers` là một `<string>`.
 
 ## Tải các mẫu {#download-the-samples}
 
@@ -217,8 +257,10 @@ Trên Windows, hãy tự tạo `C:\ProgramData\Infinitary` và chỉ cho ngườ
 Khi có nhiều nơi cùng đặt một khóa, giá trị nghiêm ngặt nhất được áp dụng: một phần bị tắt khi bất kỳ nơi nào tắt nó.
 Một nơi đặt khóa thành `false` không bao giờ bật lại những gì nơi khác đã tắt, nên cách duy nhất để gỡ một cài đặt là xóa nó khỏi mọi nơi đặt nó.
 Với `allowedApprovalModes`, một chế độ chỉ còn được phép khi mọi nơi đặt khóa này đều liệt kê nó, còn `autoReview` kết hợp quy tắc của mọi nơi.
+Với `requireHookAnswers`, `everywhere` thắng `windows`, còn `hooks` gộp hook của mọi nơi.
 
 Một nơi có chứa chính sách nhưng không đọc được trọn vẹn, chẳng hạn một tệp không phải JSON hợp lệ hay một giá trị sai kiểu, được tính là tắt mọi phần và chỉ cho phép **Hỏi trước**.
+Nó cũng bắt buộc câu trả lời từ hook của bạn trên máy tính đó, nên khi ở đó không có hook nào của bạn, mọi thao tác của thủy thủ đoàn cần câu trả lời đều dừng và không tác vụ nào bắt đầu.
 Cài đặt nêu tên nơi đó, để bạn thấy cần sửa ở đâu.
 
 ## Cung cấp chính sách từ địa chỉ của riêng bạn {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ Một nơi không đọc được, và các khóa hay giá trị mà phiên bả
 - Khi bắt buộc phải có sự đồng ý, hàng của nó nêu quy tắc, và mỗi sự đồng ý còn hiệu lực được liệt kê với **Kết thúc mọi sự đồng ý** bên cạnh.
 - Khi các chế độ phê duyệt bị giới hạn, **Thao tác của thủy thủ đoàn** trong Cài đặt → **Chung** vẫn hiển thị mọi chế độ nhưng chỉ cho người dùng chọn một chế độ được phép, và cho biết thủy thủ đoàn đang chạy ở chế độ nào khi lựa chọn của họ không được phép.
   **Do tổ chức của bạn đặt** liệt kê các chế độ được phép và số quy tắc trong mỗi danh sách rà soát.
+- Khi câu trả lời từ hook của bạn là bắt buộc, **Do tổ chức của bạn đặt** nêu nơi bắt buộc, và dòng **Hook** trong Cài đặt → **Chung** hiện một hook của bạn viết cho hệ thống khác là **Không chạy**.
 
 Xem [Cài đặt](/vi/settings/#general) để biết phần còn lại của Chung, và [Những gì rời khỏi máy tính của bạn](/vi/what-leaves-your-computer/) để biết mỗi phần gửi gì.
 

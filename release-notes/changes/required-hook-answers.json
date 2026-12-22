@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "required-hook-answers",
+      "kind": "feature",
+      "area": "crewmates",
+      "title": "An organization can require its hooks to answer before crew actions",
+      "body": "An administrator can now require a clean answer from the organization's hooks, on every computer or on Windows computers only. Where answers are required, every crew action other than reading or searching files or using Infinitary's own tools needs a clean answer from an organization hook that covers it, as does each change Infinitary makes to a task's working copy. An action no organization hook covers stops. In the Hooks row, a hook written for another system shows Not run, and one written for more than one system shows Stops every call.",
+      "picture": {
+        "dark": "required-hook-answers-dark.webp",
+        "light": "required-hook-answers-light.webp",
+        "alt": "Settings, General, under Set by your organization: three hooks, one written for two systems marked Stops every call, one that runs before shell commands, file edits and changes to a task's working copy, and one for Windows marked Not run"
+      },
+      "docsSite": [
+        "manage-in-your-organization",
+        "settings"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

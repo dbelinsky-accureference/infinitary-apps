@@ -62,6 +62,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | connection (between concepts) | 关联 | A graph link. |
 | connection file | 连接文件 | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | 对话 | Used instead of session or transcript. |
+| covering hook (an organization's hook whose matcher names the call) | 涵盖 | A verb, never a noun: “组织的钩子都不涵盖这次调用”. |
 | credits (a provider's, paid past the allowance) | 点数 | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | 船员 / 船员们 | 船员们 where the sentence needs the group. |
 | Crew actions | 船员操作 | Settings → General's setting |
@@ -105,6 +106,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | hold (on a task) | 暂缓 | 暂缓结束 for a hold ending. |
 | holds an override passes (named on a task's Activity) | asking first: 先询问; the open decisions: 未决的决定; the waits: 对其他工作的等待; the open parts: 未完成的部分; the checks: 检查; the delivery proof: 交付证明; the saved story: 已保存的改动说明; the heavy-run line: 繁重运行的排队; the cost limit: 费用上限; a retired hold: 已停用的项目 | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | 钩子 | As Claude Code's Simplified Chinese docs name it; the setting is “钩子”. |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | 为其他系统编写的 | “它是为其他系统编写的”; the Hooks row shows it as “未运行”. |
 | How to get it (an ask for a secret) | 获取方法 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | 中转服务 | |
 | idle (a count under Working) | 空闲 | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
@@ -188,6 +190,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | repair (the task repairing a held batch) | 修复 | “{key} 正在修复” for the task at work; the change it makes stays 修正. |
 | report | 汇报 | |
 | repository (one of a project's) | 仓库 | GitHub's own Simplified Chinese word; 「添加仓库」「2 个仓库」. Names one of a project's repositories; what work belongs to stays 项目. |
+| required hook answers (the policy key `requireHookAnswers`) | 必需的钩子答复 | The row under Set by your organization; “钩子答复为必需” in a sentence. |
 | reset (Infinitary on this computer) | 重置 | Settings → General's row that deletes everything the app keeps on this computer; distinct from 清除, which clears tasks only. |
 | review (the reviewer's pass) | 审查 | |
 | Review carefully (a merge card's button) | 仔细审查 | Raises the task to 谨慎. |

@@ -59,6 +59,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | configuration profile (Mac) | 구성 프로파일 | As the app's Set by your organization rows name it. |
 | connection file | 연결 파일 | The file in Pi's models.json format that Settings → Intelligence reads custom connections from. |
 | conversation | 대화 | Replaces session and transcript; "The crewmate's session" is 선원의 대화 |
+| covering hook (an organization's hook whose matcher names the call) | 해당하는 | A verb form, never a noun: "이 호출에 해당하는 조직 훅이 없음". |
 | credits (a provider's, paid past the allowance) | 크레딧 | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | 선원들 | The first mate's helpers as a group |
 | Crew actions | 선원들의 동작 | Settings → General's setting |
@@ -103,6 +104,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | hold (on a task) | 보류 | "once its hold ends" is 보류가 풀리면 |
 | holds an override passes (named on a task's Activity) | asking first: 먼저 묻기; the open decisions: 열린 결정; the waits: 다른 작업 대기; the open parts: 열린 부분; the checks: 검사; the delivery proof: 전달 증명; the saved story: 저장된 스토리; the heavy-run line: 무거운 실행 대기열; the cost limit: 비용 한도; a retired hold: 더 이상 없는 보류 | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | 훅 | As Claude Code's Korean docs name it; the setting is 훅. |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | 다른 시스템용으로 작성된 | "다른 시스템용으로 작성되어"; the Hooks row shows it as 실행 안 함. |
 | How to get it (an ask for a secret) | 받는 방법 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | 허브 | |
 | idle (a count under Working) | 유휴 | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
@@ -191,6 +193,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | repo | (not used) | 프로젝트 instead |
 | report | 보고, 보고하다 | |
 | repository (one of a project's) | 저장소 | GitHub's own Korean word; "저장소 추가", "저장소 2개". Names one of a project's repositories; what work belongs to stays 프로젝트. |
+| required hook answers (the policy key `requireHookAnswers`) | 필수 훅 응답 | The row under Set by your organization; "훅 응답이 필수" in a sentence. |
 | reset (Infinitary on this computer) | 재설정 | Settings → General's row that deletes everything the app keeps on this computer; distinct from 완전 삭제, which clears tasks only. |
 | review | 검토 | |
 | reviewer (the automatic review's) | 검토자 | The model that checks each action under 자동 검토, as Settings calls it. |

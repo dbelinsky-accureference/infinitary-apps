@@ -11,7 +11,8 @@ The shape and the merge are `src/shared/managedPolicy.ts`; the reader is `src/co
 | `disableBrowser` | switch | `true` turns off the crew's browser (`docs/task-browser.md`). |
 | `disableRemoteAccess` | switch | `true` turns off remote connections in both directions, including joins, built-in Tailscale, SSH, standby and the phone push relay (`docs/connection.md`, `docs/devices.md`). |
 | `allowRemoteAccess` | allow list of `phones`, `computer-windows`, `work-computers` and `this-computer-users` | The kinds of remote connection that stay allowed, in both directions; every other kind is closed ("Remote access by kind", below). |
-| `requireLocalApproval` | switch | `true` keeps remote access on but asks first: no other device drives this computer until the person at it says yes ("A yes on this computer", below). || `restrictLoopbackMcp` | switch | `true` limits an MCP server, or its sign-in, on this computer to `localhost` or `127.0.0.1` with a written port from 1024 to 65535 (`docs/integrations.md`, "MCP servers"). |
+| `requireLocalApproval` | switch | `true` keeps remote access on but asks first: no other device drives this computer until the person at it says yes ("A yes on this computer", below). |
+| `restrictLoopbackMcp` | switch | `true` limits an MCP server, or its sign-in, on this computer to `localhost` or `127.0.0.1` with a written port from 1024 to 65535 (`docs/integrations.md`, "MCP servers"). |
 | `disableDiagnostics` | switch | `true` turns off Diagnostics: its install ID, the events waiting and every paired phone's events are dropped, and nothing is kept or sent (`docs/sharing.md`, "The administrator's policy"). |
 | `disableUsageConnection` | switch | `true` turns off the person's own reporting connection in Settings > Intelligence: none can be added or edited, and a saved one sends nothing and drops what waits, while it stays saved with Remove still offered (`docs/usage-report.md`, "Under an administrator's policy"). A company's Claude Code reporting setup is not this connection and keeps reporting. |
 | `disablePersonalResources` | switch | `true` turns off the person's own global instructions and skills, and their own runbooks, copies of built-ins included (`docs/personal-resources.md`, `docs/runbooks.md`). |
@@ -24,6 +25,7 @@ The shape and the merge are `src/shared/managedPolicy.ts`; the reader is `src/co
 | `runbooks` | locks by runbook id | `true` keeps a runbook on and `false` keeps it off, with no switch to change it ("The runbooks key" below, `docs/runbooks.md`). |
 | `hooks` | hooks, in Claude Code's `hooks` shape | The organization's hooks, which run before the person's at every crewmate call on every model, whether or not the person's Hooks is on; on Claude, one Claude Code's own managed settings also hold is run by Claude's client under Claude Code's rules instead (`docs/hooks.md`, "An organization's hooks"). Each command is an absolute path the administrator installs. |
 | `allowManagedHooksOnly` | switch | `true` keeps only the organization's hooks: the person's and projects' hooks are off, and the Hooks list cannot change them (`docs/hooks.md`). |
+| `requireHookAnswers` | choice of `everywhere` or `windows` | Requires a clean answer from one of the organization's hooks before each crewmate call that is not a read or one of the app's own tools, and before each change the app makes to a task's working copy: on every computer, or on a Windows computer only. A call or change no organization hook covers stops. Each computer reads it from its own policy (`docs/hooks.md`, "Required hook answers"). |
 
 Each key declares its kind beside its schema in one table, `POLICY_KEY_RULES`, and a key is added there only with the part it limits.
 A key is one of seven kinds:
@@ -105,14 +107,15 @@ Each key comes to the strictest value of every source, by its kind (`strictestOf
 - An allow list holds only what every source that names it lists, and nothing when any source is unreadable.
 - A block list holds what any source lists; an unreadable source adds nothing to it.
 - Named lists hold, list by list, every rule any source names; an unreadable source adds nothing to them.
-- A choice comes to the strictest value any source sets, the first its key lists, and to that first value when any source is unreadable; `stable` wins over `alpha`.
+- A choice comes to the strictest value any source sets, the first its key lists, and to that first value when any source is unreadable; `stable` wins over `alpha`, and `everywhere` over `windows`.
 - An item of a key's locks is off when any source sets it `false`, and on when every source that names it sets it `true`; an unreadable source locks nothing.
 - Hooks join: every hook any source names runs, each once however many sources name it, in one order whatever order the sources came in; an unreadable source adds none (`joinedHooks`).
 
 So adding a source never loosens any key, and no order of sources can turn back on, allow again, unblock, choose a looser value or unlock what another source set.
 
 A source is unreadable when it is present but could not be read whole: a file that is not JSON or not an object, a known key whose value is not of its kind (a registry value other than the forms above), a list past its caps or holding an item that is not a string, named lists that are not an object of lists, a profile `plutil` cannot convert, a file or folder the app may not open, or a registry key neither `reg` nor PowerShell may read.
-An unreadable source turns every switch on, empties every allow list, locks the update channel at Stable and is named in Settings, so the administrator sees which source to fix.
+An unreadable source turns every switch on, empties every allow list, locks the update channel at Stable, requires hook answers on every computer and is named in Settings, so the administrator sees which source to fix.
+Since it adds no hooks, a computer whose policy holds no other organization hook then stops every crewmate call that needs an answer and every change to a task's working copy, until the source reads whole again.
 A source that is not there is not a source; a computer with no source at all is unmanaged.
 
 A report carries at most 128 sources, and 64 unknown keys and 64 unknown list items per source; what the keys come to is worked out from every source before the list is cut.
@@ -240,6 +243,7 @@ MCP servers run only on the home, so `restrictLoopbackMcp` reads the home's own 
 A side built before that key sends no value for it, which reads as off (`restrict-loopback-mcp.md`).
 A crew session's approval mode and runbooks are worked out once more where it runs ("A session's own computer", below), so a computer's own policy holds even before its home has read it.
 Diagnostics and the reporting connection leave from the computer that keeps them, so each key reads that computer's own policy (`startHomeSharing`, `usageReportRoutes`); a side built before them sends no value, which reads as off (`policy-locked-switches.md`).
+`requireHookAnswers` is read where a call runs or a working copy changes, from that computer's own policy alone, so the home's value does not reach a call another computer runs (`docs/hooks.md`, "On another computer").
 
 ## A session's own computer
 
@@ -356,6 +360,8 @@ Each policy address gets a row naming the address, the serial of the last copy a
 The rows have no switch; nothing a person does in the app changes them.
 The Kinds of connections allowed row names the remote access kinds every source leaves open, or Off when none is, as Settings → Devices names them.
 The Update channel row names the channel and what it means, and the Runbooks row names the runbooks kept on and off, and those not installed here by their ids.
+The Required hook answers row names Every computer or Windows computers only, and says that, except file reads, file searches and Infinitary's own tools, each crewmate call and each change to a task's working copy needs a clean answer from an organization hook that covers it, or stops.
+While answers are required on the computer whose window shows it, the Hooks row lists an organization hook written for another system as Not run, and one written for both as Stops every call (`docs/hooks.md`, "A hook for another system").
 The window reads the policy over `inf:policy:get` and follows the `inf:policy` push.
 
 A setting a key locks also changes where it lives: its row shows its value, such as Off, in place of its control, with a line under it naming the sources that set it, as a value a repository's own settings file sets does (`docs/project-files.md`, "In Settings and on the phone").

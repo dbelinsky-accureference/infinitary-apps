@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "29a5c99d0d2bd918"
+    "9b86c0cdd0979775"
   "#appearance":
     "edcfa9907ae23156"
   "#fonts":
@@ -70,6 +70,8 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
   Mỗi tệp mà lệnh chạy có nút **Đọc** để hiện nội dung của tệp, và dòng này cho biết hook chạy trên máy tính chạy thủy thủ, trong bản sao làm việc của thủy thủ đó.
   Trên máy tính do tổ chức của bạn quản lý, hook của tổ chức hiện trước trong **Do tổ chức của bạn đặt**, kèm nơi đặt từng hook; chúng chạy trước hook của bạn trên mọi mô hình, dù Hook có bật hay không, và bạn không thể thay đổi chúng.
   Với thủy thủ chạy Claude, hook mà cài đặt được quản lý của chính Claude Code cũng có sẽ được để cho Claude Code, nó trả lời theo quy tắc riêng và chạy song song với hook của bạn.
+  Khi câu trả lời hook là bắt buộc, Infinitary cũng chạy hook đó.
+  Lúc đó, hook của tổ chức được viết cho hệ thống khác hiện **Không chạy**, và hook được viết cho nhiều hệ thống hiện **Dừng mọi lệnh gọi**.
   Nếu tổ chức của bạn chỉ chạy hook của chính họ, Hook hiện **Tắt** kèm nơi đặt điều đó, và hook của bạn vẫn tắt.
 - **Nhập giọng nói** cho phép bạn nhấn hoặc giữ một phím để nói thay vì gõ, được chuyển thành chữ trên máy tính của bạn.
   Khi tắt, phím và micrô được để lại cho các ứng dụng khác.

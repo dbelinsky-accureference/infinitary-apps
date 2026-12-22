@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ Windows에서 이 정책을 **사용 안 함**으로 설정하거나 줄 없이 
 | `ask` | **먼저 묻기** | 바로 그 동작을 적은 카드에서 그 사람이 허락한 뒤에만 한 번 실행돼요. |
 
 파일 읽기, 그리고 선원 자신의 프로젝트 사본 안에서의 편집은 모든 모드에서 실행돼요.
+훅 응답이 필수인 곳에서는 그 사본 안의 편집도 응답을 기다려요([훅 응답 필수로 하기](#require-answers-from-your-hooks)).
 모드는 선원들이 쓰는 모든 모델에, 어느 제공자가 실행하든 똑같이 적용돼요.
 
 어느 곳도 `allowedApprovalModes`를 설정하지 않은 동안에는 모든 모드가 허용되고 **전체 권한**이 기본값이에요.
@@ -159,6 +162,46 @@ Windows에서 이 정책을 **사용 안 함**으로 설정하거나 줄 없이 
 
 모든 곳의 규칙이 합쳐져요.
 각 목록은 규칙을 최대 64개, 모든 목록을 합쳐 최대 16,000자까지 담을 수 있고, 이를 넘으면 규칙을 절대 자르지 않으므로 **자동 검토**가 허용되지 않아요.
+
+## 훅 응답 필수로 하기 {#require-answers-from-your-hooks}
+
+`hooks`는 조직 자체의 훅을 Claude Code의 `hooks` 설정과 같은 형태로 설정하므로, Claude Code에서 이미 실행하는 훅을 그대로 쓸 수 있어요.
+각 명령은 실행하는 프로그램을 직접 설치한 절대 경로로 적어요.
+조직의 훅은 해당하는 선원들의 동작마다 그 전에, 모든 모델에서, 그 사람 자신의 훅보다 먼저 실행되고, 그 사람은 끌 수 없어요.
+
+`requireHookAnswers`는 그 훅의 응답을 필수로 만들어요.
+
+| 값 | 응답이 필수인 곳 |
+| --- | --- |
+| `everywhere` | 정책에서 이 값을 설정한 모든 컴퓨터 |
+| `windows` | 정책에서 이 값을 설정한 각 Windows 컴퓨터 |
+
+응답이 필수인 곳에서는 파일 읽기, 파일 검색, Infinitary 자체 도구를 빼고, 선원들의 모든 동작이 그것에 해당하는 조직 훅의 깨끗한 응답을 받은 뒤에만 실행돼요.
+선원 자신의 프로젝트 사본 안에서의 편집도 마찬가지예요.
+Infinitary가 작업의 작업 사본을 만들거나, 병합하거나, 삭제할 때처럼 직접 하는 각 변경도 같아요.
+어떤 조직 훅도 해당하지 않는 동작은 멈춰요.
+훅은 종료 코드 0으로 끝나고 아무것도 출력하지 않거나, 멈추거나 묻지 않는 Claude Code의 JSON 응답을 출력하면 깨끗하게 응답한 거예요.
+다른 종료 코드, Claude Code가 읽지 않을 출력, 시작하지 못하는 훅, 제한 시간을 넘긴 훅은 모두 동작을 멈춰요.
+묻는 훅은 선원들의 동작을 카드에서 그 사람이 허락할 때까지 붙잡아 둬요.
+Infinitary 자체의 작업 사본 변경은 그곳에서 아무도 답할 수 없으므로 멈춰요.
+
+Infinitary는 매처가 읽을 수 있도록 작업 사본에 대한 자체 변경을 `WorkingCopy`라고 불러요.
+다음 매처는 응답이 필요한 모든 동작에 해당하고, 응답이 필요 없는 파일 읽기와 Infinitary 자체 도구는 빼요.
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+선원의 스크립트가 Git으로 푸시하거나 다른 명령을 실행해도, 그것은 스크립트를 시작한 동작의 일부이므로 다시 묻지 않아요.
+
+각 컴퓨터는 자체 정책에서 `requireHookAnswers`를 읽으므로, 응답을 필수로 할 모든 컴퓨터에서 설정하세요.
+그곳에서 명령이 Windows 경로의 프로그램만 실행하는 훅(예: `C:\Tools\guard.exe`)은 Windows에서만 실행되고, 프로그램 경로가 `/`로 시작하는 훅은 Mac이나 Linux에서만 실행되므로, 정책 하나에 시스템마다 훅을 하나씩 둘 수 있어요.
+명령이 두 시스템용 프로그램을 모두 실행하는 훅은 해당하는 모든 동작을 멈춰요.
+
+정책 파일에서 `hooks`는 Claude Code 설정과 같은 객체이고, `requireHookAnswers`는 문자열이에요.
+Windows 정책 키에서는 둘 다 `REG_SZ`이고, `hooks`에는 훅의 JSON 텍스트를 담아요.
+관리 템플릿은 둘 다 제공하지 않아요.
+Mac 프로파일에서 `hooks`는 이벤트별 `<dict>`이고, `requireHookAnswers`는 `<string>`이에요.
 
 ## 샘플 내려받기 {#download-the-samples}
 
@@ -217,8 +260,10 @@ Windows에서는 `C:\ProgramData\Infinitary`를 직접 만들고 일반 사용�
 여러 곳에서 같은 키를 설정하면 가장 엄격한 값이 우선해요. 어느 한 곳이라도 끄면 그 부분은 꺼져요.
 키를 `false`로 설정한 곳이 다른 곳에서 끈 것을 다시 켜는 일은 없으므로, 설정을 풀려면 그 설정이 있는 모든 곳에서 삭제하는 수밖에 없어요.
 `allowedApprovalModes`는 그 키를 설정한 모든 곳이 나열한 모드만 계속 허용되고, `autoReview`는 모든 곳의 규칙을 합쳐요.
+`requireHookAnswers`는 `everywhere`가 `windows`보다 우선하고, `hooks`는 모든 곳의 훅을 합쳐요.
 
 정책은 있지만 전체를 읽을 수 없는 곳, 예를 들어 올바른 JSON이 아닌 파일이나 형식이 잘못된 값은 모든 부분을 끄고 **먼저 묻기**만 허용한 것으로 간주돼요.
+그곳은 그 컴퓨터에서 훅 응답도 필수로 하므로, 그곳에 조직 훅이 하나도 없으면 응답이 필요한 선원들의 모든 동작이 멈추고 어떤 작업도 시작되지 않아요.
 설정에서 그곳을 알려 주므로 어디를 고쳐야 할지 알 수 있어요.
 
 ## 직접 운영하는 주소에서 정책 제공하기 {#serve-the-policy-from-your-own-address}
@@ -289,6 +334,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 - 허용이 필수이면 해당 줄에 규칙이 표시되고, 유효한 허용이 하나씩 나열되며 옆에 **모든 허용 끝내기**가 있어요.
 - 승인 모드가 제한되어 있으면 설정 → **일반**의 **선원들의 동작**은 모든 모드를 보여 주지만 허용된 모드만 고를 수 있게 하고, 고른 모드가 허용되지 않으면 선원들이 어떤 모드로 일하는지 알려 줘요.
   **조직에서 설정함**에는 허용된 모드와 각 검토 목록에 든 규칙 수가 나와요.
+- 훅 응답이 필수이면 **조직에서 설정함**에 필수인 곳이 나오고, 설정 → **일반**의 **훅** 행에는 다른 시스템용으로 작성된 조직 훅이 **실행 안 함**으로 표시돼요.
 
 일반의 나머지 항목은 [설정](/ko/settings/#general)을, 각 부분이 보내는 내용은 [컴퓨터 밖으로 나가는 것](/ko/what-leaves-your-computer/)을 보세요.
 

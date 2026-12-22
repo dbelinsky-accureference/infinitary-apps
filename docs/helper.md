@@ -1091,6 +1091,9 @@ The home's own working copies and each computer's that runs work go by the same 
   `inf:working-copy:artifact` takes an artifact the home downloaded in pieces, outside the working copy, and once every byte is there and its digest matches writes it where the home writes one, with the same rules (`writeArtifact`, `src/core/workspace/artifacts.ts`): `.infinitary-artifacts/run-<run>/artifact-<id>.zip`, each folder refused when it is a link, never over a file already there.
   A computer on a contract before 8.4 writes it under `.firstmate-artifacts/`, and the home names that path to its crewmate.
   A selection of an artifact's files arrives with a `part` and is written beside the whole one at `artifact-<id>-<part>.zip` (`docs/forge.md`, "Workflow logs and artifacts"); the home sends one only to a computer taking work on its major, which includes artifact selections, since an older one would drop the `part` and write it where the whole archive goes.
+- **The organization's hooks.**
+  While this computer's own policy requires hook answers, each order that changes a working copy, its refs or its project's clone first asks this computer's own organization hooks, as a `WorkingCopy` call, and is refused, changing nothing, unless they answer clean (`WORKING_COPY_ORDERS`, `src/core/helper/workingCopyOrders.ts`; [hooks](hooks.md), "Working-copy calls").
+  A refused `inf:working-copy:prepare` answers `preparation-failed` with the hooks' words, or `preparation-unknown` with them when an earlier try may already have changed something.
 
 **At the home** (`PlacedCopies`, `src/core/placed/placedCopies.ts`, held by `PlacedSessions` as `copies`):
 

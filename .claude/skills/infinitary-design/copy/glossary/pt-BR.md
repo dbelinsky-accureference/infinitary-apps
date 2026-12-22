@@ -59,6 +59,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | conversation | conversa | Also used for a card's thread. |
 | cost limit | limite de custo | A project's estimated-dollar cap, never the plan's allowance ("franquia"). |
 | could not start (the Tasks count) | início falhou | "2 inícios falharam": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
+| covering hook (an organization's hook whose matcher names the call) | cobrir | A verb, never a noun: “nenhum hook da sua organização cobre a chamada”. |
 | credits (a provider's, paid past the allowance) | créditos | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | tripulação | |
 | Crew actions | Ações da tripulação | Settings → General's setting |
@@ -101,6 +102,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | hold (on a task) | retenção | "está retida", "quando a retenção acabar"; as in "a retém" for a merge. |
 | holds an override passes (named on a task's Activity) | asking first: a consulta prévia; the open decisions: as decisões em aberto; the waits: as esperas; the open parts: as partes em aberto; the checks: as verificações; the delivery proof: a prova de entrega; the saved story: a história salva; the heavy-run line: a fila de execuções pesadas; the cost limit: o limite de custo; a retired hold: uma retenção que não existe mais | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | hook | Masculine, plural "hooks", as Claude Code's Portuguese docs keep it; the setting is “Hooks”. |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | escrito para outro sistema | “Ele foi escrito para outro sistema”; the Hooks row shows it as “Não executado”. |
 | How to get it (an ask for a secret) | Como obter | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | hub | |
 | idle (a count under Working) | ociosa (a task), ociosas | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
@@ -181,6 +183,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | repo (avoided) | projeto | |
 | report | relatório, relatar | The verb in feed lines: "Relatou: ...". |
 | repository (one of a project's) | repositório | "Adicionar um repositório", "2 repositórios". Names one of a project's repositories; what work belongs to stays projeto. |
+| required hook answers (the policy key `requireHookAnswers`) | Respostas de hooks obrigatórias | The row under Set by your organization; “respostas de hooks obrigatórias” in a sentence. |
 | reset (Infinitary on this computer) | redefinir | Settings → General's row that deletes everything the app keeps on this computer; apart from "excluir", which clears tasks only. |
 | resets | renova | "renova sex." for an allowance. |
 | review | revisão | |

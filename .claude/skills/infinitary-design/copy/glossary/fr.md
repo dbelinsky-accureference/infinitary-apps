@@ -61,6 +61,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | conversation | conversation | Never "session" or "transcription" for a crewmate's notes. |
 | cost limit | plafond de coût | A project's estimated-dollar cap; "plafond" keeps it apart from the plan's allowance. |
 | could not start (the Tasks count) | démarrage échoué | "2 démarrages échoués": short enough for the collapsed Tasks header at the narrowest rail; a task's own status keeps its longer words. |
+| covering hook (an organization's hook whose matcher names the call) | couvrir | A verb, never a noun: « aucun hook de votre organisation ne couvre l’appel ». |
 | credits (a provider's, paid past the allowance) | crédits | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | équipage | |
 | Crew actions | Actions de l’équipage | Settings → General's setting |
@@ -102,6 +103,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | hold (on a task) | retenue | "elle est retenue", "à la fin de sa retenue"; as in "la retient" for a merge. |
 | holds an override passes (named on a task's Activity) | asking first: la demande préalable; the open decisions: les décisions ouvertes; the waits: les attentes; the open parts: les parties ouvertes; the checks: les vérifications; the delivery proof: la preuve de livraison; the saved story: le récit enregistré; the heavy-run line: la file des exécutions lourdes; the cost limit: le plafond de coût; a retired hold: une retenue qui n’existe plus | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | hook | Masculine, plural "hooks", as Claude Code's French docs keep it; the setting is « Hooks ». |
+| hook for another system (an organization's hook whose programs' paths belong to another system) | écrit pour un autre système | « Il est écrit pour un autre système » ; the Hooks row shows it as « Non exécuté ». |
 | How to get it (an ask for a secret) | Comment l’obtenir | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | hub | |
 | idle (a count under Working) | au repos | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
@@ -181,6 +183,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | repo (never said) | projet | The app's noun for what work belongs to stays projet. |
 | report | rapport | "font leur rapport", "Rapport : …". |
 | repository (one of a project's) | dépôt | "Ajouter un dépôt", "2 dépôts". Names one of a project's repositories, or the thing on GitHub. |
+| required hook answers (the policy key `requireHookAnswers`) | Réponses de hooks obligatoires | The row under Set by your organization; « réponses de hooks obligatoires » in a sentence. |
 | reset (Infinitary on this computer) | réinitialiser | Settings → General's row that deletes everything the app keeps on this computer; apart from "effacer", which clears tasks only. |
 | resets | se renouvelle | "se renouvelle ven."; the allowance comes back, nothing is erased. |
 | review | revue | "Revue réussie". |

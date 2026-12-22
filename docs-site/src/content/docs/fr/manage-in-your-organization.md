@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ Chaque personne choisit **Actions de l’équipage** dans Réglages → **Géné
 | `ask` | **Demander d’abord** | Ne s’exécute qu’après le oui de la personne sur une carte qui nomme exactement cette action, une seule fois. |
 
 Lire des fichiers, et modifier à l’intérieur de la copie du projet propre à l’équipier, s’exécutent dans tous les modes.
+Là où les réponses de vos hooks sont obligatoires, une modification dans cette copie les attend aussi ([Exiger les réponses de vos hooks](#require-answers-from-your-hooks)).
 Le mode vaut pour chaque modèle qu’utilise l’équipage, quel que soit le fournisseur qui le fait tourner.
 
 Tant qu’aucun endroit ne fixe `allowedApprovalModes`, chaque mode est autorisé et **Accès complet** est le mode par défaut.
@@ -159,6 +162,43 @@ Le relecteur est le modèle de décision que la personne a choisi dans les Régl
 
 Les règles de tous les endroits sont réunies.
 Chaque liste contient au plus 64 règles, et toutes les listes ensemble au plus 16 000 caractères ; au-delà, **Revue automatique** n’est pas autorisée, car une règle n’est jamais coupée.
+
+## Exiger les réponses de vos hooks {#require-answers-from-your-hooks}
+
+`hooks` définit les hooks propres à votre organisation, dans la forme du réglage `hooks` de Claude Code, si bien que les hooks que vous exécutez déjà dans Claude Code s’appliquent tels quels.
+Chaque commande nomme les programmes qu’elle exécute par des chemins absolus que vous installez.
+Vos hooks s’exécutent avant chaque action de l’équipage qu’ils couvrent, sur tous les modèles et avant les hooks propres de la personne, et la personne ne peut pas les désactiver.
+
+`requireHookAnswers` rend une réponse de leur part obligatoire :
+
+| Valeur | Où les réponses sont obligatoires |
+| --- | --- |
+| `everywhere` | Sur chaque ordinateur dont la stratégie la fixe |
+| `windows` | Sur chaque ordinateur Windows dont la stratégie la fixe |
+
+Là où les réponses sont obligatoires, chaque action de l’équipage, sauf la lecture d’un fichier, une recherche dans les fichiers ou l’un des outils propres à Infinitary, ne s’exécute qu’après une réponse nette d’un de vos hooks qui la couvre, y compris les modifications dans la copie du projet propre à l’équipier.
+Il en va de même pour chaque modification qu’Infinitary fait lui-même dans la copie de travail d’une tâche, comme la créer, la fusionner ou la supprimer.
+Une action qu’aucun de vos hooks ne couvre s’arrête.
+Un hook répond net quand il se termine avec 0 sans rien afficher, ou affiche la réponse JSON de Claude Code sans arrêter ni demander.
+Tout autre code de sortie, une sortie que Claude Code ne lirait pas, un hook qui ne peut pas démarrer et un hook qui dépasse son délai arrêtent l’action.
+Un hook qui demande retient une action de l’équipage jusqu’au oui de la personne sur une carte, et arrête la modification propre à Infinitary d’une copie de travail, puisque personne ne peut y répondre.
+
+Infinitary nomme ses propres modifications d’une copie de travail `WorkingCopy`, pour qu’un matcher les lise.
+Ce matcher couvre chaque action qui a besoin d’une réponse, et laisse de côté les lectures de fichiers et les outils propres à Infinitary, qui n’en ont pas besoin :
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+Quand un script d’un équipier pousse avec Git ou exécute toute autre commande, cela fait partie de l’action qui a lancé le script, et n’est pas redemandé.
+
+Chaque ordinateur lit `requireHookAnswers` dans sa propre stratégie, alors fixez-la sur chaque ordinateur où les réponses doivent être obligatoires.
+Là, un hook dont la commande n’exécute que des programmes à des chemins Windows, comme `C:\Tools\guard.exe`, ne s’exécute que sous Windows, et un hook dont les chemins des programmes commencent par `/` ne s’exécute que sur un Mac ou sous Linux, si bien qu’une stratégie peut contenir un hook pour chaque système.
+Un hook dont la commande exécute des programmes pour les deux arrête chaque action qu’il couvre.
+
+Dans un fichier de stratégie, `hooks` est un objet comme dans les réglages de Claude Code, et `requireHookAnswers` est une chaîne.
+Sous une clé de stratégie Windows, chacun est un `REG_SZ`, `hooks` contenant le texte JSON des hooks ; le modèle d’administration n’offre ni l’un ni l’autre.
+Dans un profil Mac, `hooks` est un `<dict>` par événement, et `requireHookAnswers` est une `<string>`.
 
 ## Télécharger les exemples {#download-the-samples}
 
@@ -217,8 +257,10 @@ Sous Windows, créez vous-même `C:\ProgramData\Infinitary` et ne donnez aux uti
 Quand plusieurs endroits fixent une clé, la valeur la plus stricte l’emporte : une partie est désactivée dès qu’un endroit la désactive.
 Un endroit qui met une clé à `false` ne réactive jamais ce qu’un autre endroit a désactivé, si bien que la seule façon de lever un réglage est de le supprimer de chaque endroit qui le fixe.
 Pour `allowedApprovalModes`, un mode ne reste autorisé que si chaque endroit qui fixe la clé le liste, et `autoReview` réunit les règles de chaque endroit.
+Pour `requireHookAnswers`, `everywhere` l’emporte sur `windows`, et `hooks` réunit les hooks de tous les endroits.
 
 Un endroit qui contient une stratégie mais ne peut pas être lu en entier, comme un fichier qui n’est pas du JSON valide ou une valeur du mauvais type, compte comme désactivant chaque partie et n’autorise que **Demander d’abord**.
+Il exige aussi les réponses de vos hooks sur cet ordinateur, si bien que, sans aucun hook de votre part, chaque action de l’équipage qui a besoin d’une réponse s’arrête et aucune tâche ne démarre.
 Les Réglages le nomment, pour que vous voyiez quel endroit corriger.
 
 ## Servir la stratégie depuis votre propre adresse {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ Un endroit illisible, ainsi que les clés ou valeurs que cette version ne conna�
 - Avec un accord obligatoire, sa ligne nomme la règle, et chaque accord en cours est listé avec **Retirer tous les accords** à côté.
 - Avec les modes d’approbation limités, **Actions de l’équipage** dans Réglages → **Général** propose chaque mode mais ne laisse la personne choisir qu’un mode autorisé, et indique dans quel mode l’équipage travaille quand son choix n’est pas autorisé.
   **Défini par votre organisation** liste les modes autorisés et le nombre de règles de chaque liste de revue.
+- Avec les réponses de vos hooks obligatoires, **Défini par votre organisation** indique où elles le sont, et la ligne **Hooks** dans Réglages → **Général** affiche un de vos hooks écrit pour un autre système comme **Non exécuté**.
 
 Voir [Réglages](/fr/settings/#general) pour le reste de Général, et [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/) pour ce que chaque partie envoie.
 

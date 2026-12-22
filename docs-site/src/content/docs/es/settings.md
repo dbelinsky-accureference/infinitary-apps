@@ -5,7 +5,7 @@ source:
   "#the-sections":
     "acc8f324980df860"
   "#general":
-    "29a5c99d0d2bd918"
+    "9b86c0cdd0979775"
   "#appearance":
     "edcfa9907ae23156"
   "#fonts":
@@ -70,6 +70,8 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
   Cada archivo que ejecuta un comando tiene un botón **Leer** que muestra su texto, y la fila indica que los hooks se ejecutan en la computadora que ejecuta al tripulante, en su copia de trabajo.
   En una computadora que gestiona tu organización, sus hooks aparecen primero en **Establecidos por tu organización**, con dónde se estableció cada uno; se ejecutan antes que los tuyos en cualquier modelo, esté Hooks activado o no, y no puedes cambiarlos.
   En un tripulante de Claude, un hook que también tienen los ajustes administrados de Claude Code queda en manos de Claude Code, que lo responde según sus propias reglas y lo ejecuta junto a los tuyos.
+  Mientras las respuestas de hooks sean obligatorias, Infinitary también ejecuta ese hook.
+  Entonces un hook de tu organización escrito para otro sistema muestra **Sin ejecutar**, y uno escrito para más de un sistema muestra **Detiene cada llamada**.
   Si tu organización solo ejecuta sus propios hooks, Hooks muestra **Desactivado** con dónde se estableció, y los tuyos siguen desactivados.
 - **Dictado** te deja presionar o mantener una tecla para hablar en lugar de escribir, y lo convierte en palabras en tu computadora.
   Desactivado deja la tecla y el micrófono a otras apps.

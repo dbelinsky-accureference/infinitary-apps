@@ -75,6 +75,7 @@ Each person picks **Crew actions** in Settings → **General**: how much their c
 | `ask` | **Ask first** | Runs only after the person's yes on a card that names that exact action, once. |
 
 Reading files, and editing inside the crewmate's own copy of the project, run in every mode.
+Where your hooks' answers are required, an edit inside that copy waits for them too ([Require answers from your hooks](#require-answers-from-your-hooks)).
 The mode holds for every model the crew uses, whichever provider runs it.
 
 While no place sets `allowedApprovalModes`, every mode is allowed and **Full access** is the default.
@@ -102,6 +103,43 @@ The reviewer is the decision model the person picked in Settings; when none answ
 
 The rules of every place are joined.
 Each list holds at most 64 rules, and all the lists together at most 16,000 characters; past that, **Automatic review** is not allowed, because a rule is never cut.
+
+## Require answers from your hooks
+
+`hooks` sets your organization's own hooks, in the shape of Claude Code's `hooks` setting, so the hooks you already run in Claude Code carry over.
+Each command names the programs it runs by absolute paths you install.
+Your hooks run before each crew action they cover, on every model, ahead of the person's own hooks, and the person cannot turn them off.
+
+`requireHookAnswers` makes an answer from them required:
+
+| Value | Where answers are required |
+| --- | --- |
+| `everywhere` | On every computer whose policy sets it |
+| `windows` | On each Windows computer whose policy sets it |
+
+Where answers are required, every crew action except a file read, a file search or one of Infinitary's own tools runs only after a clean answer from a hook of yours that covers it, edits inside the crewmate's own copy of the project included.
+So does each change Infinitary itself makes to a task's working copy, such as making it, merging it or deleting it.
+An action no hook of yours covers stops.
+A hook answers clean when it exits with 0 and prints nothing, or prints Claude Code's JSON answer without stopping or asking.
+Any other exit code, output Claude Code would not read, a hook that cannot start and one that runs past its time limit each stop the action.
+A hook that asks holds a crew action for the person's yes on a card, and stops Infinitary's own change to a working copy, since no one can answer it there.
+
+Infinitary names its own changes to a working copy `WorkingCopy` for a matcher to read.
+This matcher covers every action that needs an answer, and leaves out file reads and Infinitary's own tools, which need none:
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+A Git push or any other command that a crewmate's script runs is part of the action that started the script, and is not asked again.
+
+Each computer reads `requireHookAnswers` from its own policy, so set it on every computer where answers should be required.
+There, a hook whose command runs only programs at Windows paths, such as `C:\Tools\guard.exe`, runs only on Windows, and one whose programs' paths start with `/` runs only on a Mac or Linux, so one policy can hold a hook for each.
+A hook whose command runs programs for both stops every action it covers.
+
+In a policy file, `hooks` is an object as in Claude Code's settings, and `requireHookAnswers` is a string.
+Under a Windows policy key, each is a `REG_SZ`, `hooks` holding the hooks' JSON text; the administrative template offers neither.
+In a Mac profile, `hooks` is a `<dict>` by event, and `requireHookAnswers` is a `<string>`.
 
 ## Download the samples
 
@@ -160,8 +198,10 @@ On Windows, create `C:\ProgramData\Infinitary` yourself and give standard users 
 When more than one place sets a key, the strictest value wins: a part is off when any place turns it off.
 A place that sets a key to `false` never turns back on what another place turned off, so the only way to lift a setting is to delete it from every place that sets it.
 For `allowedApprovalModes`, a mode stays allowed only when every place that sets the key lists it, and `autoReview` joins the rules of every place.
+For `requireHookAnswers`, `everywhere` wins over `windows`, and `hooks` joins the hooks of every place.
 
 A place that holds a policy but cannot be read whole, such as a file that is not valid JSON or a value of the wrong type, counts as turning every part off and allows only **Ask first**.
+It also requires your hooks' answers on that computer, so with no hook of yours there, every crew action that needs an answer stops and no task starts.
 Settings names it, so you can see which place to fix.
 
 ## Serve the policy from your own address
@@ -232,6 +272,7 @@ A place that cannot be read, and keys or values this version does not know, each
 - With a yes required, its row names the rule, and each yes standing is listed with **End every yes** beside it.
 - With approval modes limited, **Crew actions** in Settings → **General** offers every mode but lets the person pick only an allowed one, and says which mode the crew runs under when their pick is not allowed.
   **Set by your organization** lists the allowed modes and how many rules each review list holds.
+- With your hooks' answers required, **Set by your organization** names where they are required, and the **Hooks** row in Settings → **General** shows a hook of yours written for another system as **Not run**.
 
 See [Settings](/settings/#general) for the rest of General, and [What leaves your computer](/what-leaves-your-computer/) for what each part sends.
 

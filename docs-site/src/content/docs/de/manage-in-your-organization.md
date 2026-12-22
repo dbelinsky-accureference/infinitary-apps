@@ -9,9 +9,11 @@ source:
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "1a96b13715e3343c"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
+  "#require-answers-from-your-hooks":
+    "937e09b812858420"
   "#download-the-samples":
     "fa3a47d931e6acec"
   "#where-the-policy-lives":
@@ -23,7 +25,7 @@ source:
   "#on-linux-or-as-a-file-on-any-computer":
     "80a77d1f8206a809"
   "#the-strictest-value-wins":
-    "65aaced47c9ada57"
+    "d7bfb90a2337ee45"
   "#serve-the-policy-from-your-own-address":
     "ee0604c45b0b09a0"
   "#what-the-address-answers":
@@ -31,7 +33,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "eb879657a89466bf"
+    "cbd229e3d20e60dc"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -132,6 +134,7 @@ Jede Person wählt **Crew-Aktionen** in Einstellungen → **Allgemein**: wie vie
 | `ask` | **Vorher fragen** | Wird erst nach dem Ja der Person auf einer Karte ausgeführt, die genau diese Aktion nennt, und nur einmal. |
 
 Dateien lesen und innerhalb der eigenen Projektkopie des Crewmitglieds bearbeiten läuft in jedem Modus.
+Wo die Antworten deiner Hooks erforderlich sind, wartet auch eine Bearbeitung in dieser Kopie auf sie ([Antworten deiner Hooks verlangen](#require-answers-from-your-hooks)).
 Der Modus gilt für jedes Modell, das die Crew nutzt, egal welcher Anbieter es ausführt.
 
 Solange kein Ort `allowedApprovalModes` setzt, ist jeder Modus erlaubt, und **Voller Zugriff** ist die Voreinstellung.
@@ -159,6 +162,43 @@ Der Reviewer ist das Entscheidungsmodell, das die Person in den Einstellungen ge
 
 Die Regeln aller Orte werden vereint.
 Jede Liste enthält höchstens 64 Regeln und alle Listen zusammen höchstens 16.000 Zeichen; darüber hinaus ist **Automatisches Review** nicht erlaubt, weil eine Regel nie gekürzt wird.
+
+## Antworten deiner Hooks verlangen {#require-answers-from-your-hooks}
+
+`hooks` legt die eigenen Hooks deiner Organisation fest, in der Form der Claude-Code-Einstellung `hooks`, sodass die Hooks, die du schon in Claude Code ausführst, übernommen werden.
+Jeder Befehl nennt die Programme, die er ausführt, mit absoluten Pfaden, die du installierst.
+Deine Hooks laufen vor jeder Crew-Aktion, die sie abdecken, auf jedem Modell und vor den eigenen Hooks der Person, und die Person kann sie nicht ausschalten.
+
+`requireHookAnswers` macht eine Antwort von ihnen erforderlich:
+
+| Wert | Wo Antworten erforderlich sind |
+| --- | --- |
+| `everywhere` | Auf jedem Computer, dessen Richtlinie ihn setzt |
+| `windows` | Auf jedem Windows-Computer, dessen Richtlinie ihn setzt |
+
+Wo Antworten erforderlich sind, läuft jede Crew-Aktion außer dem Lesen einer Datei, dem Durchsuchen von Dateien oder einem der eigenen Werkzeuge von Infinitary erst nach einer sauberen Antwort von einem deiner Hooks, der sie abdeckt, Bearbeitungen in der eigenen Projektkopie des Crewmitglieds eingeschlossen.
+Dasselbe gilt für jede Änderung, die Infinitary selbst an der Arbeitskopie einer Aufgabe vornimmt, etwa wenn es sie anlegt, zusammenführt oder löscht.
+Eine Aktion, die keiner deiner Hooks abdeckt, stoppt.
+Ein Hook antwortet sauber, wenn er mit 0 endet und nichts ausgibt oder die JSON-Antwort von Claude Code ausgibt, ohne zu stoppen oder zu fragen.
+Jeder andere Exit-Code, eine Ausgabe, die Claude Code nicht lesen würde, ein Hook, der nicht starten kann, und einer, der sein Zeitlimit überschreitet, stoppen die Aktion.
+Ein Hook, der fragt, hält eine Crew-Aktion bis zum Ja der Person auf einer Karte an und stoppt die eigene Änderung von Infinitary an einer Arbeitskopie, weil dort niemand antworten kann.
+
+Infinitary nennt seine eigenen Änderungen an einer Arbeitskopie `WorkingCopy`, damit ein Matcher sie lesen kann.
+Dieser Matcher deckt jede Aktion ab, die eine Antwort braucht, und lässt das Lesen von Dateien und die eigenen Werkzeuge von Infinitary aus, die keine brauchen:
+
+```text
+^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)
+```
+
+Wenn ein Skript eines Crewmitglieds mit Git pusht oder einen anderen Befehl ausführt, gehört das zu der Aktion, die das Skript gestartet hat, und wird nicht noch einmal gefragt.
+
+Jeder Computer liest `requireHookAnswers` aus seiner eigenen Richtlinie, also setz es auf jedem Computer, auf dem Antworten erforderlich sein sollen.
+Dort läuft ein Hook, dessen Befehl nur Programme unter Windows-Pfaden ausführt, etwa `C:\Tools\guard.exe`, nur unter Windows, und einer, dessen Programmpfade mit `/` beginnen, nur auf einem Mac oder unter Linux, sodass eine Richtlinie für jedes System einen Hook enthalten kann.
+Ein Hook, dessen Befehl Programme für beide ausführt, stoppt jede Aktion, die er abdeckt.
+
+In einer Richtliniendatei ist `hooks` ein Objekt wie in den Einstellungen von Claude Code, und `requireHookAnswers` ist ein String.
+Unter einem Windows-Richtlinienschlüssel ist jeder ein `REG_SZ`, wobei `hooks` den JSON-Text der Hooks enthält; die administrative Vorlage bietet keinen von beiden an.
+In einem Mac-Profil ist `hooks` ein `<dict>` nach Ereignis, und `requireHookAnswers` ist ein `<string>`.
 
 ## Die Beispiele herunterladen {#download-the-samples}
 
@@ -217,8 +257,10 @@ Unter Windows legst du `C:\ProgramData\Infinitary` selbst an und gibst Standardb
 Wenn mehr als ein Ort einen Schlüssel setzt, gewinnt der strengste Wert: Ein Teil ist aus, wenn irgendein Ort ihn ausschaltet.
 Ein Ort, der einen Schlüssel auf `false` setzt, schaltet nie wieder ein, was ein anderer Ort ausgeschaltet hat, also lässt sich eine Einstellung nur aufheben, indem du sie an jedem Ort löschst, der sie setzt.
 Bei `allowedApprovalModes` bleibt ein Modus nur erlaubt, wenn jeder Ort, der den Schlüssel setzt, ihn aufführt, und `autoReview` vereint die Regeln aller Orte.
+Bei `requireHookAnswers` gewinnt `everywhere` über `windows`, und `hooks` vereint die Hooks aller Orte.
 
 Ein Ort, der eine Richtlinie enthält, aber nicht vollständig gelesen werden kann, etwa eine Datei, die kein gültiges JSON ist, oder ein Wert vom falschen Typ, zählt so, als würde er jeden Teil ausschalten, und erlaubt nur **Vorher fragen**.
+Er verlangt außerdem die Antworten deiner Hooks auf diesem Computer, sodass ohne einen Hook von dir dort jede Crew-Aktion, die eine Antwort braucht, stoppt und keine Aufgabe startet.
 Die Einstellungen nennen ihn, damit du siehst, welchen Ort du korrigieren musst.
 
 ## Die Richtlinie von deiner eigenen Adresse bereitstellen {#serve-the-policy-from-your-own-address}
@@ -289,6 +331,7 @@ Ein Ort, der nicht gelesen werden kann, und Schlüssel oder Werte, die diese Ver
 - Ist eine Zustimmung erforderlich, nennt ihre Zeile die Regel, und jede geltende Zustimmung steht in der Liste, mit **Jede Zustimmung beenden** daneben.
 - Sind die Genehmigungsmodi begrenzt, bietet **Crew-Aktionen** in Einstellungen → **Allgemein** jeden Modus an, lässt die Person aber nur einen erlaubten wählen und sagt, unter welchem Modus die Crew arbeitet, wenn ihre Wahl nicht erlaubt ist.
   **Von deiner Organisation festgelegt** listet die erlaubten Modi und wie viele Regeln jede Review-Liste enthält.
+- Wenn die Antworten deiner Hooks erforderlich sind, nennt **Von deiner Organisation festgelegt**, wo sie erforderlich sind, und die Zeile **Hooks** in Einstellungen → **Allgemein** zeigt einen deiner Hooks, der für ein anderes System geschrieben ist, als **Nicht ausgeführt**.
 
 Siehe [Einstellungen](/de/settings/#general) für den Rest von Allgemein und [Was deinen Computer verlässt](/de/what-leaves-your-computer/) dafür, was jeder Teil sendet.
 

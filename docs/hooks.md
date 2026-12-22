@@ -4,6 +4,7 @@ A person's own hooks hold for crew work on every model: Claude's client, Pi and 
 A hook is a command written for Claude Code's hooks, and Infinitary runs it itself at the action gate ([action gate](action-gate.md)), before each crewmate call and after it.
 A hook before a call can stop it, or hold it for the captain's yes; a hook after a call can fail its result, and its words reach the crewmate with that result.
 An organization's administrator can set hooks of their own in its policy, which run ahead of the person's on every model, except that on Claude one Claude Code's own managed settings also hold runs under Claude Code's rules ("An organization's hooks", below).
+The policy can also require a clean answer from one of the organization's hooks before each crewmate call that is not a read, and before each change the app itself makes to a task's working copy, on every computer or on Windows computers only ("Required hook answers", below).
 
 ## The Hooks row
 
@@ -55,7 +56,7 @@ It runs as written, with no kept copy, since the administrator installed what it
 A hook written another way stops every call it covers, and fails every result after one, rather than being left out, so a policy written wrong fails closed: a command that is missing, not absolute or from the project's folder, a matcher that is not a regular expression (it then covers every call), a time limit not between 1 second and 10 minutes, or `args`.
 Another event or hook type is listed as Not run and does nothing.
 Infinitary does not read Claude Code's `if` filter: such a hook runs on every call its matcher covers, and its Settings row shows the rule and says so.
-Its answers are read as the person's are ("Answers"), except on Claude for a hook left to the client (below); an organization's stop or ask is the answer without the person's hooks running, and after a call the organization's hooks run first and every hook still runs.
+Its answers are read as the person's are ("Answers"), except on Claude for a hook left to the client (below) and while hook answers are required ("Required hook answers"); an organization's stop or ask is the answer without the person's hooks running, and after a call the organization's hooks run first and every hook still runs.
 
 `allowManagedHooksOnly: true` keeps only the organization's hooks: the person's and projects' hooks run nowhere, the Hooks switch shows Off with the policy's sources, and every change to the list is refused with `PolicyLocked` (`HomeHooks`).
 The person's approved copies stay kept, and run again once the key goes.
@@ -63,6 +64,7 @@ On a computer that runs work, that computer's own policy's hooks join those the 
 
 On Claude, a hook the client's own managed tier already runs in every session is left to the client, so the same command never gates one call twice (`clientRunsOnce`, `src/core/claude/claudeOrganizationHooks.ts`): the managed tier's command hooks with the same event, matcher and command that stop every call they cover, unless that tier sets `disableAllHooks`; a tier hook marked `async`, `asyncRewake` or `once`, or limited by `if`, stops no call or only some, so the organization's hook still runs at the gate ([harness policies](harness-policies.md), "Claude Code's hooks").
 Such a hook is run by Claude's client under Claude Code's own rules instead of the ones above: a time limit, or a program that cannot start (exit 126 or 127), lets the call run; its ask is not held for the captain's yes under Full access; it runs beside the person's hooks rather than before them, so its stop does not keep theirs from running; and its stop writes no action-gate line on the task's timeline.
+While hook answers are required on the computer that runs the call, no hook is left to the client: every organization hook runs at the gate as well, read at each call, since the client's own rules let a call run on answers Infinitary refuses (`clientRunsOnce`'s `required`).
 The Settings list and the organization's policy row say so in one line each.
 
 ## The wire
@@ -84,11 +86,98 @@ Before a call:
 - Any other non-zero exit lets the call go on to the gate, as Claude Code does, and the crewmate reads the hook's words: with the call's result on Claude and Pi, or with the gate's stop, and leading the next prompt on Antigravity.
 - A hook that cannot start, whose kept copy is missing, or that runs past its time limit stops the call.
 
+While hook answers are required, an organization's hook is read more strictly before a call, and a call no organization hook covers stops ("Required hook answers").
 When hooks disagree, a stop wins over an ask.
 After a call, exit 2, `decision: "block"`, `continue: false`, a hook that cannot start or one past its limit fails the result: the crewmate reads the call as failed with the hook's words.
 `additionalContext` joins the result's words.
 
 A hook's stop, ask or failed result is a line on the task's timeline, with step `hook`, the hook's source and command, and its answer.
+
+## Required hook answers
+
+The policy key `requireHookAnswers` ([administrator policy](managed-policy.md)) makes the organization's hooks a step every call must pass: `everywhere` requires their answers on every computer, and `windows` on a Windows computer only.
+Each computer reads it from its own policy at each call (`requiresHookAnswers`, `src/core/hooks/requiredAnswers.ts`): the home for the crewmates it runs, and a computer that runs work for its own ("On another computer").
+While it is unset, or `windows` on a Mac or Linux computer, hooks run as the sections above say.
+
+While answers are required on the computer that runs the call (`beforeCall`, `src/core/hooks/hookStep.ts`):
+
+- A call the gate's first step passes as a read or one of the app's own tools (`claudePass`, `piPass`, `acpPass`; [action gate](action-gate.md), "The order") needs no answer, and its hooks run and are read as "Answers" says.
+- Every other call needs an answer, an edit inside the working copy included.
+  It runs the organization's `PreToolUse` hooks whose matcher covers it, and only once each answers clean does it go on to the person's hooks and the rest of the gate.
+- A call no organization hook covers stops, and no yes lifts it.
+  Its words name Required hook answers and the call's tool, as the timeline line does.
+  A hook for another system does not count as covering ("A hook for another system", below), and a hook written in a way Infinitary refuses counts and stops the call ("An organization's hooks").
+- Each change the app itself makes to a task's working copy is a `WorkingCopy` call that needs the same answer ("Working-copy calls", below).
+
+The matcher to use is `^(?!(?:Read|Grep|Glob|LS|NotebookRead|TodoWrite|TodoRead|ToolSearch)$|mcp__infinitary__)`: it covers every call that needs an answer, `WorkingCopy` included, and leaves out the reads Claude's client and Pi name and the app's own tools, which need none.
+`*`, or an empty matcher, covers every call, reads included.
+A narrower matcher stops every call it leaves out, such as a web fetch or a `WorkingCopy` call.
+A call is asked once, as the crewmate makes it: what the program it runs does inside it, such as a Git push a script makes, is not asked again.
+
+An organization's hook before a call that needs an answer is read more strictly than "Answers" reads a hook (`requiredPreAnswer`, `src/core/hooks/hookWire.ts`):
+
+- Exit 0 with nothing but white space on standard output answers clean.
+- Exit 0 with one JSON object answers by its fields, read as Claude Code reads them: `continue: false`, `deny` or `block` stops the call, `ask` holds it for the captain's yes on this exact call, and `allow`, `approve` or no decision answers clean.
+- Exit 2 stops the call with the hook's standard error as its words.
+- Every other answer stops the call, with words saying why: another exit code, a hook that cannot start, runs past its time limit or is cancelled, standard output past 64 KiB or not UTF-8 text, output that is not one JSON object, `continue` that is not `true` or `false`, `hookSpecificOutput` that is not an object, a `decision` or `permissionDecision` holding anything but the five words above, or the two disagreeing.
+
+The person's hooks, and an organization's hook after a call, are read as "Answers" says.
+In Settings, the organization's policy row names Required hook answers with Every computer or Windows computers only, and what that means ([administrator policy](managed-policy.md), "In Settings").
+
+## A hook for another system
+
+While answers are required, each organization hook is sorted by the system its command is written for (`commandSystem`, `src/core/hooks/hookCommand.ts`; `requiredRuns`, `src/core/hooks/requiredAnswers.ts`).
+Each word the line runs is read, as `organizationCommandProblem` reads them: the program it runs, and the script a shell or interpreter it names runs, never an argument or a switch.
+A word that starts with a drive letter and a slash or backslash, such as `C:\`, or with `\\`, is written for Windows, and one that starts with a single `/` is written for a Mac or Linux.
+
+- A hook whose words are written only for this computer's system, or for neither, runs.
+- A hook whose words are written only for the other system is never run here and does not count as covering a call.
+  The Hooks row lists it as Not run: "It is written for another system, so this computer does not run it."
+- A hook whose words are written for both stops every call it covers, and fails every result after one, on every computer.
+  The Hooks row marks it Stops every call: "It runs programs written for more than one system, so it stops every call it covers."
+
+One policy can therefore hold a hook for each system, such as `/opt/company/guard` and `C:\Program Files\Company\guard.exe` under the same matcher, and each computer runs its own.
+While answers are not required, every organization hook runs on every computer, whatever system it was written for, and the person's hooks are never sorted.
+
+## Working-copy calls
+
+While answers are required, the app asks the organization's hooks before it changes a task's working copy, its refs or its project's clone itself, as a crewmate's call would be asked (`WorkingCopyHooks`, `src/core/hooks/workingCopyHooks.ts`).
+A computer whose policy requires none reads no git and makes no folder for it.
+
+Each change is a `PreToolUse` call with `tool_name` `WorkingCopy` and a `tool_input` of four fields:
+
+- `operation`: which change, named below;
+- `task`: the task's id, which is also the call's `session_id`;
+- `repository`: the project's address with any user name or password taken out, or null;
+- `branch`: the task's branch, or null when the change does not know it yet.
+
+`cwd` and `CLAUDE_PROJECT_DIR` are the task's working copy, or, where the change has none to name yet, a folder the app keeps for the task.
+Only the organization's hooks of the policy of the computer making the change are asked, never the person's; a computer that runs work asks its own policy's, not those the home sent.
+A hook for another system is left out as it is for a crewmate's call, and a change no organization hook covers is refused.
+The Hooks row names `WorkingCopy` in a matcher as changes to a task's working copy.
+
+| `operation` | The change |
+| --- | --- |
+| `prepare` | Making a task's working copy at its start, or a reviewer's for the version it reads |
+| `seed` | Taking the home's default workspace into a computer that runs work, for a task with no project |
+| `source-ref` | Fetching a source task's kept work into a computer that runs work |
+| `install` | Installing a working copy's dependencies |
+| `artifact` | Writing a workflow artifact into a working copy |
+| `revision` | Reading a builder's version for its review, which may fetch the review's base into the clone |
+| `adopt-branch` | Moving a task's mark to the branch it was rebuilt on |
+| `keep` | Saving what a working copy holds that never merged, on a computer that runs work, once its conversation closes |
+| `move-in`, `move-out` | Bringing a task's work into a computer when it moves there, and deleting the copy it left |
+| `land` | Merging a task into the project in the home's own clone, for a task on any computer |
+| `retire` | Deleting a working copy or a left-over task branch, at a close or a clean-up |
+
+A computer that runs work asks before each order that changes something (`WORKING_COPY_ORDERS`, `src/core/helper/workingCopyOrders.ts`), and the home asks before its own (`WorkspaceService.askBeforeChange`).
+An order sent again is answered as it was, without asking again, except a `keep` and a `prepare` whose first try may have changed something, which run again and ask again.
+A refused change does not happen, and what asked for it fails with the words "The organization's hooks refused the `<operation>` of this task's working copy." and the hook's own.
+A hook's `ask` refuses it too, since no person can answer a hook's question about the app's own change.
+A refused start fails with those words, a refused merge merges nothing, and a refused `retire` at a close keeps the working copy and notes why, while the task still closes.
+
+The orders that only read (status, checking a source's files, bundling and reading a task's work) ask nothing.
+Neither does a change that undoes one the hooks allowed, such as clearing up after a start that failed or undoing a move, nor the warm working-copy pool's own upkeep.
 
 ## Where it runs
 
@@ -108,6 +197,7 @@ Each prompt carries the task's turned-on hooks as they stand (`hooks`, `personal
 A copy the computer does not keep yet stops the call it covers, with words saying so.
 A computer without the change is sent no message while the task has a hook turned on, so the task waits there until it updates (`hooksRefusal`); one without the `organization-hooks` change waits the same way while the task has an organization's hook.
 An administrator's policy that keeps personal resources off a computer keeps the copies off too, so a covered call stops there.
+Whether hook answers are required is read from the policy of the computer that runs the call (`homeCrewHooks`, `src/core/helper/homeActionGate.ts`), so the home's `requireHookAnswers` does not reach a call another computer runs, which that computer's own policy decides; the organization's hooks the home sent count there as covering a call, beside that computer's own.
 
 ## Cost
 
