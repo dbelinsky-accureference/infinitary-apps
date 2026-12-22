@@ -8,7 +8,7 @@
  * through the crew harness (tests/helpers/crewHarness.ts).
  */
 import { createHash, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { ModelSession, SessionSpec } from "@core/session/session";
 import type { Said } from "@shared/i18n/said";
 import { expect, it, vi } from "vitest";
@@ -29,9 +29,9 @@ import {
   savedTranscript,
 } from "../../../tests/helpers/freshConversation";
 import { wakesThroughInbox } from "../../../tests/helpers/idleLadderHarness";
-import { pngImage } from "../../../tests/helpers/images";
+import { PNG_BASE64, pngImage, solidPng } from "../../../tests/helpers/images";
 import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftModelWorld";
-import { keepImages } from "../attachments";
+import { attachmentPath, keepImages } from "../attachments";
 import type { Router } from "../routing/router";
 import { InboxStore } from "../storage/inboxStore";
 import { legacyStateOf } from "../tasks/seedTask";
@@ -40,7 +40,7 @@ import { CONTEXT_CONTINUE_TEXT } from "./crewRenewals";
 import type { CrewmateSpec } from "./crewSession";
 import type { AccountAttachment } from "./crewSupervisorOptions";
 import type { AccountServeability } from "./idleAccountHolds";
-import { PROVIDER_FAILED_RETRY_LINE } from "./wakes";
+import { BRIEF_PICTURES_LINE, PROVIDER_FAILED_RETRY_LINE } from "./wakes";
 
 fakeCrewTimersEachTest();
 
@@ -292,27 +292,28 @@ it.each([
 it.each([
   { brief: "in words", picture: false },
   { brief: "with a picture", picture: true },
-])("serves a brief $brief once when the first turn hands off and then fails at the provider", async ({
-  picture,
-}) => {
-  const { env, crewmate, fresh, taskId } = await started(false, {}, picture);
-  await freshConversation(env, taskId)(NOTE);
-  crewmate.emit({ type: "turn_failed", taskId, error: OUTAGE });
-  await endTurn(crewmate, taskId);
-  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
-  const told = fresh.promptCalls[0] ?? "";
-  expect(told.split(GOAL)).toHaveLength(2);
-  expect(told.split(NOTE)).toHaveLength(2);
-  expect(told).toContain(CONTEXT_CONTINUE_TEXT);
-  expect(fresh.promptImageCalls[0] ?? []).toEqual(picture ? [pngImage] : []);
-  await endTurn(fresh, taskId);
-  // Past the failed brief's longest backoff: nothing of it goes again.
-  await vi.advanceTimersByTimeAsync(16 * 60_000);
-  await env.supervisor.watch.sweepInbox(Date.now());
-  await tick();
-  expect(fresh.promptCalls).toHaveLength(1);
-  expect(crewmate.promptCalls).toHaveLength(1);
-});
+])(
+  "serves a brief $brief once when the first turn hands off and then fails at the provider",
+  async ({ picture }) => {
+    const { env, crewmate, fresh, taskId } = await started(false, {}, picture);
+    await freshConversation(env, taskId)(NOTE);
+    crewmate.emit({ type: "turn_failed", taskId, error: OUTAGE });
+    await endTurn(crewmate, taskId);
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+    const told = fresh.promptCalls[0] ?? "";
+    expect(told.split(GOAL)).toHaveLength(2);
+    expect(told.split(NOTE)).toHaveLength(2);
+    expect(told).toContain(CONTEXT_CONTINUE_TEXT);
+    expect(fresh.promptImageCalls[0] ?? []).toEqual(picture ? [pngImage] : []);
+    await endTurn(fresh, taskId);
+    // Past the failed brief's longest backoff: nothing of it goes again.
+    await vi.advanceTimersByTimeAsync(16 * 60_000);
+    await env.supervisor.watch.sweepInbox(Date.now());
+    await tick();
+    expect(fresh.promptCalls).toHaveLength(1);
+    expect(crewmate.promptCalls).toHaveLength(1);
+  },
+);
 
 it("keeps the handoff when its new conversation fails to open, says so, and opens it fresh next with the note once", async () => {
   const { env, crewmate, taskId } = await started();
@@ -494,6 +495,145 @@ it("retries the new conversation's first turn once its account's spent allowance
   expect(env.sessionSpecs).toHaveLength(2);
   expect(crewmate.promptCalls).toHaveLength(1);
 });
+
+type Env = Awaited<ReturnType<typeof started>>["env"];
+
+/** The saved copy of the picture the task's brief came with, as the brief's lane row names it. */
+function briefCopy(env: Env, taskId: string): string {
+  const id = env.tasks.turns.briefRow(taskId);
+  const facts = id === undefined ? undefined : env.inbox.get(id)?.facts;
+  const picture = facts?.kind === "attachments-kept" ? facts.attachments[0] : undefined;
+  if (!picture) throw new Error("The brief keeps no picture.");
+  return attachmentPath(picture);
+}
+
+/** The app quits and launches again, as a launch does: the turn the quit cut goes again. */
+async function relaunchAfterQuit(env: Env) {
+  await env.supervisor.disposeAll();
+  const boot = fakeCrewmate({
+    sessionId: "s3",
+    resume: { backend: "pi", sessionFile: savedTranscript("s3") },
+  });
+  const inbox = new InboxStore(env.db);
+  inbox.resetInFlight();
+  const supervisor = reboot(
+    env,
+    vi.fn(async () => boot),
+    {
+      tasks: new TaskService({ db: env.db, strict: true }),
+      inbox,
+      broadcastEvent: (event) => env.events.push(event),
+    },
+  );
+  supervisor.watch.announceCarryOn();
+  await supervisor.watch.sweepInbox(Date.now());
+  return { supervisor, boot };
+}
+
+/**
+ * The new conversation the handoff opens, after the turn that asked for it is
+ * cut by a quit before the brief's grace, or fails at its provider: either
+ * way the brief's own row with its picture is still on the lane, backing off.
+ */
+async function handedOffWithBriefWaiting(
+  env: Env,
+  crewmate: FakeCrewmate,
+  fresh: FakeCrewmate,
+  taskId: string,
+  relaunch: boolean,
+) {
+  if (relaunch) return relaunchAfterQuit(env);
+  crewmate.emit({ type: "turn_failed", taskId, error: OUTAGE });
+  await endTurn(crewmate, taskId);
+  return { supervisor: env.supervisor, boot: fresh };
+}
+
+const BRIEF_ROUTES = [
+  { route: "a quit before the cut brief's grace", relaunch: true },
+  { route: "a provider failure of the turn that asked", relaunch: false },
+];
+
+it.each(BRIEF_ROUTES)(
+  "keeps the brief's unavailable picture waiting after $route, and sends it once, without the brief's words, when its copy is back",
+  async ({ relaunch }) => {
+    const { env, crewmate, fresh, taskId } = await started(false, {}, true);
+    const copy = briefCopy(env, taskId);
+    await freshConversation(env, taskId)(NOTE);
+    rmSync(copy);
+    const { supervisor, boot } = await handedOffWithBriefWaiting(
+      env,
+      crewmate,
+      fresh,
+      taskId,
+      relaunch,
+    );
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+    const told = boot.promptCalls[0] ?? "";
+    expect(told.split(GOAL)).toHaveLength(2);
+    expect(told.split(NOTE)).toHaveLength(2);
+    expect(told).not.toContain(BRIEF_PICTURES_LINE);
+    expect(boot.promptImageCalls[0] ?? []).toEqual([]);
+    const waiting = () =>
+      env.events.filter(
+        (event) =>
+          event.type === "firstmate_note" &&
+          event.text.includes('The picture "dialog.png" is not available'),
+      );
+    expect(waiting()).toHaveLength(1);
+    await endTurn(boot, taskId);
+    // Past the brief's longest backoff, with the copy still gone: nothing goes.
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await supervisor.watch.sweepInbox(Date.now());
+    await tick();
+    expect(boot.promptCalls).toHaveLength(1);
+    expect(waiting()).toHaveLength(1);
+
+    writeFileSync(copy, Buffer.from(PNG_BASE64, "base64"));
+    await supervisor.watch.sweepInbox(Date.now());
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(2));
+    const pictures = boot.promptCalls[1] ?? "";
+    expect(pictures).toContain(BRIEF_PICTURES_LINE);
+    expect(pictures).not.toContain(GOAL);
+    expect(pictures).not.toContain(NOTE);
+    expect(boot.promptImageCalls[1]).toEqual([pngImage]);
+    await endTurn(boot, taskId);
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    await supervisor.watch.sweepInbox(Date.now());
+    await tick();
+    expect(boot.promptCalls).toHaveLength(2);
+    await supervisor.disposeAll();
+  },
+);
+
+it.each(BRIEF_ROUTES)(
+  "sends the brief's picture beside the restart and a message's four pictures next, whole, after $route",
+  async ({ relaunch }) => {
+    const { env, crewmate, fresh, taskId } = await started(false, {}, true);
+    await freshConversation(env, taskId)(NOTE);
+    const line = "Match the dialog to these four states.";
+    const four = [solidPng(200, 0, 0), solidPng(0, 200, 0), solidPng(0, 0, 200), solidPng(9, 9, 9)];
+    await env.supervisor.steer.steerFromCrewmateTab(taskId, line, { images: four });
+    const { supervisor, boot } = await handedOffWithBriefWaiting(
+      env,
+      crewmate,
+      fresh,
+      taskId,
+      relaunch,
+    );
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(1));
+    const told = boot.promptCalls[0] ?? "";
+    expect(told.split(NOTE)).toHaveLength(2);
+    expect(told).toContain(BRIEF_PICTURES_LINE);
+    expect(told).not.toContain(line);
+    expect(boot.promptImageCalls[0]).toEqual([pngImage]);
+    await endTurn(boot, taskId);
+    await vi.waitFor(() => expect(boot.promptCalls).toHaveLength(2));
+    expect((boot.promptCalls[1] ?? "").split(line)).toHaveLength(2);
+    expect(boot.promptImageCalls[1]).toEqual(four);
+    expect(boot.promptCalls.join("\n").split(GOAL)).toHaveLength(2);
+    await supervisor.disposeAll();
+  },
+);
 
 it("keeps the handoff through a wait for a model, then opens it fresh with the note once", async () => {
   const routing = realRouting();

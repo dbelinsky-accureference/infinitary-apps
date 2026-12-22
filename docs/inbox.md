@@ -493,7 +493,7 @@ When the row is served - a prompt, a steer, a resumed task, a drained parked tur
 A crewmate's brief row keeps the captain's pictures its task came with the same way (`docs/task-capture.md`, "Pictures stay with the task").
 A row rides at most `TURN_IMAGES_MAX` pictures; a steer's pictures past them are delivered into the task's hand-over folder while the row holds the lane, and named on it by path once they arrive, so a queued or retried row carries them as words.
 A first mate steer to a task not yet placed for its start leaves those to the task's brief instead, and its row says so.
-One turn or steer serves the lane's due rows in order only as far as their pictures fit one model request (`oneRequestOfRows`, read by `CrewFacts.deliverableRows`); the rest wait, in order, for the next turn or the lane's sweep.
+One turn or steer serves the lane's due rows in order only as far as their pictures fit one model request (`oneRequestOfRows`, read by `CrewFacts.deliverableRows`, and by `CrewTurns` once a brief's pictures join a new conversation's first turn); the rest wait, in order, for the next turn or the lane's sweep.
 A send admits its row and every row before it when it is recorded (`CrewFacts.admit`): a task in the backlog or stopped takes turns for those rows, across the bound's batches, a hand-over's wait and a reopened conversation, and for no row added after them, such as the host's own wake.
 A newer send extends what is admitted, and a stop or a move to the backlog ends it, leaving the rows for Start.
 The lane's sweep serves those rows on a task in the backlog too, such as once its computer is back in reach, and nothing after them.
