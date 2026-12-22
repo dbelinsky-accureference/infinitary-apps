@@ -144,8 +144,8 @@ export function candidateFrameBytes(
   if (bare || steersNow(core, taskId)) return frame("inf:session:steer", lines, [id], undefined);
   const task = core.tasks.get(taskId);
   const leading = core.options.inbox
-    .pending(taskId, core.now(), { maxAttempts: INBOX_ATTEMPT_MAX })
-    .filter((other) => other.facts?.kind === "conversation-restart" && other.id !== id);
+    .pendingOfKind(taskId, "conversation-restart", core.now(), { maxAttempts: INBOX_ATTEMPT_MAX })
+    .filter((other) => other.id !== id);
   const report = core.options.tasks.turns.keptReport(taskId);
   const lane = core.facts.inBacklog(taskId) ? `${BACKLOG_STEER_LINE}\n\n${lines}` : lines;
   const ids = [...leading.map((other) => other.id), id];

@@ -34,7 +34,7 @@ import { realRouting, sol, terra, waitNotes } from "../../../tests/helpers/leftM
 import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/antigravitySession";
 import { attachmentPath, keepImages } from "../attachments";
 import type { Router } from "../routing/router";
-import { InboxStore } from "../storage/inboxStore";
+import { INBOX_PENDING_LIMIT, InboxStore } from "../storage/inboxStore";
 import { legacyStateOf } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { CONTEXT_CONTINUE_TEXT } from "./crewRenewals";
@@ -661,6 +661,53 @@ it.each(
     await supervisor.disposeAll();
   },
 );
+
+it("opens with the brief and the note when a full turn's messages wait ahead of the handoff, and sends each message once", async () => {
+  // On a backend that takes guidance only at its next turn, a four-picture message the next one
+  // cannot join ends the first selection at one row, and the rows behind it fill the next.
+  const { env, crewmate, fresh, taskId } = await started(
+    false,
+    {},
+    false,
+    ANTIGRAVITY_CONTROL_PROFILE,
+  );
+  const steer = env.supervisor.steer;
+  const first = "Match the dialog to these four states.";
+  const four = [solidPng(200, 0, 0), solidPng(0, 200, 0), solidPng(0, 0, 200), solidPng(9, 9, 9)];
+  const second = "And this disabled state.";
+  const one = solidPng(1, 2, 3);
+  const lines = Array.from(
+    { length: INBOX_PENDING_LIMIT - 1 },
+    (_, n) => `Check option ${n + 1} too.`,
+  );
+  await steer.steerFromCrewmateTab(taskId, first, { images: four });
+  await steer.steerFromCrewmateTab(taskId, second, { images: [one] });
+  for (const line of lines) await steer.steerFromCrewmateTab(taskId, line);
+  await freshConversation(env, taskId)(NOTE);
+  await endTurn(crewmate, taskId, "Handing off to a fresh conversation.");
+
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+  const told = fresh.promptCalls[0] ?? "";
+  expect(told).toContain("you asked for a new conversation");
+  expect(told.split(GOAL)).toHaveLength(2);
+  expect(told.split(NOTE)).toHaveLength(2);
+  expect(told.indexOf(NOTE)).toBeLessThan(told.indexOf(first));
+  expect(fresh.promptImageCalls[0]).toEqual(four);
+  await endTurn(fresh, taskId);
+  await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(2));
+  const next = fresh.promptCalls[1] ?? "";
+  expect(next).not.toContain(NOTE);
+  expect(fresh.promptImageCalls[1]).toEqual([one]);
+  await endTurn(fresh, taskId);
+  vi.setSystemTime(Date.now() + 16 * 60_000);
+  await env.supervisor.watch.sweepInbox(Date.now());
+  await tick();
+  expect(fresh.promptCalls).toHaveLength(2);
+  const all = fresh.promptCalls.join("\n");
+  for (const message of [first, second, ...lines]) expect(all.split(message)).toHaveLength(2);
+  expect(crewmate.promptCalls).toHaveLength(1);
+  await env.supervisor.disposeAll();
+});
 
 it.each([
   { when: "before it read its prompt", read: false },

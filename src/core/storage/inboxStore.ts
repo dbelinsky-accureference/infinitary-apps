@@ -627,20 +627,37 @@ export class InboxStore {
     now = this.now(),
     options: { maxAttempts?: number; limit?: number } = {},
   ): InboxRow[] {
+    return this.due(recipient, now, options.maxAttempts, options.limit ?? INBOX_PENDING_LIMIT);
+  }
+
+  /**
+   * The rows of one typed kind `pending` would find due, however many due rows come before them:
+   * a renewed conversation's reason rides the turn that opens it, even behind a full selection.
+   */
+  pendingOfKind(
+    recipient: string,
+    kind: NonNullable<WakeEnvelope["facts"]>["kind"],
+    now = this.now(),
+    options: { maxAttempts?: number } = {},
+  ): InboxRow[] {
+    return this.due(recipient, now, options.maxAttempts).filter((row) => row.facts?.kind === kind);
+  }
+
+  private due(recipient: string, now: number, maxAttempts?: number, limit?: number): InboxRow[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM inbox
          WHERE recipient = ? AND delivered_at IS NULL AND escalated_at IS NULL AND stuck_at IS NULL
            AND ${NOT_CRASH_HELD}
            AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
-           ${options.maxAttempts !== undefined ? "AND attempts < ?" : ""}
-         ORDER BY id LIMIT ?`,
+           ${maxAttempts !== undefined ? "AND attempts < ?" : ""}
+         ORDER BY id ${limit !== undefined ? "LIMIT ?" : ""}`,
       )
       .all(
         recipient,
         now,
-        ...(options.maxAttempts !== undefined ? [options.maxAttempts] : []),
-        options.limit ?? INBOX_PENDING_LIMIT,
+        ...(maxAttempts !== undefined ? [maxAttempts] : []),
+        ...(limit !== undefined ? [limit] : []),
       ) as Row[];
     return rows.map(fromRow);
   }
