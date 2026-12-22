@@ -1311,6 +1311,7 @@
     <string name="cardPlanCritiqueRunning">الانتقاد: يجري على %1$s.</string>
     <string name="cardPlanCritiqueStarting">الانتقاد: يبدأ.</string>
     <string name="cardPlanCritiqueStopped">الانتقاد: لم يجرِ، لأنه توقف قبل أن يقدّم تقريره.</string>
+    <string name="cardPlanCritiqueWaiting">الانتقاد: ينتظر دوره ليبدأ.</string>
     <string name="cardQuickAnswer">إجابة سريعة</string>
     <string name="cardReaderAsksTitle">هل تسمح بالكتابة على %1$s وبصفحات الويب؟</string>
     <string name="cardReaderCallChanges">يغيّر شيئًا خارج مشروعك.</string>

@@ -55,7 +55,7 @@ import {
 } from "./intentBrief";
 import { critiqueFacts } from "./planCritiqueFacts";
 import {
-  nameRunningModel,
+  drawCritiqueStart,
   planCritiqueOf,
   recordCritiqueRun,
   refreshPlanCard,
@@ -814,7 +814,7 @@ export class TaskIntake {
       .find((child) => isPlanCritique(child.shape) && !TaskService.isClosed(child));
     if (open)
       throw new Error(
-        `${NOTHING_SPAWNED} ${handle} already has a critique running: ${open.key || open.id} "${open.title}". Its findings reach the planner once it reports.`,
+        `${NOTHING_SPAWNED} ${handle} already has a critique open: ${open.key || open.id} "${open.title}". Its findings reach the planner once it reports.`,
       );
     const taskId = randomUUID().slice(0, 8);
     const { facts, files } = critiqueFacts(
@@ -851,7 +851,7 @@ export class TaskIntake {
           started: input.started,
           ...(input.words ? { words: input.words } : {}),
         });
-    // A critique never waits: a model a direction says to wait for stays a preference.
+    // A critique never waits for a model: one a direction says to wait for stays a preference.
     const shape = pick ? { ...asked, review_model: pick.key } : asked;
     const unserved = (routed: RouteResult | undefined) =>
       !this.host.placement.startFindsModel(planner.deviceId ?? null, routed);
@@ -927,7 +927,7 @@ export class TaskIntake {
         news: true,
       });
     // i18n-exempt: an English record note
-    this.options.tasks.note(planner.id, `the plan's critique started: ${title}`, {
+    this.options.tasks.note(planner.id, `the plan's critique opened: ${title}`, {
       news: true,
       data: { reviewTaskId: taskId },
     });
@@ -942,11 +942,12 @@ export class TaskIntake {
         fresh: true,
         ...(input.behind ? { asked: true } : {}),
       });
-    const opened = () => {
-      const served = this.host.runtime(taskId)?.session?.modelRef();
-      const label = served && (this.options.router?.modelLabel(served) ?? served.id);
-      nameRunningModel(this.options.tasks, this.host.cards, planner.id, taskId, label);
-    };
+    const opened = () =>
+      drawCritiqueStart(
+        { options: this.options, cards: this.host.cards },
+        taskId,
+        this.host.runtime(taskId),
+      );
     if (input.behind) {
       const started = this.host.startTaskBehind(taskId, title, start, input.named).then(opened);
       return { taskId, crewmate: "starting", started };
@@ -959,8 +960,8 @@ export class TaskIntake {
 
   /**
    * A review or critique never runs on another model than the one the
-   * captain named: it has no queue to wait in, so nothing starts and the
-   * first mate asks, as a start's named-model wait does.
+   * captain named: it waits in line for a seat and never for a model, so
+   * nothing starts and the first mate asks, as a start's named-model wait does.
    */
   private refuseUnservedName(
     builder: TaskRecord,

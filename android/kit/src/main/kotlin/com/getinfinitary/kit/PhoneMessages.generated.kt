@@ -943,6 +943,7 @@ object PhoneMessages {
     fun `cardPlanCritiqueRunning`(`model`: String): String = PhoneWords.format("cardPlanCritiqueRunning", listOf(`model`))
     fun `cardPlanCritiqueStarting`(): String = PhoneWords.format("cardPlanCritiqueStarting", listOf())
     fun `cardPlanCritiqueStopped`(): String = PhoneWords.format("cardPlanCritiqueStopped", listOf())
+    fun `cardPlanCritiqueWaiting`(): String = PhoneWords.format("cardPlanCritiqueWaiting", listOf())
     fun `cardQuickAnswer`(): String = PhoneWords.format("cardQuickAnswer", listOf())
     fun `cardReaderAsksTitle`(`place`: String): String = PhoneWords.format("cardReaderAsksTitle", listOf(`place`))
     fun `cardReaderCallChanges`(): String = PhoneWords.format("cardReaderCallChanges", listOf())

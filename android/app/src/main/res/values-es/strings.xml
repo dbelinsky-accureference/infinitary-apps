@@ -1152,6 +1152,7 @@
     <string name="cardPlanCritiqueRunning">Crítica: en curso con %1$s.</string>
     <string name="cardPlanCritiqueStarting">Crítica: empezando.</string>
     <string name="cardPlanCritiqueStopped">Crítica: no se hizo, porque se detuvo antes de informar.</string>
+    <string name="cardPlanCritiqueWaiting">Crítica: esperando su turno para empezar.</string>
     <string name="cardQuickAnswer">Respuesta rápida</string>
     <string name="cardReaderAsksTitle">¿Permitir escrituras en %1$s y páginas web?</string>
     <string name="cardReaderCallChanges">Cambia algo fuera de tu proyecto.</string>

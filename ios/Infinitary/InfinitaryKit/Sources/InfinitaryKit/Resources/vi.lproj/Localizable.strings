@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "Phản biện: đang chạy trên %1$@.";
 "cardPlanCritiqueStarting" = "Phản biện: đang bắt đầu.";
 "cardPlanCritiqueStopped" = "Phản biện: chưa chạy, vì nó đã dừng trước khi báo cáo.";
+"cardPlanCritiqueWaiting" = "Phản biện: đang chờ đến lượt bắt đầu.";
 "cardQuickAnswer" = "Trả lời nhanh";
 "cardReaderAsksTitle" = "Cho phép ghi lên %1$@ và mở trang web?";
 "cardReaderCallChanges" = "Thay đổi nội dung bên ngoài dự án của bạn.";

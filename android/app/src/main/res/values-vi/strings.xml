@@ -1046,6 +1046,7 @@
     <string name="cardPlanCritiqueRunning">Phản biện: đang chạy trên %1$s.</string>
     <string name="cardPlanCritiqueStarting">Phản biện: đang bắt đầu.</string>
     <string name="cardPlanCritiqueStopped">Phản biện: chưa chạy, vì nó đã dừng trước khi báo cáo.</string>
+    <string name="cardPlanCritiqueWaiting">Phản biện: đang chờ đến lượt bắt đầu.</string>
     <string name="cardQuickAnswer">Trả lời nhanh</string>
     <string name="cardReaderAsksTitle">Cho phép ghi lên %1$s và mở trang web?</string>
     <string name="cardReaderCallChanges">Thay đổi nội dung bên ngoài dự án của bạn.</string>

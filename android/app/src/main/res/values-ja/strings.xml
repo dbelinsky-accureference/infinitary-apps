@@ -1046,6 +1046,7 @@
     <string name="cardPlanCritiqueRunning">批評：%1$sで実行中。</string>
     <string name="cardPlanCritiqueStarting">批評：開始中。</string>
     <string name="cardPlanCritiqueStopped">批評：未実行。報告の前に止まりました。</string>
+    <string name="cardPlanCritiqueWaiting">批評：開始の順番を待っています。</string>
     <string name="cardQuickAnswer">クイック回答</string>
     <string name="cardReaderAsksTitle">%1$s への書き込みと Web ページを許可しますか？</string>
     <string name="cardReaderCallChanges">プロジェクトの外にあるものを変更します。</string>

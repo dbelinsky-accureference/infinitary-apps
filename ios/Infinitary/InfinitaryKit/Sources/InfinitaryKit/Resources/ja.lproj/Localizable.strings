@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "批評：%1$@で実行中。";
 "cardPlanCritiqueStarting" = "批評：開始中。";
 "cardPlanCritiqueStopped" = "批評：未実行。報告の前に止まりました。";
+"cardPlanCritiqueWaiting" = "批評：開始の順番を待っています。";
 "cardQuickAnswer" = "クイック回答";
 "cardReaderAsksTitle" = "%1$@ への書き込みと Web ページを許可しますか？";
 "cardReaderCallChanges" = "プロジェクトの外にあるものを変更します。";

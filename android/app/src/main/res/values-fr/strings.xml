@@ -1152,6 +1152,7 @@
     <string name="cardPlanCritiqueRunning">Critique : en cours sur %1$s.</string>
     <string name="cardPlanCritiqueStarting">Critique : en démarrage.</string>
     <string name="cardPlanCritiqueStopped">Critique : pas faite, car elle s’est arrêtée avant son rapport.</string>
+    <string name="cardPlanCritiqueWaiting">Critique : en attente de son tour pour démarrer.</string>
     <string name="cardQuickAnswer">Réponse rapide</string>
     <string name="cardReaderAsksTitle">Autoriser les écritures sur %1$s et des pages web ?</string>
     <string name="cardReaderCallChanges">Change quelque chose en dehors de votre projet.</string>

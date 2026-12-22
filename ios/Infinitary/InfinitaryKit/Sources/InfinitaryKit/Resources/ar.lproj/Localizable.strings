@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "الانتقاد: يجري على %1$@.";
 "cardPlanCritiqueStarting" = "الانتقاد: يبدأ.";
 "cardPlanCritiqueStopped" = "الانتقاد: لم يجرِ، لأنه توقف قبل أن يقدّم تقريره.";
+"cardPlanCritiqueWaiting" = "الانتقاد: ينتظر دوره ليبدأ.";
 "cardQuickAnswer" = "إجابة سريعة";
 "cardReaderAsksTitle" = "هل تسمح بالكتابة على %1$@ وبصفحات الويب؟";
 "cardReaderCallChanges" = "يغيّر شيئًا خارج مشروعك.";

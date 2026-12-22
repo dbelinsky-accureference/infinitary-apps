@@ -943,6 +943,7 @@ public enum PhoneMessages {
     public static func `cardPlanCritiqueRunning`(`model`: String) -> String { PhoneWords.format("cardPlanCritiqueRunning", [`model`]) }
     public static func `cardPlanCritiqueStarting`() -> String { PhoneWords.format("cardPlanCritiqueStarting", []) }
     public static func `cardPlanCritiqueStopped`() -> String { PhoneWords.format("cardPlanCritiqueStopped", []) }
+    public static func `cardPlanCritiqueWaiting`() -> String { PhoneWords.format("cardPlanCritiqueWaiting", []) }
     public static func `cardQuickAnswer`() -> String { PhoneWords.format("cardQuickAnswer", []) }
     public static func `cardReaderAsksTitle`(`place`: String) -> String { PhoneWords.format("cardReaderAsksTitle", [`place`]) }
     public static func `cardReaderCallChanges`() -> String { PhoneWords.format("cardReaderCallChanges", []) }
@@ -8320,6 +8321,7 @@ extension PhoneWords {
         "cardPlanCritiqueRunning": ["model"],
         "cardPlanCritiqueStarting": [],
         "cardPlanCritiqueStopped": [],
+        "cardPlanCritiqueWaiting": [],
         "cardQuickAnswer": [],
         "cardReaderAsksTitle": ["place"],
         "cardReaderCallChanges": [],

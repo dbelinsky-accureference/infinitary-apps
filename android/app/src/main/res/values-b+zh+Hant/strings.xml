@@ -1046,6 +1046,7 @@
     <string name="cardPlanCritiqueRunning">評審：正在 %1$s 上進行。</string>
     <string name="cardPlanCritiqueStarting">評審：正在開始。</string>
     <string name="cardPlanCritiqueStopped">評審：未進行，因為它在報告前停止了。</string>
+    <string name="cardPlanCritiqueWaiting">評審：正在排隊等待開始。</string>
     <string name="cardQuickAnswer">快速回答</string>
     <string name="cardReaderAsksTitle">允許在 %1$s 上寫入並開啟網頁嗎？</string>
     <string name="cardReaderCallChanges">變更你專案之外的內容。</string>

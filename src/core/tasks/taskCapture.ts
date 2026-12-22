@@ -547,7 +547,7 @@ export class TaskCapture {
    * the plan card a critique reads: kept on the task, so its start reads
    * them from the record whenever it begins, after a wait in line too.
    */
-  keepStartFiles(id: string, files: readonly MessageFile[]): void {
+  keepStartFiles(id: string, files: readonly StartFile[]): void {
     if (files.length === 0) return;
     const at = this.writer.now();
     this.writer.write(() =>
@@ -1367,6 +1367,9 @@ const startFileSchema = z.strictObject({
   bytes: z.number().int().nonnegative(),
   sha256: z.string().length(64),
 });
+
+/** A file the host keeps for a task's start: never pasted, and never a reference to one elsewhere. */
+export type StartFile = z.infer<typeof startFileSchema>;
 
 function startFilesOf(event: TaskEvent): MessageFile[] {
   const files = event.data?.[START_FILES_KEY];

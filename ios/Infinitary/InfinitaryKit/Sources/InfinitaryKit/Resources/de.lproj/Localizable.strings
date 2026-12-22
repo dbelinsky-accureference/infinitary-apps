@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "Kritik: läuft auf %1$@.";
 "cardPlanCritiqueStarting" = "Kritik: startet.";
 "cardPlanCritiqueStopped" = "Kritik: nicht gelaufen, weil sie vor ihrem Bericht anhielt.";
+"cardPlanCritiqueWaiting" = "Kritik: wartet auf ihren Start.";
 "cardQuickAnswer" = "Schnelle Antwort";
 "cardReaderAsksTitle" = "Schreibzugriffe auf %1$@ und Webseiten erlauben?";
 "cardReaderCallChanges" = "Ändert etwas außerhalb deines Projekts.";

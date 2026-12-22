@@ -1099,6 +1099,7 @@
     <string name="cardPlanCritiqueRunning">Kritik: läuft auf %1$s.</string>
     <string name="cardPlanCritiqueStarting">Kritik: startet.</string>
     <string name="cardPlanCritiqueStopped">Kritik: nicht gelaufen, weil sie vor ihrem Bericht anhielt.</string>
+    <string name="cardPlanCritiqueWaiting">Kritik: wartet auf ihren Start.</string>
     <string name="cardQuickAnswer">Schnelle Antwort</string>
     <string name="cardReaderAsksTitle">Schreibzugriffe auf %1$s und Webseiten erlauben?</string>
     <string name="cardReaderCallChanges">Ändert etwas außerhalb deines Projekts.</string>

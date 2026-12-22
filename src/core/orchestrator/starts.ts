@@ -56,6 +56,7 @@ import {
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
+import { drawCritiqueStart } from "./planCritiques";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
@@ -1165,8 +1166,14 @@ export class CrewStarts {
       return await dispatch;
     } finally {
       if (this.dispatching.get(taskId) === dispatch) this.dispatching.delete(taskId);
+      if (!this.core.disposed()) drawCritiqueStart(this.core, taskId, this.core.tasks.get(taskId));
       this.startsBehind.startRan(taskId);
     }
+  }
+
+  /** Whether a queued task's start is being tried now: routed, held again or its working copy made. */
+  isDispatching(taskId: string): boolean {
+    return this.dispatching.has(taskId);
   }
 
   /** A start the first mate asked for, run behind its answer (`startsBehind.ts`). */

@@ -885,6 +885,7 @@
 "cardPlanCritiqueRunning" = "Crítica: em andamento no %1$@.";
 "cardPlanCritiqueStarting" = "Crítica: começando.";
 "cardPlanCritiqueStopped" = "Crítica: não feita, porque parou antes de relatar.";
+"cardPlanCritiqueWaiting" = "Crítica: aguardando a vez de começar.";
 "cardQuickAnswer" = "Resposta rápida";
 "cardReaderAsksTitle" = "Permitir escritas em %1$@ e páginas da web?";
 "cardReaderCallChanges" = "Muda algo fora do seu projeto.";

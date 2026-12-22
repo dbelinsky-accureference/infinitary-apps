@@ -937,6 +937,7 @@ cardPlanCritiqueNoModel
 cardPlanCritiqueRunning	model	
 cardPlanCritiqueStarting		
 cardPlanCritiqueStopped		
+cardPlanCritiqueWaiting		
 cardQuickAnswer		
 cardReaderAsksTitle	place	
 cardReaderCallChanges		

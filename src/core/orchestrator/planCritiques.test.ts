@@ -10,6 +10,7 @@
 
 import { readFileSync } from "node:fs";
 import * as m from "@shared/i18n/messages.generated";
+import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import {
   isPlanCritique,
   PLAN_CRITIQUE_ACTION,
@@ -26,6 +27,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { opus, realRouting, routedModels, sol } from "../../../tests/helpers/leftModelWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { initOverflowDir } from "../overflow";
 import { lintCardShape } from "../pi/cardLint";
@@ -122,6 +124,7 @@ async function planned(
     path: scratchDir("infinitary-meter-"),
     origin: "https://github.com/meter-co/meter.git",
     delivery: "direct-pr",
+    runsOn: null,
   });
   const { taskId } = await h.supervisor.intake.commission({
     title: "Plan the meter's first paint",
@@ -232,14 +235,81 @@ describe("Critique on a ready plan card", () => {
       said: { m: "placeReviewLimitWaitHere", a: { count: "1" } },
     });
     expect(h.critic.promptCalls).toHaveLength(0);
+    expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting());
+    expect(h.shown()?.body).not.toContain(m.cardPlanCritiqueRunning({ model: CRITIC_MODEL }));
+    expect(h.shown()?.actions.some((action) => action.critique)).toBe(false);
 
     h.tasks.turns.setActivity("other-review", "idle");
     await h.supervisor.watch.sweepGates(Date.now());
     await briefed(h.critic);
     expect(h.tasks.get(critique?.id ?? "")?.status).toBe("active");
+    await vi.waitFor(() =>
+      expect(h.shown()?.body).toContain(m.cardPlanCritiqueRunning({ model: CRITIC_MODEL })),
+    );
     const brief = h.critic.promptCalls[0] ?? "";
     expect(handedPlan(brief)).toContain(PLAN.body);
     expect(brief).toContain("Look hard at part two");
+  });
+
+  it("starts from the line on its planner's computer and another provider, once its project runs on Automatic", async () => {
+    const routing = realRouting([sol, opus]);
+    const compared: string[] = [];
+    const h = await planned(PLAN, {
+      realRouter: routing.make,
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+      automatic: {
+        choose: async (record) => {
+          compared.push(record.id);
+          return { computerId: null, routed: { choice: sol, bucket: "high", rule: "R2" } };
+        },
+      },
+    });
+    routing.placeHigh(opus);
+    seedTask(h.tasks, {
+      id: "other-review",
+      title: "Review: another change",
+      status: "running",
+      shape: { kind: "review", kind_source: "host:review" },
+    });
+    h.press();
+    await vi.waitFor(() => expect(h.critiques()[0]).toMatchObject({ status: "open" }));
+
+    h.repos.setRunsOn("meter", AUTOMATIC_COMPUTER);
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await briefed(h.critic);
+    expect(compared).toEqual([]);
+    expect(routedModels(h, h.taskId).at(-1)).toBe(sol.id);
+    expect(routedModels(h, h.critiques()[0]?.id ?? "").at(-1)).toBe(opus.id);
+  });
+
+  it("says on the line that a critique the queue could not start did not run, and that it runs once started again", async () => {
+    const h = await planned(PLAN, {
+      routedModel: { provider: "fm-mock", id: CRITIC_MODEL },
+      crewLimit: () => ({ builders: null, reviews: 1 }),
+    });
+    seedTask(h.tasks, {
+      id: "other-review",
+      title: "Review: another change",
+      status: "running",
+      shape: { kind: "review", kind_source: "host:review" },
+    });
+    h.press();
+    await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueWaiting()));
+
+    vi.mocked(h.workspace.createTaskWorktree).mockRejectedValueOnce(new Error("disk full"));
+    h.tasks.turns.setActivity("other-review", "idle");
+    await h.supervisor.watch.sweepGates(Date.now());
+    await vi.waitFor(() => expect(h.shown()?.body).toContain(m.cardPlanCritiqueFailed()));
+
+    await h.supervisor.starts.startQueuedNow(h.critiques()[0]?.id ?? "", {
+      audience: "captain",
+      direct: true,
+    });
+    await briefed(h.critic);
+    await vi.waitFor(() =>
+      expect(h.shown()?.body).toContain(m.cardPlanCritiqueRunning({ model: CRITIC_MODEL })),
+    );
   });
 
   it("draws its line and hides Critique without the card reading as revised", async () => {

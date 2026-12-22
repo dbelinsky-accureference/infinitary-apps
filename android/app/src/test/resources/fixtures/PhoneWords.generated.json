@@ -884,6 +884,7 @@
   {"said":{"m":"cardPlanCritiqueRunning","a":{"model":"‹model›"}},"words":"Critique: running on ‹model›."},
   {"said":{"m":"cardPlanCritiqueStarting"},"words":"Critique: starting."},
   {"said":{"m":"cardPlanCritiqueStopped"},"words":"Critique: not run, because it stopped before it reported."},
+  {"said":{"m":"cardPlanCritiqueWaiting"},"words":"Critique: waiting in line to start."},
   {"said":{"m":"cardQuickAnswer"},"words":"Quick answer"},
   {"said":{"m":"cardReaderAsksTitle","a":{"place":"‹place›"}},"words":"Allow writes on ‹place› and web pages?"},
   {"said":{"m":"cardReaderCallChanges"},"words":"Changes something outside your project."},
