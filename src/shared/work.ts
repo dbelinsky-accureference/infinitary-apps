@@ -1029,6 +1029,8 @@ const sourceFileFields = {
   into: z.enum(["handover"]).optional(),
 };
 
+const preparationWords = z.string().max(2000);
+
 /**
  * The orders a home asks a computer that runs work. The computer answers
  * them; the home sends them only to a computer whose welcome says it takes
@@ -1381,16 +1383,8 @@ export const workOrders = {
       workingBranch: z.string().min(1).max(250).optional(),
     }),
     response: z.union([
-      z.object({
-        refused: z.literal("preparation-unknown"),
-        /**
-         * What refused this try before it changed anything, such as the
-         * organization's hooks, when an earlier try may have changed
-         * something already. An older computer never sends it.
-         */
-        message: z.string().max(2000).optional(),
-      }),
-      z.object({ refused: z.literal("preparation-failed"), message: z.string().max(2000) }),
+      z.object({ refused: z.literal("preparation-unknown"), message: preparationWords.optional() }),
+      z.object({ refused: z.literal("preparation-failed"), message: preparationWords }),
       z.object({
         dir: z.string(),
         branch: z.string(),
