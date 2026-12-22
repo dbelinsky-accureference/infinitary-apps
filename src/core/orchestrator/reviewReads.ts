@@ -117,7 +117,10 @@ export class ReviewReads {
    * a review's carries only the rest of its brief (`CrewSessions.recordRestart`).
    * `held` is what this very conversation already read of its assignment: a turn then
    * serves only what changed since (`renderReviewHandoff`), and nothing when nothing did.
-   * A turn that opens a new review round throws `NewReviewRound` before it moves anything.
+   * A turn that opens a new review round throws `NewReviewRound` before it moves anything,
+   * a restarted conversation's first turn too: what its restart carries, such as a handoff
+   * note or the earlier transcript, belongs to the round that ended. The new round's own
+   * restart never ends a round again (`Reviews.roundEndedBy` reads it as woken).
    */
   async refreshReview(
     task: TaskRuntime,
@@ -162,17 +165,15 @@ export class ReviewReads {
     )
       return undefined;
     const assigned = validationAssignment(builder.delivery?.liveValidation, facts.headSha);
-    const verdict = restarted
-      ? undefined
-      : this.host.roundEndedBy(
-          review,
-          builder,
-          assigned,
-          rows.some((id) => {
-            const row = innerFactsOf(this.host.options.inbox.get(id)?.facts);
-            return row?.kind === "review-handoff" && row.stage === "reread";
-          }),
-        );
+    const verdict = this.host.roundEndedBy(
+      review,
+      builder,
+      assigned,
+      rows.some((id) => {
+        const row = innerFactsOf(this.host.options.inbox.get(id)?.facts);
+        return row?.kind === "review-handoff" && row.stage === "reread";
+      }),
+    );
     if (verdict !== undefined) throw new NewReviewRound(verdict);
     this.host.options.tasks.delivery.recordChangeEvidence(review.id, {
       validationAssignment: assigned,

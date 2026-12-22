@@ -552,6 +552,10 @@ export class CrewSessions {
   queueRoundRestart(taskId: string, verdict: number): void {
     const record = this.core.options.tasks.get(taskId);
     if (!record?.sessionFile) return;
+    // Any other restart still on the lane carries what the ended round held,
+    // a handoff note or the earlier transcript, and the brief the round's
+    // own restart serves again: the new round opens with none of them.
+    this.dropRestarts(taskId, (restart) => restart.changed !== "round");
     this.recordRestart(record.id, record.key || record.id, this.core.facts.machineOf(record.id), {
       from: record.sessionFile,
       changed: "round",
@@ -614,16 +618,25 @@ export class CrewSessions {
   }
 
   /**
-   * Takes a handoff no conversation opened with off the lane, with the
-   * timeline line saying why: a review round's verdict ends the round, and
-   * the next opens a conversation of its own, so a note never crosses rounds.
+   * Takes a handoff off the lane: a review round's verdict ends the round,
+   * and the next opens a conversation of its own, so a note never crosses rounds.
    */
   dropHandoff(taskId: string): void {
-    const waiting = this.restartRows(taskId).filter(
-      ({ row, restart }) => restart.changed === "handoff" && row.deliveredAt === null,
-    );
-    if (waiting.length === 0) return;
-    this.core.options.inbox.withdraw(waiting.map(({ row }) => row.id));
+    this.dropRestarts(taskId, (restart) => restart.changed === "handoff");
+  }
+
+  /**
+   * Takes the restarts `which` picks off the lane, waiting or claimed by the
+   * turn that ends without a model taking them, with the timeline line
+   * saying why for a handoff.
+   */
+  private dropRestarts(taskId: string, which: (restart: CrewmateRestart) => boolean): void {
+    const dropped = this.restartRows(taskId).filter(({ restart }) => which(restart));
+    if (dropped.length === 0) return;
+    const ids = dropped.map(({ row }) => row.id);
+    const taken = new Set(this.core.options.inbox.withdraw(ids));
+    this.core.options.inbox.ack(ids.filter((id) => !taken.has(id)));
+    if (!dropped.some(({ restart }) => restart.changed === "handoff")) return;
     const { text, ...fact } = saidLine(said("restartHandoffDropped"));
     this.core.options.tasks.note(taskId, text, { news: false, data: fact });
   }

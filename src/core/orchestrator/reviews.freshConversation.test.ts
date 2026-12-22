@@ -34,6 +34,7 @@ const NOTE =
   "Read so far: src/meter.ts and its test. Still to read: the flush path in src/store.ts against F1.";
 
 const OLD = "0123456789abcdef0123456789abcdef01234567";
+const NEW = "fedcba9876543210fedcba9876543210fedcba98";
 const FINDING = {
   id: "F1",
   severity: "warning" as const,
@@ -111,6 +112,57 @@ it("drops a reviewer's handoff that its own verdict ends, so the next round open
     expect(told).not.toContain(NOTE);
     expect(told).not.toContain("handoff note");
     expect(env.sessionSpecs.filter((spec) => spec.owner === reviewId)).toHaveLength(2);
+  } finally {
+    repo.dispose();
+  }
+});
+
+it("opens the next round with no note or earlier transcript when a reviewer hands off in a reply turn after its verdict and the builder commits meanwhile", async () => {
+  const builder = fakeCrewmate();
+  const first = savedTranscript("r1");
+  const reviewer = fakeCrewmate({ resume: { backend: "pi", sessionFile: first } });
+  const handedOff = fakeCrewmate({
+    sessionId: "s2",
+    resume: { backend: "pi", sessionFile: savedTranscript("r2") },
+  });
+  const round = fakeCrewmate({
+    sessionId: "s3",
+    resume: { backend: "pi", sessionFile: savedTranscript("r3") },
+  });
+  const env = setup(builder, { crewmates: [reviewer, handedOff, round] });
+  const repo = gitRepo();
+  try {
+    const { builderId, open } = await reviewing(env, repo);
+    const reviewId = await open(builder);
+    const fixes = builder.promptCalls.length;
+    await reviewTurn(env, reviewer, reviewId, "F1: The flush is never awaited.", {
+      code: "findings",
+      findings: [FINDING],
+    });
+    await vi.waitFor(() => expect(builder.promptCalls.length).toBeGreaterThan(fixes));
+
+    const asked = "Which line does F1 mean?";
+    await env.supervisor.steer.steerFromCrewmateTab(reviewId, asked);
+    await vi.waitFor(() => expect(reviewer.promptCalls.at(-1)).toContain(asked));
+    vi.mocked(env.workspace.branchHead).mockResolvedValue(NEW);
+    expect(await freshConversation(env, reviewId)(NOTE)).toMatch(/end your turn/i);
+    await reportTurn(reviewer, reviewId, "F1 is line 3 of meter.test.ts.");
+    // The handoff's conversation opens, reads the moved version and ends the round before any turn.
+    await vi.waitFor(() =>
+      expect(env.sessionSpecs.filter((spec) => spec.owner === reviewId)).toHaveLength(2),
+    );
+    await tick();
+    expect(handedOff.promptCalls).toEqual([]);
+
+    await answer(env, builder, builderId);
+    await vi.waitFor(() => expect(round.promptCalls).toHaveLength(1));
+    const told = round.promptCalls[0] ?? "";
+    expect(told).toContain("a new review round opens a new conversation");
+    expect(told).toContain(`at head ${NEW}`);
+    expect(told).not.toContain(NOTE);
+    expect(told).not.toContain("handoff note");
+    expect(told).not.toContain(first);
+    expect(env.tasks.get(reviewId)?.sessionFile).toBe(round.resume()?.sessionFile);
   } finally {
     repo.dispose();
   }
