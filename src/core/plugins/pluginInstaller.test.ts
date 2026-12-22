@@ -1367,16 +1367,24 @@ describe("adding runbooks through the panel installer's consent", () => {
       h.personal.dispose();
     }
   });
-  // Intent: review round 1's disclose-effective-activation finding: the add card says when the
-  // roles serve, and the organization's policy decides that before the person's switch.
-  for (const [locked, words] of [
-    [true, m.cardConsentRolesPolicyOn()],
-    [false, m.cardConsentRolesPolicyOff()],
-  ] as const)
-    it(`says on the add card that a runbook with roles the policy keeps ${locked ? "on" : "off"} serves ${locked ? "at once" : "not at all"}`, async () => {
+  // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): the
+  // add card says when the roles serve, and the organization's policy decides that before the
+  // person's switch, a policy keeping another runbook with roles on included.
+  for (const [lock, words, said] of [
+    [{ forge: true }, m.cardConsentRolesPolicyOn(), "keeps on serves from the next turn"],
+    [{ forge: false }, m.cardConsentRolesPolicyOff(), "keeps off serves not at all"],
+    [
+      { method: true },
+      m.cardConsentRolesPolicyHeld(),
+      "keeps another with roles on waits for that runbook",
+    ],
+  ] as [PolicyLocks, string, string][])
+    it(`says on the add card that a runbook with roles the policy ${said}`, async () => {
       const id = "forge";
-      const h = await harness({ locks: () => ({ [id]: locked }) });
+      const h = await harness({ locks: () => lock });
       try {
+        if ("method" in lock)
+          writeRoleRunbook(join(h.paths.personalWorkspaceDir, "runbooks"), "method");
         const dir = h.plugin(id, {
           "runbook.json": JSON.stringify({
             id,

@@ -917,9 +917,10 @@
     <string name="cardConsentReplacesBoth">The built-in rules of the first mate and the crew</string>
     <string name="cardConsentReplacesCrew">The crew\'s built-in rules</string>
     <string name="cardConsentReplacesFirstmate">The first mate\'s built-in rules</string>
+    <string name="cardConsentRolesPolicyHeld">Not while your organization keeps another runbook that replaces the built-in rules turned on.</string>
     <string name="cardConsentRolesPolicyOff">Not while your organization keeps it turned off.</string>
-    <string name="cardConsentRolesPolicyOn">Right away: your organization keeps it turned on.</string>
-    <string name="cardConsentRolesStayOn">Right away, as you have it turned on: this version is used from the next turn.</string>
+    <string name="cardConsentRolesPolicyOn">Your organization keeps it turned on: it is used from the first mate\'s next turn and each crewmate\'s next conversation.</string>
+    <string name="cardConsentRolesStayOn">As you have it turned on: this version is used from the first mate\'s next turn and each crewmate\'s next conversation.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Adding it agrees to its panel too. It runs no code of its own in the app and sends nothing off %2$s.</item>
         <item quantity="other">Adding it agrees to its panels too. They run no code of their own in the app and send nothing off %2$s.</item>

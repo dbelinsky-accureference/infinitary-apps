@@ -289,9 +289,10 @@
   "cardConsentReplacesBoth": "القواعد المضمّنة لنائب القبطان والطاقم",
   "cardConsentReplacesCrew": "القواعد المضمّنة للطاقم",
   "cardConsentReplacesFirstmate": "القواعد المضمّنة لنائب القبطان",
+  "cardConsentRolesPolicyHeld": "لا، ما دامت مؤسستك تُبقي دليل تشغيل آخر يحل محل القواعد المضمّنة مشغّلًا.",
   "cardConsentRolesPolicyOff": "لا، ما دامت مؤسستك تُبقيه متوقفًا.",
-  "cardConsentRolesPolicyOn": "فورًا: تُبقيه مؤسستك مشغّلًا.",
-  "cardConsentRolesStayOn": "فورًا، لأنك شغّلته: تُستخدم هذه النسخة من الدور التالي.",
+  "cardConsentRolesPolicyOn": "تُبقيه مؤسستك مشغّلًا: يُستخدم من الجولة التالية لنائب القبطان ومن المحادثة التالية لكل فرد من الطاقم.",
+  "cardConsentRolesStayOn": "لأنك شغّلته: تُستخدم هذه النسخة من الجولة التالية لنائب القبطان ومن المحادثة التالية لكل فرد من الطاقم.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "zero": "إضافته موافقة على لوحاته أيضًا. لا تشغّل أي شيفرة خاصة بها في التطبيق ولا ترسل شيئًا خارج {here}.",

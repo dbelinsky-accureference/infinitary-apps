@@ -755,9 +755,10 @@
 "cardConsentReplacesBoth" = "Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn";
 "cardConsentReplacesCrew" = "Các quy tắc có sẵn của thủy thủ đoàn";
 "cardConsentReplacesFirstmate" = "Các quy tắc có sẵn của thuyền phó";
+"cardConsentRolesPolicyHeld" = "Không, khi tổ chức của bạn còn giữ bật một quy trình khác thay thế các quy tắc có sẵn.";
 "cardConsentRolesPolicyOff" = "Không, khi tổ chức của bạn còn giữ mục này tắt.";
-"cardConsentRolesPolicyOn" = "Ngay lập tức: tổ chức của bạn giữ mục này luôn bật.";
-"cardConsentRolesStayOn" = "Ngay lập tức, vì bạn đang bật mục này: phiên bản này được dùng từ lượt tiếp theo.";
+"cardConsentRolesPolicyOn" = "Tổ chức của bạn giữ mục này luôn bật: mục này được dùng từ lượt tiếp theo của thuyền phó và cuộc trò chuyện tiếp theo của mỗi thủy thủ.";
+"cardConsentRolesStayOn" = "Vì bạn đang bật mục này: phiên bản này được dùng từ lượt tiếp theo của thuyền phó và cuộc trò chuyện tiếp theo của mỗi thủy thủ.";
 "cardConsentStartsOff" = "Chỉ sau khi bạn bật mục này trong Cài đặt → Quy trình.";
 "cardConsentTurnBackOn" = "Bạn có thể bật lại sau.";
 "cardConsentTurnsOff" = "Tắt";

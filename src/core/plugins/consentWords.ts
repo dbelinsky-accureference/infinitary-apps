@@ -11,7 +11,7 @@ import {
 } from "@shared/plugins/manifest";
 import type { RunbookRoleSide } from "@shared/runbooks";
 import { READ_WORDS, viewWords } from "@shared/vocabulary";
-import type { RoleActivation } from "../runbooks/roleProvider";
+import type { RoleActivation } from "../runbooks/runbookSelection";
 
 /**
  * The consent cards' bodies (`pluginInstaller.ts`, A2a): a runbook's add
@@ -45,6 +45,7 @@ const ACTIVATION_WORDS = {
   on: "cardConsentRolesStayOn",
   "policy-on": "cardConsentRolesPolicyOn",
   "policy-off": "cardConsentRolesPolicyOff",
+  "policy-held": "cardConsentRolesPolicyHeld",
 } as const satisfies Record<RoleActivation, string>;
 
 /** A runbook's add card: its description, the rows, the quiet line and, with panels, Full details. */
@@ -85,7 +86,8 @@ export function runbookConsentBody(input: {
     ...(input.roles?.length
       ? [
           // When its roles replace them: an add never turns them on, only the person's switch
-          // or the organization's policy does, and an update keeps whichever holds.
+          // or the organization's policy does, an update keeps whichever holds, and no switch
+          // serves them while the policy keeps another runbook with roles on.
           row(
             said("cardConsentReplaces"),
             `<dd>${saidMark(said(replacesWords(input.roles)), "b")} ${saidMark(said(ACTIVATION_WORDS[input.activation ?? "off"]), "span", 'class="inf-grants-quiet"')}</dd>`,

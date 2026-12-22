@@ -755,9 +755,10 @@
 "cardConsentReplacesBoth" = "The built-in rules of the first mate and the crew";
 "cardConsentReplacesCrew" = "The crew's built-in rules";
 "cardConsentReplacesFirstmate" = "The first mate's built-in rules";
+"cardConsentRolesPolicyHeld" = "Not while your organization keeps another runbook that replaces the built-in rules turned on.";
 "cardConsentRolesPolicyOff" = "Not while your organization keeps it turned off.";
-"cardConsentRolesPolicyOn" = "Right away: your organization keeps it turned on.";
-"cardConsentRolesStayOn" = "Right away, as you have it turned on: this version is used from the next turn.";
+"cardConsentRolesPolicyOn" = "Your organization keeps it turned on: it is used from the first mate's next turn and each crewmate's next conversation.";
+"cardConsentRolesStayOn" = "As you have it turned on: this version is used from the first mate's next turn and each crewmate's next conversation.";
 "cardConsentStartsOff" = "Only once you turn it on in Settings → Runbooks.";
 "cardConsentTurnBackOn" = "You can turn it back on.";
 "cardConsentTurnsOff" = "Turns off";

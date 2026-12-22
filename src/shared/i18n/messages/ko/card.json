@@ -229,9 +229,10 @@
   "cardConsentReplacesBoth": "일등항해사와 선원들의 기본 제공 규칙",
   "cardConsentReplacesCrew": "선원들의 기본 제공 규칙",
   "cardConsentReplacesFirstmate": "일등항해사의 기본 제공 규칙",
+  "cardConsentRolesPolicyHeld": "조직이 기본 제공 규칙을 대신하는 다른 런북을 켜 둔 동안에는 대신하지 않아요.",
   "cardConsentRolesPolicyOff": "조직이 꺼 둔 동안에는 대신하지 않아요.",
-  "cardConsentRolesPolicyOn": "바로 대신해요. 조직이 켜 둔 상태로 유지해요.",
-  "cardConsentRolesStayOn": "바로 대신해요. 켜 두었으니 다음 차례부터 이 버전이 사용돼요.",
+  "cardConsentRolesPolicyOn": "조직이 켜 둔 상태로 유지해요. 일등항해사의 다음 차례와 각 선원의 다음 대화부터 사용돼요.",
+  "cardConsentRolesStayOn": "켜 두었으니 일등항해사의 다음 차례와 각 선원의 다음 대화부터 이 버전이 사용돼요.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "추가하면 패널에도 동의하게 돼요. 패널은 앱에서 자체 코드를 실행하지 않고 {here} 밖으로 아무것도 보내지 않아요."

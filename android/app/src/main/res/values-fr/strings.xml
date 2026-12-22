@@ -957,9 +957,10 @@
     <string name="cardConsentReplacesBoth">Les règles intégrées de votre second et de l’équipage</string>
     <string name="cardConsentReplacesCrew">Les règles intégrées de l’équipage</string>
     <string name="cardConsentReplacesFirstmate">Les règles intégrées de votre second</string>
+    <string name="cardConsentRolesPolicyHeld">Pas tant que votre organisation garde activée une autre procédure qui remplace les règles intégrées.</string>
     <string name="cardConsentRolesPolicyOff">Pas tant que votre organisation la garde désactivée.</string>
-    <string name="cardConsentRolesPolicyOn">Tout de suite : votre organisation la garde activée.</string>
-    <string name="cardConsentRolesStayOn">Tout de suite, car vous l’avez activée : cette version est utilisée dès le prochain tour.</string>
+    <string name="cardConsentRolesPolicyOn">Votre organisation la garde activée : elle est utilisée dès le prochain tour de votre second et la prochaine conversation de chaque équipier.</string>
+    <string name="cardConsentRolesStayOn">Car vous l’avez activée : cette version est utilisée dès le prochain tour de votre second et la prochaine conversation de chaque équipier.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">L’ajouter vaut aussi accord pour son panneau. Il n’exécute aucun code à lui dans l’app et n’envoie rien hors de %2$s.</item>
         <item quantity="many">L’ajouter vaut aussi accord pour ses panneaux. Ils n’exécutent aucun code à eux dans l’app et n’envoient rien hors de %2$s.</item>

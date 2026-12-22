@@ -877,9 +877,10 @@
     <string name="cardConsentReplacesBoth">一等航海士と乗組員の組み込みのルール</string>
     <string name="cardConsentReplacesCrew">乗組員の組み込みのルール</string>
     <string name="cardConsentReplacesFirstmate">一等航海士の組み込みのルール</string>
+    <string name="cardConsentRolesPolicyHeld">組織が組み込みのルールを置き換える別のランブックをオンのままにしている間は置き換えません。</string>
     <string name="cardConsentRolesPolicyOff">組織がオフのままにしている間は置き換えません。</string>
-    <string name="cardConsentRolesPolicyOn">すぐにです。組織がオンのままにしています。</string>
-    <string name="cardConsentRolesStayOn">すぐにです。オンにしているため、次のターンからこのバージョンが使われます。</string>
+    <string name="cardConsentRolesPolicyOn">組織がオンのままにしています。一等航海士の次のターンと、各乗組員の次の会話から使われます。</string>
+    <string name="cardConsentRolesStayOn">オンにしているため、一等航海士の次のターンと、各乗組員の次の会話からこのバージョンが使われます。</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">追加すると、そのパネルにも同意したことになります。パネルはアプリ内で独自のコードを実行せず、%2$sの外には何も送りません。</item>
     </plurals>

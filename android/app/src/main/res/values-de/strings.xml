@@ -917,9 +917,10 @@
     <string name="cardConsentReplacesBoth">Die mitgelieferten Regeln deines ersten Offiziers und der Crew</string>
     <string name="cardConsentReplacesCrew">Die mitgelieferten Regeln der Crew</string>
     <string name="cardConsentReplacesFirstmate">Die mitgelieferten Regeln deines ersten Offiziers</string>
+    <string name="cardConsentRolesPolicyHeld">Nicht, solange deine Organisation einen anderen Leitfaden eingeschaltet hält, der die mitgelieferten Regeln ersetzt.</string>
     <string name="cardConsentRolesPolicyOff">Nicht, solange deine Organisation ihn ausgeschaltet hält.</string>
-    <string name="cardConsentRolesPolicyOn">Sofort: Deine Organisation hält ihn eingeschaltet.</string>
-    <string name="cardConsentRolesStayOn">Sofort, weil du ihn eingeschaltet hast: Diese Version wird ab der nächsten Runde verwendet.</string>
+    <string name="cardConsentRolesPolicyOn">Deine Organisation hält ihn eingeschaltet: Er wird ab dem nächsten Durchgang des ersten Offiziers und der nächsten Unterhaltung jedes Crewmitglieds verwendet.</string>
+    <string name="cardConsentRolesStayOn">Weil du ihn eingeschaltet hast: Diese Version wird ab dem nächsten Durchgang des ersten Offiziers und der nächsten Unterhaltung jedes Crewmitglieds verwendet.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="one">Wenn du ihn hinzufügst, stimmst du auch seinem Panel zu. Es führt keinen eigenen Code in der App aus und sendet nichts von %2$s weg.</item>
         <item quantity="other">Wenn du ihn hinzufügst, stimmst du auch seinen Panels zu. Sie führen keinen eigenen Code in der App aus und senden nichts von %2$s weg.</item>

@@ -229,9 +229,10 @@
   "cardConsentReplacesBoth": "一等航海士と乗組員の組み込みのルール",
   "cardConsentReplacesCrew": "乗組員の組み込みのルール",
   "cardConsentReplacesFirstmate": "一等航海士の組み込みのルール",
+  "cardConsentRolesPolicyHeld": "組織が組み込みのルールを置き換える別のランブックをオンのままにしている間は置き換えません。",
   "cardConsentRolesPolicyOff": "組織がオフのままにしている間は置き換えません。",
-  "cardConsentRolesPolicyOn": "すぐにです。組織がオンのままにしています。",
-  "cardConsentRolesStayOn": "すぐにです。オンにしているため、次のターンからこのバージョンが使われます。",
+  "cardConsentRolesPolicyOn": "組織がオンのままにしています。一等航海士の次のターンと、各乗組員の次の会話から使われます。",
+  "cardConsentRolesStayOn": "オンにしているため、一等航海士の次のターンと、各乗組員の次の会話からこのバージョンが使われます。",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "追加すると、そのパネルにも同意したことになります。パネルはアプリ内で独自のコードを実行せず、{here}の外には何も送りません。"

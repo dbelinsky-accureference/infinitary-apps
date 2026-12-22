@@ -877,9 +877,10 @@
     <string name="cardConsentReplacesBoth">Các quy tắc có sẵn của thuyền phó và thủy thủ đoàn</string>
     <string name="cardConsentReplacesCrew">Các quy tắc có sẵn của thủy thủ đoàn</string>
     <string name="cardConsentReplacesFirstmate">Các quy tắc có sẵn của thuyền phó</string>
+    <string name="cardConsentRolesPolicyHeld">Không, khi tổ chức của bạn còn giữ bật một quy trình khác thay thế các quy tắc có sẵn.</string>
     <string name="cardConsentRolesPolicyOff">Không, khi tổ chức của bạn còn giữ mục này tắt.</string>
-    <string name="cardConsentRolesPolicyOn">Ngay lập tức: tổ chức của bạn giữ mục này luôn bật.</string>
-    <string name="cardConsentRolesStayOn">Ngay lập tức, vì bạn đang bật mục này: phiên bản này được dùng từ lượt tiếp theo.</string>
+    <string name="cardConsentRolesPolicyOn">Tổ chức của bạn giữ mục này luôn bật: mục này được dùng từ lượt tiếp theo của thuyền phó và cuộc trò chuyện tiếp theo của mỗi thủy thủ.</string>
+    <string name="cardConsentRolesStayOn">Vì bạn đang bật mục này: phiên bản này được dùng từ lượt tiếp theo của thuyền phó và cuộc trò chuyện tiếp theo của mỗi thủy thủ.</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">Thêm quy trình này cũng đồng ý với các bảng đi kèm. Chúng không chạy mã riêng trong ứng dụng và không gửi gì ra khỏi %2$s.</item>
     </plurals>

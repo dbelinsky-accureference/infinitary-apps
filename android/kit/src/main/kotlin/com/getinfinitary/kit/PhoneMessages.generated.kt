@@ -800,6 +800,7 @@ object PhoneMessages {
     fun `cardConsentReplacesBoth`(): String = PhoneWords.format("cardConsentReplacesBoth", listOf())
     fun `cardConsentReplacesCrew`(): String = PhoneWords.format("cardConsentReplacesCrew", listOf())
     fun `cardConsentReplacesFirstmate`(): String = PhoneWords.format("cardConsentReplacesFirstmate", listOf())
+    fun `cardConsentRolesPolicyHeld`(): String = PhoneWords.format("cardConsentRolesPolicyHeld", listOf())
     fun `cardConsentRolesPolicyOff`(): String = PhoneWords.format("cardConsentRolesPolicyOff", listOf())
     fun `cardConsentRolesPolicyOn`(): String = PhoneWords.format("cardConsentRolesPolicyOn", listOf())
     fun `cardConsentRolesStayOn`(): String = PhoneWords.format("cardConsentRolesStayOn", listOf())

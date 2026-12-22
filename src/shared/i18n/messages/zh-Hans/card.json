@@ -229,9 +229,10 @@
   "cardConsentReplacesBoth": "大副和船员们的内置规则",
   "cardConsentReplacesCrew": "船员们的内置规则",
   "cardConsentReplacesFirstmate": "大副的内置规则",
+  "cardConsentRolesPolicyHeld": "你的组织让另一个替换内置规则的操作手册保持开启时不会替换。",
   "cardConsentRolesPolicyOff": "你的组织让它保持关闭时不会替换。",
-  "cardConsentRolesPolicyOn": "立即替换：你的组织让它保持开启。",
-  "cardConsentRolesStayOn": "立即替换：你已开启它，从下一轮起使用这个版本。",
+  "cardConsentRolesPolicyOn": "你的组织让它保持开启：从大副的下一轮和每位船员的下一次对话起使用。",
+  "cardConsentRolesStayOn": "你已开启它：从大副的下一轮和每位船员的下一次对话起使用这个版本。",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "other": "添加它即表示你也同意它的面板。面板不在应用中运行自己的代码，也不会把任何内容发出{here}。"

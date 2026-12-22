@@ -253,9 +253,10 @@
   "cardConsentReplacesBoth": "As regras incluídas do seu imediato e da tripulação",
   "cardConsentReplacesCrew": "As regras incluídas da tripulação",
   "cardConsentReplacesFirstmate": "As regras incluídas do seu imediato",
+  "cardConsentRolesPolicyHeld": "Não enquanto sua organização mantiver ativado outro manual que substitui as regras incluídas.",
   "cardConsentRolesPolicyOff": "Não enquanto sua organização o mantiver desativado.",
-  "cardConsentRolesPolicyOn": "Na hora: sua organização o mantém ativado.",
-  "cardConsentRolesStayOn": "Na hora, porque você o deixou ativado: esta versão é usada a partir do próximo turno.",
+  "cardConsentRolesPolicyOn": "Sua organização o mantém ativado: ele é usado a partir do próximo turno do seu imediato e da próxima conversa de cada tripulante.",
+  "cardConsentRolesStayOn": "Porque você o deixou ativado: esta versão é usada a partir do próximo turno do seu imediato e da próxima conversa de cada tripulante.",
   "cardConsentRunbookPanels": {
     "plural": "count",
     "one": "Ao adicioná-lo, você também concorda com o painel dele. Ele não executa código próprio no app e não envia nada para fora de {here}.",

@@ -755,9 +755,10 @@
 "cardConsentReplacesBoth" = "Las reglas incluidas de tu primer oficial y de la tripulación";
 "cardConsentReplacesCrew" = "Las reglas incluidas de la tripulación";
 "cardConsentReplacesFirstmate" = "Las reglas incluidas de tu primer oficial";
+"cardConsentRolesPolicyHeld" = "No mientras tu organización mantenga activado otro manual que reemplaza las reglas incluidas.";
 "cardConsentRolesPolicyOff" = "No mientras tu organización lo mantenga desactivado.";
-"cardConsentRolesPolicyOn" = "De inmediato: tu organización lo mantiene activado.";
-"cardConsentRolesStayOn" = "De inmediato, porque lo tienes activado: esta versión se usa desde el siguiente turno.";
+"cardConsentRolesPolicyOn" = "Tu organización lo mantiene activado: se usa desde el siguiente turno de tu primer oficial y la siguiente conversación de cada tripulante.";
+"cardConsentRolesStayOn" = "Porque lo tienes activado: esta versión se usa desde el siguiente turno de tu primer oficial y la siguiente conversación de cada tripulante.";
 "cardConsentStartsOff" = "Solo cuando lo actives en Configuración → Manuales.";
 "cardConsentTurnBackOn" = "Puedes volver a activarlo.";
 "cardConsentTurnsOff" = "Desactiva";

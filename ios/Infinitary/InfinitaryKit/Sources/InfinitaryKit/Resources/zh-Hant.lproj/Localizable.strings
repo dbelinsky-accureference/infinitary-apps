@@ -755,9 +755,10 @@
 "cardConsentReplacesBoth" = "大副和船員的內建規則";
 "cardConsentReplacesCrew" = "船員的內建規則";
 "cardConsentReplacesFirstmate" = "大副的內建規則";
+"cardConsentRolesPolicyHeld" = "你的組織讓另一個取代內建規則的作業手冊保持開啟時不會取代。";
 "cardConsentRolesPolicyOff" = "你的組織讓它保持關閉時不會取代。";
-"cardConsentRolesPolicyOn" = "立即取代：你的組織讓它保持開啟。";
-"cardConsentRolesStayOn" = "立即取代：你已開啟它，從下一輪起使用這個版本。";
+"cardConsentRolesPolicyOn" = "你的組織讓它保持開啟：從大副的下一輪和每位船員的下一次對話起使用。";
+"cardConsentRolesStayOn" = "你已開啟它：從大副的下一輪和每位船員的下一次對話起使用這個版本。";
 "cardConsentStartsOff" = "只有在 設定 → 作業手冊 中開啟後才會取代。";
 "cardConsentTurnBackOn" = "你可以重新開啟它。";
 "cardConsentTurnsOff" = "關閉";

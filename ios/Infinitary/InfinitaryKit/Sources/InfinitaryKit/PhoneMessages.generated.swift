@@ -800,6 +800,7 @@ public enum PhoneMessages {
     public static func `cardConsentReplacesBoth`() -> String { PhoneWords.format("cardConsentReplacesBoth", []) }
     public static func `cardConsentReplacesCrew`() -> String { PhoneWords.format("cardConsentReplacesCrew", []) }
     public static func `cardConsentReplacesFirstmate`() -> String { PhoneWords.format("cardConsentReplacesFirstmate", []) }
+    public static func `cardConsentRolesPolicyHeld`() -> String { PhoneWords.format("cardConsentRolesPolicyHeld", []) }
     public static func `cardConsentRolesPolicyOff`() -> String { PhoneWords.format("cardConsentRolesPolicyOff", []) }
     public static func `cardConsentRolesPolicyOn`() -> String { PhoneWords.format("cardConsentRolesPolicyOn", []) }
     public static func `cardConsentRolesStayOn`() -> String { PhoneWords.format("cardConsentRolesStayOn", []) }
@@ -8176,6 +8177,7 @@ extension PhoneWords {
         "cardConsentReplacesBoth": [],
         "cardConsentReplacesCrew": [],
         "cardConsentReplacesFirstmate": [],
+        "cardConsentRolesPolicyHeld": [],
         "cardConsentRolesPolicyOff": [],
         "cardConsentRolesPolicyOn": [],
         "cardConsentRolesStayOn": [],

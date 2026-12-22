@@ -877,9 +877,10 @@
     <string name="cardConsentReplacesBoth">大副和船員的內建規則</string>
     <string name="cardConsentReplacesCrew">船員的內建規則</string>
     <string name="cardConsentReplacesFirstmate">大副的內建規則</string>
+    <string name="cardConsentRolesPolicyHeld">你的組織讓另一個取代內建規則的作業手冊保持開啟時不會取代。</string>
     <string name="cardConsentRolesPolicyOff">你的組織讓它保持關閉時不會取代。</string>
-    <string name="cardConsentRolesPolicyOn">立即取代：你的組織讓它保持開啟。</string>
-    <string name="cardConsentRolesStayOn">立即取代：你已開啟它，從下一輪起使用這個版本。</string>
+    <string name="cardConsentRolesPolicyOn">你的組織讓它保持開啟：從大副的下一輪和每位船員的下一次對話起使用。</string>
+    <string name="cardConsentRolesStayOn">你已開啟它：從大副的下一輪和每位船員的下一次對話起使用這個版本。</string>
     <plurals name="cardConsentRunbookPanels">
         <item quantity="other">新增它即表示你也同意它的面板。面板不在應用程式中執行自己的程式碼，也不會把任何內容送出%2$s。</item>
     </plurals>
