@@ -13,7 +13,6 @@ import { failedRoleNotice } from "../../src/core/runbooks/runbookSelection";
 import { openDatabase } from "../../src/core/storage/db";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { RUNBOOK_ROLE_MAX_BYTES } from "../../src/shared/runbooks";
-import { MERGE_WORDS } from "../../src/shared/vocabulary";
 import { MAIN_SESSION, SUBAGENT, writeRunbook } from "../helpers/roleRunbook";
 import { scratchDir } from "../helpers/scratchDirs";
 import { waitForFirstmateIdle } from "./crew";
@@ -271,7 +270,7 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
     const seeded = gitIn("rev-parse", "main");
     await page.screenshot({ path: testInfo.outputPath("merge-card-under-role.png") });
     await shownCard(page, FREEZE_MERGE_TITLE)
-      .getByRole("button", { name: MERGE_WORDS.land, exact: true })
+      .getByRole("button", { name: m.mergeButtonBranch(), exact: true })
       .click();
     await expect.poll(() => gitIn("rev-parse", "main"), { timeout: 30_000 }).not.toBe(seeded);
     expect(gitIn("rev-parse", "main^{tree}")).toBe(gitIn("rev-parse", `${offered}^{tree}`));
