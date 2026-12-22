@@ -28,6 +28,7 @@ import { gitFailure } from "../workspace/git";
 import { installText } from "../workspace/installText";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
+import { placeBriefAgain } from "./briefAgain";
 import type { CrewCore } from "./crewCore";
 import { handedDirections, servesDirections } from "./crewDirections";
 import { isStandingNotice } from "./crewFacts";
@@ -53,11 +54,9 @@ import { ReportSorting, relayRecovery } from "./reportSorting";
 import { NewReviewRound } from "./reviewReads";
 import { approvalLeftOut, boundLeftOut, endTurnLeftOut, releaseLeftOut } from "./useOnHold";
 import {
-  BRIEF_PICTURES_LINE,
   batchWakeKind,
   keptReportNote,
   laneTurnText,
-  oneRequestOfRows,
   PROVIDER_FAILED_RETRY_LINE,
   type TypedWake,
 } from "./wakes";
@@ -209,43 +208,6 @@ export class CrewTurns {
   }
 
   /**
-   * The brief's own lane row that a quit or crash put back, while a renewed
-   * conversation's reason this turn carries serves the brief whole: its words
-   * would go twice. Plain words are spent unsent; a row with pictures, which
-   * only it holds, goes for them alone (`pictures`, under
-   * `BRIEF_PICTURES_LINE`), on this turn once their copies read back. One in
-   * this turn's words is left out only when the turn's rows can compose them
-   * again.
-   */
-  private briefAgain(
-    taskId: string,
-    carried: readonly InboxRow[],
-    inboxIds: readonly number[],
-    options: { rows?: readonly InboxRow[] },
-  ): { id: number; pictures?: InboxRow & TypedWake } | undefined {
-    if (
-      !carried.some(
-        (row) => row.facts?.kind === "conversation-restart" && row.facts.brief !== undefined,
-      )
-    )
-      return undefined;
-    const id = this.core.options.tasks.turns.briefRow(taskId);
-    const row = id === undefined ? undefined : this.core.options.inbox.get(id);
-    if (!row) return undefined;
-    const inTurn = inboxIds.includes(row.id);
-    if (inTurn && !options.rows?.some((each) => each.id === row.id)) return undefined;
-    if (row.facts === undefined) return { id: row.id };
-    if (row.facts.kind !== "attachments-kept" || typeof row.facts.guidance !== "string")
-      return undefined;
-    // One another turn already took is that turn's to send.
-    if (!inTurn && row.deliveredAt !== null) return undefined;
-    return {
-      id: row.id,
-      pictures: { ...row, facts: { ...row.facts, guidance: BRIEF_PICTURES_LINE } },
-    };
-  }
-
-  /**
    * One crewmate turn: prompt to completion, then idle (multi-turn). What it
    * serves, and what its session runs, names the app's tools in the words
    * its conversation was opened in.
@@ -277,37 +239,17 @@ export class CrewTurns {
     // A new conversation hears why first, on this turn, even when the row
     // was queued after the message it rides.
     const leading = this.core.sessions.claimConversationRestart(task.id, inboxIds);
-    const again = this.briefAgain(
+    // The brief's own row a quit or crash put back goes no second time beside a restart that
+    // serves the brief (`placeBriefAgain`).
+    const brief = placeBriefAgain(
+      this.core,
       task.id,
       [...leading, ...(options.rows ?? [])],
       inboxIds,
-      options,
+      options.rows,
     );
-    if (again !== undefined && again.pictures === undefined)
-      this.core.options.inbox.ack([again.id]);
-    const briefInTurn = again !== undefined && inboxIds.includes(again.id);
-    // The brief's pictures go only once their copies read back; until then its row waits on
-    // the lane under the pictures line instead of the brief's words, as any message whose
-    // picture is unavailable waits (docs/inbox.md).
-    const pictured =
-      again?.pictures && !this.core.facts.rowPictures(task.id, [again.pictures]).blocked
-        ? again.pictures
-        : undefined;
-    if (again?.pictures && !pictured) {
-      if (briefInTurn) this.core.options.inbox.reparkUndelivered([again.id]);
-      this.core.options.inbox.revise(again.id, { facts: again.pictures.facts });
-    }
-    if (pictured && !briefInTurn) this.core.options.inbox.markDelivered([pictured.id]);
-    const others = options.rows?.filter((row) => row.id !== again?.id);
-    // They ride first and count against one model request's pictures with the turn's other
-    // rows: the rows past them wait, whole, for the next turn (`oneRequestOfRows`).
-    const turnRows = pictured ? oneRequestOfRows([pictured, ...(others ?? [])]) : others;
-    const deferred = (others ?? []).filter((row) => !turnRows?.includes(row)).map((row) => row.id);
-    if (deferred.length > 0) this.core.options.inbox.reparkUndelivered(deferred);
-    let laneIds = [
-      ...(pictured ? [pictured.id] : []),
-      ...inboxIds.filter((id) => id !== again?.id && !deferred.includes(id)),
-    ];
+    const turnRows = brief.turnRows;
+    let laneIds = brief.laneIds;
     let ids = [...leading.map((row) => row.id), ...laneIds];
     this.beginTurn(task, ids);
     // A report the last turn made before it stopped short is named once,
@@ -340,7 +282,7 @@ export class CrewTurns {
     };
     let laneText = text;
     let laneImages = images;
-    if (again !== undefined || turnRows?.some((row) => held.has(row.id)))
+    if (brief.found || turnRows?.some((row) => held.has(row.id)))
       ({ text: laneText, images: laneImages } = laneOf(turnRows ?? []));
     const foldsHeard = this.core.facts.foldsHeard(task.id);
     const compose = (directions?: string, assignment?: string) =>

@@ -463,7 +463,7 @@ export const RESTART_REPLAY_NOTE =
 /**
  * What the brief's own row says in place of the brief when it goes again beside a renewed
  * conversation's reason, which serves the brief's words: it carries only the pictures, which no
- * other row holds (`CrewTurns.briefAgain`).
+ * other row holds (`placeBriefAgain`).
  */
 export const BRIEF_PICTURES_LINE = "The pictures your task's brief came with; its words are above.";
 
