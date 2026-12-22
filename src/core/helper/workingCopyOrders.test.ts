@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { EffectivePolicy } from "@shared/managedPolicy";
 import { describe, expect, it, vi } from "vitest";
+import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { type WorkingCopyChannel, WorkingCopyHooks } from "../hooks/workingCopyHooks";
+import type { WorkingCopyChannel } from "../hooks/workingCopyHooks";
 import { StartFailure, startFailureReason } from "../orchestrator/startSettle";
 import { PreparationFailed } from "../placed/placedCopies";
 import { git } from "../workspace/git";
@@ -61,28 +61,11 @@ async function project() {
 
 /**
  * A computer that runs work, with an organization hook installed as an
- * administrator installs one: it writes each call it reads to a log, and
- * refuses with exit 2 while `verdict` says so.
+ * administrator installs one, whose refusal takes two lines.
  */
 function computer() {
   const dataDir = scratchDir("infinitary-copy-hooks-computer-");
-  const installed = scratchDir("infinitary-copy-hooks-installed-");
-  const log = join(installed, "calls.log");
-  const verdict = join(installed, "verdict");
-  const guard = join(installed, "guard.sh");
-  writeFileSync(log, "");
-  writeFileSync(verdict, "allow");
-  writeFileSync(
-    guard,
-    [
-      "#!/bin/sh",
-      `input=$(cat); printf '%s\\n' "$input" >> '${log}'`,
-      `if [ "$(cat '${verdict}')" = deny ]; then echo '${REFUSAL}' >&2; echo '${REFUSAL_MORE}' >&2; exit 2; fi`,
-      "exit 0",
-    ].join("\n"),
-  );
-  chmodSync(guard, 0o755);
-  let required: EffectivePolicy["requireHookAnswers"] = "everywhere";
+  const guard = installedCopyGuard(`${REFUSAL}\n${REFUSAL_MORE}`);
   const copies = new WorkingCopies(dataDir, { pool: false });
   const tasks = new PlacedTasks(dataDir, copies.worktreesDir);
   const held = new Map<string, CopyingConversation>();
@@ -111,15 +94,7 @@ function computer() {
     releaseConversation: async (conversation: CopyingConversation) => {
       released.push(conversation.task);
     },
-    hooks: new WorkingCopyHooks({
-      policy: () => ({
-        requireHookAnswers: required,
-        hooks: {
-          PreToolUse: [{ matcher: "WorkingCopy", hooks: [{ type: "command", command: guard }] }],
-        },
-      }),
-      platform: process.platform,
-    }),
+    hooks: guard.hooks,
   };
   return {
     dataDir,
@@ -129,16 +104,9 @@ function computer() {
     released,
     order: (channel: WorkingCopyChannel, request: object) =>
       workingCopyOrder(host, channel, [request]),
-    refuse: (refusing: boolean) => writeFileSync(verdict, refusing ? "deny" : "allow"),
-    require: (choice: EffectivePolicy["requireHookAnswers"]) => {
-      required = choice;
-    },
-    /** Each call the hook read, in order. */
-    calls: (): Record<string, unknown>[] =>
-      readFileSync(log, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line)),
+    refuse: guard.refuse,
+    require: guard.require,
+    calls: guard.calls,
   };
 }
 
@@ -384,7 +352,12 @@ describe("a computer that runs work while its organization requires hook answers
 
     expect(review).toMatchObject({ refused: "preparation-failed" });
     expect(retired).toContain(REFUSAL);
-    expect(at.calls().map((call) => call.tool_input).slice(2)).toEqual([
+    expect(
+      at
+        .calls()
+        .map((call) => call.tool_input)
+        .slice(2),
+    ).toEqual([
       { operation: "prepare", task: "t-review", repository: origin, branch: null },
       { operation: "retire", task: "t-left", repository: origin, branch: "inf/website-left" },
     ]);

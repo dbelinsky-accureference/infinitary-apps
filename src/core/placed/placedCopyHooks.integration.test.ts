@@ -1,11 +1,10 @@
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { EffectivePolicy } from "@shared/managedPolicy";
 import { describe, expect, it, vi } from "vitest";
 import { copiesThere, THERE } from "../../../tests/helpers/copiesThere";
+import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { WorkingCopies } from "../helper/workingCopies";
-import { WorkingCopyHooks } from "../hooks/workingCopyHooks";
 import type { TaskRecord } from "../storage/taskRecords";
 import { commitOf } from "../workspace/bundles";
 import { askCopyHooks } from "../workspace/copyHooks";
@@ -48,52 +47,6 @@ async function commitAll(dir: string, message: string): Promise<string> {
 }
 
 /**
- * The home's organization hook, installed as an administrator installs one:
- * it writes each call it reads to a log, and refuses with exit 2 while
- * `verdict` says so.
- */
-function homeGuard() {
-  const installed = scratchDir("infinitary-placed-copy-hooks-installed-");
-  const log = join(installed, "calls.log");
-  const verdict = join(installed, "verdict");
-  const guard = join(installed, "guard.sh");
-  writeFileSync(log, "");
-  writeFileSync(verdict, "allow");
-  writeFileSync(
-    guard,
-    [
-      "#!/bin/sh",
-      `input=$(cat); printf '%s\\n' "$input" >> '${log}'`,
-      `if [ "$(cat '${verdict}')" = deny ]; then echo '${REFUSAL}' >&2; exit 2; fi`,
-      "exit 0",
-    ].join("\n"),
-  );
-  chmodSync(guard, 0o755);
-  const required: EffectivePolicy["requireHookAnswers"] = "everywhere";
-  const hooks = new WorkingCopyHooks({
-    policy: () => ({
-      requireHookAnswers: required,
-      hooks: {
-        PreToolUse: [{ matcher: "WorkingCopy", hooks: [{ type: "command", command: guard }] }],
-      },
-    }),
-    platform: process.platform,
-  });
-  const taskFolder = scratchDir("infinitary-placed-copy-hooks-task-");
-  return {
-    ask: (change: Parameters<typeof askCopyHooks>[1]) =>
-      askCopyHooks({ hooks, taskFolder: () => taskFolder }, change),
-    refuse: (refusing: boolean) => writeFileSync(verdict, refusing ? "deny" : "allow"),
-    /** Each call the hook read, in order. */
-    calls: (): Record<string, unknown>[] =>
-      readFileSync(log, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => (JSON.parse(line) as { tool_input: Record<string, unknown> }).tool_input),
-  };
-}
-
-/**
  * A project where it lives and the home's clone of it, and a task placed
  * on a computer that runs work, whose working copy there holds one commit
  * that never merged.
@@ -117,7 +70,7 @@ async function placedTask() {
   writeFileSync(join(dir, "footer.html"), "<footer>meter</footer>\n");
   const head = await commitAll(dir, "feat: add the meter's footer");
 
-  const guard = homeGuard();
+  const guard = installedCopyGuard(REFUSAL);
   const record: Partial<TaskRecord> = {
     id: TASK,
     deviceId: THERE,
@@ -133,7 +86,7 @@ async function placedTask() {
     records: (taskId) => (taskId === TASK ? record : undefined),
     home: {
       repoDir: home,
-      askBeforeChange: guard.ask,
+      askBeforeChange: (change) => askCopyHooks(guard.copyHooks, change),
       note: (_taskId, text, noted) => notes.push({ text, data: noted.data }),
     },
   });
@@ -185,7 +138,13 @@ describe("a placed task's work at the home while hook answers are required", () 
       repository: t.origin,
       branch: t.branch,
     };
-    expect(t.guard.calls()).toEqual([bringHome, bringHome, bringHome, bringHome, bringHome]);
+    expect(t.guard.calls().map((call) => call.tool_input)).toEqual([
+      bringHome,
+      bringHome,
+      bringHome,
+      bringHome,
+      bringHome,
+    ]);
   });
 
   it("keeps a closed task's copy there, its work and its branch here when the home's hook refuses its retire, and says so once", async () => {
@@ -225,7 +184,12 @@ describe("a placed task's work at the home while hook answers are required", () 
       repository: t.origin,
       branch: t.branch,
     };
-    expect(t.guard.calls().slice(1)).toEqual([retire, retire, retire, bringHome]);
+    expect(
+      t.guard
+        .calls()
+        .map((call) => call.tool_input)
+        .slice(1),
+    ).toEqual([retire, retire, retire, bringHome]);
   });
 
   it("keeps a closed task's copy there and its branch here when the home's hook refuses the person's discard", async () => {

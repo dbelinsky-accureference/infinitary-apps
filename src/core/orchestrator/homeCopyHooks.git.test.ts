@@ -10,10 +10,10 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { EffectivePolicy } from "@shared/managedPolicy";
 import { describe, expect, it, vi } from "vitest";
+import { installedCopyGuard } from "../../../tests/helpers/copyGuard";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -23,7 +23,6 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { WorkingCopyHooks } from "../hooks/workingCopyHooks";
 
 // Integration budget (docs/test-cohorts.md): real git for a project, a start
 // and a close, and a real hook per change.
@@ -39,63 +38,15 @@ const REFUSAL = "The guard holds working copies today.";
 /** Where the project lives, as its folder names it, with a sign-in in the address. */
 const SIGNED_IN_ORIGIN = "https://builder:not-a-real-token@github.com/o/meter.git";
 
-/**
- * The home's organization hook, installed as an administrator installs one:
- * it writes each call it reads to a log, and refuses with exit 2 while
- * `verdict` says so.
- */
-function installedGuard() {
-  const installed = scratchDir("infinitary-home-copy-hooks-");
-  const log = join(installed, "calls.log");
-  const verdict = join(installed, "verdict");
-  const guard = join(installed, "guard.sh");
-  writeFileSync(log, "");
-  writeFileSync(verdict, "deny");
-  writeFileSync(
-    guard,
-    [
-      "#!/bin/sh",
-      `input=$(cat); printf '%s\\n' "$input" >> '${log}'`,
-      `if [ "$(cat '${verdict}')" = deny ]; then echo '${REFUSAL}' >&2; exit 2; fi`,
-      "exit 0",
-    ].join("\n"),
-  );
-  chmodSync(guard, 0o755);
-  let required: EffectivePolicy["requireHookAnswers"] = "everywhere";
-  return {
-    hooks: new WorkingCopyHooks({
-      policy: () => ({
-        requireHookAnswers: required,
-        hooks: {
-          PreToolUse: [{ matcher: "WorkingCopy", hooks: [{ type: "command", command: guard }] }],
-        },
-      }),
-      platform: process.platform,
-    }),
-    allow: () => writeFileSync(verdict, "allow"),
-    deny: () => writeFileSync(verdict, "deny"),
-    off: () => {
-      required = null;
-    },
-    calls: () =>
-      readFileSync(log, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map(
-          (line) => JSON.parse(line) as { tool_name: string; tool_input: Record<string, unknown> },
-        ),
-  };
-}
-
 /** The crew over a real project whose folder names `SIGNED_IN_ORIGIN`, asking `guard` before each change. */
 async function home(
-  guard: ReturnType<typeof installedGuard>,
+  guard: ReturnType<typeof installedCopyGuard>,
   delivery: "direct-pr" | "local-only" = "direct-pr",
 ) {
   const crewmate = fakeCrewmate();
   const h = setup(crewmate, {
     realWorkspace: true,
-    copyHooks: { hooks: guard.hooks, taskFolder: () => scratchDir("infinitary-task-folder-") },
+    copyHooks: guard.copyHooks,
   });
   const project = gitRepo("meter");
   const bare = scratchDir("infinitary-origin-");
@@ -130,7 +81,7 @@ async function home(
 
 describe("the home's working-copy changes while hook answers are required", () => {
   it("starts no working copy and no branch when the hook refuses, naming its words", async () => {
-    const guard = installedGuard();
+    const guard = installedCopyGuard(REFUSAL, { refusing: true });
     const h = await home(guard);
 
     const taskId = await h.start();
@@ -160,14 +111,14 @@ describe("the home's working-copy changes while hook answers are required", () =
   });
 
   it("keeps a closed task's working copy and branch when the hook refuses their removal", async () => {
-    const guard = installedGuard();
-    guard.allow();
+    const guard = installedCopyGuard(REFUSAL, { refusing: true });
+    guard.refuse(false);
     const h = await home(guard);
     const taskId = await h.start();
     const { worktreeDir, branch } = h.tasks.get(taskId) ?? {};
     if (!worktreeDir || !branch) throw new Error("no working copy");
     writeFileSync(join(worktreeDir, "meter.ts"), "export const meter = 1;\n");
-    guard.deny();
+    guard.refuse(true);
 
     await h.supervisor.settling.settle.settleTask(taskId, "discard", true, "captain");
     await tick();
@@ -198,8 +149,8 @@ describe("the home's working-copy changes while hook answers are required", () =
   });
 
   it("merges nothing into the project when the hook refuses a land", async () => {
-    const guard = installedGuard();
-    guard.allow();
+    const guard = installedCopyGuard(REFUSAL, { refusing: true });
+    guard.refuse(false);
     const h = await home(guard, "local-only");
     const taskId = await h.start();
     // The first turn begins once its dependency install was asked; it ends before the land.
@@ -223,7 +174,7 @@ describe("the home's working-copy changes while hook answers are required", () =
       "fix: read the meter",
     ]);
     const main = h.head("main");
-    guard.deny();
+    guard.refuse(true);
 
     const landed = await h.supervisor.settling.settle.settleTaskDetailed(
       taskId,
@@ -247,7 +198,7 @@ describe("the home's working-copy changes while hook answers are required", () =
   });
 
   it("makes the default workspace for a task with no project only after the hook answers for that task", async () => {
-    const guard = installedGuard();
+    const guard = installedCopyGuard(REFUSAL, { refusing: true });
     const h = await home(guard);
     const made = () => existsSync(join(h.paths.defaultWorkspaceDir, ".git"));
 
@@ -255,7 +206,7 @@ describe("the home's working-copy changes while hook answers are required", () =
     expect(made()).toBe(false);
     await expect(h.workspace.ensureDefaultRepo()).rejects.toThrow("only for the task");
     expect(made()).toBe(false);
-    guard.allow();
+    guard.refuse(false);
     expect(await h.workspace.ensureDefaultRepo("t-second")).toBe(h.paths.defaultWorkspaceDir);
     expect(made()).toBe(true);
     await h.workspace.ensureDefaultRepo("t-third");
@@ -267,7 +218,7 @@ describe("the home's working-copy changes while hook answers are required", () =
   });
 
   it("fetches the default branch for a review's reading only once the hook answers for its task", async () => {
-    const guard = installedGuard();
+    const guard = installedCopyGuard(REFUSAL, { refusing: true });
     const h = await home(guard);
     const dir = h.project.dir;
     const commit = (cwd: string, message: string) =>
@@ -304,7 +255,7 @@ describe("the home's working-copy changes while hook answers are required", () =
     // With no task named, the reading reads main as last fetched and asks nothing.
     expect(await h.workspace.reviewChangeReading(dir, version)).toEqual(expect.any(String));
     expect(h.head("refs/remotes/origin/main")).toBe(lastFetched);
-    guard.allow();
+    guard.refuse(false);
     expect(await h.workspace.reviewChangeReading(dir, version, undefined, [], true, task)).toEqual(
       expect.any(String),
     );
@@ -320,8 +271,8 @@ describe("the home's working-copy changes while hook answers are required", () =
   });
 
   it("asks nothing while the requirement is off, whatever hook matches", async () => {
-    const guard = installedGuard();
-    guard.off();
+    const guard = installedCopyGuard(REFUSAL, { refusing: true });
+    guard.require(null);
     const h = await home(guard);
 
     const taskId = await h.start();
