@@ -108,7 +108,8 @@ export function selectRunbooks(input: SelectionInput): Selection {
   const replaced = replacedByLock(input.entries, input.personal, input.locks);
   const states = servedStates(input, replaced);
   const provider = input.pin ? pinnedProvider(input, input.pin) : selectRoleProvider(input);
-  return { states, replaced, provider, enabled: enabledUnder(input.entries, states, provider) };
+  const enabled = enabledUnder(input.entries, states, provider, input.pin?.provider);
+  return { states, replaced, provider, enabled };
 }
 
 /**
@@ -209,18 +210,23 @@ function servedStates(
 /**
  * The runbooks that are on: a runbook with roles only while it is the role
  * provider, so its switch alone, or a saved switch from before it declared
- * roles, never turns it on; any other as its served switch says.
+ * roles, never turns it on; any other as its served switch says. Under a
+ * session's pin, a runbook with the pinned provider's id read from another
+ * folder stays off, roles or not, so its guide, sections and wakes never
+ * reach a session admitted under the pinned folder's runbook.
  */
 function enabledUnder(
   entries: readonly RunbookEntry[],
   states: Record<string, boolean>,
   provider: RoleProvider,
+  pinned: RoleSource | undefined,
 ): RunbookEntry[] {
-  return entries.filter(({ manifest }) =>
-    manifest.roles
+  return entries.filter(({ manifest, dir }) => {
+    if (pinned && manifest.id === pinned.id && dir !== pinned.dir) return false;
+    return manifest.roles
       ? provider.kind === "serving" && provider.entry.manifest.id === manifest.id
-      : (states[manifest.id] ?? !manifest.startsOff),
-  );
+      : (states[manifest.id] ?? !manifest.startsOff);
+  });
 }
 
 /**

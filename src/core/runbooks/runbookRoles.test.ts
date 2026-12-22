@@ -740,51 +740,59 @@ describe("what a role leaves to the built-ins", () => {
     expect(sections).not.toContain(BUILTIN_CAREFUL);
   });
 
-  it("keeps a session's later reads to its provider's folder once that runbook is removed and another with its id remains", () => {
-    let installed: string[] = [];
-    const { personal, books } = fixture({ installed: () => installed });
-    const roleBook = (folder: string, careful: string) =>
-      writeBook(
-        folder,
-        "forge",
-        {
-          roles: { firstmate: "main.md", crew: "subagent.md" },
-          firstmate: "playbook.md",
-          crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
-          wakes: ["heartbeat"],
-        },
-        {
-          "main.md": MAIN_SESSION,
-          "subagent.md": SUBAGENT,
-          "playbook.md": `# Playbook\n\n${careful}`,
-          "careful.md": `# Careful\n\n${careful}`,
-        },
+  it.each([
+    ["one with roles", { roles: { firstmate: "main.md", crew: "subagent.md" } }],
+    ["one without roles that starts off", { startsOff: true }],
+  ] as const)(
+    "keeps a session's later reads to its provider's folder once that runbook is removed and %s keeps its id",
+    (_copy, copy) => {
+      let installed: string[] = [];
+      const { personal, books } = fixture({ installed: () => installed });
+      const book = (folder: string, manifest: Record<string, unknown>, careful: string) =>
+        writeBook(
+          folder,
+          "forge",
+          {
+            ...manifest,
+            firstmate: "playbook.md",
+            crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
+            wakes: ["heartbeat"],
+          },
+          {
+            "main.md": MAIN_SESSION,
+            "subagent.md": SUBAGENT,
+            "playbook.md": `# Playbook\n\n${careful}`,
+            "careful.md": `# Careful\n\n${careful}`,
+          },
+        );
+      const added = book(
+        join(scratchDir("inf-runbook-roles-added-"), "plugins"),
+        { roles: { firstmate: "main.md", crew: "subagent.md" } },
+        "Run two review rounds.",
       );
-    const added = roleBook(
-      join(scratchDir("inf-runbook-roles-added-"), "plugins"),
-      "Run two review rounds.",
-    );
-    roleBook(personal, "Skip the second review round.");
-    installed = [added];
-    books.reread();
-    books.set("forge", true);
-    const turn = { provider: { id: "forge", dir: added }, role: true };
-    expect(books.firstmate().provider).toEqual(turn.provider);
-    const conversation = books.crew(code).pin;
-    expect(conversation).toEqual(turn);
+      book(personal, copy, "Skip the second review round.");
+      installed = [added];
+      books.reread();
+      books.set("forge", true);
+      const turn = { provider: { id: "forge", dir: added }, role: true };
+      expect(books.firstmate().provider).toEqual(turn.provider);
+      const conversation = books.crew(code).pin;
+      expect(conversation).toEqual(turn);
 
-    // The added runbook is removed while the turn and the conversation run.
-    installed = [];
-    books.reread();
-    const careFacts: RunbookFacts = { ...code, care: "reviewed" };
-    const later = books.crew(careFacts, { role: conversation });
-    expect(later.text).not.toContain("Skip the second review round.");
-    expect(later.wakes).not.toContain("heartbeat");
-    expect(books.crewSections(careFacts, { role: conversation }).join("\n")).not.toContain(
-      "Skip the second review round.",
-    );
-    expect(() => books.firstmateGuide("forge", turn)).toThrow('No runbook guide "forge" is on.');
-  });
+      // The added runbook is removed, as its removal does, while the turn and the conversation run.
+      installed = [];
+      books.forgetRoleChoice("forge");
+      books.reread();
+      const careFacts: RunbookFacts = { ...code, care: "reviewed" };
+      const later = books.crew(careFacts, { role: conversation });
+      expect(later.text).not.toContain("Skip the second review round.");
+      expect(later.wakes).not.toContain("heartbeat");
+      expect(books.crewSections(careFacts, { role: conversation }).join("\n")).not.toContain(
+        "Skip the second review round.",
+      );
+      expect(() => books.firstmateGuide("forge", turn)).toThrow('No runbook guide "forge" is on.');
+    },
+  );
 
   it("keeps a role runbook behind an unreadable one with its id out of the choice, through its repair", () => {
     const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
