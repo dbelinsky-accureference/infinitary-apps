@@ -771,6 +771,7 @@ export const QUICK_ANSWER_LINE_WORDS =
   "Stop at work past that reach - a cause traced across past runs, a reproduction, a measurement, a computer the app does not reach or the web. When the answer stops short, the open card ends with one line that begins " +
   `"${QUICK_ANSWER_MARK}." and says what you did not check and what ${LOOK_DEEPER_LABEL} would add, and makes ${LOOK_DEEPER_LABEL} its default action, which the first mate answers with a research step built on this answer. A complete answer offers no ${LOOK_DEEPER_LABEL}.`;
 /** The reach's stop and its way on under a crew role, which says how the card reads (docs/runbooks.md, "Roles"). */
+// i18n-exempt: served to the crewmate's model in its brief, stays English
 export const QUICK_ANSWER_LINE_RAILS_WORDS =
   "Stop at work past that reach - a cause traced across past runs, a reproduction, a measurement, a computer the app does not reach or the web. When the answer stops short, " +
   `the card makes ${LOOK_DEEPER_LABEL} its default action, which the first mate answers with a research step built on this answer. A complete answer offers no ${LOOK_DEEPER_LABEL}.`;
@@ -798,7 +799,9 @@ export const QUICK_ANSWER_STRAIGHT_DEEPER_WORDS = quickAnswerStraightDeeperWords
  * ever handed a thread on.
  */
 function quickAnswerReplyWords(mode?: AppToolWordsMode, role = false): string {
+  // i18n-exempt: served to the crewmate's model in its brief, stays English
   const past = `close the card, and ${appTool("report", mode)} with needs_firstmate the captain's words, what you read and what the answer needs; the first mate starts that work at once, as if the captain had asked.`;
+  // i18n-exempt: served to the crewmate's model in its brief, stays English
   return `When these sources hold a reply's answer, answer it in the card's thread, revising the card with any file it asks for in the card's files. When a reply asks for more than they hold - how to do something, what is usual, a source this reach does not cover, or an action - ${role ? past : `say in one sentence what the sources establish, ${past} Never answer such a reply by restating the records.`}`;
 }
 export const QUICK_ANSWER_REPLY_WORDS = quickAnswerReplyWords("tools");
@@ -806,6 +809,7 @@ export const QUICK_ANSWER_REPLY_WORDS = quickAnswerReplyWords("tools");
 export const QUICK_ANSWER_GENERAL_KNOWLEDGE_WORDS =
   'That reply may add one sentence from general knowledge that begins "Not checked here:"; it never replaces the hand-off.';
 /** The same yes under a crew role, which says how it is worded. */
+// i18n-exempt: served to the crewmate's model in its brief, stays English
 export const QUICK_ANSWER_GENERAL_KNOWLEDGE_RAILS_WORDS =
   "That reply may add general knowledge these sources did not check, said as such; it never replaces the hand-off.";
 /**
@@ -852,6 +856,7 @@ function answerShape(internalStep: boolean, role: boolean): string {
       "Answer shape: this task's deliverable is an answer, not a change - a step whose answer the first mate, and the next step when there is one, builds on.",
       "Your report is that answer and is handed to the next step verbatim, so put all of it there: what you found and the evidence, including paths, commands and a reproduction.",
       FLEET_STARTED_ANSWER_WORDS,
+      // i18n-exempt: served to the crewmate's model in its brief, stays English
       role
         ? "The captain's replies to a card you show come to you there, not through the first mate."
         : "A card you show opens with the answer in a sentence and draws it, with a figure for each part of the explanation, and the captain's replies come to you there, not through the first mate.",
