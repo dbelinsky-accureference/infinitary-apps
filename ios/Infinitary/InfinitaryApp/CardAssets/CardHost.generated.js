@@ -84539,6 +84539,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Group the crew animation by project`;
   }
+  function panelChangeCrewLimit() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أفراد الطاقم العاملون في وقت واحد`;
+      case "de":
+        return `Gleichzeitig arbeitende Crewmitglieder`;
+      case "es":
+        return `Tripulantes trabajando a la vez`;
+      case "fr":
+        return `Équipiers au travail en même temps`;
+      case "ja":
+        return `同時に作業する乗組員`;
+      case "ko":
+        return `동시에 일하는 선원`;
+      case "pt-BR":
+        return `Tripulantes trabalhando ao mesmo tempo`;
+      case "ru":
+        return `Членов экипажа одновременно`;
+      case "vi":
+        return `Thủy thủ làm cùng lúc`;
+      case "zh-Hans":
+        return `同时工作的船员`;
+      case "zh-Hant":
+        return `同時工作的船員`;
+      case "en-XA":
+        return `[Çŕéŵɱáţéš ŕûññîñĝ áţ öñçé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmates running at once‬`;
+    }
+    return `Crewmates running at once`;
+  }
   function panelChangeCrewModelNames() {
     switch (currentLanguage()) {
       case "ar":
@@ -212868,6 +212899,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeCopyStop,
     panelChangeCostLimit,
     panelChangeCrewGrouping,
+    panelChangeCrewLimit,
     panelChangeCrewModelNames,
     panelChangeCrewReasoning,
     panelChangeCrewSlots,
@@ -218934,6 +218966,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeCopyStop": [],
     "panelChangeCostLimit": [],
     "panelChangeCrewGrouping": [],
+    "panelChangeCrewLimit": [],
     "panelChangeCrewModelNames": [],
     "panelChangeCrewReasoning": [],
     "panelChangeCrewSlots": [],

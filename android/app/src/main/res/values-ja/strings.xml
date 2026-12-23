@@ -3080,6 +3080,7 @@
     <string name="panelChangeCopyStop">別のコンピュータでのコピー保持をやめる</string>
     <string name="panelChangeCostLimit">タスクが追加の支出前に確認するタイミング</string>
     <string name="panelChangeCrewGrouping">クルーのアニメーションをプロジェクトごとにまとめる</string>
+    <string name="panelChangeCrewLimit">同時に作業する乗組員</string>
     <string name="panelChangeCrewModelNames">クルーのモデル名を表示</string>
     <string name="panelChangeCrewReasoning">クルーの思考の深さ</string>
     <string name="panelChangeCrewSlots">クルーのモデル</string>

@@ -2742,6 +2742,7 @@
 "panelChangeCopyStop" = "Arrêter de garder une copie sur un autre ordinateur";
 "panelChangeCostLimit" = "Quand une tâche demande avant de dépenser plus";
 "panelChangeCrewGrouping" = "Grouper l’animation de l’équipage par projet";
+"panelChangeCrewLimit" = "Équipiers au travail en même temps";
 "panelChangeCrewModelNames" = "Afficher les noms de modèle de l’équipage";
 "panelChangeCrewReasoning" = "La réflexion de l’équipage";
 "panelChangeCrewSlots" = "Les modèles de l’équipage";

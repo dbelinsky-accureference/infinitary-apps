@@ -18,6 +18,7 @@
   "panelChangeCopyStop": "Parar de manter uma cópia em outro computador",
   "panelChangeCostLimit": "Quando uma tarefa pergunta antes de gastar mais",
   "panelChangeCrewGrouping": "Agrupar a animação da tripulação por projeto",
+  "panelChangeCrewLimit": "Tripulantes trabalhando ao mesmo tempo",
   "panelChangeCrewModelNames": "Mostrar os nomes de modelo da tripulação",
   "panelChangeCrewReasoning": "Quanto a tripulação pensa",
   "panelChangeCrewSlots": "Os modelos da tripulação",

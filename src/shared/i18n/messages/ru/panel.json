@@ -18,6 +18,7 @@
   "panelChangeCopyStop": "Перестать хранить копию на другом компьютере",
   "panelChangeCostLimit": "Когда задача спрашивает, прежде чем потратить больше",
   "panelChangeCrewGrouping": "Группировать анимацию экипажа по проектам",
+  "panelChangeCrewLimit": "Членов экипажа одновременно",
   "panelChangeCrewModelNames": "Показывать названия моделей экипажа",
   "panelChangeCrewReasoning": "Глубина рассуждений экипажа",
   "panelChangeCrewSlots": "Модели экипажа",

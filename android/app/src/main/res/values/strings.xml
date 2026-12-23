@@ -3192,6 +3192,7 @@
     <string name="panelChangeCopyStop">Stop keeping a copy on another computer</string>
     <string name="panelChangeCostLimit">When a task asks before it spends more</string>
     <string name="panelChangeCrewGrouping">Group the crew animation by project</string>
+    <string name="panelChangeCrewLimit">Crewmates running at once</string>
     <string name="panelChangeCrewModelNames">Show the crew\'s model names</string>
     <string name="panelChangeCrewReasoning">How hard the crew thinks</string>
     <string name="panelChangeCrewSlots">The crew\'s models</string>

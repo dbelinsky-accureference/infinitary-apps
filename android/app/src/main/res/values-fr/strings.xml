@@ -3304,6 +3304,7 @@
     <string name="panelChangeCopyStop">Arrêter de garder une copie sur un autre ordinateur</string>
     <string name="panelChangeCostLimit">Quand une tâche demande avant de dépenser plus</string>
     <string name="panelChangeCrewGrouping">Grouper l’animation de l’équipage par projet</string>
+    <string name="panelChangeCrewLimit">Équipiers au travail en même temps</string>
     <string name="panelChangeCrewModelNames">Afficher les noms de modèle de l’équipage</string>
     <string name="panelChangeCrewReasoning">La réflexion de l’équipage</string>
     <string name="panelChangeCrewSlots">Les modèles de l’équipage</string>

@@ -3080,6 +3080,7 @@
     <string name="panelChangeCopyStop">Ngừng giữ bản sao trên máy tính khác</string>
     <string name="panelChangeCostLimit">Khi nào tác vụ hỏi trước khi chi thêm</string>
     <string name="panelChangeCrewGrouping">Nhóm hoạt ảnh thủy thủ đoàn theo dự án</string>
+    <string name="panelChangeCrewLimit">Thủy thủ làm cùng lúc</string>
     <string name="panelChangeCrewModelNames">Hiện tên mô hình của thủy thủ đoàn</string>
     <string name="panelChangeCrewReasoning">Mức suy luận của thủy thủ đoàn</string>
     <string name="panelChangeCrewSlots">Các mô hình của thủy thủ đoàn</string>

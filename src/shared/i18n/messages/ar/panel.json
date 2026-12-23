@@ -18,6 +18,7 @@
   "panelChangeCopyStop": "إيقاف الاحتفاظ بنسخة على حاسوب آخر",
   "panelChangeCostLimit": "متى تسأل المهمة قبل أن تنفق أكثر",
   "panelChangeCrewGrouping": "تجميع رسوم الطاقم المتحركة حسب المشروع",
+  "panelChangeCrewLimit": "أفراد الطاقم العاملون في وقت واحد",
   "panelChangeCrewModelNames": "إظهار أسماء نماذج الطاقم",
   "panelChangeCrewReasoning": "مدى تفكير الطاقم",
   "panelChangeCrewSlots": "نماذج الطاقم",

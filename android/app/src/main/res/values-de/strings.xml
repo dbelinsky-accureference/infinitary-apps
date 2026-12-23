@@ -3192,6 +3192,7 @@
     <string name="panelChangeCopyStop">Kopie auf einem anderen Computer nicht mehr führen</string>
     <string name="panelChangeCostLimit">Wann eine Aufgabe fragt, bevor sie mehr ausgibt</string>
     <string name="panelChangeCrewGrouping">Crew-Animation nach Projekt gruppieren</string>
+    <string name="panelChangeCrewLimit">Gleichzeitig arbeitende Crewmitglieder</string>
     <string name="panelChangeCrewModelNames">Modellnamen der Crew anzeigen</string>
     <string name="panelChangeCrewReasoning">Wie gründlich die Crew nachdenkt</string>
     <string name="panelChangeCrewSlots">Modelle der Crew</string>

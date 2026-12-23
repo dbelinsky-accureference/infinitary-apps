@@ -3640,6 +3640,7 @@
     <string name="panelChangeCopyStop">إيقاف الاحتفاظ بنسخة على حاسوب آخر</string>
     <string name="panelChangeCostLimit">متى تسأل المهمة قبل أن تنفق أكثر</string>
     <string name="panelChangeCrewGrouping">تجميع رسوم الطاقم المتحركة حسب المشروع</string>
+    <string name="panelChangeCrewLimit">أفراد الطاقم العاملون في وقت واحد</string>
     <string name="panelChangeCrewModelNames">إظهار أسماء نماذج الطاقم</string>
     <string name="panelChangeCrewReasoning">مدى تفكير الطاقم</string>
     <string name="panelChangeCrewSlots">نماذج الطاقم</string>

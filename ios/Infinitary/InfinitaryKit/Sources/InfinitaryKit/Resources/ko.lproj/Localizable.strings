@@ -2742,6 +2742,7 @@
 "panelChangeCopyStop" = "다른 컴퓨터의 사본 보관 중지";
 "panelChangeCostLimit" = "작업이 더 쓰기 전에 묻는 시점";
 "panelChangeCrewGrouping" = "크루 애니메이션을 프로젝트별로 묶기";
+"panelChangeCrewLimit" = "동시에 일하는 선원";
 "panelChangeCrewModelNames" = "크루의 모델 이름 표시";
 "panelChangeCrewReasoning" = "크루의 사고 수준";
 "panelChangeCrewSlots" = "크루의 모델";
