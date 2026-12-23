@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "boot-test-finds-no-client",
+      "reason": "Test-only: booting the core in a test no longer finds or runs the computer's installed Claude Code."
+    }
+  ]
+}

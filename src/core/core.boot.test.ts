@@ -1,5 +1,5 @@
 import { X509Certificate } from "node:crypto";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { join } from "node:path";
 import { CONNECTION_PORT } from "@shared/connection";
@@ -19,6 +19,7 @@ import { recordNewerMigration } from "../../tests/helpers/database";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { PrivateSites } from "./browser/privateSites";
 import { WebSignIns } from "./browser/webSignIns";
+import { resolveClaudeExecutable } from "./claude/claudeCli";
 import { createKeyIdentity } from "./devices/identity";
 import { RemoteLoginRefusedError } from "./devices/remoteLogin";
 import { absentKeychain, type HostCapabilities, type HostTaskBrowser } from "./host";
@@ -55,6 +56,14 @@ vi.mock("./utilityQos", async (importOriginal) =>
  * mode, the knowledge gate, the idle ladder, an old microphone card, and
  * saved work this version cannot read.
  */
+
+it("finds no Claude Code to run, even where one is installed", () => {
+  const home = scratchDir("infinitary-core-client-");
+  const client = join(home, "claude");
+  writeFileSync(client, "");
+  chmodSync(client, 0o755);
+  expect(resolveClaudeExecutable(process.env, { homes: [home] })).toBeUndefined();
+});
 
 describe("the dev-only local orchestrator (roadmap 1.7)", () => {
   const LINE =

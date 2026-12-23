@@ -22,14 +22,22 @@ import { scratchDir } from "./scratchDirs";
 // A booted core has the same separate read process as the desktop host.
 // Bundle its real entry once per file, before a core can start.
 let recordProcessEntry: string;
+let clientBefore: string | undefined;
 beforeAll(async () => {
   // Never this computer's own size, whose memory limits how many crewmates
   // run at once (docs/task-graph.md, "A limit on running crewmates").
   process.env.INFINITARY_COMPUTER_SIZE = "128gb/4";
+  // Never this computer's own Claude Code: a booted core that finds one runs
+  // it against the person's real home folder, and its session leaves a
+  // `claude-<uid>` folder in TMPDIR that fails the run.
+  clientBefore = process.env.INFINITARY_CLAUDE_CLI;
+  process.env.INFINITARY_CLAUDE_CLI = "/nonexistent-test-claude";
   recordProcessEntry = await bundleRecordProcess();
 }, 60_000);
 afterAll(() => {
   delete process.env.INFINITARY_COMPUTER_SIZE;
+  if (clientBefore === undefined) delete process.env.INFINITARY_CLAUDE_CLI;
+  else process.env.INFINITARY_CLAUDE_CLI = clientBefore;
 });
 
 type OpenedUrl = string;
