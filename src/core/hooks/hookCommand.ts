@@ -50,10 +50,14 @@ function unquoted(word: string): string {
  * hook would read from its working copy, where the crewmate writes, unless
  * a kept copy runs in its place.
  */
-function fromProject(word: string, runs: boolean): boolean {
+function fromProject(
+  word: string,
+  runs: boolean,
+  absolute: (path: string) => boolean = isAbsolute,
+): boolean {
   const text = unquoted(word);
   if (/^(?:\$\{CLAUDE_PROJECT_DIR\}|\$CLAUDE_PROJECT_DIR\b|\.\.?\/)/.test(text)) return true;
-  return runs && text.includes("/") && !isAbsolute(text) && !/^(?:~|\$)/.test(text);
+  return runs && text.includes("/") && !absolute(text) && !/^(?:~|\$)/.test(text);
 }
 
 /**
@@ -192,10 +196,12 @@ const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/;
  * line runs, and each script a shell or interpreter it names runs, must be
  * an absolute path the administrator installed, and no word may name a
  * file from the project's folder, since the crewmate's working copy would
- * decide what runs.
+ * decide what runs. A path is read as a computer running `platform` reads
+ * it: a drive path written with forward slashes is relative on a Mac or Linux.
  */
 export function organizationCommandProblem(
   command: string,
+  platform: NodeJS.Platform = hostPlatform(),
 ): "not-absolute" | "working-copy" | undefined {
   const absolute = (word: string) => {
     const text = unquoted(word);
@@ -204,7 +210,8 @@ export function organizationCommandProblem(
   let any = false;
   for (const { word, runs } of lineWords(command)) {
     any = true;
-    if (fromProject(word, runs)) return "working-copy";
+    if (fromProject(word, runs, (platform === "win32" ? win32 : posix).isAbsolute))
+      return "working-copy";
     if (runs && !absolute(word)) return "not-absolute";
   }
   return any ? undefined : "not-absolute";

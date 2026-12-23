@@ -483,6 +483,30 @@ describe("a hook written for another system", () => {
     expect(words).toContain("project's folder");
   });
 
+  // Issue #15 §3: "Preserve existing validation and refusal for invalid or ambiguous commands".
+  it.each([
+    [
+      "a relative script after its interpreter",
+      String.raw`C:\Tools\python.exe tools/guard.py`,
+      undefined,
+      "project's folder",
+    ],
+    [
+      "a forward-slash drive path and a time limit past ten minutes",
+      "C:/Tools/guard.exe",
+      3600,
+      "time limit",
+    ],
+  ])(
+    "still stops the calls it covers, beside a clean hook for this system, when it has %s",
+    async (_case, command, timeout, words) => {
+      const hooks = joined(preToolUse(command, "Bash", timeout), preToolUse(script("exit 0")));
+      const stopped = await outcome(crew(hooks, true));
+      expect(stopped.outcome).toBe("deny");
+      expect(stopped.words).toContain(words);
+    },
+  );
+
   it("runs as it always has with the choice off, and its failed start stops the call", async () => {
     expect((await outcome(crew(preToolUse(windowsOnly), false))).outcome).toBe("deny");
   });

@@ -19,7 +19,7 @@ import {
   type WireCall,
   wireCall,
 } from "./hookWire";
-import { requiredRuns } from "./requiredAnswers";
+import { requiredRuns } from "./organizationHooks";
 
 /**
  * The hooks at one crewmate call (docs/hooks.md, "Answers"): the

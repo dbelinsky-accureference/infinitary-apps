@@ -353,6 +353,31 @@ describe("the Hooks list while hook answers are required", () => {
     });
   });
 
+  it.each([
+    [
+      "a relative script after its interpreter",
+      String.raw`C:\Tools\python.exe tools/guard.py`,
+      undefined,
+      "working-copy",
+    ],
+    ["a forward-slash drive path and a time limit past ten minutes", forward, 3600, "timeout"],
+  ])(
+    "keeps the problem of a hook for another system that has %s",
+    (_case, command, timeout, problem) => {
+      const row = organizationRows(
+        policyOf([
+          source("/policy.json", {
+            hooks: pre(command, "Bash", timeout ? { timeout } : {}),
+            requireHookAnswers: "everywhere",
+          }),
+        ]),
+        "linux",
+      )[0];
+      expect(row).toMatchObject({ command, problem });
+      expect(row).not.toHaveProperty("system");
+    },
+  );
+
   it("keeps a problem for a hook this computer runs", () => {
     const row = listed("everywhere", "guard.sh");
     expect(row).toMatchObject({ problem: "not-absolute" });

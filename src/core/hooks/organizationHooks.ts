@@ -17,7 +17,7 @@ import {
 import { hostPlatform } from "../platform";
 import { organizationCommandProblem } from "./hookCommand";
 import { matcherReads } from "./hookWire";
-import { hookSystemHere, requiresHookAnswers } from "./requiredAnswers";
+import { hookSystemHere, misreadHere, requiresHookAnswers } from "./requiredAnswers";
 
 /**
  * An administrator's hooks (docs/hooks.md, "An organization's hooks"): the
@@ -65,15 +65,20 @@ function timeoutOf(raw: number | undefined): { timeout: number; bad: boolean } {
   return { timeout: Math.ceil(raw), bad: false };
 }
 
-function problemOf({ matcher, hook }: Flat, bad: boolean): OrganizationHookProblem | undefined {
+function problemOf(
+  { matcher, hook }: Flat,
+  bad: boolean,
+  platform: NodeJS.Platform,
+): OrganizationHookProblem | undefined {
   const command = hook.command?.trim() ?? "";
   if (!command) return "no-command";
-  const word = organizationCommandProblem(command);
-  if (word) return word;
+  const word = organizationCommandProblem(command, platform);
+  // A path only this computer reads as relative is named last, so `requiredRuns` sees whether anything else is wrong.
+  if (word && !misreadHere(command, platform)) return word;
   if (!matcherReads(matcher)) return "matcher";
   if (bad) return "timeout";
   if (hook.args && hook.args.length > 0) return "args";
-  return undefined;
+  return word;
 }
 
 /** Why an organization's hook stops its calls, in the words the crewmate reads. */
@@ -109,7 +114,7 @@ export function organizationRuns(hooks: PolicyHooks | undefined): HookRun[] {
     if (!(HOOK_EVENTS as readonly string[]).includes(each.event)) continue;
     if (each.hook.type !== "command") continue;
     const limit = timeoutOf(each.hook.timeout);
-    const problem = problemOf(each, limit.bad);
+    const problem = problemOf(each, limit.bad, hostPlatform());
     const command = each.hook.command?.trim() ?? "";
     runs.push({
       id: idOf(each),
@@ -125,6 +130,31 @@ export function organizationRuns(hooks: PolicyHooks | undefined): HookRun[] {
   }
   return runs;
 }
+
+/**
+ * The organization's hooks a computer running `platform` runs while answers
+ * are required: one for the other system left out, unless it is written in
+ * a way that system could not run either, and one for both refused. The
+ * person's hooks are as they were.
+ */
+export function requiredRuns(runs: readonly HookRun[], platform: NodeJS.Platform): HookRun[] {
+  return runs.flatMap((hook) => {
+    if (!hook.organization) return [hook];
+    const command = typeof hook.parts[0] === "string" ? hook.parts[0] : "";
+    const here = hookSystemHere(command, platform);
+    if (here === "other") {
+      // `problemOf` names a misread path only when nothing else is wrong.
+      const misread = hook.refuse === refusal("working-copy") && misreadHere(command, platform);
+      return hook.refuse === undefined || misread ? [] : [hook];
+    }
+    if (here === "runs" || hook.refuse !== undefined) return [hook];
+    return [{ ...hook, refuse: MIXED_REFUSAL }];
+  });
+}
+
+// i18n-exempt: served to the crewmate's model, never shown
+const MIXED_REFUSAL =
+  "the organization's policy writes it in a way Infinitary cannot run while hook answers are required: it runs programs written for more than one system";
 
 /**
  * The organization's hooks as Settings lists them, read-only, with each
@@ -155,12 +185,12 @@ export function organizationRows(
     const limit = timeoutOf(each.hook.timeout);
     const event = (HOOK_EVENTS as readonly string[]).includes(each.event);
     const command = each.hook.type === "command";
-    const here =
-      required && event && command
-        ? hookSystemHere(each.hook.command?.trim() ?? "", platform)
-        : "runs";
-    // A hook this computer never runs has no problem here, as `requiredRuns` leaves it out.
-    const problem = event && command && here !== "other" ? problemOf(each, limit.bad) : undefined;
+    const line = each.hook.command?.trim() ?? "";
+    const here = required && event && command ? hookSystemHere(line, platform) : "runs";
+    const found = event && command ? problemOf(each, limit.bad, platform) : undefined;
+    // As `requiredRuns` leaves it out.
+    const misread = found === "working-copy" && misreadHere(line, platform);
+    const problem = here === "other" && misread ? undefined : found;
     return {
       id: idOf(each),
       event: each.event,
@@ -172,7 +202,7 @@ export function organizationRows(
       ...(!event ? { notRun: "event" as const } : !command ? { notRun: "type" as const } : {}),
       ...(problem ? { problem } : {}),
       ...(each.hook.if !== undefined ? { if: each.hook.if } : {}),
-      ...(here === "other" || (here === "mixed" && !problem) ? { system: here } : {}),
+      ...(here !== "runs" && !problem ? { system: here } : {}),
     };
   });
 }

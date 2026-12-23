@@ -126,12 +126,14 @@ In Settings, the organization's policy row names Required hook answers with Ever
 
 ## A hook for another system
 
-While answers are required, each organization hook is sorted by the system its command is written for (`commandSystem`, `src/core/hooks/hookCommand.ts`; `requiredRuns`, `src/core/hooks/requiredAnswers.ts`).
+While answers are required, each organization hook is sorted by the system its command is written for (`commandSystem`, `src/core/hooks/hookCommand.ts`; `requiredRuns`, `src/core/hooks/organizationHooks.ts`).
 Each word the line runs is read, as `organizationCommandProblem` reads them: the program it runs, and the script a shell or interpreter it names runs, never an argument or a switch.
 A word that starts with a drive letter and a slash or backslash, such as `C:\`, or with `\\`, is written for Windows, and one that starts with a single `/` is written for a Mac or Linux.
 
 - A hook whose words are written only for this computer's system, or for neither, runs.
-- A hook whose words are written only for the other system is never run here and does not count as covering a call, and only a computer that runs it judges how it is written ("An organization's hooks").
+- A hook whose words are written only for the other system is never run here and does not count as covering a call.
+  One written in a way Infinitary refuses still stops every call it covers here ("An organization's hooks"), such as `C:\Tools\python.exe tools/guard.py`, whose script is a relative path.
+  A drive path written with forward slashes, which a Mac or Linux reads as relative, is read for this as Windows reads it.
   The Hooks row lists it as Not run: "It is written for another system, so this computer does not run it."
 - A hook whose words are written for both stops every call it covers, and fails every result after one, on every computer.
   The Hooks row marks it Stops every call: "It runs programs written for more than one system, so it stops every call it covers."
