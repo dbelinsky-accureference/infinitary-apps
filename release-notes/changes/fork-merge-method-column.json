@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-merge-method-column",
+      "reason": "Opens a profile this fork's 0.8.19 alphas saved. The fork publishes no release notes."
+    }
+  ]
+}

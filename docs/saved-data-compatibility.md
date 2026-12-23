@@ -22,7 +22,7 @@ The migration history guard refuses a build that predates the new column before 
 `createServices` opens through `openCheckedDatabase`, which skips that second guard: nothing writes the folder between its first check and the open, so a start reads the history once.
 
 The guard checks `saved-data-format.json` and the database migration history.
-Every recorded migration must be an integer in this build's embedded migration list.
+Every recorded migration must be an integer in this build's embedded migration list, except the one row of "The column the fork's 0.8.19 alphas added".
 Unknown migrations, unreadable history, and databases with tables but no recognized history are refused.
 Fresh state and known older/current history remain supported; forward migrations still run normally after the guard.
 
@@ -208,7 +208,7 @@ Saved work is protected from stable 0.1.25 onward (`docs/alpha.md`, "Activating 
 
 ## Verification
 
-- `savedDataCompatibility.test.ts`: fresh/current/older migration history, future history, invalid and incompatible format markers, refusal preserving all seeded files, and WAL-only future migrations.
+- `savedDataCompatibility.test.ts`: fresh/current/older migration history, future history, invalid and incompatible format markers, refusal preserving all seeded files, WAL-only future migrations, and the column the fork's 0.8.19 alphas added.
 - `core.boot.test.ts`: the real startup entry refuses before account/service state is initialized.
 - `saved-data-refusal.spec.ts`: isolated Electron journeys for future database and incompatible non-database format; each sees the explanation with no normal bridge and verifies protected files unchanged after quit.
   Screenshots go to the run's own results folder.
@@ -493,6 +493,17 @@ Computer cleanup starts off on a fresh install (`docs/runbooks.md`, "Built-ins")
 A profile updated from a version before that gets `computer-cleanup: true` added to its `runbooks` settings row by the `computerCleanupStaysOn` migration (`src/core/storage/computerCleanupMigration.ts`), or a row holding only that when it had none, so it stays on; a saved `true` or `false` and every other switch are kept, and a row that is not a JSON object is left as it is.
 A new profile's fresh database skips it.
 An older build reads the row as before, but refuses the profile on its migration history ("Before services start"); removing that entry, or the row it added, undoes it.
+
+## The column the fork's 0.8.19 alphas added
+
+This fork's 0.8.19 alphas added `repos.merge_method`, the merge a repository prefers, and recorded it as migration 1,000,001.
+This build has neither, and upstream's guard refuses that row.
+So the guard accepts the row, and the open that follows drops the column, whatever it holds, and the row in one transaction before any other migration runs (`migrate`, `src/core/storage/db.ts`).
+It logs one line with how many repositories had a method saved.
+A merge then goes a way the repository's host allows: a change's own pull request takes a squash first (`changeMergeWay`, `src/core/forge/mergeWays.ts`), and a batch a rebase first, or a merge commit alone when it holds an outside pull request (`mergeWayFor`, `src/shared/batches.ts`).
+So a repository that wants merge commits everywhere must allow only those there.
+The record then matches upstream's, so upstream's own build of the same version opens it too, and a later open finds nothing to remove.
+A 0.8.19 alpha refuses the record from then on, so going back means restoring a copy made before.
 
 ## A project's working branch
 
