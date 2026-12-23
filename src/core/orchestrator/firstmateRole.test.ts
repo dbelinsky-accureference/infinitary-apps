@@ -13,6 +13,7 @@ import { FIRSTMATE_ROLE_MECHANICS } from "../prompts/roleMechanics";
 import { Runbooks } from "../runbooks/runbooks";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
+import { seedTask } from "../tasks/seedTask";
 
 // Intent: the fork's issue #14: "A role change reaches the first mate at its next idle turn, never
 // in the middle of a turn, with no restart", and with no role on "every prompt is the built-in
@@ -35,7 +36,7 @@ function running(backend: "claude" | "pi" = "pi", commands = false) {
       ? { provider: CLAUDE_PROVIDER_ID, id: "claude-opus" }
       : { provider: "openai-codex", id: "gpt-5.5" };
   let attaching = () => {};
-  const { agent, settings, specs, sessions } = setupWithFlagship({
+  const { agent, settings, specs, sessions, tasks } = setupWithFlagship({
     accounts: ["one", "two"].map((id) => ({
       id,
       providerId: model.provider,
@@ -59,7 +60,12 @@ function running(backend: "claude" | "pi" = "pi", commands = false) {
     role,
     agent,
     specs,
+    tasks,
     end,
+    startPlan: async (task: string) => {
+      const tool = specs.at(-1)?.tools.find((entry) => entry.name === "update_task");
+      return (await tool?.run({ task, start_plan: {} }))?.text;
+    },
     turn: async (text: string) => {
       await agent.converse(text);
       await end();
@@ -164,5 +170,15 @@ describe("a first mate role on one running first mate", () => {
     await turn("third");
     expect(reads().prompt).toContain(MECHANICS);
     expect(reads().served.startsWith(FIRSTMATE_ROLE)).toBe(true);
+  });
+
+  it("is not told to file the pieces of a plan whose card declared none", async () => {
+    const { books, tasks, startPlan, turn } = running();
+    seedTask(tasks, { id: "plan", title: "Plan the guard", status: "completed" });
+    await turn("first");
+    expect(await startPlan("plan")).toContain("file its pieces with create_task");
+    books.set("method", true);
+    await turn("second");
+    expect(await startPlan("plan")).toMatch(/declared no parts .* so nothing was filed\.$/);
   });
 });

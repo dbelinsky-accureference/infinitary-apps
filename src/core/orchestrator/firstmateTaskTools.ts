@@ -40,6 +40,8 @@ export type FirstmateTaskToolsHost = {
    * when the action left its source to a turn where the host would pick.
    */
   authority(): ActionAuthority;
+  /** `FirstmateSeat.role`. */
+  role(): boolean;
   /**
    * Save one action that took effect for the messages the turn has read;
    * with `under`, only for those typed under that card; `answers` adds the
@@ -667,7 +669,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         });
         if ("refused" in started)
           return started.refused === "no-chain"
-            ? `${record.key} declared no parts or steps on a plan card, so nothing was filed; file its pieces with ${seatTool("create_task")}.`
+            ? `${record.key} declared no parts or steps on a plan card, so nothing was filed${host.role() ? "" : `; file its pieces with ${seatTool("create_task")}`}.`
             : `Nothing was filed. ${started.refused}`;
         if (!started.again)
           tookEffect(record.id, `Filed the approved plan ${record.key}: ${record.title}`);

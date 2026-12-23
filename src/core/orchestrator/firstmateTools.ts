@@ -109,8 +109,6 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
   sessionFile(): string | null;
-  /** `FirstmateSeat.role`. */
-  role(): boolean;
 };
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
