@@ -57,7 +57,7 @@ mkdir -m 700 ~/infinitary-backup &&
 ```
 
 A 0.8.19 alpha offers this version as an ordinary update, so make the backup before installing it.
-The first open deletes the merge method saved for each project, so a project that wants merge commits must allow only those on GitHub (`docs/saved-data-compatibility.md`, "The column the fork's 0.8.19 alphas added").
+The first open deletes the merge method saved for each repository, so one that wants merge commits everywhere must allow only those on GitHub (`docs/saved-data-compatibility.md`, "The column the fork's 0.8.19 alphas added").
 
 To install the build the fork's feed offers on Ubuntu, with `curl` and `jq` installed:
 
