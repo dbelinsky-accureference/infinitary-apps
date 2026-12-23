@@ -17,8 +17,9 @@ import { WorkingCopyHooks, WorkingCopyRefused } from "./workingCopyHooks";
  * another program after one cmd.exe cannot find runs it, and its answer
  * decides; a hook at a share's path, an interpreter given switches and a
  * script with forward slashes all run here; a line naming programs for
- * both systems stops every call it covers; a hook written for another
- * system is not run and covers nothing; and a working copy's change asks
+ * both systems stops every call it covers, even beside a clean hook for
+ * this system; a hook written for another system is not run and covers
+ * nothing; and a working copy's change asks
  * the hook first as a `WorkingCopy` call. Each hook is a real program at an
  * absolute path, as an administrator installs one. Only Windows runs
  * cmd.exe.
@@ -152,17 +153,29 @@ describe.runIf(process.platform === "win32")("required hook answers on Windows",
     expect(ran.lines()).toEqual(["Bash", "cmd"]);
   });
 
-  it("stops every call a line naming programs for both systems covers, without running it", async () => {
+  it("stops every call a line naming programs for both systems covers, without running it, even beside a clean hook for this system", async () => {
     const ran = log("mixed");
     const script = join(installed, "mixed.js");
     writeFileSync(
       script,
       `require("node:fs").appendFileSync(${JSON.stringify(ran.path)}, "ran\\n");`,
     );
+    const policy: PolicyHooks = {
+      PreToolUse: [
+        {
+          matcher: "Bash",
+          hooks: [
+            { type: "command", command: batch("exit /b 0") },
+            {
+              type: "command",
+              command: `"${process.execPath}" "${script}" && /opt/company/hooks/guard`,
+            },
+          ],
+        },
+      ],
+    };
 
-    expect(
-      await bash(preToolUse(`"${process.execPath}" "${script}" && /opt/company/hooks/guard`)),
-    ).toMatchObject({
+    expect(await bash(policy)).toMatchObject({
       answer: "deny",
       words: expect.stringContaining("it runs programs written for more than one system"),
     });

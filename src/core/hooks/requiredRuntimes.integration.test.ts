@@ -23,9 +23,10 @@ import { organizationRuns } from "./organizationHooks";
  * answers, its guard under the matcher docs/hooks.md gives is asked before
  * a shell command and an edit at each runtime's own entry point, by the
  * name Claude Code gives the call; while the guard is broken they stop, and
- * once it answers clean they run. A read and the app's own report tool, the
- * route a crewmate reports by, never reach the guard and run throughout.
- * The guard is a real script at an absolute path.
+ * once it answers clean they run; with no organization hook at all they
+ * stop too, as no clean answer covers them. A read and the app's own report
+ * tool, the route a crewmate reports by, never reach the guard and run
+ * throughout. The guard is a real script at an absolute path.
  */
 
 /** The matcher docs/hooks.md, "Required hook answers", tells an administrator to use. */
@@ -55,6 +56,14 @@ function required() {
     asked: () => guard.calls().map((call) => call.tool_name),
   };
 }
+
+/** Answers required with no organization hook at all, so nothing covers a call. */
+const uncovered: NonNullable<SessionSpec["hooks"]> = {
+  runs: () => organizationRuns(undefined),
+  required: () => true,
+  context: { copies: undefined, owner: "task-1" },
+};
+const UNCOVERED = (tool: string) => `no organization hook written for this computer covers ${tool}`;
 
 /** The home's gate under Full access: a hook's stop is its stop too, and anything else runs. */
 async function ask(action: GateAction): Promise<GateVerdict> {
@@ -123,6 +132,30 @@ describe("Claude while the organization requires hook answers", () => {
     expect(t.asked()).toEqual(["Bash", "Edit", "Bash", "Bash", "Edit", "Bash"]);
   });
 
+  it("stops a shell command, an edit and a subagent's shell command with no organization hook, while a read and the report tool run", async () => {
+    const gate = gateWith(uncovered);
+    const calls = [
+      ["Bash", pre("Bash", { command: "git push" })],
+      ["Edit", pre("Edit", { file_path: join(work, "a.ts"), old_string: "a", new_string: "b" })],
+      [
+        "Bash",
+        pre("Bash", { command: "git push" }, { agent_id: "sub-1", agent_type: "general-purpose" }),
+      ],
+    ] as const;
+
+    for (const [tool, call] of calls) {
+      const out = await gate.hook(call as never, "u1", { signal });
+      expect(out).toMatchObject({ hookSpecificOutput: { permissionDecision: "deny" } });
+      expect(JSON.stringify(out)).toContain(UNCOVERED(tool));
+    }
+    expect(
+      await gate.hook(pre("Read", { file_path: join(work, "a.ts") }) as never, "u2", { signal }),
+    ).toEqual({});
+    expect(await gate.hook(pre("mcp__infinitary__report", {}) as never, "u3", { signal })).toEqual(
+      {},
+    );
+  });
+
   it("stops a call on a broken guard that the client's managed tier also holds", async () => {
     const t = required();
     const { clientHooks } = claudeModePolicy({
@@ -143,9 +176,11 @@ describe("Claude while the organization requires hook answers", () => {
 
 describe("Pi while the organization requires hook answers", () => {
   type Before = (context: unknown, signal?: AbortSignal) => Promise<unknown>;
-
-  it("blocks a shell command and an edit on a broken guard and runs them once it answers, while a read and the report tool never ask", async () => {
-    const t = required();
+  const protectedCalls = [
+    { toolCall: { name: "bash" }, args: { command: "git push" } },
+    { toolCall: { name: "write" }, args: { path: "a.ts", content: "a" } },
+  ];
+  function gated(hooks: NonNullable<SessionSpec["hooks"]>) {
     const runtime: { beforeToolCall?: Before } = {};
     gatePiCalls(
       { agent: runtime as never, sessionId: "s" },
@@ -154,13 +189,34 @@ describe("Pi while the organization requires hook answers", () => {
         tools: [report],
         approval: () => ({ mode: "full" }),
         actionGate: ask,
-        hooks: t.hooks,
+        hooks,
       },
     );
-    const protectedCalls = [
-      { toolCall: { name: "bash" }, args: { command: "git push" } },
-      { toolCall: { name: "write" }, args: { path: "a.ts", content: "a" } },
-    ];
+    return runtime;
+  }
+
+  it("blocks a shell command and an edit with no organization hook, while a read and the report tool run", async () => {
+    const runtime = gated(uncovered);
+
+    for (const [call, tool] of [
+      [protectedCalls[0], "Bash"],
+      [protectedCalls[1], "Write"],
+    ] as const)
+      expect(await runtime.beforeToolCall?.(call)).toMatchObject({
+        block: true,
+        reason: expect.stringContaining(UNCOVERED(tool)),
+      });
+    expect(
+      await runtime.beforeToolCall?.({ toolCall: { name: "read" }, args: { path: "a.ts" } }),
+    ).toBeUndefined();
+    expect(
+      await runtime.beforeToolCall?.({ toolCall: { name: "report" }, args: {} }),
+    ).toBeUndefined();
+  });
+
+  it("blocks a shell command and an edit on a broken guard and runs them once it answers, while a read and the report tool never ask", async () => {
+    const t = required();
+    const runtime = gated(t.hooks);
     const free = async () => {
       expect(
         await runtime.beforeToolCall?.({ toolCall: { name: "read" }, args: { path: "a.ts" } }),
@@ -191,25 +247,48 @@ describe("Antigravity while the organization requires hook answers", () => {
   ];
   const chose = (optionId: string) => ({ outcome: { outcome: "selected", optionId } });
 
-  it("rejects a command and an edit on a broken guard and allows them once it answers, while a read and the report tool never ask", async () => {
-    const t = required();
-    const gate = new CrewGate(() => ({
+  const protectedCalls = [
+    { name: "run_command", kind: "execute", rawInput: { CommandLine: "git push" } },
+    {
+      name: "write_to_file",
+      kind: "edit",
+      rawInput: { TargetFile: join(work, "a.ts"), CodeContent: "a" },
+    },
+  ];
+  const gated = (hooks: NonNullable<SessionSpec["hooks"]>) =>
+    new CrewGate(() => ({
       cwd: work,
       approval: () => ({ mode: "full" }),
       actionGate: ask,
       tools: [report],
-      hooks: t.hooks,
+      hooks,
       sessionId: "s",
     }));
+
+  it("rejects a command and an edit with no organization hook, while a read and the report tool run", async () => {
+    const gate = gated(uncovered);
     const answer = (call: object) => gate.answer(call, OPTIONS);
-    const protectedCalls = [
-      { name: "run_command", kind: "execute", rawInput: { CommandLine: "git push" } },
-      {
-        name: "write_to_file",
-        kind: "edit",
-        rawInput: { TargetFile: join(work, "a.ts"), CodeContent: "a" },
-      },
-    ];
+
+    for (const call of protectedCalls) expect(await answer(call)).toEqual(chose("no"));
+    const words = JSON.stringify(gate.words());
+    expect(words).toContain(UNCOVERED("Bash"));
+    expect(words).toContain(UNCOVERED("Write"));
+    expect(
+      await answer({
+        name: "view_file",
+        kind: "read",
+        rawInput: { AbsolutePath: join(work, "a.ts") },
+      }),
+    ).toEqual(chose("yes"));
+    expect(await answer({ name: "mcp_infinitary_report", kind: "other", rawInput: {} })).toEqual(
+      chose("yes"),
+    );
+  });
+
+  it("rejects a command and an edit on a broken guard and allows them once it answers, while a read and the report tool never ask", async () => {
+    const t = required();
+    const gate = gated(t.hooks);
+    const answer = (call: object) => gate.answer(call, OPTIONS);
     const free = async () => {
       expect(
         await answer({

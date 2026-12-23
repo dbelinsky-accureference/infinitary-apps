@@ -388,8 +388,9 @@ jobs:
       # run, a program cmd.exe cannot find stops it by its exit 1, a line's
       # fallback program answers in its place, hooks at a share's path or
       # run by an interpreter with switches run, a line naming both systems'
-      # programs and a hook written for another system cover nothing, and a
-      # working copy's change asks the hook first. It writes only throwaway
+      # programs stops a call it covers even beside a clean hook, a hook
+      # written for another system covers nothing, and a working copy's
+      # change asks the hook first. It writes only throwaway
       # folders under the runner account's temporary folder, read once
       # through this computer's own administrative share.
       - name: Check required hook answers through cmd.exe
