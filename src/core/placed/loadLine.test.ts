@@ -13,6 +13,7 @@ import {
   type LoadJobs,
   type LoadJournalEntry,
   LoadLine,
+  PASSING_WINDOW_MS,
 } from "./loadLine";
 import { type ProcessReading, processesFromPs } from "./processResources";
 
@@ -240,7 +241,7 @@ describe("accepted counted-once admission", () => {
     expect((await other.claim(0, 1, most)).state).toBe("running");
   });
 
-  // #16: the kernel kills inside the app's memory limit whatever the computer has left,
+  // #16: the app's memory limit is all its runs have, whatever the computer has left,
   // so there a lone run waits for what the limit leaves.
   it("judges a lone run by what a memory limit on the app leaves", async () => {
     const { line, claim, rows } = setup();
@@ -261,6 +262,27 @@ describe("accepted counted-once admission", () => {
     });
     line.observe(under(13), rows);
     expect(line.snapshot().runs[0]?.state).toBe("running");
+  });
+
+  it("lets a run that fits pass a lone front the memory limit blocks, within its window", async () => {
+    const { line, claim, clock, rows } = setup();
+    // 24 GiB less the 2.4 GiB margin and 18 GiB held outside the line leaves 3.6 GiB.
+    const sampled = {
+      ...reading,
+      cpu: { ...reading.cpu, idleFraction: 1 },
+      memory: { ...reading.memory, limited: true as const, availableBytes: 6 * 1024 ** 3 },
+    };
+    line.observe(sampled, rows);
+    expect(await claim(0, 1, 8 * 1024 ** 3)).toMatchObject({ state: "waiting" });
+    clock.now = PASSING_WINDOW_MS;
+    line.observe(sampled, rows, clock.now);
+    expect((await claim(1, 1)).state).toBe("waiting");
+
+    const open = setup();
+    open.line.observe(sampled, open.rows);
+    await open.claim(0, 1, 8 * 1024 ** 3);
+    expect((await open.claim(1, 1)).state).toBe("running");
+    expect(open.line.snapshot().runs[0]?.state).toBe("waiting");
   });
 
   it("refuses a run past the app's memory limit at once, naming the limit", async () => {
