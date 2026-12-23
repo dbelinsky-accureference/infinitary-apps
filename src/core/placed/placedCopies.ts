@@ -473,25 +473,6 @@ export class PlacedCopies {
     }
   }
 
-  /**
-   * The commit the task's working copy there has checked out, which the
-   * bundle of its starting work leaves out with everything before it, so
-   * only the commits that computer lacks cross (INF-5142: a closed task's
-   * two commits went with the project's whole history, 91 MB where under
-   * 1 MB would do). That computer's new working copy starts from the
-   * default branch it just fetched, so when this home lacks the commit, its
-   * own default branch is fetched first. Nothing when that computer cannot
-   * say, as one on an older contract cannot, or this home still lacks the
-   * commit, as when the fetch failed: the whole history crosses as before.
-   */
-  private async heldThere(deviceId: string, taskId: string, repoDir: string): Promise<string[]> {
-    const head = (await this.checkoutAt(deviceId, taskId).catch(() => null))?.head;
-    if (!head) return [];
-    if (!(await commitOf(repoDir, head)))
-      await this.options.refreshDefaultBranch?.(repoDir).catch(() => undefined);
-    return (await commitOf(repoDir, head)) ? [head] : [];
-  }
-
   private async checkoutAt(deviceId: string, taskId: string): Promise<CheckedOut | null> {
     const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
     return status.present ? (status.checkedOut ?? null) : null;
@@ -525,14 +506,32 @@ export class PlacedCopies {
     const from = standIn ?? named;
     const name = `${sourceId}.bundle`;
     const file = join(crewmatePlacedDir(this.options.paths, taskId), name);
+    // The commit the task's working copy there has checked out, which the
+    // bundle leaves out with everything before it, so only the commits that
+    // computer lacks cross (INF-5142: a closed task's two commits went with
+    // the project's whole history, 91 MB where under 1 MB would do). Its new
+    // working copy starts from the default branch it just fetched, so when
+    // this home lacks the commit, its own default branch is fetched first.
+    // Nothing when that computer cannot say, as one on an older contract
+    // cannot, or this home still lacks the commit, as when the fetch
+    // failed: the whole history crosses as before.
+    const head = (await this.checkoutAt(deviceId, taskId).catch(() => null))?.head ?? null;
+    const fetches = head !== null && !(await commitOf(repoDir, head));
+    // This Mac's hooks answer before the handoff changes its clone, by the
+    // stand-in ref or the fetch; refused, neither computer changes
+    // (docs/hooks.md, "Working-copy calls").
+    if (standIn || fetches)
+      await this.options.askBeforeChange?.({
+        operation: "source-ref",
+        taskId,
+        repoDir,
+        branch: this.options.tasks.get(taskId)?.branch || null,
+      });
     try {
       if (standIn) await git(repoDir, ["update-ref", standIn, `${named}^{commit}`]);
-      let made = await bundleRef(
-        repoDir,
-        from,
-        await this.heldThere(deviceId, taskId, repoDir),
-        file,
-      );
+      if (fetches) await this.options.refreshDefaultBranch?.(repoDir).catch(() => undefined);
+      const held = head && (await commitOf(repoDir, head)) ? [head] : [];
+      let made = await bundleRef(repoDir, from, held, file);
       // That computer holds the commit already, but not the ref: the bundle
       // carries the one commit, leaving out its parents, so the ref is named.
       if (made.sha && !made.bundle) {

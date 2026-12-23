@@ -164,7 +164,7 @@ The Hooks row names `WorkingCopy` in a matcher as changes to a task's working co
 | --- | --- |
 | `prepare` | Making a task's working copy at its start, or a reviewer's for the version it reads, and the home's default workspace the first time a task with no project needs it |
 | `seed` | Taking the home's default workspace into a computer that runs work, for a task with no project |
-| `source-ref` | Fetching a source task's kept work into a computer that runs work |
+| `source-ref` | Handing a source task's kept work to a computer that runs work: fetching it into the working copy there, and at the home, fetching the default branch that computer started from into the clone, or naming the work under a stand-in ref for its bundle |
 | `install` | Installing a working copy's dependencies |
 | `artifact` | Writing a workflow artifact into a working copy |
 | `revision` | Reading a builder's version for its review, which may fetch the review's base into the clone, and fetching the default branch into the clone to read whether a task's new version is the change a review passed; a reading that names no task uses the default branch as last fetched |
