@@ -14,11 +14,13 @@ export type RunbookScan = {
  * Admits the added and personal `folders`, in that order, after the
  * `bundled` runbooks. The first folder found with an id holds it: a later
  * folder with that id is skipped, and a readable one behind an unreadable
- * runbook with its id is skipped as `idHeldBy` says.
+ * runbook with its id is skipped as `idHeldBy` says, given the person's role
+ * choice `chosen`.
  */
 export function admitRunbookFolders(
   bundled: readonly RunbookEntry[],
   folders: readonly { dir: string; source: FailedRunbook["source"] }[],
+  chosen: string | undefined,
 ): RunbookScan {
   const entries = [...bundled];
   const unreadable: RunbookView[] = [];
@@ -35,7 +37,7 @@ export function admitRunbookFolders(
         throw new Error("This runbook's files now name another runbook. Add it again.");
       if (
         !admitted(manifest.id) &&
-        !idHeldBy(failed.get(manifest.id), manifest.roles !== undefined)
+        !idHeldBy(failed.get(manifest.id), manifest.roles !== undefined, manifest.id === chosen)
       )
         entries.push({ manifest, dir, source });
     } catch (error) {

@@ -53,14 +53,20 @@ export type FailedRunbook = {
 /**
  * Whether the unreadable runbook `failure` holds its id against a readable
  * runbook with that id, which declares roles when `roles` is true: it does
- * when either declares roles, since the role choice never serves a runbook
- * whose id failed (`selectRoleProvider`, `pinnedProvider`), so such a copy
- * could be turned on while serving nothing and, once the first is repaired,
- * hand that choice to a runbook whose own row was never turned on. A copy
- * without roles behind a failure without roles still serves.
+ * when either declares roles or the id is the person's role choice
+ * (`chosen`), since the role choice never serves a runbook whose id failed
+ * (`selectRoleProvider`, `pinnedProvider`), so such a copy could be turned
+ * on while serving nothing, or serve under the chosen runbook's switch, and,
+ * once the first is repaired, hand that choice to a runbook whose own row
+ * was never turned on. A manifest that cannot be read cannot say it
+ * declares roles, so then the choice alone holds the id. A copy without
+ * roles behind any other failure without roles still serves.
  */
-export const idHeldBy = (failure: FailedRunbook | undefined, roles: boolean): boolean =>
-  failure !== undefined && (failure.roles || roles);
+export const idHeldBy = (
+  failure: FailedRunbook | undefined,
+  roles: boolean,
+  chosen: boolean,
+): boolean => failure !== undefined && (failure.roles || roles || chosen);
 
 /**
  * none: the built-in rules serve. serving: `entry`'s roles serve. held: the
@@ -557,6 +563,11 @@ export function switched(
 ): SavedSwitches {
   const states = { ...before.states, [manifest.id]: enabled };
   if (enabled && manifest.replaces) states[manifest.replaces] = false;
+  // The choice moves only from a provider that is not serving (`heldBy`), as
+  // one that cannot be read; its switch goes off with it, so a runbook without
+  // roles that later reads under its id is never on by that switch.
+  if (enabled && manifest.roles && before.chosen && before.chosen !== manifest.id)
+    states[before.chosen] = false;
   const chosen = !manifest.roles
     ? before.chosen
     : enabled

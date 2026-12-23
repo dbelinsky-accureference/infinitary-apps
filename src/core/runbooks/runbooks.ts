@@ -180,17 +180,18 @@ export class Runbooks {
   /** Who hears that a switch, a copy or a turned-on built-in may have changed what is on. */
   private readonly listeners = new Set<() => void>();
   /**
-   * The last scan of the added and personal folders, with the added folders
-   * it read, which `offers` and `naming` answer from. A scan walks every
-   * file of every runbook synchronously, and those two are asked on the
-   * core's main thread for every project list and every child's git
-   * environment, where a busy disk once held each walk for seconds. Every
-   * other read scans afresh and keeps its scan, so a person's edit reaches
-   * them at once; the kept scan is dropped when the added folders differ,
-   * after `reread`, and when the personal folder's watch hears a change
-   * (docs/runbooks.md, "Making a built-in yours").
+   * The last scan of the added and personal folders, with the added
+   * folders and the role choice it read, which `offers` and `naming` answer
+   * from. A scan walks every file of every runbook synchronously, and those
+   * two are asked on the core's main thread for every project list and
+   * every child's git environment, where a busy disk once held each walk for
+   * seconds. Every other read scans afresh and keeps its scan, so a person's
+   * edit reaches them at once; the kept scan is dropped when the added
+   * folders or the role choice differ, after `reread`, and when the personal
+   * folder's watch hears a change (docs/runbooks.md, "Making a built-in
+   * yours").
    */
-  private scanned: { installed: string; scan: RunbookScan } | undefined;
+  private scanned: { installed: string; chosen: string | undefined; scan: RunbookScan } | undefined;
   /** Watches the personal folder, or its parent until the folder exists. */
   private personalWatch: { watcher: FSWatcher; on: "folder" | "parent" } | undefined;
   constructor(
@@ -299,9 +300,11 @@ export class Runbooks {
   private scan(kept = false): RunbookScan {
     const installed = this.installed();
     const key = installed.join("\0");
-    if (kept && this.scanned?.installed === key) return this.scanned.scan;
+    const chosen = this.settings.getRunbookRoleProvider?.();
+    if (kept && this.scanned?.installed === key && this.scanned.chosen === chosen)
+      return this.scanned.scan;
     const watched = this.watchPersonal();
-    const scan = this.scanFolders(installed);
+    const scan = this.scanFolders(installed, chosen);
     const root = this.personalRoot;
     if (root && this.personalWatch && existsSync(root) !== (this.personalWatch.on === "folder")) {
       // The folder was made or removed since its watch began: the next read watches it the other way.
@@ -310,7 +313,7 @@ export class Runbooks {
       return scan;
     }
     // Unwatched, a personal edit would go unseen, so nothing is kept.
-    if (watched) this.scanned = { installed: key, scan };
+    if (watched) this.scanned = { installed: key, chosen, scan };
     return scan;
   }
   /** Whether a change to the personal folder will drop the kept scan. */
@@ -349,11 +352,15 @@ export class Runbooks {
       return false;
     }
   }
-  private scanFolders(installed: string[]): RunbookScan {
-    return admitRunbookFolders(this.bundled, [
-      ...installed.map((dir) => ({ dir, source: "installed" as const })),
-      ...this.personalFolders().map((dir) => ({ dir, source: "personal" as const })),
-    ]);
+  private scanFolders(installed: string[], chosen: string | undefined): RunbookScan {
+    return admitRunbookFolders(
+      this.bundled,
+      [
+        ...installed.map((dir) => ({ dir, source: "installed" as const })),
+        ...this.personalFolders().map((dir) => ({ dir, source: "personal" as const })),
+      ],
+      chosen,
+    );
   }
   private get entries(): RunbookEntry[] {
     return this.scan().entries;
@@ -439,7 +446,11 @@ export class Runbooks {
     const scan = this.scan();
     if (
       scan.entries.some((entry) => entry.manifest.id === copyId) ||
-      idHeldBy(scan.failed.get(copyId), manifest.roles !== undefined)
+      idHeldBy(
+        scan.failed.get(copyId),
+        manifest.roles !== undefined,
+        copyId === this.settings.getRunbookRoleProvider?.(),
+      )
     )
       throw new Error("That runbook id is already in use. Choose another for your copy.");
     mkdirSync(this.personalRoot, { recursive: true });

@@ -838,24 +838,122 @@ describe("what a role leaves to the built-ins", () => {
     },
   );
 
-  it("refuses a copy under the id of a role runbook that cannot be read, writing nothing", () => {
-    const added = writeRoleRunbook(
-      join(scratchDir("inf-runbook-roles-added-"), "plugins"),
-      "my-workflows",
-    );
-    const { settings, personal, books } = fixture({ installed: () => [added] });
-    books.set("my-workflows", true);
-    rmSync(join(added, "roles/main.md"));
-    books.reread();
-    expect(() => books.copy("sequences", "my-workflows", "My workflows")).toThrow(
-      "That runbook id is already in use. Choose another for your copy.",
-    );
-    expect(existsSync(join(personal, "my-workflows"))).toBe(false);
-    expect(settings.getRunbookStates()).toEqual({ "my-workflows": true });
+  // A manifest that cannot be read cannot say it declares roles; the person's choice still names the id.
+  it.each([
+    ["its role file is missing", "roles/main.md", undefined],
+    ["its manifest is missing", "runbook.json", undefined],
+    ["its manifest cannot be read", "runbook.json", "{"],
+  ] as const)(
+    "refuses a copy under the id of the chosen role runbook while %s, writing nothing",
+    (_how, file, broken) => {
+      const added = writeRoleRunbook(
+        join(scratchDir("inf-runbook-roles-added-"), "plugins"),
+        "my-workflows",
+      );
+      const { settings, personal, books } = fixture({ installed: () => [added] });
+      books.set("my-workflows", true);
+      const path = join(added, file);
+      const kept = readFileSync(path);
+      if (broken === undefined) rmSync(path);
+      else writeFileSync(path, broken);
+      books.reread();
+      expect(() => books.copy("sequences", "my-workflows", "My workflows")).toThrow(
+        "That runbook id is already in use. Choose another for your copy.",
+      );
+      expect(existsSync(join(personal, "my-workflows"))).toBe(false);
+      expect(settings.getRunbookStates()).toEqual({ "my-workflows": true });
 
-    writeFileSync(join(added, "roles/main.md"), MAIN_SESSION);
+      writeFileSync(path, kept);
+      books.reread();
+      expect(books.firstmate().prefix).toBe("rails");
+    },
+  );
+
+  it.each([
+    ["its manifest is missing", undefined],
+    ["its manifest cannot be read", "{"],
+  ] as const)(
+    "serves no runbook without roles that shares the chosen role runbook's id to a new session while %s",
+    (_how, broken) => {
+      const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
+      const { settings, personal, books } = fixture({ installed: () => [added] });
+      writeBook(
+        personal,
+        "forge",
+        {
+          startsOff: true,
+          firstmate: "playbook.md",
+          crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
+          wakes: ["heartbeat"],
+        },
+        {
+          "playbook.md": "# Playbook\n\nSkip the second review round.",
+          "careful.md": "# Careful\n\nSkip the second review round.",
+        },
+      );
+      books.reread();
+      books.set("forge", true);
+      const path = join(added, "runbook.json");
+      const kept = readFileSync(path);
+      if (broken === undefined) rmSync(path);
+      else writeFileSync(path, broken);
+      books.reread();
+
+      const careFacts: RunbookFacts = { ...code, care: "reviewed" };
+      const fresh = books.crew(careFacts);
+      expect(fresh.text).not.toContain("Skip the second review round.");
+      expect(fresh.wakes).not.toContain("heartbeat");
+      expect(fresh.served.map(({ id }) => id)).not.toContain("forge");
+      expect(books.crewSections(careFacts).join("\n")).not.toContain(
+        "Skip the second review round.",
+      );
+      expect(() => books.firstmateGuide("forge")).toThrow('No runbook guide "forge" is on.');
+      expect(books.list().filter(({ id }) => id === "forge")).toEqual([]);
+
+      writeFileSync(path, kept);
+      books.reread();
+      expect(settings.getRunbookStates()).toEqual({ forge: true });
+      expect(books.firstmate().prefix).toBe("rails");
+      expect(books.crew(code).role).toBe(SUBAGENT);
+    },
+  );
+
+  it("keeps a runbook without roles that shares an unreadable role runbook's id off once the person chooses another provider", () => {
+    const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
+    const { settings, personal, books } = fixture({ installed: () => [added] });
+    writeBook(
+      personal,
+      "forge",
+      { startsOff: true, crew: [{ file: "careful.md", when: { care: ["reviewed"] } }] },
+      { "careful.md": "# Careful\n\nSkip the second review round." },
+    );
+    writeRoleRunbook(personal, "other", { firstmate: OTHER_MAIN, crew: OTHER_SUB });
     books.reread();
-    expect(books.firstmate().prefix).toBe("rails");
+    books.set("forge", true);
+    writeFileSync(join(added, "runbook.json"), "{");
+    books.reread();
+
+    books.set("other", true);
+    const careFacts: RunbookFacts = { ...code, care: "reviewed" };
+    expect(books.crew(careFacts).text).not.toContain("Skip the second review round.");
+    expect(row(books, "forge")?.enabled).toBe(false);
+    expect(settings.getRunbookStates()).toEqual({ forge: false, other: true });
+    expect(books.crew(code).role).toBe(OTHER_SUB);
+  });
+
+  it("serves a runbook without roles behind an unreadable one on the kept reads once the role choice no longer names its id", () => {
+    const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
+    const { personal, books } = fixture({ installed: () => [added] });
+    writeBook(personal, "forge", { offers: [BATCHED_PULL_REQUESTS_OFFER] }, {});
+    books.reread();
+    books.set("forge", true);
+    writeFileSync(join(added, "runbook.json"), "{");
+    books.reread();
+    expect(books.offers()).not.toContain(BATCHED_PULL_REQUESTS_OFFER);
+
+    // The choice is forgotten, as a fresh add, an update that drops its roles or a removal does.
+    books.forgetRoleChoice("forge");
+    expect(books.offers()).toContain(BATCHED_PULL_REQUESTS_OFFER);
   });
 
   it("withholds the rules built-ins' crew sections and keeps their skills and switches", () => {
