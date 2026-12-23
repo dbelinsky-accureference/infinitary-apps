@@ -13,7 +13,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -22,6 +21,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
+import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 
 // Integration budget (docs/test-cohorts.md): real git for a project, a start
