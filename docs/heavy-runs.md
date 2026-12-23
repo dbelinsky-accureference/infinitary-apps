@@ -84,50 +84,63 @@ A listed command whose own place-taking breaks therefore runs unheld; listing it
 ## What common programs need
 
 A caller who has no better figure for a run can declare its program's row here.
-A run's own last line names its measured peak ("Asking and running"), and that figure is the better one for the next run of the same work.
+When a run's last line gives a measured peak ("Asking and running") and the run's process group did all its work, that peak can set the memory of the next declaration of the same work.
+A last line that says the peak was not measured, or that it may still rise, gives no such figure.
 
 | Program | Runs | Median peak | 95th percentile | Highest | Processors | Declare |
 | --- | --- | --- | --- | --- | --- | --- |
-| `dotnet build`, `dotnet msbuild` | 22 | 4350 | 7470 | 8094 | 12.31 | 13 processors, 7680 MiB |
-| `dotnet test` | 9 | 1792 | 6023 | 6023 | 7.46 | 8 processors, 6144 MiB |
-| `dotnet publish` | 5 | 2021 | 4576 | 4576 | 4.45 | 5 processors, 4608 MiB |
-| `dotnet restore` | 6 | 3944 | 4027 | 4027 | 10.57 | 11 processors, 4096 MiB |
-| `dotnet pack` | 3 | 531 | 697 | 697 | 3.94 | 4 processors, 1024 MiB |
-| `pnpm install` | 6 | 1925 | 6093 | 6093 | 2.82 | 3 processors, 6144 MiB |
-| `npm install`, `npm ci` | 4 | 728 | 1920 | 1920 | 1.64 | 2 processors, 2048 MiB |
-| `yarn install` | 2 | 551 | 819 | 819 | 1.97 | 2 processors, 1024 MiB |
-| `bun install` | 3 | 84 | 214 | 214 | 2.29 | 3 processors, 512 MiB |
-| `electron-vite build` | 3 | 5435 | 5438 | 5438 | 1.99 | 2 processors, 5632 MiB |
-| `astro build` | 3 | 2456 | 2487 | 2487 | 1.75 | 2 processors, 2560 MiB |
-| `tsc` | 2 | 3545 | 7791 | 7791 | 1.46 | 2 processors, 8192 MiB |
-| `vitest run` | 22 | 3778 | 5591 | over 22528 | 2.49 | 3 processors, 5632 MiB |
-| `playwright test` | 3 | 3509 | 3893 | 3893 | 1.57 | 2 processors, 4096 MiB |
-| `go build` | 4 | 1217 | 1294 | 1294 | 5.71 | 6 processors, 1536 MiB |
-| `go test` | 7 | 3909 | 4181 | 4181 | 8.8 | 9 processors, 4608 MiB |
-| `./gradlew` assembling | 3 | 6094 | 8009 | 8009 | 5.86 | 6 processors, 8192 MiB |
-| `./gradlew` testing | 3 | 3877 | 4783 | 4783 | 2.41 | 3 processors, 5120 MiB |
+| `dotnet build`, `dotnet msbuild` | 21 | 4394 | 7910 | 7989 | 11.53 | 12 processors, 8192 MiB |
+| `dotnet test` | 8 | 1982 | 6015 | 6015 | 7.45 | 8 processors, 6144 MiB |
+| `dotnet publish` | 5 | 2544 | 6087 | 6087 | 4.53 | 5 processors, 6144 MiB |
+| `dotnet restore` | 6 | 4108 | 4250 | 4250 | 13.38 | 14 processors, 4608 MiB |
+| `dotnet pack` | 3 | 549 | 715 | 715 | 2.54 | 3 processors, 1024 MiB |
+| `pnpm install` | 5 | 5875 | 5999 | 5999 | 2.78 | 3 processors, 6144 MiB |
+| `npm install`, `npm ci` | 4 | 839 | 1935 | 1935 | 1.82 | 2 processors, 2048 MiB |
+| `yarn install` | 2 | 788 | 872 | 872 | 2.27 | 3 processors, 1024 MiB |
+| `bun install` | 2 | 143 | 175 | 175 | 1.82 | 2 processors, 512 MiB |
+| `pnpm run build`, `npm run build`: this app | 3 | 5396 | 5412 | 5412 | 2.11 | 3 processors, 5632 MiB |
+| `pnpm run build`, `npm run build`: `docs-site` | 3 | 2609 | 2651 | 2651 | 1.02 | 2 processors, 3072 MiB |
+| `pnpm run test`: `docs-site` | 2 | 440 | 445 | 445 | 1.01 | 2 processors, 512 MiB |
+| `pnpm run typecheck`: this app | 3 | 3473 | 3490 | 3490 | 3.8 | 4 processors, 3584 MiB |
+| `electron-vite build` | 1 | 5236 | 5236 | 5236 | 2.18 | 3 processors, 5632 MiB |
+| `astro build` | 3 | 2490 | 2501 | 2501 | 1.7 | 2 processors, 2560 MiB |
+| `tsc` | 2 | 5600 | 7778 | 7778 | 1.49 | 2 processors, 8192 MiB |
+| `vitest run` | 22 | 4033 | 6135 | 22598, cut short | 2.39 | 3 processors, 6144 MiB |
+| `playwright test` | 3 | 3502 | 3598 | 3598 | 1.58 | 2 processors, 4096 MiB |
+| `go build` | 4 | 1326 | 1338 | 1338 | 6.63 | 7 processors, 1536 MiB |
+| `go test` | 5 | 4075 | 4147 | 4147 | 8.63 | 9 processors, 4608 MiB |
+| `./gradlew` assembling | 3 | 5471 | 7520 | 7520 | 5.73 | 6 processors, 7680 MiB |
+| `./gradlew` testing | 3 | 2677 | 5177 | 5177 | 2.59 | 3 processors, 5632 MiB |
 
 Memory is in MiB.
-Each peak is the summed resident memory of everything the run started, read five times a second.
+Each peak is the resident memory of every process the run started, summed five times a second from `/proc/<pid>/statm`, in a container of its own.
+The line sums the same count over the run's process group alone and reads it every two seconds, so its figure can be lower.
 Processors is the 95th percentile of the runs' averages, each run's processor time over its length.
+The 95th percentile is the nearest rank, so with fewer than 20 runs it is the highest run, and those rows rest on few projects.
 A declaration is the 95th percentile rounded up, memory to the next 512 MiB and processors to the next whole one.
-With fewer than 20 runs the 95th percentile is the highest run, so those rows rest on few projects.
-The projects are this repository, its `docs-site`, `android` and `tailscale-helper` folders, and the projects of two .NET solutions, on a Linux computer with 32 processors that other work was using too, from clean and from built working copies.
-The `npm`, `yarn` and `bun` rows install this repository's and `docs-site`'s packages, though both use `pnpm`.
+Runs shorter than two seconds are left out.
+The projects are this repository, its `docs-site`, `android` and `tailscale-helper` folders, and the projects of two .NET solutions, from clean and from built working copies.
+The computer has 32 processors and other work was using it too, so the processor figures can be low.
+The `npm`, `yarn` and `bun` install rows install this repository's and `docs-site`'s packages, though both use `pnpm`.
 
 - **`dotnet` memory follows the processor count.**
-  It starts a build process for each processor, and each counts the pages it shares with the others as its own, as the line does.
-  The larger solution builds from clean at 7301 to 8094 MiB on 32 processors and at 3563 MiB when limited to 8, and restores at 4027 and 1207 MiB.
-- **`./gradlew` does its work in a daemon outside the run's process group.**
-  The line measures at most 326 MiB of a build that uses 8009, so the run's last line cannot correct its declaration, and the daemon keeps its memory after the run ends.
+  It can start a build process for each processor, and pages those processes share count once for each.
+  The larger solution builds from clean at 7470 to 7989 MiB on 32 processors and at 3733 MiB when limited to 8, and restores at 4042 to 4250 MiB and at 1285 MiB.
+- **The line does not see what leaves the run's process group.**
+  `./gradlew` works in a daemon outside the group: a build whose processes reached 7520 MiB had 317 MiB in its group, and the daemon can outlive the run.
+  Programs that `playwright test` starts leave it too: in one run the group peaked at 2224 MiB and everything it started at 3598.
+  Such a run's last line cannot correct its declaration.
 - **A row can be too small for a large run.**
-  `vitest run` over this repository's largest test folder passed 22 GiB, the most the measurement allowed, as its test workers grew to about 3 GiB each.
-  `pnpm test` here asks for its own place and holds Vitest to at most two workers ([Testing](testing.md), "A local heavy run's place").
+  `vitest run` over this repository's largest test folder had reached 22598 MiB of summed resident memory when its container, limited to 22 GiB, ended five of its processes, so what it needs is higher and unknown.
+  In a shell with a line, `pnpm test` here takes its own place and holds Vitest to at most two workers; in CI and in a shell with no line it uses the configured worker count ([Testing](testing.md), "A local heavy run's place").
 - **`tsc` needs a raised Node heap to finish on this repository**, and its row is measured that way; this repository's own typecheck uses another checker ([Testing](testing.md), "The required typecheck").
-- **`npx` and `pnpm dlx` need what the tool they start needs**, and a package script needs what its commands need.
+- **A package script needs what its commands need**, whichever package manager runs it, and so do `npx` and `pnpm dlx`.
+  The script rows cover the whole script with its setup steps: this app's build runs `electron-vite build`, and `docs-site`'s runs `astro build`.
+- **`vite` has no row**: the projects here run it only inside `electron-vite`, `astro` and `vitest`.
 
-No figure stands behind `cargo`, `mvn`, `make`, `pytest`, `jest`, `webpack`, a separately installed `msbuild`, a .NET suite that starts containers, or `dotnet test` over a whole solution: no project here runs them, or the measurement could not.
-For those, declare 6 processors and 4608 MiB, the 95th percentiles of what 1,037 declared runs of every kind on one home asked and used.
+No figure stands behind `vite` alone, `cargo`, `mvn`, `make`, `pytest`, `jest`, `webpack`, a separately installed `msbuild`, a .NET suite that starts containers, `dotnet test` over a whole solution, or a package script whose commands have no row: no project here runs them, or the measurement could not.
+For those, declare 6 processors and 4608 MiB.
+Both come from one home's journal ("The journal"), over the 1,148 releases that carry a measured peak, of 1,219 runs that started: 6 is the 95th percentile of the processors those runs declared, since the journal measures no processor use, and 4608 is the 95th percentile of their peaks (4418 MiB) rounded up.
 
 ## Launch receipts
 
