@@ -2,6 +2,7 @@ import { z } from "zod";
 import { cardSectionAskSchema, cardSectionDeclarationSchema } from "./cardSections";
 import { RUNBOOK_WAKES } from "./pullComments";
 import { readerOfferDeclarationSchema } from "./readerOffers";
+import { runbookRolesSchema } from "./runbookRoles";
 
 /**
  * A choice a runbook offers while it is on (docs/runbooks.md, "Built-ins"):
@@ -138,6 +139,8 @@ export const runbookManifestSchema = z.strictObject({
    * with the choices its row gives the captain (docs/runbooks.md, "Reader offers").
    */
   readerOffers: z.array(readerOfferDeclarationSchema).max(8).optional(),
+  /** The files that replace a side's built-in role text while this personal runbook is on. */
+  roles: runbookRolesSchema.optional(),
 });
 export type RunbookManifest = z.infer<typeof runbookManifestSchema>;
 /** The add card a project's runbook puts up, by its `folder@repository` id; Settings brings it forward. */

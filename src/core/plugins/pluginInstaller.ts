@@ -28,6 +28,7 @@ import { extensionSources } from "../personal/liveWorkspace";
 import { panelAddedLine, panelUpdatedLine } from "../personal/panelLines";
 import type { PersonalStore } from "../personal/personalStore";
 import { checkRunbookFiles } from "../runbooks/runbookFiles";
+import { ROLES_ONLY_PERSONAL } from "../runbooks/runbookRoles";
 import type { Runbooks } from "../runbooks/runbooks";
 import { runbookAddedLine, runbookConsentTitle, runbookRemovedLine } from "../runbooks/words";
 import {
@@ -362,6 +363,7 @@ export class PluginInstaller {
     if (!books) return "Not added: this app cannot add runbooks.";
     try {
       const manifest = checkRunbookFiles(fetched.dir);
+      if (manifest.roles) throw new Error(ROLES_ONLY_PERSONAL);
       const id = manifest.id;
       if (
         !PERSONAL_ID_PATTERN.test(id) ||

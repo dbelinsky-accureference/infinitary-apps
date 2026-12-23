@@ -4,6 +4,7 @@ import { crewSectionsOf, type RunbookManifest, runbookManifestSchema } from "../
 import { findUnknownAppToolPlaceholders } from "../axi/appToolWords";
 import { readCardSections } from "./cardSections";
 import { readReaderOffers } from "./readerOffers";
+import { checkRoleFields } from "./runbookRoles";
 
 /** A declared path names a real child, never an absolute path or an escape. */
 export function runbookPath(root: string, file: string): string {
@@ -51,6 +52,7 @@ export function checkRunbookFiles(
   });
   if (!manifest.author || !manifest.version)
     throw new Error("An added runbook must name its author and version.");
+  checkRoleFields(manifest);
   const panels = (manifest.panels ?? []).map((file) => runbookPath(root, file));
   for (const panel of panels) {
     if (!lstatSync(panel).isDirectory()) throw new Error("A runbook's panel must be a folder.");
@@ -79,6 +81,7 @@ export function checkRunbookFiles(
       throw new Error("Runbook guidance and skills cannot include a panel's source folder.");
     return path;
   };
+  for (const file of Object.values(manifest.roles ?? {})) reference(file);
   for (const file of [manifest.skills, manifest.parts]) {
     if (file && !lstatSync(reference(file)).isDirectory())
       throw new Error("Runbook skills and parts must be folders.");
@@ -120,5 +123,10 @@ export function checkRunbookFiles(
   }
   readCardSections(root, manifest);
   readReaderOffers(root, manifest);
-  return { ...manifest, author: manifest.author, version: manifest.version };
+  return {
+    ...manifest,
+    ...(manifest.roles ? { startsOff: true as const } : {}),
+    author: manifest.author,
+    version: manifest.version,
+  };
 }
