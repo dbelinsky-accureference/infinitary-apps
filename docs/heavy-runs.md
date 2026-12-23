@@ -132,7 +132,7 @@ The `npm`, `yarn` and `bun` install rows install this repository's and `docs-sit
   Programs that `playwright test` starts leave it too: in one run the group peaked at 2224 MiB and everything it started at 3598.
   Under pnpm 12.30.1, a package script, `pnpm exec` command or `pnpm dlx` tool starts in a group of its own when the run has no controlling terminal, so the line sees pnpm's memory alone.
   With a controlling terminal it stays in the run's group, except the scripts `pnpm -r run` starts in several packages.
-  pnpm 11.1.2, which this repository pins, and `npx` kept theirs in the run's group either way.
+  Under pnpm 11.1.2, which this repository pins, and under `npx`, all of these stayed in the run's group either way.
   The last line of a run whose work left its group cannot correct its declaration.
 - **A row can be too small for a large run.**
   One `vitest run` over this repository's largest test folder had a sampled peak of 22598 MiB.
