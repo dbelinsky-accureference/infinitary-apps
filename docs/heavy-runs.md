@@ -81,6 +81,54 @@ Waiting first would gain nothing: the command asks the line for its own needs on
 A program that matches none, a shell chain such as `bash -c`, and every program under an app that answers no list wait in the line as before.
 A listed command whose own place-taking breaks therefore runs unheld; listing it is the project's word that it asks for itself.
 
+## What common programs need
+
+A caller who has no better figure for a run can declare its program's row here.
+A run's own last line names its measured peak ("Asking and running"), and that figure is the better one for the next run of the same work.
+
+| Program | Runs | Median peak | 95th percentile | Highest | Processors | Declare |
+| --- | --- | --- | --- | --- | --- | --- |
+| `dotnet build`, `dotnet msbuild` | 22 | 4350 | 7470 | 8094 | 12.31 | 13 processors, 7680 MiB |
+| `dotnet test` | 9 | 1792 | 6023 | 6023 | 7.46 | 8 processors, 6144 MiB |
+| `dotnet publish` | 5 | 2021 | 4576 | 4576 | 4.45 | 5 processors, 4608 MiB |
+| `dotnet restore` | 6 | 3944 | 4027 | 4027 | 10.57 | 11 processors, 4096 MiB |
+| `dotnet pack` | 3 | 531 | 697 | 697 | 3.94 | 4 processors, 1024 MiB |
+| `pnpm install` | 6 | 1925 | 6093 | 6093 | 2.82 | 3 processors, 6144 MiB |
+| `npm install`, `npm ci` | 4 | 728 | 1920 | 1920 | 1.64 | 2 processors, 2048 MiB |
+| `yarn install` | 2 | 551 | 819 | 819 | 1.97 | 2 processors, 1024 MiB |
+| `bun install` | 3 | 84 | 214 | 214 | 2.29 | 3 processors, 512 MiB |
+| `electron-vite build` | 3 | 5435 | 5438 | 5438 | 1.99 | 2 processors, 5632 MiB |
+| `astro build` | 3 | 2456 | 2487 | 2487 | 1.75 | 2 processors, 2560 MiB |
+| `tsc` | 2 | 3545 | 7791 | 7791 | 1.46 | 2 processors, 8192 MiB |
+| `vitest run` | 22 | 3778 | 5591 | over 22528 | 2.49 | 3 processors, 5632 MiB |
+| `playwright test` | 3 | 3509 | 3893 | 3893 | 1.57 | 2 processors, 4096 MiB |
+| `go build` | 4 | 1217 | 1294 | 1294 | 5.71 | 6 processors, 1536 MiB |
+| `go test` | 7 | 3909 | 4181 | 4181 | 8.8 | 9 processors, 4608 MiB |
+| `./gradlew` assembling | 3 | 6094 | 8009 | 8009 | 5.86 | 6 processors, 8192 MiB |
+| `./gradlew` testing | 3 | 3877 | 4783 | 4783 | 2.41 | 3 processors, 5120 MiB |
+
+Memory is in MiB.
+Each peak is the summed resident memory of everything the run started, read five times a second.
+Processors is the 95th percentile of the runs' averages, each run's processor time over its length.
+A declaration is the 95th percentile rounded up, memory to the next 512 MiB and processors to the next whole one.
+With fewer than 20 runs the 95th percentile is the highest run, so those rows rest on few projects.
+The projects are this repository, its `docs-site`, `android` and `tailscale-helper` folders, and the projects of two .NET solutions, on a Linux computer with 32 processors that other work was using too, from clean and from built working copies.
+The `npm`, `yarn` and `bun` rows install this repository's and `docs-site`'s packages, though both use `pnpm`.
+
+- **`dotnet` memory follows the processor count.**
+  It starts a build process for each processor, and each counts the pages it shares with the others as its own, as the line does.
+  The larger solution builds from clean at 7301 to 8094 MiB on 32 processors and at 3563 MiB when limited to 8, and restores at 4027 and 1207 MiB.
+- **`./gradlew` does its work in a daemon outside the run's process group.**
+  The line measures at most 326 MiB of a build that uses 8009, so the run's last line cannot correct its declaration, and the daemon keeps its memory after the run ends.
+- **A row can be too small for a large run.**
+  `vitest run` over this repository's largest test folder passed 22 GiB, the most the measurement allowed, as its test workers grew to about 3 GiB each.
+  `pnpm test` here asks for its own place and holds Vitest to at most two workers ([Testing](testing.md), "A local heavy run's place").
+- **`tsc` needs a raised Node heap to finish on this repository**, and its row is measured that way; this repository's own typecheck uses another checker ([Testing](testing.md), "The required typecheck").
+- **`npx` and `pnpm dlx` need what the tool they start needs**, and a package script needs what its commands need.
+
+No figure stands behind `cargo`, `mvn`, `make`, `pytest`, `jest`, `webpack`, a separately installed `msbuild`, a .NET suite that starts containers, or `dotnet test` over a whole solution: no project here runs them, or the measurement could not.
+For those, declare 6 processors and 4608 MiB, the 95th percentiles of what 1,037 declared runs of every kind on one home asked and used.
+
 ## Launch receipts
 
 After creating the payload, the supervisor starts a same-group receipt worker with no caller streams.
