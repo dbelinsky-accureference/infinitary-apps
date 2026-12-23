@@ -9,7 +9,7 @@
       "picture": {
         "dark": "crew-limit-consent-words-dark.webp",
         "light": "crew-limit-consent-words-light.webp",
-        "alt": "A panel's approval card listing Theme, Crewmates running at once and Text size under Changes"
+        "alt": "A panel's approval card listing Theme, Crewmates running at once, Text size, Card size and Language under Changes"
       },
       "provenance": { "origin": "change" }
     }
