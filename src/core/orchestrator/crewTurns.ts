@@ -257,8 +257,10 @@ export class CrewTurns {
     // A fold since the last input is told ahead of the words that came after it.
     const fold = this.core.sessions.foldToTell(task);
     // A retry leaves out the words its conversation already holds from the
-    // turn its provider failed, and says so (`HeldWords`).
-    const held = turnRows ? this.held.of(task.id, task.session?.sessionId) : new Set<number>();
+    // turn its provider failed, a renewed conversation's reason it claims
+    // included, and says so (`HeldWords`).
+    const held = this.held.of(task.id, task.session?.sessionId);
+    const unheld = leading.filter((row) => !held.has(row.id));
     // A turn that came with no lane rows keeps its own words and pictures ahead of any it takes on.
     const own = options.rows === undefined ? { text, images: images ?? [] } : undefined;
     const laneOf = (rows: readonly InboxRow[]) => {
@@ -266,7 +268,9 @@ export class CrewTurns {
       const parts = [
         options.lead,
         own?.text,
-        fresh.length < rows.length ? PROVIDER_FAILED_RETRY_LINE : undefined,
+        fresh.length < rows.length || unheld.length < leading.length
+          ? PROVIDER_FAILED_RETRY_LINE
+          : undefined,
         fresh.length > 0 ? laneTurnText(fresh) : undefined,
       ];
       const pictures = [
@@ -280,13 +284,13 @@ export class CrewTurns {
     };
     let laneText = text;
     let laneImages = images;
-    if (brief.found || turnRows?.some((row) => held.has(row.id)))
+    if (brief.found || unheld.length < leading.length || turnRows?.some((row) => held.has(row.id)))
       ({ text: laneText, images: laneImages } = laneOf(turnRows ?? []));
     const foldsHeard = this.core.facts.foldsHeard(task.id);
     const compose = (directions?: string, assignment?: string) =>
       composePrompt(this.core, task.id, {
         label: task.key || task.id,
-        ...(leading.length > 0 ? { leading: laneTurnText(leading) } : {}),
+        ...(unheld.length > 0 ? { leading: laneTurnText(unheld) } : {}),
         ...(kept !== undefined ? { kept } : {}),
         ...(fold !== undefined ? { fold } : {}),
         lane: laneText,

@@ -713,6 +713,84 @@ it.each([
   { when: "before it read its prompt", read: false },
   { when: "after it read its prompt", read: true },
 ])(
+  "retries the first turn a full turn's messages wait behind, failed $when, serving the brief and the note once more only if unread",
+  async ({ read }) => {
+    // Two four-picture messages each fill a model request alone, so the retry's selection ends
+    // before the handoff's reason as the first turn's did.
+    const { env, crewmate, fresh, taskId } = await started(
+      false,
+      {},
+      false,
+      ANTIGRAVITY_CONTROL_PROFILE,
+    );
+    const steer = env.supervisor.steer;
+    const first = "Match the dialog to these four states.";
+    const fourFirst = [
+      solidPng(200, 0, 0),
+      solidPng(0, 200, 0),
+      solidPng(0, 0, 200),
+      solidPng(9, 9, 9),
+    ];
+    const second = "Then match the menu to these four.";
+    const fourSecond = [
+      solidPng(100, 0, 0),
+      solidPng(0, 100, 0),
+      solidPng(0, 0, 100),
+      solidPng(5, 5, 5),
+    ];
+    const third = "And this disabled state.";
+    const lines = Array.from(
+      { length: INBOX_PENDING_LIMIT - 1 },
+      (_, n) => `Check option ${n + 1} too.`,
+    );
+    await steer.steerFromCrewmateTab(taskId, first, { images: fourFirst });
+    await steer.steerFromCrewmateTab(taskId, second, { images: fourSecond });
+    await steer.steerFromCrewmateTab(taskId, third, { images: [solidPng(1, 2, 3)] });
+    for (const line of lines) await steer.steerFromCrewmateTab(taskId, line);
+    await freshConversation(env, taskId)(NOTE);
+    await endTurn(crewmate, taskId, "Handing off to a fresh conversation.");
+
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+    expect(fresh.promptCalls[0]?.split(NOTE)).toHaveLength(2);
+    expect(fresh.promptImageCalls[0]).toEqual(fourFirst);
+    if (read) readPrompt(fresh);
+    fresh.emit({ type: "turn_failed", taskId, error: OUTAGE });
+    await endTurn(fresh, taskId);
+    // Every later turn ends clean; the minute ticker's sweep runs past each backoff until the
+    // lane is empty.
+    let ended = 1;
+    for (let sweeps = 0; sweeps < 20; sweeps += 1) {
+      if (fresh.promptCalls.length > ended) {
+        await endTurn(fresh, taskId);
+        ended += 1;
+        continue;
+      }
+      vi.setSystemTime(Date.now() + 16 * 60_000);
+      await env.supervisor.watch.sweepInbox(Date.now());
+      await tick();
+      if (fresh.promptCalls.length === ended) break;
+    }
+    expect(fresh.promptCalls.length).toBe(ended);
+    expect(env.inbox.allFor(taskId)).toEqual([]);
+
+    const all = fresh.promptCalls.join("\n");
+    const pictures = fresh.promptImageCalls.flatMap((call) => call ?? []);
+    const times = read ? 1 : 2;
+    expect(all.split(NOTE)).toHaveLength(times + 1);
+    expect(all.split(GOAL)).toHaveLength(times + 1);
+    expect(all.split(first)).toHaveLength(times + 1);
+    expect(pictures.filter((picture) => picture.data === fourFirst[0]?.data)).toHaveLength(times);
+    expect(all.split(PROVIDER_FAILED_RETRY_LINE)).toHaveLength(read ? 2 : 1);
+    for (const message of [second, third, ...lines]) expect(all.split(message)).toHaveLength(2);
+    expect(crewmate.promptCalls).toHaveLength(1);
+    await env.supervisor.disposeAll();
+  },
+);
+
+it.each([
+  { when: "before it read its prompt", read: false },
+  { when: "after it read its prompt", read: true },
+])(
   "retries the first turn of the conversation a quit's handoff opened with the brief's picture, failed $when, serving each part once more only if unread",
   async ({ read }) => {
     const { env, taskId } = await started(false, {}, true);

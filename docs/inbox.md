@@ -53,6 +53,7 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
 - A crewmate's retry never adds words its conversation already holds (`HeldWords`, `src/core/orchestrator/heldWords.ts`).
   A conversation keeps a failed turn's input - Pi drops only the failed reply when it next sends - so the rows of a provider-failed turn whose input the session read (`input_read`) stay held for that conversation, by its session id.
   The retry leaves their words out and opens with one short line saying the provider failed an earlier turn (`PROVIDER_FAILED_RETRY_LINE`); rows that arrived since go as usual, and a row the session never read goes whole.
+  A renewed conversation's reason the turn claims however many rows wait ahead of it is held the same way: the turn still claims it and a clean end spends it, but its words stay out while the conversation holds them, and weighing an order for a link's frame leaves them out too (`candidateFrameBytes`).
   A row stays held while its own backoff keeps it off a newer row's turn, even when that turn fails too.
   A held row waits for the next turn rather than being steered into a running one, a renewed conversation holds none of them, and any other end of the turn that carried a row lets it go.
   Held rows live in memory only, so after a restart of this app each goes once more, whole.

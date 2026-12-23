@@ -14,6 +14,7 @@ import {
   guidanceOf,
   keptReportNote,
   laneTurnText,
+  PROVIDER_FAILED_RETRY_LINE,
   remarkGuidance,
   rowAttachments,
 } from "./wakes";
@@ -96,8 +97,9 @@ export type Remark = { mark: number; scope?: string };
  * Other orders can grow the id before this one goes, so one it lets through can still be refused
  * there unsent. A running turn that takes steers
  * takes the row as a native steer, its line alone (`CrewWatch.sweepTaskLane`); otherwise the next
- * prompt carries it, with a started task in the backlog's lead, a renewed conversation's reason, a
- * report the last turn kept, a fold still to tell, the directions, the other pending requests, the
+ * prompt carries it, with a started task in the backlog's lead, a renewed conversation's reason -
+ * or the retry line in place of one its conversation already holds (`HeldWords`) - a report the
+ * last turn kept, a fold still to tell, the directions, the other pending requests, the
  * review assignment and the home's summary rule. Read without claiming, telling or writing
  * anything. A task with no open conversation is weighed as its reopen serves it: the directions
  * again, and the fold its record still holds untold (`CrewSessions.foldToTellOnOpen`); a review
@@ -143,8 +145,16 @@ export function candidateFrameBytes(
   if (bare || steersNow(core, taskId)) return frame("inf:session:steer", lines, [id], undefined);
   const task = core.tasks.get(taskId);
   const leading = core.sessions.dueRestarts(taskId).filter((other) => other.id !== id);
+  const held = core.turns.held.of(taskId, task?.session?.sessionId);
+  const unheld = leading.filter((other) => !held.has(other.id));
   const report = core.options.tasks.turns.keptReport(taskId);
-  const lane = core.facts.inBacklog(taskId) ? `${BACKLOG_STEER_LINE}\n\n${lines}` : lines;
+  const lane = [
+    core.facts.inBacklog(taskId) ? BACKLOG_STEER_LINE : undefined,
+    unheld.length < leading.length ? PROVIDER_FAILED_RETRY_LINE : undefined,
+    lines,
+  ]
+    .filter((part) => part !== undefined)
+    .join("\n\n");
   const ids = [...leading.map((other) => other.id), id];
   const fold = task?.session
     ? core.sessions.foldToTell(task)
@@ -154,7 +164,7 @@ export function candidateFrameBytes(
     taskId,
     {
       label: task?.key || core.options.tasks.get(taskId)?.key || taskId,
-      ...(leading.length > 0 ? { leading: laneTurnText(leading) } : {}),
+      ...(unheld.length > 0 ? { leading: laneTurnText(unheld) } : {}),
       ...(report && task?.keptReportTold !== report.eventId
         ? { kept: keptReportNote(report.summary) }
         : {}),
