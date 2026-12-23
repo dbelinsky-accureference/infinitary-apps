@@ -54,6 +54,7 @@ Infinitary reads them from its own policy, never from Claude Code's settings fil
 Each `command` hook at `PreToolUse` or `PostToolUse` runs ahead of the person's hooks at every crewmate call it covers, whether or not Hooks is on (`organizationRuns`, `src/core/hooks/organizationHooks.ts`).
 It runs as written, with no kept copy, since the administrator installed what it runs: each program the line runs, and each script a shell or interpreter it names runs, is an absolute path, and no word names a file from the project's folder (`organizationCommandProblem`, `src/core/hooks/hookCommand.ts`).
 A hook written another way stops every call it covers, and fails every result after one, rather than being left out, so a policy written wrong fails closed: a command that is missing, not absolute or from the project's folder, a matcher that is not a regular expression (it then covers every call), a time limit not between 1 second and 10 minutes, or `args`.
+The first found, in that order, is the one that stops them, so a matcher covers every call only when the command is written right.
 Another event or hook type is listed as Not run and does nothing.
 Infinitary does not read Claude Code's `if` filter: such a hook runs on every call its matcher covers, and its Settings row shows the rule and says so.
 Its answers are read as the person's are ("Answers"), except on Claude for a hook left to the client (below) and while hook answers are required ("Required hook answers"); an organization's stop or ask is the answer without the person's hooks running, and after a call the organization's hooks run first and every hook still runs.
@@ -133,7 +134,7 @@ A word that starts with a drive letter and a slash or backslash, such as `C:\`, 
 - A hook whose words are written only for this computer's system, or for neither, runs.
 - A hook whose words are written only for the other system is never run here and does not count as covering a call.
   One written in a way Infinitary refuses still stops every call it covers here ("An organization's hooks"), such as `C:\Tools\python.exe tools/guard.py`, whose script is a relative path.
-  A drive path written with forward slashes, which a Mac or Linux reads as relative, is read for this as Windows reads it.
+  A drive path written with forward slashes, which a Mac or Linux reads as relative, is read for this as Windows reads it, so such a hook is left out unless the policy writes it wrong another way, which then stops every call it covers here.
   The Hooks row lists it as Not run: "It is written for another system, so this computer does not run it."
 - A hook whose words are written for both stops every call it covers, and fails every result after one, on every computer.
   The Hooks row marks it Stops every call: "It runs programs written for more than one system, so it stops every call it covers."
@@ -179,8 +180,10 @@ A computer that runs work asks before each order that changes something (`WORKIN
 An order sent again is answered as it was, without asking again, except a `keep` and a `prepare` whose first try may have changed something, which run again and ask again, and a `keep` or `retire` its hooks refused, which asks again.
 A refused change does not happen, and what asked for it fails with the words "The organization's hooks refused the `<operation>` of this task's working copy." and the hook's own.
 A hook's `ask` refuses it too, since no person can answer a hook's question about the app's own change.
-A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, a refused `route` leaves the task's push addresses, and its project's route and address with them, as they were, and a refused `keep` or `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why, while the task still closes.
+A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, a refused `route` leaves the task's push addresses, and its project's route and address with them, as they were, and a refused `keep` or `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why with the hook's words, while the task still closes.
+The person's own discard of such a copy is refused with those words and removes nothing.
 A computer that runs work answers a `keep` or `retire` its hooks refused as a refusal with their words (`required-hook-answers.md`), so the home keeps the copy and notes it as it does for its own hooks, rather than waiting for the link; a link that drops still waits for the next contact.
+A copy a contact finds refused is noted the same way, once, and is not listed among the copies whose work could not be saved; a left-over working copy whose clean-up is refused stays, and the feed says so once with the hook's words.
 A `bring-home` refused at a turn's end, or for a copy a task left on a computer it moved off, notes once that the work was not brought to this computer, with the hook's words, until a later one goes through.
 
 The orders that only read (status, checking a source's files, bundling and reading a task's work) ask nothing.
