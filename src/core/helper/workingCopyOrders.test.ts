@@ -469,6 +469,45 @@ describe("a computer that runs work while its organization requires hook answers
     expect(at.calls()).toHaveLength(asked);
   });
 
+  it("reads no project for a review's working copy with the choice off, and with it on reads only what the order does not name", async () => {
+    const { origin, main } = await project();
+    const at = computer();
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-11",
+      task: "t-builder",
+      project: { origin },
+      branch: "inf/website-footer",
+    });
+    const named = vi.spyOn(at.copies, "named");
+    at.require(null);
+
+    expect(
+      await at.order("inf:working-copy:prepare", {
+        orderId: "prepare-12",
+        task: "t-review",
+        base: { task: "t-builder", headSha: main },
+      }),
+    ).toMatchObject({ dir: at.copies.dir("t-review") });
+    expect(named).not.toHaveBeenCalled();
+
+    at.require("everywhere");
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-13",
+      task: "t-named",
+      project: { origin },
+      branch: "inf/website-named",
+    });
+    expect(named).not.toHaveBeenCalled();
+    expect(
+      at
+        .calls()
+        .map((call) => call.tool_input)
+        .slice(1),
+    ).toEqual([
+      { operation: "prepare", task: "t-named", repository: origin, branch: "inf/website-named" },
+    ]);
+  });
+
   it("asks nothing with the choice off, so a refusing hook changes nothing", async () => {
     const { origin } = await project();
     const at = computer();
