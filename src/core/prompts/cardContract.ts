@@ -175,7 +175,7 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // the rails name every attribute the card frame reads from a body (docs/card-authoring.md).
   readBy(
     RAILS,
-    `An element marked data-inf-expand may ask to open full screen with inf.expand(element, state), its state any JSON of at most ${FRAME_EXPAND_STATE_MAX.toLocaleString("en-US")} bytes; it returns false where the host offers no full screen, and inf.expanded(element) returns that state in the full-screen copy.`,
+    `An element marked data-inf-expand may ask to open full screen with inf.expand(element, state), its state any JSON of at most ${FRAME_EXPAND_STATE_MAX} bytes; it returns false where the host offers no full screen, and inf.expanded(element) returns that state in the full-screen copy.`,
   ),
   // The built-in prompts never ask for either; the bridge acts on both wherever a body writes them
   // (frameLinkScript.ts, frameFormScript.ts).
