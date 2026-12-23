@@ -200339,6 +200339,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting on ${on} · it waits for an app update`;
   }
+  function taskWorkHomeHooksRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك.`;
+      case "de":
+        return `Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt.`;
+      case "es":
+        return `Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron.`;
+      case "fr":
+        return `Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé.`;
+      case "ja":
+        return `作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。`;
+      case "ko":
+        return `작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요.`;
+      case "pt-BR":
+        return `Trabalho não trazido para este computador: os hooks da organização o recusaram.`;
+      case "ru":
+        return `Работа не забрана на этот компьютер: хуки организации отказали в этом.`;
+      case "vi":
+        return `Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối.`;
+      case "zh-Hans":
+        return `未将工作带回这台电脑：组织的钩子拒绝了。`;
+      case "zh-Hant":
+        return `未將工作帶回這台電腦：組織的 Hook 拒絕了。`;
+      case "en-XA":
+        return `[Ŵöŕķ ñöţ ƀŕöûĝĥţ ţö ţĥîš çöɱþûţéŕ: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Work not brought to this computer: the organization's hooks refused it.‬`;
+    }
+    return `Work not brought to this computer: the organization's hooks refused it.`;
+  }
   function terminalStepClose() {
     switch (currentLanguage()) {
       case "ar":
@@ -216829,6 +216860,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskWaitOn,
     taskWaitOnUntil,
     taskWaitOnUpdate,
+    taskWorkHomeHooksRefused,
     terminalStepClose,
     terminalStepCommand,
     terminalStepExited,
@@ -222904,6 +222936,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskWaitOn": ["on"],
     "taskWaitOnUntil": ["on", "time"],
     "taskWaitOnUpdate": ["on"],
+    "taskWorkHomeHooksRefused": [],
     "terminalStepClose": [],
     "terminalStepCommand": [],
     "terminalStepExited": [],
