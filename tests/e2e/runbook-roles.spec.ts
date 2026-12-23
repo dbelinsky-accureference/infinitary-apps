@@ -43,7 +43,7 @@ import {
 } from "./scenarios/cardQuestions";
 import { FREEZE_MERGE_MARKER, FREEZE_MERGE_TITLE, freezeMerge } from "./scenarios/freezeMerge";
 import { settingRow } from "./settings";
-import { cardReply, expectNoCard, noteDone, showCard, shownCard } from "./stack";
+import { cardReply, clickInBody, expectNoCard, noteDone, showCard, shownCard } from "./stack";
 import { focusOn, pressKey, typeInto } from "./windowKeys";
 
 // Intent: the reconciled specification of runbook roles, change 1 (the fork's issue #14): a
@@ -216,7 +216,7 @@ test("a runbook's roles replace the built-in rules only while its row is on", as
     await reply.send.click();
     await expect.poll(() => delivered(REPLY_WORDS), { timeout: 30_000 }).toBe(true);
     await showCard(page, WRITE_IN_TITLE);
-    await questions.locator('input[name="key_app"][data-inf-write-in]').check();
+    await clickInBody(questions.locator('input[name="key_app"][data-inf-write-in]'));
     const written = questions.getByRole("textbox", {
       name: /^Your own answer to: What should happen/,
     });
