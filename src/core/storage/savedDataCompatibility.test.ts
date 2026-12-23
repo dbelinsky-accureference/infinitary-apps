@@ -4,8 +4,13 @@ import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import { recordNewerMigration } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { assertSavedDataCompatible, openDatabase, openInMemoryDatabase } from "./db";
-import { UnsupportedSavedDataError } from "./savedDataCompatibility";
+import {
+  assertSavedDataCompatible,
+  DATABASE_VERSION,
+  openDatabase,
+  openInMemoryDatabase,
+} from "./db";
+import { FORK_MERGE_METHOD_REFUSAL, UnsupportedSavedDataError } from "./savedDataCompatibility";
 
 function snapshot(dir: string): Record<string, string> {
   return Object.fromEntries(
@@ -83,5 +88,51 @@ describe("saved-data compatibility before writable initialization", () => {
     old.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(0);
     old.close();
     expect(() => assertSavedDataCompatible(known)).toThrow(UnsupportedSavedDataError);
+  });
+
+  // docs/saved-data-compatibility.md, "The column the fork's 0.8.19 alphas added".
+  function savedByEarlierFork(prefix: string): { dir: string; db: Database.Database } {
+    const dir = scratchDir(prefix);
+    const db = openDatabase(dir, DATABASE_VERSION - 1);
+    db.prepare(
+      "INSERT INTO repos (id, path, name, added_at) VALUES ('r1', '/repo', 'Repo', 1)",
+    ).run();
+    db.exec("ALTER TABLE repos ADD COLUMN merge_method TEXT");
+    db.prepare("INSERT INTO schema_migrations (version) VALUES (1000001)").run();
+    return { dir, db };
+  }
+
+  it("removes the earlier fork builds' empty column once, leaving upstream's schema", () => {
+    const { dir, db } = savedByEarlierFork("fm-compat-fork-");
+    db.close();
+    const fresh = openInMemoryDatabase();
+    const read = (from: Database.Database) => ({
+      schema: from
+        .prepare(
+          "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY 1, 2",
+        )
+        .all(),
+      history: from.prepare("SELECT version FROM schema_migrations ORDER BY 1").all(),
+    });
+    for (const _ of ["first open", "second open"]) {
+      const opened = openDatabase(dir);
+      expect(read(opened)).toEqual(read(fresh));
+      expect(opened.prepare("SELECT id, path, name FROM repos").all()).toEqual([
+        { id: "r1", path: "/repo", name: "Repo" },
+      ]);
+      opened.close();
+    }
+    fresh.close();
+  });
+
+  it("refuses the earlier fork builds' column while a project's merge method is set in it", () => {
+    const { dir, db } = savedByEarlierFork("fm-compat-fork-set-");
+    db.prepare("UPDATE repos SET merge_method = 'merge'").run();
+    db.close();
+    const before = snapshot(dir);
+    expect(() => openDatabase(dir)).toThrow(
+      new UnsupportedSavedDataError("database", FORK_MERGE_METHOD_REFUSAL),
+    );
+    expect(snapshot(dir)).toEqual(before);
   });
 });

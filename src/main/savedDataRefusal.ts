@@ -1,10 +1,7 @@
 /// <reference types="vite/client" />
 import { readFileSync } from "node:fs";
 import type { DataRefusal } from "@core/storage/dataFolderRefusal";
-import {
-  SAVED_DATA_REFUSAL_MESSAGE,
-  SAVED_DATA_REFUSAL_TITLE,
-} from "@core/storage/savedDataCompatibility";
+import { SAVED_DATA_REFUSAL_TITLE } from "@core/storage/savedDataCompatibility";
 import type { ResetAnswer } from "@shared/reset";
 import { app, BrowserWindow } from "electron";
 import colors from "../renderer/src/design/tokens/colors.css?raw";
@@ -16,9 +13,8 @@ import { followResetScreen } from "./reset/screen";
 import { REQUIRED_WEB_PREFERENCES } from "./security/baseline";
 import { markRefusalWindow } from "./windows";
 
-const SAVED_DATA_REFUSAL: DataRefusal = {
+const SAVED_DATA_REFUSAL: Omit<DataRefusal, "message"> = {
   title: SAVED_DATA_REFUSAL_TITLE,
-  message: SAVED_DATA_REFUSAL_MESSAGE,
   next: "You can close this window and use a compatible version.",
   offersReset: true,
 };
@@ -26,9 +22,10 @@ const SAVED_DATA_REFUSAL: DataRefusal = {
 /** A standalone, offline refusal: no preload, service bridge, or normal shell. */
 export async function showSavedDataRefusal(
   hidden: boolean,
+  message: string,
   reset?: () => Promise<ResetAnswer>,
 ): Promise<void> {
-  await showDataRefusal(hidden, SAVED_DATA_REFUSAL, reset);
+  await showDataRefusal(hidden, { ...SAVED_DATA_REFUSAL, message }, reset);
 }
 
 /**

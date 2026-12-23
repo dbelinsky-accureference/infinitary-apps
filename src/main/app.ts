@@ -1374,7 +1374,7 @@ export async function startApp(
           );
           return;
         }
-        await showSavedDataRefusal(hideWindow, startOver);
+        await showSavedDataRefusal(hideWindow, error.message, startOver);
         return;
       }
       if (windowless && life.stopping) return;

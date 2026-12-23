@@ -26,6 +26,7 @@ import { createQueryIndexes, markDeferredQueryIndexes } from "./queryIndexes";
 import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import {
   assertPersistedFormatsSupported,
+  FORK_MERGE_METHOD_REFUSAL,
   recordPersistedFormat,
   UnsupportedSavedDataError,
 } from "./savedDataCompatibility";
@@ -119,6 +120,13 @@ export const RELEASE_WAITS_TO_TAGS_VERSION = MIGRATIONS.indexOf(moveReleaseWaits
 /** The migration that carried plan chains saved before the careful review ticks into the tick reading. */
 export const PLAN_CHAIN_TICKS_VERSION = MIGRATIONS.indexOf(stampPlanChainTicks) + 1;
 
+/**
+ * The history row of `repos.merge_method`, a column only this fork's 0.8.19
+ * alphas added. Opening removes both (docs/saved-data-compatibility.md, "The
+ * column the fork's 0.8.19 alphas added").
+ */
+const FORK_MERGE_METHOD_VERSION = 1_000_001;
+
 /** The migration that published the views; every later one re-creates them. */
 const VIEWS_VERSION = MIGRATIONS.indexOf(migratePublishedViews) + 1;
 
@@ -149,10 +157,10 @@ export function readDatabaseSnapshot<T>(path: string, read: (db: AppDatabase) =>
 /**
  * Whether a database's recorded schema history is one this build knows:
  * no history with no tables is a fresh file; tables without history, or any
- * recorded version outside 1..known, is not. Every recorded migration must
- * be known, not just the newest row.
+ * recorded version outside 1..known but `retired`, is not. Every recorded
+ * migration must be known, not just the newest row.
  */
-export function schemaHistoryKnown(db: AppDatabase, known: number): boolean {
+export function schemaHistoryKnown(db: AppDatabase, known: number, retired?: number): boolean {
   const hasHistory = db
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'")
     .get();
@@ -161,7 +169,9 @@ export function schemaHistoryKnown(db: AppDatabase, known: number): boolean {
     version: number;
   }[];
   return rows.every(
-    (row) => Number.isInteger(row.version) && row.version >= 1 && row.version <= known,
+    (row) =>
+      row.version === retired ||
+      (Number.isInteger(row.version) && row.version >= 1 && row.version <= known),
   );
 }
 
@@ -172,13 +182,21 @@ export function assertSavedDataCompatible(userDataDir: string): void {
   if (!existsSync(path)) return;
   // Startup owns the app's single-instance lock; no normal service writer is running.
   let known: boolean;
+  let mergeMethodSet = false;
   try {
-    known = readDatabaseSnapshot(path, (db) => schemaHistoryKnown(db, DATABASE_VERSION));
+    known = readDatabaseSnapshot(path, (db) => {
+      if (schemaHistoryKnown(db, DATABASE_VERSION)) return true;
+      if (!schemaHistoryKnown(db, DATABASE_VERSION, FORK_MERGE_METHOD_VERSION)) return false;
+      // i18n-exempt: SQL, never shown to a person
+      mergeMethodSet = !!db.prepare("SELECT 1 FROM repos WHERE merge_method IS NOT NULL").get();
+      return true;
+    });
   } catch {
     // Unreadable/corrupt or unrecognized history is not permission to migrate.
     throw new UnsupportedSavedDataError("database");
   }
   if (!known) throw new UnsupportedSavedDataError("database");
+  if (mergeMethodSet) throw new UnsupportedSavedDataError("database", FORK_MERGE_METHOD_REFUSAL);
 }
 
 export function openDatabase(userDataDir: string, throughVersion?: number): AppDatabase {
@@ -241,6 +259,14 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
       (row) => row.version,
     ),
   );
+  if (applied.has(FORK_MERGE_METHOD_VERSION)) {
+    db.transaction(() => {
+      // i18n-exempt: SQL, never shown to a person
+      db.exec("ALTER TABLE repos DROP COLUMN merge_method");
+      // i18n-exempt: SQL, never shown to a person
+      db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(FORK_MERGE_METHOD_VERSION);
+    })();
+  }
   const fresh = applied.size === 0;
   MIGRATIONS.forEach((migration, index) => {
     const version = index + 1;
