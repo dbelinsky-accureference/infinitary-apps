@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { memoryUsedBytes } from "@core/placed/memoryUsed";
 import * as platform from "@core/platform";
 import { validResourceMemory } from "@shared/resources";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -300,7 +301,8 @@ slab_unreclaimable 7115800
     expect(heldFromCgroup("1281470464\n", stat)).toBe(
       1_281_470_464 - 489_734_144 - 4_493_312 - 79_356_936,
     );
-    expect(heldFromCgroup("1281470464\n", "anon 1\n")).toBeUndefined();
+    // With no cache figures, all of it counts as held.
+    expect(heldFromCgroup("1281470464\n", "anon 1\n")).toBe(1_281_470_464);
     expect(heldFromCgroup("max\n", stat)).toBeUndefined();
   });
 
@@ -393,15 +395,27 @@ slab_unreclaimable 7115800
       });
     });
 
-    it("counts file cache as held, and leaves swap out, where Linux's files cannot be read", async () => {
-      linux({});
-      vi.spyOn(process, "availableMemory").mockReturnValue(324 * 1024 ** 2);
-      expect(await readResourceMemory()).toEqual({
+    it("counts file cache as held where only the group's cache figures cannot be read", async () => {
+      const { [`${group}/memory.stat`]: _stat, ...withoutStat } = files;
+      linux(withoutStat);
+      expect(await readResourceMemory()).toMatchObject({
         totalBytes: GIB,
-        limited: true,
-        freeBytes: 324 * 1024 ** 2,
         availableBytes: 324 * 1024 ** 2,
       });
+    });
+
+    it.each<{ missing: string; readable: Record<string, string> }>([
+      {
+        missing: "the group's usage",
+        readable: { "/proc/self/cgroup": files["/proc/self/cgroup"] },
+      },
+      { missing: "every one of Linux's files", readable: {} },
+    ])("gives no available memory without $missing", async ({ readable }) => {
+      linux(readable);
+      const memory = await readResourceMemory();
+      expect(memory).toEqual({ totalBytes: GIB, limited: true, freeBytes: GIB });
+      expect(memory && validResourceMemory(memory)).toBe(true);
+      expect(memory && memoryUsedBytes(memory)).toBeUndefined();
     });
   });
 });

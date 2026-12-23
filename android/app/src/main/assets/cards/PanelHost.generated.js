@@ -234852,7 +234852,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     totalBytes: bytes.positive(),
     /**
      * Linux only: `totalBytes` is a limit on the app's own control group, and
-     * `availableBytes` the lower of the computer's own and what that limit leaves.
+     * `availableBytes` the lower of the computer's own and what that limit leaves,
+     * absent where what the group holds cannot be read.
      * An older home drops the field.
      */
     limited: literal(true).optional(),

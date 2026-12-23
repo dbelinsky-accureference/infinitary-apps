@@ -103,10 +103,11 @@ Missing or stale readings admit nothing.
 The shared `resourceCapacity` owner retains the existing placement margins: 80 percent of observed idle processor capacity, and available memory minus the greater of 512 MiB or 10 percent of installed memory.
 On Linux a memory limit on the app's own control group (a systemd scope's or service's `MemoryHigh` or `MemoryMax`, or a container's), where it is below installed memory, takes installed memory's place in every rule on this page (`thisComputerSize`, `withMemoryLimit` in `src/main/host/resourceMemory.ts`).
 Available memory is then the lower of the computer's own and what the limit leaves: the limit less what the group holds, not counting its file cache and reclaimable slab, which Linux gives back.
-On cgroup v1, which lists no reclaimable slab, the slab counts as held, and where the group's own files cannot be read, so does its file cache (Node's `process.availableMemory()`).
-The limit is read from the group the app runs in, not from one above it.
+On cgroup v1, which lists no reclaimable slab, the slab counts as held, and where the group's cache figures (`memory.stat`) cannot be read, so does its file cache.
+Where the group's usage itself cannot be read, the reading keeps the limit as its total and has no available memory figure, so nothing is admitted until a later reading has one.
+The limit is read from the group the app runs in, not from one above it, and a limit the app cannot read counts as none.
 The limit is part of the computer's one reading, so Automatic placement and another computer's own crew limit judge by it too ([Routing](routing.md), [Task graph](task-graph.md)).
-Under a limit a lone run's memory is judged by what the limit leaves, as every other run's is (#16), because the crewmates' own sessions are inside the limit too: past `MemoryHigh` Linux slows every program in the group and takes its memory back, and at `MemoryMax` it kills one, however much the computer has left.
+Under a limit a lone run's memory is judged by what the limit leaves, as every other run's is (#16), because the crewmates' own sessions are inside the limit too: past `MemoryHigh` Linux slows the group's programs and takes back what memory it can, and at `MemoryMax`, when it cannot take back enough, it kills one or more of them, however much the computer has left.
 With no limit and no admitted run, the first waiting request starts when its memory declaration is at most installed memory less that same memory margin, regardless of processor load or today's available memory (INF-1685 and INF-2165, direction A).
 It still needs a fresh reading with a memory figure and normal pressure.
 A claim that declares more memory than that, read from a fresh reading, can never start, so the line refuses it at once with words naming the most it may declare in MiB, unless a recorded override passes its task (INF-6381).

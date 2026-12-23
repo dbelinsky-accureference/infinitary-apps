@@ -208,6 +208,7 @@ export function readWslMachine(
  * its `memory.stat`: everything but its file cache and reclaimable slab.
  * Shared memory is in neither, so it stays counted. cgroup v1 counts the
  * groups below only in its `total_` figures and lists no reclaimable slab.
+ * A `memory.stat` without those figures leaves all of the usage held.
  */
 export function heldFromCgroup(usage: string, stat: string): number | undefined {
   const figure = (name: string) => {
@@ -217,27 +218,30 @@ export function heldFromCgroup(usage: string, stat: string): number | undefined 
   const reclaimable = stat.includes("total_inactive_file ")
     ? figure("total_active_file") + figure("total_inactive_file")
     : figure("active_file") + figure("inactive_file") + figure("slab_reclaimable");
-  const held = Number.parseInt(usage, 10) - reclaimable;
-  return Number.isSafeInteger(held) ? Math.max(0, held) : undefined;
+  const used = Number.parseInt(usage, 10);
+  if (!Number.isSafeInteger(used)) return undefined;
+  return Number.isNaN(reclaimable) ? used : Math.max(0, used - reclaimable);
 }
 
 /**
  * A Linux reading inside the memory limit set on the app: the lower total, and
- * the lower of the computer's available memory and what the limit leaves.
+ * the lower of the computer's available memory and what the limit leaves. Where
+ * what the app holds is unknown, so is the available memory, and no run starts.
  */
 export function withMemoryLimit(
   reading: ResourceMemory,
   limitBytes: number,
-  heldBytes: number,
+  heldBytes: number | undefined,
 ): ResourceMemory {
   if (limitBytes >= reading.totalBytes) return reading;
-  const availableBytes = Math.min(reading.availableBytes ?? 0, Math.max(0, limitBytes - heldBytes));
+  const { availableBytes: computerBytes = 0, ...rest } = reading;
+  const leftBytes = Math.max(0, limitBytes - (heldBytes ?? 0));
   return {
-    ...reading,
+    ...rest,
     totalBytes: limitBytes,
     limited: true,
-    freeBytes: Math.min(reading.freeBytes, availableBytes),
-    availableBytes,
+    freeBytes: Math.min(reading.freeBytes, computerBytes, leftBytes),
+    ...(heldBytes === undefined ? {} : { availableBytes: Math.min(computerBytes, leftBytes) }),
   };
 }
 
@@ -266,7 +270,7 @@ async function readCgroupHeld(): Promise<number | undefined> {
 async function groupHeld(group: string, usageFile: string): Promise<number | undefined> {
   const [usage, stat] = await Promise.all([
     readFile(join(group, usageFile), "utf8"),
-    readFile(join(group, "memory.stat"), "utf8"),
+    readFile(join(group, "memory.stat"), "utf8").catch(() => ""),
   ]);
   return heldFromCgroup(usage, stat);
 }
@@ -389,14 +393,8 @@ export async function readResourceMemory(
     }
     if (platform === "linux") {
       const [swapUsedBytes, heldBytes] = await Promise.all([readLinuxSwap(), readCgroupHeld()]);
-      const limitBytes = thisComputerSize().memoryBytes;
       return {
-        // Node counts file cache as held: too much where the group cannot be read, never too little.
-        ...withMemoryLimit(
-          reading,
-          limitBytes,
-          heldBytes ?? limitBytes - process.availableMemory(),
-        ),
+        ...withMemoryLimit(reading, thisComputerSize().memoryBytes, heldBytes),
         ...(swapUsedBytes === undefined ? {} : { swapUsedBytes }),
       };
     }

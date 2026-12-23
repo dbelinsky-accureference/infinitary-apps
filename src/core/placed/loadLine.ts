@@ -1314,8 +1314,8 @@ export class LoadLine {
     }
     // With nothing running, the front run's memory ask is judged against installed memory
     // less the same margin, not today's free reading (INF-2165 direction A), unless the app
-    // has a memory limit: Linux slows or kills what is inside it once it is reached, however
-    // much the computer has left, so what it leaves decides (#16).
+    // has a memory limit: Linux slows what is inside it, or kills it when it cannot take back
+    // enough, however much the computer has left, so what it leaves decides (#16).
     // Pressure and a fresh reading still gate it through capacity().
     const limited = this.observation()?.value.memory.limited === true;
     const lone = limited ? Math.floor(remaining?.memoryBytes ?? 0) : (most ?? 0);

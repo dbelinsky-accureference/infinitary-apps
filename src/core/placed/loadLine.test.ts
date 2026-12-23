@@ -264,6 +264,15 @@ describe("accepted counted-once admission", () => {
     expect(line.snapshot().runs[0]?.state).toBe("running");
   });
 
+  it("starts nothing while what the app holds under its limit is unknown", async () => {
+    const { line, claim, rows } = setup();
+    const { availableBytes: _unknown, ...memory } = reading.memory;
+    line.observe({ ...reading, memory: { ...memory, limited: true } }, rows);
+    expect((await claim(0, 1)).state).toBe("waiting");
+    line.observe({ ...reading, memory: { ...reading.memory, limited: true } }, rows);
+    expect(line.snapshot().runs[0]?.state).toBe("running");
+  });
+
   it("lets a run that fits pass a lone front the memory limit blocks, within its window", async () => {
     const { line, claim, clock, rows } = setup();
     // 24 GiB less the 2.4 GiB margin and 18 GiB held outside the line leaves 3.6 GiB.
