@@ -229,8 +229,10 @@ export class CrewSessions {
         crewServing(policy, this.core.options.computerPolicyOf?.(task.id)),
       );
       servedRunbooks = runbooksUnder(served.served, policy);
+      task.crewRole = served.role !== undefined;
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
+        role: served.role,
       });
       runbookSkills = served.skills;
       // The host's wakes follow what this conversation was told (docs/forge.md,

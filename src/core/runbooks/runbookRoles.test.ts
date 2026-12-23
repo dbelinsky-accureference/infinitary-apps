@@ -204,18 +204,6 @@ describe("which role serves", () => {
     expect(books.crewSections(careful)).toContain(books.crewPart("my-naming").sections[0]?.text);
   });
 
-  it("answers a policy notice by the role its conversation opened with", () => {
-    const { personal, books } = fixture();
-    const builtin = books.crewSections(careful);
-    writeRoleRunbook(personal);
-    const mechanics = books.crewSections(careful, { role: true });
-    expect(mechanics.length).toBeLessThan(builtin.length);
-    books.set("method", true);
-    expect(books.crewSections(careful)).toEqual(mechanics);
-    expect(books.crewSections(careful, { role: false })).toEqual(builtin);
-    expect(books.crew(careful, { role: false }).role).toBeUndefined();
-  });
-
   it("turns the other role runbook off in the same save", () => {
     const { settings, personal, books, served } = fixture();
     writeRoleRunbook(personal, "first", { crew: "First." });

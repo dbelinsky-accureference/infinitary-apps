@@ -907,7 +907,8 @@ export class Runbooks {
       entry,
       sections: crewSectionsOf(entry.manifest).filter(
         (section) =>
-          runbookMatches(section.when, facts) && !(role && carriesBuiltinJudgment(entry)),
+          runbookMatches(section.when, facts) &&
+          !(role ? carriesBuiltinJudgment(entry) : entry.manifest.roles?.crew),
       ),
     }));
   }
@@ -934,7 +935,7 @@ export class Runbooks {
   } {
     const chosen = this.crewEntries(facts, serving);
     const entries = chosen.map(({ entry }) => entry);
-    const found = serving.role === false ? undefined : roleServing(entries, "crew");
+    const found = roleServing(entries, "crew");
     const role = found && renderAppToolMentions(found);
     const asks = chosen.flatMap(({ sections }) =>
       sections.flatMap((section) =>

@@ -216,6 +216,8 @@ export type TaskRuntime = {
   crewmate: string;
   /** The backend serving the open conversation, a fact the runbook selectors read. */
   backend?: string;
+  /** Whether the open conversation was served a crew role, which holds until the next one opens. */
+  crewRole?: boolean;
   /**
    * How the open conversation's served text names the app's tools: as task
    * commands where its runtime's switch served them, otherwise as tools
