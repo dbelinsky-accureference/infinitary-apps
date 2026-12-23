@@ -313,7 +313,7 @@ Memory room starts from installed memory minus the one memory-used figure, then 
 The home's receiver works that figure out once for each fresh reading (`memoryUsedBytes` in `src/core/placed/memoryUsed.ts`).
 A reading with no figure is refused, as a missing Linux estimate is.
 Linux is a reading that carries its available-memory estimate: the figure counts installed memory minus that estimate as used.
-Where the app on that Linux computer has a memory limit below installed memory, the reading carries the limit in place of installed memory and what the limit leaves as the estimate ([Declared heavy runs](heavy-runs.md), "Capacity and pressure").
+Where the app on that Linux computer has a memory limit below installed memory, the limit takes installed memory's place in every rule here, the margin included, and the estimate is the lower of the computer's own and what the limit leaves ([Declared heavy runs](heavy-runs.md), "Capacity and pressure").
 A Mac is a reading that carries purgeable or file-backed bytes.
 At normal pressure the figure counts free, speculative and inactive memory as free, and also free, purgeable and file-backed bytes, and keeps the larger free part, capped at installed memory.
 At warning or critical pressure nothing counts as free, so the figure reads all installed memory as used and the Mac has no memory room.

@@ -6,9 +6,15 @@
       "area": "devices",
       "title": "Checks wait for the memory Infinitary is allowed",
       "body": "On a Linux computer that limits how much memory Infinitary may use, a heavy check now waits until that limit has room for it. Before, Infinitary counted the whole computer's memory, so several checks could start together and get the app closed for using too much.",
-      "noPicture": "No screen changes: only how much memory a waiting check is measured against on Linux with a memory limit.",
+      "picture": {
+        "dark": "heavy-run-memory-limit-dark.webp",
+        "light": "heavy-run-memory-limit-light.webp",
+        "alt": "A task's record whose Run row says its check waits first in line on this computer, with 0.42 GB of memory free and 4 GB declared"
+      },
       "noDocsSite": "The docs site has no page on how a heavy check's memory is measured; this fix changes that measure, not anything a page describes.",
-      "provenance": { "origin": "change" }
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []

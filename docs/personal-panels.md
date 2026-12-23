@@ -116,9 +116,9 @@ It re-reads when the preferences are pushed or a catalog change leaves its `pers
 `computers.resources` reads current CPU and memory observations for the home and each paired work computer, including receiver-owned age or an explicit unavailable reason (`PanelComputerResources`, `docs/helper.md`, "Shared live readings").
 A panel declares it in `reads` and calls `reads.subscribe("computers.resources", listener)`; no server module or polling background task is needed.
 All subscribing screens and panels use the same core source and cache, not one sampler per panel.
-A fresh reading gives a panel installed memory, the one memory-used figure and, on a Mac, pressure.
-Show the figure as RAM used, and installed memory minus the figure as free.
-On a Linux computer whose app has a memory limit below installed memory, both are the limit's: the limit, and what of it is used (`docs/heavy-runs.md`, "Capacity and pressure").
+A fresh reading gives a panel the computer's total memory, the one memory-used figure and, on a Mac, pressure.
+The total is installed memory, or on a Linux computer whose app has a lower memory limit, that limit (`docs/heavy-runs.md`, "Capacity and pressure").
+Show the figure as RAM used, and the total minus the figure as free.
 A missing figure is unknown, never zero and never a panel's own math.
 Render unknown as unavailable, never zero usage or spare capacity.
 The values are observations rather than a task's limits or scheduling capacity, and must not be written into the panel store as live history.

@@ -103,9 +103,10 @@ Missing or stale readings admit nothing.
 The shared `resourceCapacity` owner retains the existing placement margins: 80 percent of observed idle processor capacity, and available memory minus the greater of 512 MiB or 10 percent of installed memory.
 On Linux a memory limit on the app's own control group (a systemd scope's or service's `MemoryHigh` or `MemoryMax`, or a container's), where it is below installed memory, takes installed memory's place in every rule on this page (`thisComputerSize`, `withMemoryLimit` in `src/main/host/resourceMemory.ts`).
 Available memory is then the lower of the computer's own and what the limit leaves: the limit less what the group holds, not counting its file cache and reclaimable slab, which Linux gives back.
-The limit is read from the group the app runs in, not from one above it, and where what the group holds cannot be read, the limit still caps the total.
+On cgroup v1, which lists no reclaimable slab, the slab counts as held, and where the group's own files cannot be read, so does its file cache (Node's `process.availableMemory()`).
+The limit is read from the group the app runs in, not from one above it.
 The limit is part of the computer's one reading, so Automatic placement and another computer's own crew limit judge by it too ([Routing](routing.md), [Task graph](task-graph.md)).
-Under a limit a lone run is judged by what the limit leaves, as every other run is (#16): the kernel kills inside the limit however much the computer has left, and the crewmates' own sessions are inside it.
+Under a limit a lone run's memory is judged by what the limit leaves, as every other run's is (#16), because the crewmates' own sessions are inside the limit too: past `MemoryHigh` Linux slows every program in the group and takes its memory back, and at `MemoryMax` it kills one, however much the computer has left.
 With no limit and no admitted run, the first waiting request starts when its memory declaration is at most installed memory less that same memory margin, regardless of processor load or today's available memory (INF-1685 and INF-2165, direction A).
 It still needs a fresh reading with a memory figure and normal pressure.
 A claim that declares more memory than that, read from a fresh reading, can never start, so the line refuses it at once with words naming the most it may declare in MiB, unless a recorded override passes its task (INF-6381).
@@ -143,7 +144,7 @@ Priority orders only waiting runs: a running run is never stopped, paused or put
 The saved holds keep their shape and their arrival order; the order by priority and holding is worked out on each pass and never saved.
 The first in line is the most urgent waiting run whose task holds the least, and of those the one that joined first, and it alone has the no-admitted-run exception below.
 Runs pass it with one bounded exception (INF-9271, the captain's 5 minutes).
-While the run first in line does not fit, a later run of the same priority that fits the measured room beside the running runs may start ahead of it, during the first `PASSING_WINDOW_MS` (5 minutes) after that run became first in line.
+While the run first in line does not fit, a later run of the same priority that fits the measured room, less what any running runs reserve, may start ahead of it, during the first `PASSING_WINDOW_MS` (5 minutes) after that run became first in line.
 A less urgent run never passes it (INF-10591, the captain's "only runs of its own priority pass it, for 5 minutes as now"), and neither does a run whose task holds more than the first in line's task, counting the runs that pass starts (INF-11418).
 After the window nothing passes until the first in line starts; a run that ranks before it, more urgent or of a task holding less, can still join ahead of it and become first.
 A passing run never starts through the no-admitted-run exception, which belongs to the first in line.
@@ -433,7 +434,7 @@ The age, the quiet stretch and the free room of the run first in line move with 
 The first mate's crew line names a task's run waiting in its computer's line from a fresh reading: which computer, how many runs wait ahead, and when it joined (`line_wait`); `crew_status` says the same with the owner's latest time waited (`line`).
 The join time is placed on the first mate's own clock from the owner's age and holds still while later estimates land within a minute of it, and a farther estimate replaces it; an age no date can place leaves `line_wait` out.
 The run first in line, when it waits for room, says how many processors and how much memory are free, from the room the line last compared it with (`free` on the run); the waiting wrapper prints the same room to the crewmate.
-A waiting run whose ask is more than half of what this computer gives one run with nothing else running (80 percent of its processors, or installed memory less the margin) gets a warning in its claim answer, which the waiting wrapper prints to the crewmate (`large` on the claim answer, worded by `loadLargeWords`, INF-10863).
+A waiting run whose ask is more than half of what this computer gives one run with nothing else running (80 percent of its processors, or installed memory, or the app's limit, less the margin) gets a warning in its claim answer, which the waiting wrapper prints to the crewmate (`large` on the claim answer, worded by `loadLargeWords`, INF-10863).
 Such a run starts only when the line is nearly empty, and once its passing window ends nothing starts behind it, so the warning names its ask against that room and tells the crewmate it may cancel the run and ask again for less, at the end of the line.
 It is a warning, not a cap: only the crewmate knows whether its program can use fewer workers, and the line admits the run as before.
 Running shows the same declaration with its admitted state; it never calls that declaration measured use.

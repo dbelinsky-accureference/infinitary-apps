@@ -91,7 +91,7 @@ export type PanelReadName =
   | "settings.current";
 
 /**
- * Physical-system observations, not task limits or available scheduling capacity.
+ * A computer's own observations, not task limits or available scheduling capacity.
  * A panel sees installed memory, or a Linux app's own lower memory limit, the one
  * memory-used figure and Mac pressure.
  * It does not see the raw counts, so it cannot compute its own RAM used.
@@ -103,7 +103,7 @@ export type PanelComputerResourceReading =
   | {
       status: "fresh";
       ageMs: number;
-      /** Bytes of installed memory counted as used. Absent means unknown, never zero. */
+      /** Bytes of `totalBytes` counted as used. Absent means unknown, never zero. */
       memoryUsedBytes?: number;
       observation: {
         status: "sampled";

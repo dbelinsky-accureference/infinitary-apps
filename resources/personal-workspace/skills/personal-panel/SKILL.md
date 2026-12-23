@@ -171,8 +171,8 @@ Only an undeclared read throws at the call.
 
 `computers.resources` is the shared live CPU and RAM read: declare it in `reads`, then call `reads.subscribe("computers.resources", listener)`.
 Its `computers` array names the home with `computerId: null` and each paired work computer by id and label.
-A fresh `reading` carries `ageMs`, `memoryUsedBytes` when the reading has a figure, and an `observation` with CPU idle fraction, logical CPU count, installed memory and Mac pressure.
-Show `memoryUsedBytes` divided by installed memory as RAM used, and installed memory minus the figure as free.
+A fresh `reading` carries `ageMs`, `memoryUsedBytes` when the reading has a figure, and an `observation` with CPU idle fraction, logical CPU count, total memory (`totalBytes`: installed memory, or on Linux a lower limit set on the app) and Mac pressure.
+Show `memoryUsedBytes` divided by that total as RAM used, and the total minus the figure as free.
 A missing figure is unknown: show RAM as unavailable, never as zero and never by adding the raw counts.
 `memoryPressure` is an optional Mac fact (`normal`, `warning` or `critical`); absent is not zero and not a capacity number.
 These are computer readings, not task limits or guaranteed capacity.

@@ -563,7 +563,7 @@ function resourceRejection(reading: ComputerResourceReading): PlacementRejection
   return null;
 }
 
-/** Room starts from installed memory minus the one figure on the reading. */
+/** Room starts from the reading's total minus the one figure on it. */
 function capacityOf(candidate: PlacementCandidate): PlacementDemand | null {
   const reading = candidate.resources;
   if (resourceRejection(reading) || reading.status !== "fresh") return null;
