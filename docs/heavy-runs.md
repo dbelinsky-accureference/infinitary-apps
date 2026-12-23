@@ -130,9 +130,9 @@ The `npm`, `yarn` and `bun` install rows install this repository's and `docs-sit
 - **The line does not see what leaves the run's process group.**
   By default `./gradlew` works in a daemon outside the group: a build whose processes reached 7520 MiB had 317 MiB in its group, and the daemon can outlive the run.
   Programs that `playwright test` starts leave it too: in one run the group peaked at 2224 MiB and everything it started at 3598.
-  Under pnpm 12.30.1, a package script, `pnpm exec` command or `pnpm dlx` tool starts in a group of its own when the run has no controlling terminal, so the line sees pnpm's memory alone.
-  With a controlling terminal it stays in the run's group, except the scripts `pnpm -r run` starts in several packages.
-  Under pnpm 11.1.2, which this repository pins, and under `npx`, all of these stayed in the run's group either way.
+  On Linux under pnpm 12.30.1, a package script, `pnpm exec` command or `pnpm dlx` tool starts in a group of its own when the run has no controlling terminal, so the line sees pnpm's memory alone.
+  With a controlling terminal it stays in the run's group, except what `pnpm -r run` or `pnpm -r exec` runs in several packages at the same time without `--no-bail`.
+  On Linux under pnpm 11.1.2, which this repository pins, and under `npx`, all of these stayed in the run's group either way.
   The last line of a run whose work left its group cannot correct its declaration.
 - **A row can be too small for a large run.**
   One `vitest run` over this repository's largest test folder had a sampled peak of 22598 MiB.
@@ -144,7 +144,7 @@ The `npm`, `yarn` and `bun` install rows install this repository's and `docs-sit
   The script rows cover the whole script with its setup steps: this app's build runs `electron-vite build`, and `docs-site`'s runs `astro build`.
 - **`npx` and `pnpm dlx` need their tool's row and 512 MiB more.**
   They fetch a tool that is not installed before they start it, so the fetch and the tool's work do not peak together.
-  The fetch row covers `typescript`, `vitest`, `vite`, `@playwright/test`, `jest`, `electron-vite`, `webpack` and `astro`, each fetched into an empty cache to print its version.
+  The fetch row covers `typescript`, `vitest`, `vite`, `@playwright/test`, `jest`, `electron-vite`, `webpack` and `astro`, each fetched into an empty cache and started with `--version`.
   The launcher then stays beside the tool: a repeated `tsc` check of this app's `tsconfig.web.json`, with its build record present, had a median peak of 1317 MiB started directly, 1416 under `npx` and 1599 under `pnpm dlx`.
   A tool with no row takes the figure below.
 - **`vite` has no row**: no package script here runs its command.
