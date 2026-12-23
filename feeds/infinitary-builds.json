@@ -2,23 +2,23 @@
   "schemaVersion": 1,
   "channels": {
     "alpha": {
-      "version": "0.8.19-alpha.68",
+      "version": "0.8.19-alpha.69",
       "releaseUrl": "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
-      "sourceCommit": "2543b238cca0eb8ca684293039bb0f8d0fd2d3a6",
+      "sourceCommit": "c2048c6aa9ea74746913192e0ad5316b821cfff5",
       "systems": {
         "linux": {
           "x64": {
             "deb": {
-              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.19-alpha.68/infinitary-0.8.19-alpha.68-linux-amd64.deb",
-              "sha256": "cd70f79159512ff267ee14c21fe566acd481b0de69414203449cfea2a4977007"
+              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.19-alpha.69/infinitary-0.8.19-alpha.69-linux-amd64.deb",
+              "sha256": "2a7ce93ff4159ed3af03b86d0b29a160dd819fb47aa39efe8a084c4e98689aaa"
             }
           }
         },
         "windows": {
           "x64": {
             "exe": {
-              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.19-alpha.68/Infinitary-0.8.19-alpha.68-windows-x64-setup.exe",
-              "sha256": "de20215e2123f73225f9e06d4cf8c7d43cee7f22ea86d8e1be4e9c17c91fd368"
+              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.19-alpha.69/Infinitary-0.8.19-alpha.69-windows-x64-setup.exe",
+              "sha256": "6ff7f2be78db544cbba49841752d13fb2d1ef15935a98d4f1272da18616a6139"
             }
           }
         }
