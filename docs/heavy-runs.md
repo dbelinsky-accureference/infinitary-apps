@@ -94,18 +94,19 @@ A last line that says the peak was not measured, or that it may still rise, give
 | `dotnet publish` | 5 | 2544 | 6087 | 6087 | 4.53 | 5 processors, 6144 MiB |
 | `dotnet restore` | 6 | 4108 | 4250 | 4250 | 13.38 | 14 processors, 4608 MiB |
 | `dotnet pack` | 3 | 549 | 715 | 715 | 2.54 | 3 processors, 1024 MiB |
-| `pnpm install` | 5 | 5875 | 5999 | 5999 | 2.78 | 3 processors, 6144 MiB |
+| `pnpm install` | 6 | 5910 | 5999 | 5999 | 2.78 | 3 processors, 6144 MiB |
 | `npm install`, `npm ci` | 4 | 839 | 1935 | 1935 | 1.82 | 2 processors, 2048 MiB |
 | `yarn install` | 2 | 788 | 872 | 872 | 2.27 | 3 processors, 1024 MiB |
 | `bun install` | 2 | 143 | 175 | 175 | 1.82 | 2 processors, 512 MiB |
+| `npx`, `pnpm dlx` fetching a tool | 30 | 375 | 604 | 702 | 1.81 | 2 processors, 1024 MiB |
 | `pnpm run build`, `npm run build`: this app | 3 | 5396 | 5412 | 5412 | 2.11 | 3 processors, 5632 MiB |
 | `pnpm run build`, `npm run build`: `docs-site` | 3 | 2609 | 2651 | 2651 | 1.02 | 2 processors, 3072 MiB |
 | `pnpm run test`: `docs-site` | 2 | 440 | 445 | 445 | 1.01 | 2 processors, 512 MiB |
 | `pnpm run typecheck`: this app | 3 | 3473 | 3490 | 3490 | 3.8 | 4 processors, 3584 MiB |
 | `electron-vite build` | 1 | 5236 | 5236 | 5236 | 2.18 | 3 processors, 5632 MiB |
 | `astro build` | 3 | 2490 | 2501 | 2501 | 1.7 | 2 processors, 2560 MiB |
-| `tsc` | 2 | 5600 | 7778 | 7778 | 1.49 | 2 processors, 8192 MiB |
-| `vitest run` | 22 | 4033 | 6135 | 22598, cut short | 2.39 | 3 processors, 6144 MiB |
+| `tsc` | 7 | 3416 | 7778 | 7778 | 1.9 | 2 processors, 8192 MiB |
+| `vitest run` | 22 | 4033 | 6135 | 22598 | 2.39 | 3 processors, 6144 MiB |
 | `playwright test` | 3 | 3502 | 3598 | 3598 | 1.58 | 2 processors, 4096 MiB |
 | `go build` | 4 | 1326 | 1338 | 1338 | 6.63 | 7 processors, 1536 MiB |
 | `go test` | 5 | 4075 | 4147 | 4147 | 8.63 | 9 processors, 4608 MiB |
@@ -129,14 +130,23 @@ The `npm`, `yarn` and `bun` install rows install this repository's and `docs-sit
 - **The line does not see what leaves the run's process group.**
   `./gradlew` works in a daemon outside the group: a build whose processes reached 7520 MiB had 317 MiB in its group, and the daemon can outlive the run.
   Programs that `playwright test` starts leave it too: in one run the group peaked at 2224 MiB and everything it started at 3598.
+  pnpm 12 starts each package script, `pnpm exec` command and `pnpm dlx` tool in a group of its own, so the line sees pnpm's memory alone; pnpm 11, which this repository pins, and `npx` keep them in the run's group.
   Such a run's last line cannot correct its declaration.
 - **A row can be too small for a large run.**
-  `vitest run` over this repository's largest test folder had reached 22598 MiB of summed resident memory when its container, limited to 22 GiB, ended five of its processes, so what it needs is higher and unknown.
-  In a shell with a line, `pnpm test` here takes its own place and holds Vitest to at most two workers; in CI and in a shell with no line it uses the configured worker count ([Testing](testing.md), "A local heavy run's place").
+  One `vitest run` over this repository's largest test folder had a sampled peak of 22598 MiB.
+  Its container was limited to 22 GiB and recorded five out-of-memory kills, and five test files did not finish, so what the whole folder needs is not known.
+  A local `pnpm test` here takes its own place when it starts outside any hold and the line answers, and inside a hold it rides that one; either way Vitest starts at most two workers.
+  In CI, or where no line answers, Vitest uses its configured worker count ([Testing](testing.md), "A local heavy run's place").
 - **`tsc` needs a raised Node heap to finish on this repository**, and its row is measured that way; this repository's own typecheck uses another checker ([Testing](testing.md), "The required typecheck").
-- **A package script needs what its commands need**, whichever package manager runs it, and so do `npx` and `pnpm dlx`.
+- **A package script needs what its commands need**, whichever package manager runs it.
   The script rows cover the whole script with its setup steps: this app's build runs `electron-vite build`, and `docs-site`'s runs `astro build`.
-- **`vite` has no row**: the projects here run it only inside `electron-vite`, `astro` and `vitest`.
+- **`npx` and `pnpm dlx` need their tool's row and 512 MiB more.**
+  They fetch a tool that is not installed before they start it, so the fetch and the tool's work do not peak together.
+  The fetch row covers `typescript`, `vitest`, `vite`, `@playwright/test`, `jest`, `electron-vite`, `webpack` and `astro`, each fetched into an empty cache to print its version.
+  The launcher then stays beside the tool: the same `tsc` run peaked about 100 MiB higher under `npx` and about 280 MiB higher under `pnpm dlx`.
+  A tool with no row takes the figure below.
+- **`vite` has no row**: no package script here runs its command.
+  `electron-vite`, `astro`, `vitest` and some of this repository's scripts, such as `scripts/generate-phone-cards.ts`, use it as a library.
 
 No figure stands behind `vite` alone, `cargo`, `mvn`, `make`, `pytest`, `jest`, `webpack`, a separately installed `msbuild`, a .NET suite that starts containers, `dotnet test` over a whole solution, or a package script whose commands have no row: no project here runs them, or the measurement could not.
 For those, declare 6 processors and 4608 MiB.
