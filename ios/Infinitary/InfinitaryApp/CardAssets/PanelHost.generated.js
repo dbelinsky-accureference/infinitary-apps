@@ -234848,7 +234848,13 @@ ${FRAME_KEYBOARD_SCRIPT}
   const bytes = number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
   const macMemoryPressureSchema = _enum(["normal", "warning", "critical"]);
   const resourceMemorySchema = object({
+    /** Installed memory, or the limit set on the app where that is lower (`limited`). */
     totalBytes: bytes.positive(),
+    /**
+     * Linux only: `totalBytes` is a limit on the app's own control group, and
+     * `availableBytes` is what that limit leaves. An older home drops the field.
+     */
+    limited: literal(true).optional(),
     /** Swap occupancy, not part of installed memory or the placement allowance. */
     swapUsedBytes: bytes.optional(),
     freeBytes: bytes,

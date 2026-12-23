@@ -133,10 +133,7 @@ export type LoadJournalEntry = {
   demand?: LoadDemand;
   /** What the line had left to give when it compared, or null without a fresh normal reading. */
   capacity?: LoadDemand | null;
-  /**
-   * installed: judged against installed memory with nothing running, on an app
-   * with no memory limit; override: a recorded override passed it.
-   */
+  /** installed: judged against installed memory with nothing running and no memory limit on the app; override: a recorded override passed it. */
   basis?: "capacity" | "installed" | "override";
   /** Blocked front's passing rule: window while smaller runs may pass (PASSING_WINDOW_MS), closed after it. */
   passing?: "window" | "closed";
@@ -1315,11 +1312,10 @@ export class LoadLine {
         remaining.memoryBytes += credited;
       }
     }
-    // With nothing running, the front run's memory ask is judged against installed
-    // memory less the same margin, not today's free reading (INF-2165 direction A).
+    // With nothing running, the front run's memory ask is judged against installed memory
+    // less the same margin, not today's free reading (INF-2165 direction A), unless the app
+    // has a memory limit: the kernel kills inside it, so what it leaves decides (#16).
     // Pressure and a fresh reading still gate it through capacity().
-    // Under a limit on the app the kernel kills inside the limit whatever the computer
-    // has left, so there the front run is judged by what the limit leaves.
     const limited = this.observation()?.value.memory.limited === true;
     const lone = limited ? Math.floor(remaining?.memoryBytes ?? 0) : (most ?? 0);
     let front: string | undefined;
