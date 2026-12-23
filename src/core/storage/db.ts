@@ -182,14 +182,9 @@ export function assertSavedDataCompatible(userDataDir: string): void {
   // Startup owns the app's single-instance lock; no normal service writer is running.
   let known: boolean;
   try {
-    known = readDatabaseSnapshot(path, (db) => {
-      if (schemaHistoryKnown(db, DATABASE_VERSION)) return true;
-      if (!schemaHistoryKnown(db, DATABASE_VERSION, FORK_MERGE_METHOD_VERSION)) return false;
-      // i18n-exempt: SQL, never shown to a person
-      if (!db.prepare("SELECT 1 FROM repos WHERE merge_method IS NOT NULL").get()) return true;
-      console.warn("[saved data] repos.merge_method is set: docs/saved-data-compatibility.md");
-      return false;
-    });
+    known = readDatabaseSnapshot(path, (db) =>
+      schemaHistoryKnown(db, DATABASE_VERSION, FORK_MERGE_METHOD_VERSION),
+    );
   } catch {
     // Unreadable/corrupt or unrecognized history is not permission to migrate.
     throw new UnsupportedSavedDataError("database");
@@ -258,12 +253,16 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
     ),
   );
   if (applied.has(FORK_MERGE_METHOD_VERSION)) {
-    db.transaction(() => {
+    const saved = db.transaction(() => {
+      // i18n-exempt: SQL, never shown to a person
+      const count = db.prepare("SELECT count(merge_method) FROM repos").pluck().get();
       // i18n-exempt: SQL, never shown to a person
       db.exec("ALTER TABLE repos DROP COLUMN merge_method");
       // i18n-exempt: SQL, never shown to a person
       db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(FORK_MERGE_METHOD_VERSION);
+      return count;
     })();
+    console.warn(`[saved data] removed repos.merge_method; projects with a method saved: ${saved}`);
   }
   const fresh = applied.size === 0;
   MIGRATIONS.forEach((migration, index) => {
