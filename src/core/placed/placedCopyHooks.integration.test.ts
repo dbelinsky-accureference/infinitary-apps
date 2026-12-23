@@ -3,10 +3,21 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { copiesThere, THERE } from "../../../tests/helpers/copiesThere";
 import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
+import {
+  adoptHere,
+  breakSaveThere,
+  commit,
+  feed,
+  gitProject,
+  model,
+  placedWorldHooks,
+  world,
+} from "../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { WorkingCopies } from "../helper/workingCopies";
 import { appPathsFor } from "../paths";
 import type { TaskRecord } from "../storage/taskRecords";
+import { taskFeedLine } from "../tasks/taskFeed";
 import { commitOf } from "../workspace/bundles";
 import { askCopyHooks } from "../workspace/copyHooks";
 import { git } from "../workspace/git";
@@ -15,14 +26,16 @@ import { keptRefFor, WorkspaceService } from "../workspace/workspaceService";
 /**
  * Issue #15, phase 1, clauses 6 and 7: while the home's own policy requires
  * hook answers, the home asks its organization's hooks before a placed
- * task's work comes into the project's clone here (`bring-home`) and before
- * a closed placed task's copy there goes with its branch here (`retire`),
- * and the computer that runs work asks its own before it saves or deletes
- * that copy. A refusal on either computer moves no ref here and keeps the
- * copy there with its work; a refused retire says so once, and a refused
- * bring at a turn's end once until one goes through. Real git on both
- * computers, a real hook script at an absolute path on each, and the
- * computer's own order handler.
+ * task's work comes into the project's clone here (`bring-home`), before a
+ * closed placed task's copy there goes with its branch here (`retire`) and
+ * before handing a source task's work there changes the clone
+ * (`source-ref`), and the computer that runs work asks its own before it
+ * saves or deletes that copy or takes that work. A refused change does not
+ * happen, and the copy there keeps its work; a refused retire says so once,
+ * and a refused bring at a turn's end once until one goes through. Real git
+ * on both computers, a real hook script at an absolute path on each, and the
+ * computer's own order handler, called directly or across the real
+ * connection and pairing.
  */
 
 // Integration budget (docs/test-cohorts.md): real git on both computers and a real hook per change.
@@ -31,6 +44,8 @@ vi.setConfig({ testTimeout: 10_000 });
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
+
+placedWorldHooks({ now: () => Date.now(), reset: () => {} });
 
 const REFUSAL = "The guard holds the project clone today.";
 const THERE_REFUSAL = "The guard holds working copies on this computer today.";
@@ -60,6 +75,18 @@ async function commitAll(dir: string, message: string): Promise<string> {
     message,
   ]);
   return git(dir, ["rev-parse", "HEAD"]);
+}
+
+/** Every ref `dir`'s repository holds, by name, its symbolic refs left out. */
+async function refsOf(dir: string): Promise<Record<string, string>> {
+  const listed = await git(dir, ["for-each-ref", "--format=%(refname) %(objectname) %(symref)"]);
+  return Object.fromEntries(
+    listed
+      .split("\n")
+      .map((line) => line.split(" "))
+      .filter(([name, , symref]) => name && !symref)
+      .map(([name, sha]) => [name, sha]),
+  );
 }
 
 /**
@@ -223,26 +250,6 @@ describe("a placed task's work at the home while hook answers are required", () 
     ).toEqual([retire, retire, retire, bringHome]);
   });
 
-  it.each(["retire", "bring-home"])(
-    "refuses the person's discard with the hook's words, keeping a closed task's copy there and its branch here, when the home's hook refuses its %s",
-    async (operation) => {
-      const t = await placedTask();
-      await t.placed.bringBranchHome(TASK);
-      t.close();
-      t.guard.refuse(true, operation);
-
-      await expect(t.placed.discard(TASK)).rejects.toThrow(REFUSAL);
-      expect(t.copies.has(TASK)).toBe(true);
-      expect(await t.homeBranch()).toBe(t.head);
-      expect(t.notes).toEqual([keptBy(t.words)]);
-
-      t.guard.refuse(false);
-      expect(await t.placed.discard(TASK)).toBe("removed");
-      expect(t.copies.has(TASK)).toBe(false);
-      expect(await t.homeBranch()).toBeNull();
-    },
-  );
-
   it("notes once that the work was not brought here when the home's hook refuses a bring at a turn's end, until one goes through", async () => {
     const t = await placedTask();
     t.guard.refuse(true);
@@ -294,43 +301,6 @@ describe("a placed task's work at the home while hook answers are required", () 
       );
     },
   );
-
-  it.each(["keep", "retire"])(
-    "refuses the person's discard with the hook's words, keeping a closed task's copy there, when that computer's hook refuses its %s",
-    async (operation) => {
-      const t = await placedTask();
-      await t.placed.bringBranchHome(TASK);
-      t.close();
-      t.thereGuard.refuse(true, operation);
-
-      await expect(t.placed.discard(TASK)).rejects.toThrow(THERE_REFUSAL);
-      expect(t.copies.has(TASK)).toBe(true);
-      expect(await t.homeBranch()).toBe(t.head);
-      expect(t.notes).toEqual([keptBy(t.thereWords)]);
-
-      t.thereGuard.refuse(false);
-      expect(await t.placed.discard(TASK)).toBe("removed");
-      expect(t.copies.has(TASK)).toBe(false);
-    },
-  );
-
-  it("answers a copy that computer's hook keeps apart from a failed save when a contact retires it, and notes it once with the hook's words", async () => {
-    const t = await placedTask();
-    await t.placed.bringBranchHome(TASK);
-    t.close();
-    t.thereGuard.refuse(true, "retire");
-
-    // A contact retires a closed task's copy without `noteKept`, and names
-    // only the copies it answers `kept` as ones whose work could not be saved.
-    expect(await t.placed.retire(TASK)).toBe("refused");
-    expect(await t.placed.retire(TASK)).toBe("refused");
-    expect(t.copies.has(TASK)).toBe(true);
-    expect(t.notes).toEqual([keptBy(t.thereWords)]);
-
-    t.thereGuard.refuse(false);
-    expect(await t.placed.retire(TASK)).toBe("removed");
-    expect(t.copies.has(TASK)).toBe(false);
-  });
 
   it("keeps a leftover copy whose clean-up that computer's hook refuses, and says so once in the feed with the hook's words", async () => {
     const t = await placedTask();
@@ -463,7 +433,7 @@ describe("a placed task's work at the home while hook answers are required", () 
     expect(await git(t.there, ["rev-parse", "HEAD"])).toBe(t.head);
   });
 
-  it("fetches the default branch a new working copy there started from before handing it starting work, refused and then allowed by that computer's hook", async () => {
+  it("hands starting work to a new working copy there that started ahead of this Mac only once both computers' hooks allow it, changing neither computer's refs while one refuses", async () => {
     const t = await placedTask();
     writeFileSync(join(t.seed, "CHANGELOG.md"), "# changes\n");
     const ahead = await commitAll(t.seed, "docs: start the meter's changes");
@@ -476,26 +446,201 @@ describe("a placed task's work at the home while hook answers are required", () 
     expect(await git(dir, ["rev-parse", "HEAD"])).toBe(ahead);
     expect(await commitOf(t.home, ahead)).toBeNull();
     const repo = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-    t.thereGuard.refuse(true, "source-ref");
+    const homeBefore = await refsOf(t.home);
+    const thereBefore = await refsOf(repo);
+    const hand = () =>
+      t.placed.sourceRef(THERE, "t-ahead", "r-meter", "source-2", "inf/meter-header");
 
-    await expect(
-      t.placed.sourceRef(THERE, "t-ahead", "r-meter", "source-2", "inf/meter-header"),
-    ).rejects.toThrow(THERE_REFUSAL);
-    await expect(
-      git(repo, ["rev-parse", "--verify", "--quiet", "refs/infinitary/sources/t-ahead-source-2"]),
-    ).rejects.toThrow();
+    // This Mac's hook refuses before it fetches the default branch that
+    // computer started from, so neither computer changes and that one is
+    // never asked.
+    t.guard.refuse(true, "source-ref");
+    await expect(hand()).rejects.toThrow(REFUSAL);
+    expect(await refsOf(t.home)).toEqual(homeBefore);
+    expect(await refsOf(repo)).toEqual(thereBefore);
+    expect(t.thereGuard.calls()).toEqual([]);
+
+    // That computer's hook refuses once this Mac fetched what it started
+    // from: only this Mac's copy of the default branch moved.
+    t.guard.refuse(false);
+    t.thereGuard.refuse(true, "source-ref");
+    await expect(hand()).rejects.toThrow(THERE_REFUSAL);
+    const fetched = { ...homeBefore, "refs/remotes/origin/main": ahead };
+    expect(await refsOf(t.home)).toEqual(fetched);
+    expect(await refsOf(repo)).toEqual(thereBefore);
 
     t.thereGuard.refuse(false);
-    const to = await t.placed.sourceRef(
-      THERE,
-      "t-ahead",
-      "r-meter",
-      "source-3",
-      "inf/meter-header",
-    );
-    expect(await git(repo, ["rev-parse", to])).toBe(source);
-    // The home fetched what that computer started from, so the bundle could leave it out.
-    expect(await commitOf(t.home, "refs/remotes/origin/main")).toBe(ahead);
+    const to = await hand();
+    expect(await refsOf(repo)).toEqual({ ...thereBefore, [to]: source });
+    expect(await refsOf(t.home)).toEqual(fetched);
     expect(await git(dir, ["rev-parse", "HEAD"])).toBe(ahead);
+    // This Mac asked before each change of its own: none was left once it held what that computer started from.
+    const handing = {
+      operation: "source-ref",
+      task: "t-ahead",
+      repository: t.origin,
+      branch: null,
+    };
+    expect(t.guard.calls().map((call) => call.tool_input)).toEqual([handing, handing]);
   });
+
+  it("names a source's work under a stand-in ref for its bundle only once this Mac's hook allows it, and leaves none behind", async () => {
+    const t = await placedTask();
+    // A branch name with a dot is not one a working-copy order takes, so its
+    // work crosses under a stand-in kept ref made in this Mac's clone.
+    await git(t.home, ["checkout", "-q", "-b", "release/1.4"]);
+    writeFileSync(join(t.home, "header.html"), "<header>meter</header>\n");
+    const source = await commitAll(t.home, "feat: add the meter's header");
+    await git(t.home, ["checkout", "-q", "main"]);
+    const { dir } = await t.copies.prepare("t-release", { origin: t.origin });
+    const repo = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    const homeBefore = await refsOf(t.home);
+    const thereBefore = await refsOf(repo);
+    const hand = () => t.placed.sourceRef(THERE, "t-release", "r-meter", "source-3", "release/1.4");
+
+    t.guard.refuse(true, "source-ref");
+    await expect(hand()).rejects.toThrow(REFUSAL);
+    expect(await refsOf(t.home)).toEqual(homeBefore);
+    expect(await refsOf(repo)).toEqual(thereBefore);
+    expect(t.thereGuard.calls()).toEqual([]);
+
+    t.guard.refuse(false);
+    const to = await hand();
+    expect(await refsOf(repo)).toEqual({ ...thereBefore, [to]: source });
+    expect(await refsOf(t.home)).toEqual(homeBefore);
+  });
+});
+
+/**
+ * A task placed on a computer that runs work over the real connection and
+ * pairing, idle after its first turn, whose working copy there holds one
+ * commit that never merged. The home asks `homeGuard` before it changes its
+ * clone, and that computer asks `thereGuard`, under its own policy, before
+ * it changes its working copy.
+ */
+async function pairedTask(taskId: string) {
+  const homeGuard = installedCopyGuard(REFUSAL);
+  const thereGuard = installedCopyGuard(THERE_REFUSAL);
+  const project = await gitProject();
+  const at = await world(() => project.forge(Buffer.alloc(0)), {
+    copyHooks: homeGuard.copyHooks,
+    policyThere: thereGuard.policy,
+  });
+  const home = at.home();
+  const { repo } = await adoptHere(home.repos, project.home);
+  model([{ text: "Started on the footer." }]);
+  await at.start(taskId, "Make the footer blue.", repo.id);
+  await expect.poll(() => home.tasks.get(taskId)?.activity).toBe("idle");
+  const work = at.folders(taskId).work;
+  writeFileSync(join(work, "footer.html"), "<footer>blue</footer>\n");
+  const tip = await commit(work, "feat: a blue footer");
+  /** The task's feed lines as the feed and its Activity project them. */
+  const lines = () => {
+    const record = home.tasks.get(taskId);
+    if (!record) return [];
+    return home.tasks.timeline(taskId).flatMap((event) => taskFeedLine(record, event) ?? []);
+  };
+  type Guard = typeof homeGuard;
+  const asked = (guard: Guard, operation: string) =>
+    guard.calls().filter((call) => call.tool_input.operation === operation).length;
+  return {
+    at,
+    home,
+    work,
+    tip,
+    homeGuard,
+    thereGuard,
+    words: `Organization policy: ${homeGuard.command}: ${REFUSAL}`,
+    thereWords: `Organization policy: ${thereGuard.command}: ${THERE_REFUSAL}`,
+    /** The words of each projected line saying the hooks keep the copy. */
+    keptByHooks: () =>
+      lines().flatMap((line) =>
+        line.said?.m === "taskCopyKeptHooksRefused" ? [line.said.a?.words] : [],
+      ),
+    /** Each projected line saying the copy stays because its work could not be saved. */
+    saveFailed: () =>
+      lines().filter((line) => line.text.includes("its work could not be saved first")),
+    /** Each contact's feed line naming closed tasks whose work could not be saved there. */
+    listedUnsaved: () => feed(home).filter((line) => line.includes("could not be saved")),
+    /** The connection drops and comes back, and that contact asks `guard` for `operation` again. */
+    contact: async (guard: Guard, operation: string) => {
+      const before = asked(guard, operation);
+      await home.drop();
+      await expect.poll(() => home.devices.inReach(at.deviceId)).toBe(false);
+      await home.listen();
+      await expect.poll(() => asked(guard, operation)).toBeGreaterThan(before);
+    },
+    discard: () =>
+      home.supervisor.settling.drops.drop(taskId, { actor: "captain", reason: "discarded" }),
+  };
+}
+
+describe("a placed task's copy under both computers' hooks across their connection", () => {
+  // Paired cases cross the connection several times and run git and a hook on both sides, as `placedCopyShape.test.ts` does.
+  const PAIRED_MS = 15_000;
+  // A feed line waited for well inside the case's budget: a wait that names
+  // no window lasts the whole budget on an ordinary run, so the case's own
+  // limit would end it first with a bare timeout (tests/helpers/waitWindow.ts).
+  const SAID = { timeout: 5_000 };
+
+  it.each([
+    ["home", "retire"],
+    ["home", "bring-home"],
+    ["there", "keep"],
+    ["there", "retire"],
+  ] as const)(
+    "keeps a closed task's copy while the %s hook refuses its %s at the close, at each contact and on the person's discard, saying so once with the hook's words, and removes it once the hook allows",
+    async (side, operation) => {
+      const t = await pairedTask("t-held");
+      const guard = side === "home" ? t.homeGuard : t.thereGuard;
+      const words = side === "home" ? t.words : t.thereWords;
+      guard.refuse(true, operation);
+
+      t.home.tasks.close("t-held", { status: "dropped", reason: "cancelled", actor: "captain" });
+      await expect.poll(t.keptByHooks, SAID).toEqual([words]);
+
+      // Each contact asks again; none lists the copy as one whose work could not be saved.
+      await t.contact(guard, operation);
+      await t.contact(guard, operation);
+      expect(t.listedUnsaved()).toEqual([]);
+      expect(t.saveFailed()).toEqual([]);
+      expect(t.keptByHooks()).toEqual([words]);
+
+      const refused = await t.discard();
+      expect(refused.ok).toBe(false);
+      expect(refused.text).toContain(side === "home" ? REFUSAL : THERE_REFUSAL);
+      expect(t.at.holds().workingCopies).toEqual(["t-held"]);
+      expect(await git(t.work, ["rev-parse", "HEAD"])).toBe(t.tip);
+      expect(t.home.tasks.get("t-held")?.workspaceState).toBe("present");
+      expect(t.keptByHooks()).toEqual([words]);
+
+      guard.refuse(false);
+      expect((await t.discard()).ok).toBe(true);
+      expect(t.at.holds().workingCopies).toEqual([]);
+      expect(t.home.tasks.get("t-held")?.workspaceState).toBe("removed");
+    },
+    PAIRED_MS,
+  );
+
+  it.each([
+    ["home", "retire"],
+    ["there", "keep"],
+  ] as const)(
+    "says at a contact that the %s hook refused its %s, with the hook's words, after the close said the copy's work could not be saved",
+    async (side, operation) => {
+      const t = await pairedTask("t-unsaved");
+      await breakSaveThere(t.work, "t-unsaved");
+      t.home.tasks.close("t-unsaved", { status: "dropped", reason: "cancelled", actor: "captain" });
+      await expect.poll(() => t.saveFailed().length, SAID).toBe(1);
+      const guard = side === "home" ? t.homeGuard : t.thereGuard;
+      guard.refuse(true, operation);
+
+      await t.contact(guard, operation);
+      await expect.poll(t.keptByHooks, SAID).toEqual([side === "home" ? t.words : t.thereWords]);
+      expect(t.saveFailed()).toHaveLength(1);
+      expect(t.listedUnsaved()).toEqual([]);
+      expect(t.at.holds().workingCopies).toEqual(["t-unsaved"]);
+    },
+    PAIRED_MS,
+  );
 });

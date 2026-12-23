@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   adoptHere,
   api,
+  breakSaveThere,
   commit,
   feed,
   gitProject,
@@ -15,7 +16,7 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { PlacedTasks } from "../helper/placedTasks";
 import { git } from "../workspace/git";
-import { KEPT_REF_PREFIX, keptRefFor, sourceRefFor } from "../workspace/workspaceService";
+import { keptRefFor, sourceRefFor } from "../workspace/workspaceService";
 
 /**
  * A task's working copy on a computer that runs work, as the one shape the
@@ -134,17 +135,6 @@ describe("a stronger-model retry of a task that ran on a computer that runs work
 });
 
 describe("a working copy kept on a computer that runs work", () => {
-  /**
-   * The computer's kept ref for the task is a folder git cannot replace, so
-   * its save there fails as a broken repository's would.
-   */
-  async function breakSaveThere(work: string, taskId: string): Promise<void> {
-    const common = await git(work, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-    const blocked = join(common, KEPT_REF_PREFIX, taskId);
-    mkdirSync(blocked, { recursive: true });
-    writeFileSync(join(blocked, "in-the-way"), "");
-  }
-
   // Goal (gap 19): a copy kept there after a failed save is named in the
   // feed and listed at start, as the home's is; the person can discard it.
   it("is named in the feed at its close, listed once at the next contact, and discarded on the person's drop", async () => {

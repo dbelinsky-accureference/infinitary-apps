@@ -5,6 +5,7 @@ import type { AccountView } from "@shared/accounts";
 import { placesAs } from "@shared/deviceNames";
 import { englishOf } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
+import type { EffectivePolicy } from "@shared/managedPolicy";
 import { STARTER_SLOTS } from "@shared/modelSlots";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { ComputerForges } from "@shared/signIns";
@@ -35,6 +36,7 @@ import { placedLeftovers } from "../../src/core/tasks/leftoverPrograms";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { ForgeAuthRequiredError, forgeAuthRequired } from "../../src/core/workspace/forgeAuth";
 import { git } from "../../src/core/workspace/git";
+import { KEPT_REF_PREFIX } from "../../src/core/workspace/workspaceService";
 import {
   beginAnthropicStream,
   finishAnthropicStream,
@@ -259,6 +261,7 @@ export function startHome(
     | "secrets"
     | "runbooks"
     | "policyOf"
+    | "copyHooks"
     | "workingBranch"
     | "crewApproval"
     | "personal"
@@ -300,6 +303,7 @@ export function startHome(
     ...(extra.secrets ? { secrets: extra.secrets } : {}),
     ...(extra.runbooks ? { runbooks: extra.runbooks } : {}),
     ...(extra.policyOf ? { policyOf: extra.policyOf } : {}),
+    ...(extra.copyHooks ? { copyHooks: extra.copyHooks } : {}),
     ...(extra.workingBranch ? { workingBranch: extra.workingBranch } : {}),
     ...(extra.crewApproval ? { crewApproval: extra.crewApproval } : {}),
     ...(extra.personal ? { personal: extra.personal } : {}),
@@ -428,6 +432,10 @@ export async function world(
     runbooks?: Parameters<typeof startPlacedHome>[0]["runbooks"];
     /** The administrator's policy each task's crew reads for its computer (`CrewSupervisorOptions.policyOf`). */
     policyOf?: Parameters<typeof startPlacedHome>[0]["policyOf"];
+    /** The organization's hooks the home asks before it changes a working copy or a project's clone. */
+    copyHooks?: Parameters<typeof startPlacedHome>[0]["copyHooks"];
+    /** The computer's own administrator policy, which its working-copy orders and conversations read; absent, none. */
+    policyThere?: () => EffectivePolicy;
     /** A project's working branch, where its new work starts; absent, none. */
     workingBranch?: Parameters<typeof startPlacedHome>[0]["workingBranch"];
     /** The crew's approval where a task runs; absent, Full access. */
@@ -642,6 +650,7 @@ export async function world(
           tasks,
           copies,
           ask,
+          ...(options.policyThere ? { policy: options.policyThere } : {}),
           ...(homeChanges ? { homeChanges } : {}),
           ...(options.secretRuns ? { secretRunsDir: join(dir, "secret-runs") } : {}),
           // Work compatibility reads the real welcome, as startConversations does;
@@ -954,6 +963,17 @@ export function feedNamedThere(home: PlacedHome, words: string, there: string): 
   return note?.type === "firstmate_note" && note.said
     ? englishOf(placesAs(note.said, there))
     : undefined;
+}
+
+/**
+ * The computer's kept ref for the task is a folder git cannot replace, so
+ * its save there fails as a broken repository's would.
+ */
+export async function breakSaveThere(work: string, taskId: string): Promise<void> {
+  const common = await git(work, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const blocked = join(common, KEPT_REF_PREFIX, taskId);
+  mkdirSync(blocked, { recursive: true });
+  writeFileSync(join(blocked, "in-the-way"), "");
 }
 
 export async function commit(dir: string, message: string): Promise<string> {

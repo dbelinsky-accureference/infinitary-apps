@@ -66,6 +66,7 @@ import { InboxStore } from "../../src/core/storage/inboxStore";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { TaskService } from "../../src/core/tasks/taskService";
 import { TaskTimeline } from "../../src/core/tasks/taskTimeline";
+import type { CopyHooks } from "../../src/core/workspace/copyHooks";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import { WorkspaceService } from "../../src/core/workspace/workspaceService";
 import type { Card } from "../../src/shared/cards";
@@ -152,8 +153,8 @@ export type PlacedHome = {
  * this Mac's branches, and the default branch fetched before starting work
  * crosses: a placed task keeps no working copy here.
  */
-export function homeWorkspace(paths: AppPaths): WorkspaceService {
-  const real = new WorkspaceService(paths, { pool: false });
+export function homeWorkspace(paths: AppPaths, copyHooks?: CopyHooks): WorkspaceService {
+  const real = new WorkspaceService(paths, { pool: false, ...(copyHooks ? { copyHooks } : {}) });
   return new Proxy({} as WorkspaceService, {
     get: (_target, name) =>
       name === "ensureDefaultRepo" ||
@@ -223,6 +224,12 @@ export function startPlacedHome(options: {
   workingBranch?: import("../../src/core/placed/placedCopies").PlacedCopiesOptions["workingBranch"];
   /** The administrator's policy each task's crew reads for its computer; absent, none. */
   policyOf?: import("../../src/core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["policyOf"];
+  /**
+   * The organization's hooks this Mac asks before it changes a working copy
+   * or a project's clone, as `createServices` hands its workspace them
+   * (docs/hooks.md, "Working-copy calls"); absent, it asks none.
+   */
+  copyHooks?: CopyHooks;
   /** The crew's approval where a task runs (docs/managed-policy.md, "Approval modes"); absent, Full access. */
   crewApproval?: import("../../src/core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["crewApproval"];
   /**
@@ -328,8 +335,11 @@ export function startPlacedHome(options: {
     : undefined;
   // A task that moves home keeps its working copy here, in the real workspace.
   const workspace = options.here
-    ? new WorkspaceService(paths, { pool: false })
-    : homeWorkspace(paths);
+    ? new WorkspaceService(paths, {
+        pool: false,
+        ...(options.copyHooks ? { copyHooks: options.copyHooks } : {}),
+      })
+    : homeWorkspace(paths, options.copyHooks);
   const accountSelectors = computerSelectors((deviceId) => signIns.lastSaid(deviceId), {
     now,
     decisions,

@@ -1,6 +1,6 @@
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { EffectivePolicy } from "@shared/managedPolicy";
+import { type EffectivePolicy, NO_POLICY } from "@shared/managedPolicy";
 import { WorkingCopyHooks } from "../../src/core/hooks/workingCopyHooks";
 import type { CopyHooks } from "../../src/core/workspace/copyHooks";
 import { scratchDir } from "./scratchDirs";
@@ -53,27 +53,28 @@ export function installedGuard(refusal: string, { refusing = false, exit = 2 } =
 
 /**
  * `installedGuard` as the organization's `WorkingCopy` hook, under a policy
- * that requires hook answers everywhere, refusing with exit 2.
+ * that requires hook answers everywhere, refusing with exit 2. `policy` is
+ * that policy whole, as a computer reads its own.
  */
 export function installedCopyGuard(refusal: string, { refusing = false } = {}) {
   const guard = installedGuard(refusal, { refusing });
   let required: EffectivePolicy["requireHookAnswers"] = "everywhere";
-  const hooks = new WorkingCopyHooks({
-    policy: () => ({
-      requireHookAnswers: required,
-      hooks: {
-        PreToolUse: [
-          { matcher: "WorkingCopy", hooks: [{ type: "command", command: guard.command }] },
-        ],
-      },
-    }),
-    platform: process.platform,
+  const policy = (): EffectivePolicy => ({
+    ...NO_POLICY,
+    requireHookAnswers: required,
+    hooks: {
+      PreToolUse: [
+        { matcher: "WorkingCopy", hooks: [{ type: "command", command: guard.command }] },
+      ],
+    },
   });
+  const hooks = new WorkingCopyHooks({ policy, platform: process.platform });
   const taskFolder = scratchDir("infinitary-copy-guard-task-");
   const copyHooks: CopyHooks = { hooks, taskFolder: () => taskFolder };
   return {
     hooks,
     copyHooks,
+    policy,
     /** The hook's command, which names it in a refusal's words. */
     command: guard.command,
     refuse: guard.refuse,
