@@ -116,7 +116,7 @@ describe("saved-data compatibility before writable initialization", () => {
       opened.close();
     }
     expect(warn.mock.calls).toEqual([
-      ["[saved data] removed repos.merge_method; projects with a method saved: 2"],
+      ["[saved data] removed repos.merge_method; repositories with a method saved: 2"],
     ]);
     warn.mockRestore();
     fresh.close();

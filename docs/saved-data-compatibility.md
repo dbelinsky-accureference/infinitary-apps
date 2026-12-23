@@ -496,11 +496,12 @@ An older build reads the row as before, but refuses the profile on its migration
 
 ## The column the fork's 0.8.19 alphas added
 
-This fork's 0.8.19 alphas added `repos.merge_method`, the merge a project prefers, and recorded it as migration 1,000,001.
+This fork's 0.8.19 alphas added `repos.merge_method`, the merge a repository prefers, and recorded it as migration 1,000,001.
 This build has neither, and upstream's guard refuses that row.
 So the guard accepts the row, and the open that follows drops the column, whatever it holds, and the row in one transaction before any other migration runs (`migrate`, `src/core/storage/db.ts`).
-It logs one line with how many projects had a method saved.
-A merge then goes the way each project's host allows, a squash first (`docs/forge.md`, "A requested merge"), so a project that wants merge commits must allow only those there.
+It logs one line with how many repositories had a method saved.
+A merge then goes a way the repository's host allows: a change's own pull request takes a squash first (`changeMergeWay`, `src/core/forge/mergeWays.ts`), and a batch a rebase first, or a merge commit alone when it holds an outside pull request (`mergeWayFor`, `src/shared/batches.ts`).
+So a repository that wants merge commits everywhere must allow only those there.
 The record then matches upstream's, so upstream's own build of the same version opens it too, and a later open finds nothing to remove.
 A 0.8.19 alpha refuses the record from then on, so going back means restoring a copy made before.
 

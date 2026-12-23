@@ -262,7 +262,9 @@ function migrate(db: AppDatabase, throughVersion?: number, deferQueryIndexes = f
       db.prepare("DELETE FROM schema_migrations WHERE version = ?").run(FORK_MERGE_METHOD_VERSION);
       return count;
     })();
-    console.warn(`[saved data] removed repos.merge_method; projects with a method saved: ${saved}`);
+    console.warn(
+      `[saved data] removed repos.merge_method; repositories with a method saved: ${saved}`,
+    );
   }
   const fresh = applied.size === 0;
   MIGRATIONS.forEach((migration, index) => {
