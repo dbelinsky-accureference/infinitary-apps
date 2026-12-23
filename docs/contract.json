@@ -176685,6 +176685,21 @@
                             "type": "string",
                             "maxLength": 512
                           },
+                          "problems": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "no-command",
+                                "not-absolute",
+                                "working-copy",
+                                "matcher",
+                                "timeout",
+                                "args"
+                              ]
+                            }
+                          },
                           "event": {
                             "type": "string",
                             "enum": [
@@ -177141,6 +177156,21 @@
                       "refuse": {
                         "type": "string",
                         "maxLength": 512
+                      },
+                      "problems": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "no-command",
+                            "not-absolute",
+                            "working-copy",
+                            "matcher",
+                            "timeout",
+                            "args"
+                          ]
+                        }
                       },
                       "event": {
                         "type": "string",
@@ -179453,11 +179483,16 @@
                 "message": {
                   "type": "string",
                   "maxLength": 2000
+                },
+                "words": {
+                  "type": "string",
+                  "maxLength": 2000
                 }
               },
               "required": [
                 "refused",
-                "message"
+                "message",
+                "words"
               ]
             },
             {
@@ -179618,11 +179653,16 @@
                 "message": {
                   "type": "string",
                   "maxLength": 2000
+                },
+                "words": {
+                  "type": "string",
+                  "maxLength": 2000
                 }
               },
               "required": [
                 "refused",
-                "message"
+                "message",
+                "words"
               ]
             },
             {

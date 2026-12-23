@@ -2062,6 +2062,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s 已加入。它只接工作，無法控制你的大副。它透過這個網路連上%1$s。</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s 已加入。它只接工作，無法控制你的大副。它透過你的私人網路連上%1$s。</string>
     <string name="feedComputerLeft">%1$s 已退出。</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s 保留了一個遺留的工作副本 %1$s：組織的 Hook 拒絕了清理。%3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s 現在為另一位大副執行工作。你%1$s移除它後，它在 %3$s 上的工作就會停止。</string>
     <string name="feedComputerOutOfReach">%2$s 連絡不上。它回來後，它在 %3$s 上的工作會%1$s補上。</string>
     <string name="feedComputerSignedIn">%2$s 已登入 %1$s。</string>
@@ -7415,7 +7416,7 @@
     <string name="taskBrowserStoppedQuit">Infinitary 結束時已停止</string>
     <string name="taskBrowserStoppedTaskClosed">任務關閉時已停止</string>
     <string name="taskChecksWaitingForBatch">等待批次</string>
-    <string name="taskCopyKeptHooksRefused">已保留工作副本：組織的 Hook 拒絕了刪除。</string>
+    <string name="taskCopyKeptHooksRefused">已保留工作副本：組織的 Hook 拒絕了刪除。%1$s</string>
     <string name="taskFilesListen">收聽</string>
     <string name="taskFilesNone">這個任務的卡片還沒有檔案、圖片、錄影或聲音片段。</string>
     <string name="taskFilesOpenPicture">開啟圖片：%1$s</string>
@@ -7541,7 +7542,7 @@
     <string name="taskWaitOn">正在等待 %1$s</string>
     <string name="taskWaitOnUntil">正在等待 %1$s · 它等到 %2$s</string>
     <string name="taskWaitOnUpdate">正在等待 %1$s · 它在等待應用程式更新</string>
-    <string name="taskWorkHomeHooksRefused">未將工作帶回這台電腦：組織的 Hook 拒絕了。</string>
+    <string name="taskWorkHomeHooksRefused">未將工作帶回這台電腦：組織的 Hook 拒絕了。%1$s</string>
     <string name="terminalStepClose">結果已傳送到步驟的卡片。按 Return 鍵關閉此視窗。</string>
     <string name="terminalStepCommand">指令，與將要執行的完全一致：</string>
     <string name="terminalStepExited">完成。結束狀態：</string>

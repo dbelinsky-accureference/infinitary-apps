@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ joined. It takes work only and cannot control your first mate. It reached %1$@ on this network.";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ joined. It takes work only and cannot control your first mate. It reached %1$@ on your private network.";
 "feedComputerLeft" = "%1$@ left.";
+"feedComputerLeftoverHooksRefused" = "%2$@ keeps a leftover working copy, %1$@: the organization's hooks refused its cleanup. %3$@";
 "feedComputerOtherFirstMate" = "%2$@ runs work for another first mate now. Its work on %3$@ stops when you remove it %1$@.";
 "feedComputerOutOfReach" = "%2$@ is out of reach. Its work on %3$@ catches up %1$@ when it is back.";
 "feedComputerSignedIn" = "%2$@ is signed in to %1$@.";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "stopped when Infinitary quit";
 "taskBrowserStoppedTaskClosed" = "stopped when the task closed";
 "taskChecksWaitingForBatch" = "waiting for its batch";
-"taskCopyKeptHooksRefused" = "Working copy kept: the organization's hooks refused its removal.";
+"taskCopyKeptHooksRefused" = "Working copy kept: the organization's hooks refused its removal. %1$@";
 "taskFilesListen" = "Listen";
 "taskFilesNone" = "No card of this task holds a file, picture, recording or sound clip yet.";
 "taskFilesOpenPicture" = "Open picture: %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "Waiting on %1$@";
 "taskWaitOnUntil" = "Waiting on %1$@ · it waits until %2$@";
 "taskWaitOnUpdate" = "Waiting on %1$@ · it waits for an app update";
-"taskWorkHomeHooksRefused" = "Work not brought to this computer: the organization's hooks refused it.";
+"taskWorkHomeHooksRefused" = "Work not brought to this computer: the organization's hooks refused it. %1$@";
 "terminalStepClose" = "Its result went to the step's card. Press Return to close this window.";
 "terminalStepCommand" = "The command, exactly as it will run:";
 "terminalStepExited" = "Done. Exit status:";

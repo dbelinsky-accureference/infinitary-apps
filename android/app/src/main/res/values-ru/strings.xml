@@ -2287,6 +2287,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">Компьютер %2$s подключился. Он только берёт работу и не может управлять старпомом. Он нашёл %1$s в этой сети.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">Компьютер %2$s подключился. Он только берёт работу и не может управлять старпомом. Он нашёл %1$s через вашу частную сеть.</string>
     <string name="feedComputerLeft">%1$s больше нет среди ваших устройств.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s хранит оставшуюся рабочую копию, %1$s: хуки организации отказали в её очистке. %3$s</string>
     <string name="feedComputerOtherFirstMate">Компьютер %2$s теперь выполняет работу для другого старпома. Его работа над %3$s остановится, когда вы удалите его %1$s.</string>
     <string name="feedComputerOutOfReach">Компьютер %2$s вне досягаемости. Состояние его работы над %3$s обновится %1$s, когда он вернётся.</string>
     <string name="feedComputerSignedIn">%2$s: выполнен вход в %1$s.</string>
@@ -8117,7 +8118,7 @@
     <string name="taskBrowserStoppedQuit">остановлен при выходе из Infinitary</string>
     <string name="taskBrowserStoppedTaskClosed">остановлен при закрытии задачи</string>
     <string name="taskChecksWaitingForBatch">ждёт своего пакета</string>
-    <string name="taskCopyKeptHooksRefused">Рабочая копия сохранена: хуки организации отказали в её удалении.</string>
+    <string name="taskCopyKeptHooksRefused">Рабочая копия сохранена: хуки организации отказали в её удалении. %1$s</string>
     <string name="taskFilesListen">Слушать</string>
     <string name="taskFilesNone">Ни в одной карточке этой задачи пока нет файла, изображения, записи или звукового фрагмента.</string>
     <string name="taskFilesOpenPicture">Открыть изображение: %1$s</string>
@@ -8249,7 +8250,7 @@
     <string name="taskWaitOn">Ждёт %1$s</string>
     <string name="taskWaitOnUntil">Ждёт %1$s · она ждёт до %2$s</string>
     <string name="taskWaitOnUpdate">Ждёт %1$s · она ждёт обновления приложения</string>
-    <string name="taskWorkHomeHooksRefused">Работа не забрана на этот компьютер: хуки организации отказали в этом.</string>
+    <string name="taskWorkHomeHooksRefused">Работа не забрана на этот компьютер: хуки организации отказали в этом. %1$s</string>
     <string name="terminalStepClose">Результат отправлен на карточку шага. Нажмите Return, чтобы закрыть это окно.</string>
     <string name="terminalStepCommand">Команда — ровно так, как она выполнится:</string>
     <string name="terminalStepExited">Готово. Код завершения:</string>

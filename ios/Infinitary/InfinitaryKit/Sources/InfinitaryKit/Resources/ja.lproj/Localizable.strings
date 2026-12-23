@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ が参加しました。作業を引き受けるだけで、一等航海士は操作できません。このネットワーク経由で%1$@に接続しました。";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ が参加しました。作業を引き受けるだけで、一等航海士は操作できません。プライベートネットワーク経由で%1$@に接続しました。";
 "feedComputerLeft" = "%1$@ が離脱しました。";
+"feedComputerLeftoverHooksRefused" = "%2$@ は残った作業コピー %1$@ を保持しています: 組織のフックが片付けを拒否しました。%3$@";
 "feedComputerOtherFirstMate" = "%2$@ は現在、別の一等航海士の作業を実行しています。%3$@ での作業は%1$@削除すると停止します。";
 "feedComputerOutOfReach" = "%2$@ と連絡がつきません。戻ってきたら、%3$@ での作業の状況が%1$@更新されます。";
 "feedComputerSignedIn" = "%2$@ は %1$@ にサインインしています。";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "Infinitary の終了時に停止しました";
 "taskBrowserStoppedTaskClosed" = "タスクの終了とともに停止しました";
 "taskChecksWaitingForBatch" = "一括プルリクエスト待ち";
-"taskCopyKeptHooksRefused" = "作業コピーを残しました: 組織のフックが削除を拒否しました。";
+"taskCopyKeptHooksRefused" = "作業コピーを残しました: 組織のフックが削除を拒否しました。%1$@";
 "taskFilesListen" = "聴く";
 "taskFilesNone" = "このタスクのカードには、まだファイル、画像、録画、サウンドクリップがありません。";
 "taskFilesOpenPicture" = "画像を開く: %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "%1$@ 待ち";
 "taskWaitOnUntil" = "%1$@ 待ち · %2$@ まで待機";
 "taskWaitOnUpdate" = "%1$@ 待ち · アプリのアップデート待ち";
-"taskWorkHomeHooksRefused" = "作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。";
+"taskWorkHomeHooksRefused" = "作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。%1$@";
 "terminalStepClose" = "結果はステップのカードに送られました。このウインドウを閉じるには Return キーを押してください。";
 "terminalStepCommand" = "実行されるとおりのコマンド:";
 "terminalStepExited" = "完了。終了ステータス:";

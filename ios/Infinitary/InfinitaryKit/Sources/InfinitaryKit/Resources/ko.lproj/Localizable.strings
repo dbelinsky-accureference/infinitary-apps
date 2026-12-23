@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ 컴퓨터가 참여했어요. 작업만 맡고 일등항해사는 조작할 수 없어요. 이 네트워크로 %1$@에 연결했어요.";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ 컴퓨터가 참여했어요. 작업만 맡고 일등항해사는 조작할 수 없어요. 개인 네트워크로 %1$@에 연결했어요.";
 "feedComputerLeft" = "%1$@ 컴퓨터가 나갔어요.";
+"feedComputerLeftoverHooksRefused" = "%2$@에 남은 작업 사본 %1$@을(를) 그대로 두었어요: 조직의 훅이 정리를 거부했어요. %3$@";
 "feedComputerOtherFirstMate" = "%2$@ 컴퓨터는 이제 다른 일등항해사의 작업을 실행해요. %1$@ 제거하면 %3$@에서 하던 작업이 멈춰요.";
 "feedComputerOutOfReach" = "%2$@ 컴퓨터와 연락이 닿지 않아요. 다시 돌아오면 %3$@에서 하던 작업의 상황이 %1$@ 업데이트돼요.";
 "feedComputerSignedIn" = "%2$@: %1$@에 로그인했어요.";
@@ -6713,7 +6714,7 @@
 "taskBrowserStoppedQuit" = "Infinitary가 종료될 때 중지됨";
 "taskBrowserStoppedTaskClosed" = "작업이 닫히면서 중지됨";
 "taskChecksWaitingForBatch" = "일괄 끌어오기 요청 대기 중";
-"taskCopyKeptHooksRefused" = "작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요.";
+"taskCopyKeptHooksRefused" = "작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요. %1$@";
 "taskFilesListen" = "듣기";
 "taskFilesNone" = "이 작업의 카드에는 아직 파일, 사진, 녹화 또는 소리 클립이 없습니다.";
 "taskFilesOpenPicture" = "사진 열기: %1$@";
@@ -6833,7 +6834,7 @@
 "taskWaitOn" = "%1$@ 기다리는 중";
 "taskWaitOnUntil" = "%1$@ 기다리는 중 · %2$@까지 대기";
 "taskWaitOnUpdate" = "%1$@ 기다리는 중 · 앱 업데이트 대기";
-"taskWorkHomeHooksRefused" = "작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요.";
+"taskWorkHomeHooksRefused" = "작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요. %1$@";
 "terminalStepClose" = "결과는 단계 카드로 보냈어요. 이 창을 닫으려면 Return 키를 누르세요.";
 "terminalStepCommand" = "실행될 명령 그대로:";
 "terminalStepExited" = "완료. 종료 상태:";

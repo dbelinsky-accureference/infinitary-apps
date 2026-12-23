@@ -2062,6 +2062,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s 컴퓨터가 참여했어요. 작업만 맡고 일등항해사는 조작할 수 없어요. 이 네트워크로 %1$s에 연결했어요.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s 컴퓨터가 참여했어요. 작업만 맡고 일등항해사는 조작할 수 없어요. 개인 네트워크로 %1$s에 연결했어요.</string>
     <string name="feedComputerLeft">%1$s 컴퓨터가 나갔어요.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s에 남은 작업 사본 %1$s을(를) 그대로 두었어요: 조직의 훅이 정리를 거부했어요. %3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s 컴퓨터는 이제 다른 일등항해사의 작업을 실행해요. %1$s 제거하면 %3$s에서 하던 작업이 멈춰요.</string>
     <string name="feedComputerOutOfReach">%2$s 컴퓨터와 연락이 닿지 않아요. 다시 돌아오면 %3$s에서 하던 작업의 상황이 %1$s 업데이트돼요.</string>
     <string name="feedComputerSignedIn">%2$s: %1$s에 로그인했어요.</string>
@@ -7415,7 +7416,7 @@
     <string name="taskBrowserStoppedQuit">Infinitary가 종료될 때 중지됨</string>
     <string name="taskBrowserStoppedTaskClosed">작업이 닫히면서 중지됨</string>
     <string name="taskChecksWaitingForBatch">일괄 끌어오기 요청 대기 중</string>
-    <string name="taskCopyKeptHooksRefused">작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요.</string>
+    <string name="taskCopyKeptHooksRefused">작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요. %1$s</string>
     <string name="taskFilesListen">듣기</string>
     <string name="taskFilesNone">이 작업의 카드에는 아직 파일, 사진, 녹화 또는 소리 클립이 없습니다.</string>
     <string name="taskFilesOpenPicture">사진 열기: %1$s</string>
@@ -7541,7 +7542,7 @@
     <string name="taskWaitOn">%1$s 기다리는 중</string>
     <string name="taskWaitOnUntil">%1$s 기다리는 중 · %2$s까지 대기</string>
     <string name="taskWaitOnUpdate">%1$s 기다리는 중 · 앱 업데이트 대기</string>
-    <string name="taskWorkHomeHooksRefused">작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요.</string>
+    <string name="taskWorkHomeHooksRefused">작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요. %1$s</string>
     <string name="terminalStepClose">결과는 단계 카드로 보냈어요. 이 창을 닫으려면 Return 키를 누르세요.</string>
     <string name="terminalStepCommand">실행될 명령 그대로:</string>
     <string name="terminalStepExited">완료. 종료 상태:</string>

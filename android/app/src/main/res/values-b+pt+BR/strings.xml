@@ -2212,6 +2212,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s entrou. Ele só aceita trabalho e não pode controlar seu imediato. Ele chegou a %1$s por esta rede.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s entrou. Ele só aceita trabalho e não pode controlar seu imediato. Ele chegou a %1$s pela sua rede privada.</string>
     <string name="feedComputerLeft">%1$s saiu.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s mantém uma cópia de trabalho que sobrou, %1$s: os hooks da organização recusaram a limpeza dela. %3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s agora roda trabalho para outro imediato. O trabalho dele em %3$s para quando você o remover %1$s.</string>
     <string name="feedComputerOutOfReach">%2$s está fora de alcance. O que ele fez em %3$s se atualiza %1$s quando ele voltar.</string>
     <string name="feedComputerSignedIn">%2$s fez login em %1$s.</string>
@@ -7883,7 +7884,7 @@
     <string name="taskBrowserStoppedQuit">parou quando o Infinitary foi fechado</string>
     <string name="taskBrowserStoppedTaskClosed">parou quando a tarefa foi encerrada</string>
     <string name="taskChecksWaitingForBatch">aguardando seu lote</string>
-    <string name="taskCopyKeptHooksRefused">Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela.</string>
+    <string name="taskCopyKeptHooksRefused">Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela. %1$s</string>
     <string name="taskFilesListen">Ouvir</string>
     <string name="taskFilesNone">Nenhum cartão desta tarefa tem ainda um arquivo, imagem, gravação ou clipe de som.</string>
     <string name="taskFilesOpenPicture">Abrir imagem: %1$s</string>
@@ -8013,7 +8014,7 @@
     <string name="taskWaitOn">Aguardando %1$s</string>
     <string name="taskWaitOnUntil">Aguardando %1$s · que aguarda até %2$s</string>
     <string name="taskWaitOnUpdate">Aguardando %1$s · que aguarda uma atualização do app</string>
-    <string name="taskWorkHomeHooksRefused">Trabalho não trazido para este computador: os hooks da organização o recusaram.</string>
+    <string name="taskWorkHomeHooksRefused">Trabalho não trazido para este computador: os hooks da organização o recusaram. %1$s</string>
     <string name="terminalStepClose">O resultado foi para o cartão da etapa. Pressione Return para fechar esta janela.</string>
     <string name="terminalStepCommand">O comando, exatamente como será executado:</string>
     <string name="terminalStepExited">Pronto. Status de saída:</string>

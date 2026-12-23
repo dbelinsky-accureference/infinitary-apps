@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ ist beigetreten. Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern. Er hat sich in diesem Netzwerk mit %1$@ verbunden.";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ ist beigetreten. Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern. Er hat sich in deinem privaten Netzwerk mit %1$@ verbunden.";
 "feedComputerLeft" = "%1$@ hat deine Geräte verlassen.";
+"feedComputerLeftoverHooksRefused" = "%2$@ behält eine übrig gebliebene Arbeitskopie, %1$@: Die Hooks der Organisation haben ihr Aufräumen abgelehnt. %3$@";
 "feedComputerOtherFirstMate" = "%2$@ führt jetzt Arbeit für einen anderen ersten Offizier aus. Seine Arbeit an %3$@ endet, wenn du ihn %1$@ entfernst.";
 "feedComputerOutOfReach" = "%2$@ ist außer Reichweite. Der Stand seiner Arbeit an %3$@ wird %1$@ aktualisiert, sobald er wieder da ist.";
 "feedComputerSignedIn" = "%2$@ ist bei %1$@ angemeldet.";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "beim Beenden von Infinitary gestoppt";
 "taskBrowserStoppedTaskClosed" = "beim Schließen der Aufgabe gestoppt";
 "taskChecksWaitingForBatch" = "wartet auf sein Bündel";
-"taskCopyKeptHooksRefused" = "Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt.";
+"taskCopyKeptHooksRefused" = "Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt. %1$@";
 "taskFilesListen" = "Anhören";
 "taskFilesNone" = "Noch keine Karte dieser Aufgabe enthält eine Datei, ein Bild, eine Aufnahme oder einen Tonclip.";
 "taskFilesOpenPicture" = "Bild öffnen: %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "Wartet auf %1$@";
 "taskWaitOnUntil" = "Wartet auf %1$@ · das wartet bis %2$@";
 "taskWaitOnUpdate" = "Wartet auf %1$@ · das wartet auf ein App-Update";
-"taskWorkHomeHooksRefused" = "Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt.";
+"taskWorkHomeHooksRefused" = "Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt. %1$@";
 "terminalStepClose" = "Das Ergebnis ging an die Karte des Schritts. Drücke Return, um dieses Fenster zu schließen.";
 "terminalStepCommand" = "Der Befehl, genau so, wie er ausgeführt wird:";
 "terminalStepExited" = "Fertig. Exit-Status:";

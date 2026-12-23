@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "انضم %2$@. يأخذ العمل فقط ولا يمكنه التحكم في نائب القبطان. وصل إلى %1$@ على هذه الشبكة.";
 "feedComputerJoinedWorkOnlyPrivate" = "انضم %2$@. يأخذ العمل فقط ولا يمكنه التحكم في نائب القبطان. وصل إلى %1$@ على شبكتك الخاصة.";
 "feedComputerLeft" = "غادر %1$@.";
+"feedComputerLeftoverHooksRefused" = "%2$@ يحتفظ بنسخة عمل متبقية، %1$@: رفضت خطافات المؤسسة تنظيفها. %3$@";
 "feedComputerOtherFirstMate" = "يشغّل %2$@ الآن عملًا لنائب قبطان آخر. يتوقف عمله في %3$@ عند إزالته %1$@.";
 "feedComputerOutOfReach" = "%2$@ خارج المتناول. يُحدَّث %1$@ سجل عمله في %3$@ عند عودته.";
 "feedComputerSignedIn" = "%2$@ مسجّل الدخول إلى %1$@.";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "توقف عند إغلاق Infinitary";
 "taskBrowserStoppedTaskClosed" = "أُوقف عند إغلاق المهمة";
 "taskChecksWaitingForBatch" = "بانتظار دفعتها";
-"taskCopyKeptHooksRefused" = "تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها.";
+"taskCopyKeptHooksRefused" = "تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها. %1$@";
 "taskFilesListen" = "استمع";
 "taskFilesNone" = "لا تحمل أي بطاقة لهذه المهمة ملفًا أو صورة أو تسجيلًا أو مقطعًا صوتيًا بعد.";
 "taskFilesOpenPicture" = "فتح الصورة: %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "بانتظار %1$@";
 "taskWaitOnUntil" = "بانتظار %1$@ · الذي ينتظر حتى %2$@";
 "taskWaitOnUpdate" = "بانتظار %1$@ · الذي ينتظر تحديث التطبيق";
-"taskWorkHomeHooksRefused" = "لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك.";
+"taskWorkHomeHooksRefused" = "لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك. %1$@";
 "terminalStepClose" = "ذهبت النتيجة إلى بطاقة الخطوة. اضغط Return لإغلاق هذه النافذة.";
 "terminalStepCommand" = "الأمر، تمامًا كما سيعمل:";
 "terminalStepExited" = "تم. حالة الخروج:";

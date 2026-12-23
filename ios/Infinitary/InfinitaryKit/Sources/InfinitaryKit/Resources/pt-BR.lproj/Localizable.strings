@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ entrou. Ele só aceita trabalho e não pode controlar seu imediato. Ele chegou a %1$@ por esta rede.";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ entrou. Ele só aceita trabalho e não pode controlar seu imediato. Ele chegou a %1$@ pela sua rede privada.";
 "feedComputerLeft" = "%1$@ saiu.";
+"feedComputerLeftoverHooksRefused" = "%2$@ mantém uma cópia de trabalho que sobrou, %1$@: os hooks da organização recusaram a limpeza dela. %3$@";
 "feedComputerOtherFirstMate" = "%2$@ agora roda trabalho para outro imediato. O trabalho dele em %3$@ para quando você o remover %1$@.";
 "feedComputerOutOfReach" = "%2$@ está fora de alcance. O que ele fez em %3$@ se atualiza %1$@ quando ele voltar.";
 "feedComputerSignedIn" = "%2$@ fez login em %1$@.";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "parou quando o Infinitary foi fechado";
 "taskBrowserStoppedTaskClosed" = "parou quando a tarefa foi encerrada";
 "taskChecksWaitingForBatch" = "aguardando seu lote";
-"taskCopyKeptHooksRefused" = "Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela.";
+"taskCopyKeptHooksRefused" = "Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela. %1$@";
 "taskFilesListen" = "Ouvir";
 "taskFilesNone" = "Nenhum cartão desta tarefa tem ainda um arquivo, imagem, gravação ou clipe de som.";
 "taskFilesOpenPicture" = "Abrir imagem: %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "Aguardando %1$@";
 "taskWaitOnUntil" = "Aguardando %1$@ · que aguarda até %2$@";
 "taskWaitOnUpdate" = "Aguardando %1$@ · que aguarda uma atualização do app";
-"taskWorkHomeHooksRefused" = "Trabalho não trazido para este computador: os hooks da organização o recusaram.";
+"taskWorkHomeHooksRefused" = "Trabalho não trazido para este computador: os hooks da organização o recusaram. %1$@";
 "terminalStepClose" = "O resultado foi para o cartão da etapa. Pressione Return para fechar esta janela.";
 "terminalStepCommand" = "O comando, exatamente como será executado:";
 "terminalStepExited" = "Pronto. Status de saída:";

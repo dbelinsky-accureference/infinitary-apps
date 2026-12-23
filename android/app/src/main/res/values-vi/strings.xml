@@ -2062,6 +2062,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s đã tham gia. Máy này chỉ nhận công việc và không thể điều khiển thuyền phó của bạn. Máy đã liên lạc với %1$s qua mạng này.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s đã tham gia. Máy này chỉ nhận công việc và không thể điều khiển thuyền phó của bạn. Máy đã liên lạc với %1$s qua mạng riêng của bạn.</string>
     <string name="feedComputerLeft">%1$s đã rời khỏi.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s giữ lại một bản sao làm việc còn sót, %1$s: hook của tổ chức đã từ chối dọn nó. %3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s hiện đang chạy công việc cho một thuyền phó khác. Công việc của nó trên %3$s sẽ dừng khi bạn gỡ bỏ nó %1$s.</string>
     <string name="feedComputerOutOfReach">%2$s đang ngoài tầm với. Công việc của nó trên %3$s sẽ đồng bộ lại %1$s khi máy tính quay lại.</string>
     <string name="feedComputerSignedIn">%2$s đã đăng nhập vào %1$s.</string>
@@ -7415,7 +7416,7 @@
     <string name="taskBrowserStoppedQuit">đã dừng khi Infinitary thoát</string>
     <string name="taskBrowserStoppedTaskClosed">đã dừng khi tác vụ đóng</string>
     <string name="taskChecksWaitingForBatch">đang chờ lô gộp</string>
-    <string name="taskCopyKeptHooksRefused">Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó.</string>
+    <string name="taskCopyKeptHooksRefused">Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó. %1$s</string>
     <string name="taskFilesListen">Nghe</string>
     <string name="taskFilesNone">Chưa có thẻ nào của tác vụ này chứa tệp, ảnh, bản ghi hay đoạn âm thanh.</string>
     <string name="taskFilesOpenPicture">Mở ảnh: %1$s</string>
@@ -7541,7 +7542,7 @@
     <string name="taskWaitOn">Đang chờ %1$s</string>
     <string name="taskWaitOnUntil">Đang chờ %1$s · chờ đến %2$s</string>
     <string name="taskWaitOnUpdate">Đang chờ %1$s · chờ cập nhật ứng dụng</string>
-    <string name="taskWorkHomeHooksRefused">Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối.</string>
+    <string name="taskWorkHomeHooksRefused">Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối. %1$s</string>
     <string name="terminalStepClose">Kết quả đã gửi tới thẻ của bước. Nhấn Return để đóng cửa sổ này.</string>
     <string name="terminalStepCommand">Lệnh, đúng như sẽ chạy:</string>
     <string name="terminalStepExited">Xong. Mã trạng thái thoát:</string>

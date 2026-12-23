@@ -2137,6 +2137,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s ist beigetreten. Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern. Er hat sich in diesem Netzwerk mit %1$s verbunden.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s ist beigetreten. Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern. Er hat sich in deinem privaten Netzwerk mit %1$s verbunden.</string>
     <string name="feedComputerLeft">%1$s hat deine Geräte verlassen.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s behält eine übrig gebliebene Arbeitskopie, %1$s: Die Hooks der Organisation haben ihr Aufräumen abgelehnt. %3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s führt jetzt Arbeit für einen anderen ersten Offizier aus. Seine Arbeit an %3$s endet, wenn du ihn %1$s entfernst.</string>
     <string name="feedComputerOutOfReach">%2$s ist außer Reichweite. Der Stand seiner Arbeit an %3$s wird %1$s aktualisiert, sobald er wieder da ist.</string>
     <string name="feedComputerSignedIn">%2$s ist bei %1$s angemeldet.</string>
@@ -7649,7 +7650,7 @@
     <string name="taskBrowserStoppedQuit">beim Beenden von Infinitary gestoppt</string>
     <string name="taskBrowserStoppedTaskClosed">beim Schließen der Aufgabe gestoppt</string>
     <string name="taskChecksWaitingForBatch">wartet auf sein Bündel</string>
-    <string name="taskCopyKeptHooksRefused">Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt.</string>
+    <string name="taskCopyKeptHooksRefused">Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt. %1$s</string>
     <string name="taskFilesListen">Anhören</string>
     <string name="taskFilesNone">Noch keine Karte dieser Aufgabe enthält eine Datei, ein Bild, eine Aufnahme oder einen Tonclip.</string>
     <string name="taskFilesOpenPicture">Bild öffnen: %1$s</string>
@@ -7777,7 +7778,7 @@
     <string name="taskWaitOn">Wartet auf %1$s</string>
     <string name="taskWaitOnUntil">Wartet auf %1$s · das wartet bis %2$s</string>
     <string name="taskWaitOnUpdate">Wartet auf %1$s · das wartet auf ein App-Update</string>
-    <string name="taskWorkHomeHooksRefused">Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt.</string>
+    <string name="taskWorkHomeHooksRefused">Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt. %1$s</string>
     <string name="terminalStepClose">Das Ergebnis ging an die Karte des Schritts. Drücke Return, um dieses Fenster zu schließen.</string>
     <string name="terminalStepCommand">Der Befehl, genau so, wie er ausgeführt wird:</string>
     <string name="terminalStepExited">Fertig. Exit-Status:</string>

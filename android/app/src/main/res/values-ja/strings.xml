@@ -2062,6 +2062,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s が参加しました。作業を引き受けるだけで、一等航海士は操作できません。このネットワーク経由で%1$sに接続しました。</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s が参加しました。作業を引き受けるだけで、一等航海士は操作できません。プライベートネットワーク経由で%1$sに接続しました。</string>
     <string name="feedComputerLeft">%1$s が離脱しました。</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s は残った作業コピー %1$s を保持しています: 組織のフックが片付けを拒否しました。%3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s は現在、別の一等航海士の作業を実行しています。%3$s での作業は%1$s削除すると停止します。</string>
     <string name="feedComputerOutOfReach">%2$s と連絡がつきません。戻ってきたら、%3$s での作業の状況が%1$s更新されます。</string>
     <string name="feedComputerSignedIn">%2$s は %1$s にサインインしています。</string>
@@ -7415,7 +7416,7 @@
     <string name="taskBrowserStoppedQuit">Infinitary の終了時に停止しました</string>
     <string name="taskBrowserStoppedTaskClosed">タスクの終了とともに停止しました</string>
     <string name="taskChecksWaitingForBatch">一括プルリクエスト待ち</string>
-    <string name="taskCopyKeptHooksRefused">作業コピーを残しました: 組織のフックが削除を拒否しました。</string>
+    <string name="taskCopyKeptHooksRefused">作業コピーを残しました: 組織のフックが削除を拒否しました。%1$s</string>
     <string name="taskFilesListen">聴く</string>
     <string name="taskFilesNone">このタスクのカードには、まだファイル、画像、録画、サウンドクリップがありません。</string>
     <string name="taskFilesOpenPicture">画像を開く: %1$s</string>
@@ -7541,7 +7542,7 @@
     <string name="taskWaitOn">%1$s 待ち</string>
     <string name="taskWaitOnUntil">%1$s 待ち · %2$s まで待機</string>
     <string name="taskWaitOnUpdate">%1$s 待ち · アプリのアップデート待ち</string>
-    <string name="taskWorkHomeHooksRefused">作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。</string>
+    <string name="taskWorkHomeHooksRefused">作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。%1$s</string>
     <string name="terminalStepClose">結果はステップのカードに送られました。このウインドウを閉じるには Return キーを押してください。</string>
     <string name="terminalStepCommand">実行されるとおりのコマンド:</string>
     <string name="terminalStepExited">完了。終了ステータス:</string>

@@ -1909,6 +1909,7 @@ feedComputerJoinedWorkOnly	name
 feedComputerJoinedWorkOnlyLocal	computer,name	
 feedComputerJoinedWorkOnlyPrivate	computer,name	
 feedComputerLeft	name	
+feedComputerLeftoverHooksRefused	branch,name,words	
 feedComputerOtherFirstMate	here,name,projects	
 feedComputerOutOfReach	here,name,projects	
 feedComputerSignedIn	provider,who	
@@ -6944,7 +6945,7 @@ taskBrowserStoppedIdle
 taskBrowserStoppedQuit		
 taskBrowserStoppedTaskClosed		
 taskChecksWaitingForBatch		
-taskCopyKeptHooksRefused		
+taskCopyKeptHooksRefused	words	
 taskFilesListen		
 taskFilesNone		
 taskFilesOpenPicture	alt	
@@ -7066,7 +7067,7 @@ taskWaitNotStarted	task
 taskWaitOn	on	
 taskWaitOnUntil	on,time	
 taskWaitOnUpdate	on	
-taskWorkHomeHooksRefused		
+taskWorkHomeHooksRefused	words	
 terminalStepClose		
 terminalStepCommand		
 terminalStepExited		

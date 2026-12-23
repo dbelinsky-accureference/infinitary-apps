@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ 已加入。它只接工作，無法控制你的大副。它透過這個網路連上%1$@。";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ 已加入。它只接工作，無法控制你的大副。它透過你的私人網路連上%1$@。";
 "feedComputerLeft" = "%1$@ 已退出。";
+"feedComputerLeftoverHooksRefused" = "%2$@ 保留了一個遺留的工作副本 %1$@：組織的 Hook 拒絕了清理。%3$@";
 "feedComputerOtherFirstMate" = "%2$@ 現在為另一位大副執行工作。你%1$@移除它後，它在 %3$@ 上的工作就會停止。";
 "feedComputerOutOfReach" = "%2$@ 連絡不上。它回來後，它在 %3$@ 上的工作會%1$@補上。";
 "feedComputerSignedIn" = "%2$@ 已登入 %1$@。";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "Infinitary 結束時已停止";
 "taskBrowserStoppedTaskClosed" = "任務關閉時已停止";
 "taskChecksWaitingForBatch" = "等待批次";
-"taskCopyKeptHooksRefused" = "已保留工作副本：組織的 Hook 拒絕了刪除。";
+"taskCopyKeptHooksRefused" = "已保留工作副本：組織的 Hook 拒絕了刪除。%1$@";
 "taskFilesListen" = "收聽";
 "taskFilesNone" = "這個任務的卡片還沒有檔案、圖片、錄影或聲音片段。";
 "taskFilesOpenPicture" = "開啟圖片：%1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "正在等待 %1$@";
 "taskWaitOnUntil" = "正在等待 %1$@ · 它等到 %2$@";
 "taskWaitOnUpdate" = "正在等待 %1$@ · 它在等待應用程式更新";
-"taskWorkHomeHooksRefused" = "未將工作帶回這台電腦：組織的 Hook 拒絕了。";
+"taskWorkHomeHooksRefused" = "未將工作帶回這台電腦：組織的 Hook 拒絕了。%1$@";
 "terminalStepClose" = "結果已傳送到步驟的卡片。按 Return 鍵關閉此視窗。";
 "terminalStepCommand" = "指令，與將要執行的完全一致：";
 "terminalStepExited" = "完成。結束狀態：";

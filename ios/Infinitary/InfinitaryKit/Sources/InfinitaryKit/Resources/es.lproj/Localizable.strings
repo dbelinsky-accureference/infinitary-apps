@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ se unió. Solo acepta trabajo y no puede controlar a tu primer oficial. Llegó a %1$@ por esta red.";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ se unió. Solo acepta trabajo y no puede controlar a tu primer oficial. Llegó a %1$@ por tu red privada.";
 "feedComputerLeft" = "%1$@ salió.";
+"feedComputerLeftoverHooksRefused" = "%2$@ conserva una copia de trabajo sobrante, %1$@: los hooks de la organización rechazaron su limpieza. %3$@";
 "feedComputerOtherFirstMate" = "%2$@ ahora ejecuta trabajo para otro primer oficial. Su trabajo en %3$@ se detiene cuando lo quites %1$@.";
 "feedComputerOutOfReach" = "%2$@ está fuera de alcance. Su trabajo en %3$@ se pone al día %1$@ cuando vuelva.";
 "feedComputerSignedIn" = "%2$@ tiene la sesión iniciada en %1$@.";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "se detuvo al cerrarse Infinitary";
 "taskBrowserStoppedTaskClosed" = "se detuvo al cerrarse la tarea";
 "taskChecksWaitingForBatch" = "esperando su lote";
-"taskCopyKeptHooksRefused" = "Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación.";
+"taskCopyKeptHooksRefused" = "Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación. %1$@";
 "taskFilesListen" = "Escuchar";
 "taskFilesNone" = "Ninguna tarjeta de esta tarea tiene todavía un archivo, una imagen, una grabación o un clip de sonido.";
 "taskFilesOpenPicture" = "Abrir imagen: %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "Esperando a %1$@";
 "taskWaitOnUntil" = "Esperando a %1$@ · espera hasta %2$@";
 "taskWaitOnUpdate" = "Esperando a %1$@ · espera una actualización de la app";
-"taskWorkHomeHooksRefused" = "Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron.";
+"taskWorkHomeHooksRefused" = "Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron. %1$@";
 "terminalStepClose" = "Su resultado se envió a la tarjeta del paso. Pulsa Return para cerrar esta ventana.";
 "terminalStepCommand" = "El comando, exactamente como se ejecutará:";
 "terminalStepExited" = "Listo. Estado de salida:";

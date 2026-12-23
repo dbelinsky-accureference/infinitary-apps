@@ -2137,6 +2137,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s joined. It takes work only and cannot control your first mate. It reached %1$s on this network.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s joined. It takes work only and cannot control your first mate. It reached %1$s on your private network.</string>
     <string name="feedComputerLeft">%1$s left.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s keeps a leftover working copy, %1$s: the organization\'s hooks refused its cleanup. %3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s runs work for another first mate now. Its work on %3$s stops when you remove it %1$s.</string>
     <string name="feedComputerOutOfReach">%2$s is out of reach. Its work on %3$s catches up %1$s when it is back.</string>
     <string name="feedComputerSignedIn">%2$s is signed in to %1$s.</string>
@@ -7649,7 +7650,7 @@
     <string name="taskBrowserStoppedQuit">stopped when Infinitary quit</string>
     <string name="taskBrowserStoppedTaskClosed">stopped when the task closed</string>
     <string name="taskChecksWaitingForBatch">waiting for its batch</string>
-    <string name="taskCopyKeptHooksRefused">Working copy kept: the organization\'s hooks refused its removal.</string>
+    <string name="taskCopyKeptHooksRefused">Working copy kept: the organization\'s hooks refused its removal. %1$s</string>
     <string name="taskFilesListen">Listen</string>
     <string name="taskFilesNone">No card of this task holds a file, picture, recording or sound clip yet.</string>
     <string name="taskFilesOpenPicture">Open picture: %1$s</string>
@@ -7777,7 +7778,7 @@
     <string name="taskWaitOn">Waiting on %1$s</string>
     <string name="taskWaitOnUntil">Waiting on %1$s · it waits until %2$s</string>
     <string name="taskWaitOnUpdate">Waiting on %1$s · it waits for an app update</string>
-    <string name="taskWorkHomeHooksRefused">Work not brought to this computer: the organization\'s hooks refused it.</string>
+    <string name="taskWorkHomeHooksRefused">Work not brought to this computer: the organization\'s hooks refused it. %1$s</string>
     <string name="terminalStepClose">Its result went to the step\'s card. Press Return to close this window.</string>
     <string name="terminalStepCommand">The command, exactly as it will run:</string>
     <string name="terminalStepExited">Done. Exit status:</string>

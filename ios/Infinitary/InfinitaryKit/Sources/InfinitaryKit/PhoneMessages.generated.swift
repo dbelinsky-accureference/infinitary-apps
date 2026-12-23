@@ -1915,6 +1915,7 @@ public enum PhoneMessages {
     public static func `feedComputerJoinedWorkOnlyLocal`(`computer`: String, `name`: String) -> String { PhoneWords.format("feedComputerJoinedWorkOnlyLocal", [`computer`, `name`]) }
     public static func `feedComputerJoinedWorkOnlyPrivate`(`computer`: String, `name`: String) -> String { PhoneWords.format("feedComputerJoinedWorkOnlyPrivate", [`computer`, `name`]) }
     public static func `feedComputerLeft`(`name`: String) -> String { PhoneWords.format("feedComputerLeft", [`name`]) }
+    public static func `feedComputerLeftoverHooksRefused`(`branch`: String, `name`: String, `words`: String) -> String { PhoneWords.format("feedComputerLeftoverHooksRefused", [`branch`, `name`, `words`]) }
     public static func `feedComputerOtherFirstMate`(`here`: String, `name`: String, `projects`: String) -> String { PhoneWords.format("feedComputerOtherFirstMate", [`here`, `name`, `projects`]) }
     public static func `feedComputerOutOfReach`(`here`: String, `name`: String, `projects`: String) -> String { PhoneWords.format("feedComputerOutOfReach", [`here`, `name`, `projects`]) }
     public static func `feedComputerSignedIn`(`provider`: String, `who`: String) -> String { PhoneWords.format("feedComputerSignedIn", [`provider`, `who`]) }
@@ -6950,7 +6951,7 @@ public enum PhoneMessages {
     public static func `taskBrowserStoppedQuit`() -> String { PhoneWords.format("taskBrowserStoppedQuit", []) }
     public static func `taskBrowserStoppedTaskClosed`() -> String { PhoneWords.format("taskBrowserStoppedTaskClosed", []) }
     public static func `taskChecksWaitingForBatch`() -> String { PhoneWords.format("taskChecksWaitingForBatch", []) }
-    public static func `taskCopyKeptHooksRefused`() -> String { PhoneWords.format("taskCopyKeptHooksRefused", []) }
+    public static func `taskCopyKeptHooksRefused`(`words`: String) -> String { PhoneWords.format("taskCopyKeptHooksRefused", [`words`]) }
     public static func `taskFilesListen`() -> String { PhoneWords.format("taskFilesListen", []) }
     public static func `taskFilesNone`() -> String { PhoneWords.format("taskFilesNone", []) }
     public static func `taskFilesOpenPicture`(`alt`: String) -> String { PhoneWords.format("taskFilesOpenPicture", [`alt`]) }
@@ -7072,7 +7073,7 @@ public enum PhoneMessages {
     public static func `taskWaitOn`(`on`: String) -> String { PhoneWords.format("taskWaitOn", [`on`]) }
     public static func `taskWaitOnUntil`(`on`: String, `time`: String) -> String { PhoneWords.format("taskWaitOnUntil", [`on`, `time`]) }
     public static func `taskWaitOnUpdate`(`on`: String) -> String { PhoneWords.format("taskWaitOnUpdate", [`on`]) }
-    public static func `taskWorkHomeHooksRefused`() -> String { PhoneWords.format("taskWorkHomeHooksRefused", []) }
+    public static func `taskWorkHomeHooksRefused`(`words`: String) -> String { PhoneWords.format("taskWorkHomeHooksRefused", [`words`]) }
     public static func `terminalStepClose`() -> String { PhoneWords.format("terminalStepClose", []) }
     public static func `terminalStepCommand`() -> String { PhoneWords.format("terminalStepCommand", []) }
     public static func `terminalStepExited`() -> String { PhoneWords.format("terminalStepExited", []) }
@@ -9303,6 +9304,7 @@ extension PhoneWords {
         "feedComputerJoinedWorkOnlyLocal": ["computer", "name"],
         "feedComputerJoinedWorkOnlyPrivate": ["computer", "name"],
         "feedComputerLeft": ["name"],
+        "feedComputerLeftoverHooksRefused": ["branch", "name", "words"],
         "feedComputerOtherFirstMate": ["here", "name", "projects"],
         "feedComputerOutOfReach": ["here", "name", "projects"],
         "feedComputerSignedIn": ["provider", "who"],
@@ -14338,7 +14340,7 @@ extension PhoneWords {
         "taskBrowserStoppedQuit": [],
         "taskBrowserStoppedTaskClosed": [],
         "taskChecksWaitingForBatch": [],
-        "taskCopyKeptHooksRefused": [],
+        "taskCopyKeptHooksRefused": ["words"],
         "taskFilesListen": [],
         "taskFilesNone": [],
         "taskFilesOpenPicture": ["alt"],
@@ -14460,7 +14462,7 @@ extension PhoneWords {
         "taskWaitOn": ["on"],
         "taskWaitOnUntil": ["on", "time"],
         "taskWaitOnUpdate": ["on"],
-        "taskWorkHomeHooksRefused": [],
+        "taskWorkHomeHooksRefused": ["words"],
         "terminalStepClose": [],
         "terminalStepCommand": [],
         "terminalStepExited": [],

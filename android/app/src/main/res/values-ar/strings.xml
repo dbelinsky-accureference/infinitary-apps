@@ -2437,6 +2437,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">انضم %2$s. يأخذ العمل فقط ولا يمكنه التحكم في نائب القبطان. وصل إلى %1$s على هذه الشبكة.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">انضم %2$s. يأخذ العمل فقط ولا يمكنه التحكم في نائب القبطان. وصل إلى %1$s على شبكتك الخاصة.</string>
     <string name="feedComputerLeft">غادر %1$s.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s يحتفظ بنسخة عمل متبقية، %1$s: رفضت خطافات المؤسسة تنظيفها. %3$s</string>
     <string name="feedComputerOtherFirstMate">يشغّل %2$s الآن عملًا لنائب قبطان آخر. يتوقف عمله في %3$s عند إزالته %1$s.</string>
     <string name="feedComputerOutOfReach">%2$s خارج المتناول. يُحدَّث %1$s سجل عمله في %3$s عند عودته.</string>
     <string name="feedComputerSignedIn">%2$s مسجّل الدخول إلى %1$s.</string>
@@ -8585,7 +8586,7 @@
     <string name="taskBrowserStoppedQuit">توقف عند إغلاق Infinitary</string>
     <string name="taskBrowserStoppedTaskClosed">أُوقف عند إغلاق المهمة</string>
     <string name="taskChecksWaitingForBatch">بانتظار دفعتها</string>
-    <string name="taskCopyKeptHooksRefused">تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها.</string>
+    <string name="taskCopyKeptHooksRefused">تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها. %1$s</string>
     <string name="taskFilesListen">استمع</string>
     <string name="taskFilesNone">لا تحمل أي بطاقة لهذه المهمة ملفًا أو صورة أو تسجيلًا أو مقطعًا صوتيًا بعد.</string>
     <string name="taskFilesOpenPicture">فتح الصورة: %1$s</string>
@@ -8721,7 +8722,7 @@
     <string name="taskWaitOn">بانتظار %1$s</string>
     <string name="taskWaitOnUntil">بانتظار %1$s · الذي ينتظر حتى %2$s</string>
     <string name="taskWaitOnUpdate">بانتظار %1$s · الذي ينتظر تحديث التطبيق</string>
-    <string name="taskWorkHomeHooksRefused">لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك.</string>
+    <string name="taskWorkHomeHooksRefused">لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك. %1$s</string>
     <string name="terminalStepClose">ذهبت النتيجة إلى بطاقة الخطوة. اضغط Return لإغلاق هذه النافذة.</string>
     <string name="terminalStepCommand">الأمر، تمامًا كما سيعمل:</string>
     <string name="terminalStepExited">تم. حالة الخروج:</string>

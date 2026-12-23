@@ -2212,6 +2212,7 @@
     <string name="feedComputerJoinedWorkOnlyLocal">%2$s a rejoint. Il prend seulement du travail et ne peut pas contrôler votre second. Il a joint %1$s sur ce réseau.</string>
     <string name="feedComputerJoinedWorkOnlyPrivate">%2$s a rejoint. Il prend seulement du travail et ne peut pas contrôler votre second. Il a joint %1$s sur votre réseau privé.</string>
     <string name="feedComputerLeft">%1$s est parti.</string>
+    <string name="feedComputerLeftoverHooksRefused">%2$s garde une copie de travail restante, %1$s : les hooks de l’organisation ont refusé son nettoyage. %3$s</string>
     <string name="feedComputerOtherFirstMate">%2$s exécute désormais le travail d’un autre second. Son travail sur %3$s s’arrête quand vous le retirez %1$s.</string>
     <string name="feedComputerOutOfReach">%2$s est hors de portée. L’état de son travail sur %3$s sera mis à jour %1$s à son retour.</string>
     <string name="feedComputerSignedIn">%2$s est connecté à %1$s.</string>
@@ -7883,7 +7884,7 @@
     <string name="taskBrowserStoppedQuit">arrêté quand Infinitary a quitté</string>
     <string name="taskBrowserStoppedTaskClosed">arrêté à la clôture de la tâche</string>
     <string name="taskChecksWaitingForBatch">en attente de son lot</string>
-    <string name="taskCopyKeptHooksRefused">Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression.</string>
+    <string name="taskCopyKeptHooksRefused">Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression. %1$s</string>
     <string name="taskFilesListen">Écouter</string>
     <string name="taskFilesNone">Aucune carte de cette tâche ne contient encore de fichier, d\'image, d\'enregistrement ou d\'extrait sonore.</string>
     <string name="taskFilesOpenPicture">Ouvrir l\'image : %1$s</string>
@@ -8013,7 +8014,7 @@
     <string name="taskWaitOn">Attend %1$s</string>
     <string name="taskWaitOnUntil">Attend %1$s · qui attend jusqu’à %2$s</string>
     <string name="taskWaitOnUpdate">Attend %1$s · qui attend une mise à jour de l’app</string>
-    <string name="taskWorkHomeHooksRefused">Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé.</string>
+    <string name="taskWorkHomeHooksRefused">Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé. %1$s</string>
     <string name="terminalStepClose">Son résultat est allé sur la carte de l’étape. Appuyez sur Retour pour fermer cette fenêtre.</string>
     <string name="terminalStepCommand">La commande, exactement telle qu’elle s’exécutera :</string>
     <string name="terminalStepExited">Terminé. Statut de sortie :</string>

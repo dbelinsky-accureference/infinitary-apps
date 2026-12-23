@@ -1835,6 +1835,7 @@
 "feedComputerJoinedWorkOnlyLocal" = "%2$@ a rejoint. Il prend seulement du travail et ne peut pas contrôler votre second. Il a joint %1$@ sur ce réseau.";
 "feedComputerJoinedWorkOnlyPrivate" = "%2$@ a rejoint. Il prend seulement du travail et ne peut pas contrôler votre second. Il a joint %1$@ sur votre réseau privé.";
 "feedComputerLeft" = "%1$@ est parti.";
+"feedComputerLeftoverHooksRefused" = "%2$@ garde une copie de travail restante, %1$@ : les hooks de l’organisation ont refusé son nettoyage. %3$@";
 "feedComputerOtherFirstMate" = "%2$@ exécute désormais le travail d’un autre second. Son travail sur %3$@ s’arrête quand vous le retirez %1$@.";
 "feedComputerOutOfReach" = "%2$@ est hors de portée. L’état de son travail sur %3$@ sera mis à jour %1$@ à son retour.";
 "feedComputerSignedIn" = "%2$@ est connecté à %1$@.";
@@ -6711,7 +6712,7 @@
 "taskBrowserStoppedQuit" = "arrêté quand Infinitary a quitté";
 "taskBrowserStoppedTaskClosed" = "arrêté à la clôture de la tâche";
 "taskChecksWaitingForBatch" = "en attente de son lot";
-"taskCopyKeptHooksRefused" = "Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression.";
+"taskCopyKeptHooksRefused" = "Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression. %1$@";
 "taskFilesListen" = "Écouter";
 "taskFilesNone" = "Aucune carte de cette tâche ne contient encore de fichier, d'image, d'enregistrement ou d'extrait sonore.";
 "taskFilesOpenPicture" = "Ouvrir l'image : %1$@";
@@ -6831,7 +6832,7 @@
 "taskWaitOn" = "Attend %1$@";
 "taskWaitOnUntil" = "Attend %1$@ · qui attend jusqu’à %2$@";
 "taskWaitOnUpdate" = "Attend %1$@ · qui attend une mise à jour de l’app";
-"taskWorkHomeHooksRefused" = "Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé.";
+"taskWorkHomeHooksRefused" = "Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé. %1$@";
 "terminalStepClose" = "Son résultat est allé sur la carte de l’étape. Appuyez sur Retour pour fermer cette fenêtre.";
 "terminalStepCommand" = "La commande, exactement telle qu’elle s’exécutera :";
 "terminalStepExited" = "Terminé. Statut de sortie :";

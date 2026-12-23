@@ -66366,6 +66366,40 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${name} left.`;
   }
+  function feedComputerLeftoverHooksRefused(input2) {
+    const branch = input2.branch;
+    const name = input2.name;
+    const words2 = input2.words;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${name} يحتفظ بنسخة عمل متبقية، ${branch}: رفضت خطافات المؤسسة تنظيفها. ${words2}`;
+      case "de":
+        return `${name} behält eine übrig gebliebene Arbeitskopie, ${branch}: Die Hooks der Organisation haben ihr Aufräumen abgelehnt. ${words2}`;
+      case "es":
+        return `${name} conserva una copia de trabajo sobrante, ${branch}: los hooks de la organización rechazaron su limpieza. ${words2}`;
+      case "fr":
+        return `${name} garde une copie de travail restante, ${branch} : les hooks de l’organisation ont refusé son nettoyage. ${words2}`;
+      case "ja":
+        return `${name} は残った作業コピー ${branch} を保持しています: 組織のフックが片付けを拒否しました。${words2}`;
+      case "ko":
+        return `${name}에 남은 작업 사본 ${branch}을(를) 그대로 두었어요: 조직의 훅이 정리를 거부했어요. ${words2}`;
+      case "pt-BR":
+        return `${name} mantém uma cópia de trabalho que sobrou, ${branch}: os hooks da organização recusaram a limpeza dela. ${words2}`;
+      case "ru":
+        return `${name} хранит оставшуюся рабочую копию, ${branch}: хуки организации отказали в её очистке. ${words2}`;
+      case "vi":
+        return `${name} giữ lại một bản sao làm việc còn sót, ${branch}: hook của tổ chức đã từ chối dọn nó. ${words2}`;
+      case "zh-Hans":
+        return `${name} 保留了一个遗留的工作副本 ${branch}：组织的钩子拒绝了清理。${words2}`;
+      case "zh-Hant":
+        return `${name} 保留了一個遺留的工作副本 ${branch}：組織的 Hook 拒絕了清理。${words2}`;
+      case "en-XA":
+        return `[${name} ķééþš á ļéƒţöṽéŕ ŵöŕķîñĝ çöþý, ${branch}: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţš çļéáñûþ. ${words2} ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${name}‮ keeps a leftover working copy, ‬${branch}‮: the organization's hooks refused its cleanup. ‬${words2}`;
+    }
+    return `${name} keeps a leftover working copy, ${branch}: the organization's hooks refused its cleanup. ${words2}`;
+  }
   function feedComputerOtherFirstMate(input2) {
     const here = input2.here;
     const name = input2.name;
@@ -196310,36 +196344,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `waiting for its batch`;
   }
-  function taskCopyKeptHooksRefused() {
+  function taskCopyKeptHooksRefused(input2) {
+    const words2 = input2.words;
     switch (currentLanguage()) {
       case "ar":
-        return `تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها.`;
+        return `تم الإبقاء على نسخة العمل: رفضت خطافات المؤسسة إزالتها. ${words2}`;
       case "de":
-        return `Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt.`;
+        return `Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt. ${words2}`;
       case "es":
-        return `Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación.`;
+        return `Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación. ${words2}`;
       case "fr":
-        return `Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression.`;
+        return `Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression. ${words2}`;
       case "ja":
-        return `作業コピーを残しました: 組織のフックが削除を拒否しました。`;
+        return `作業コピーを残しました: 組織のフックが削除を拒否しました。${words2}`;
       case "ko":
-        return `작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요.`;
+        return `작업 사본을 남겨 두었어요: 조직의 훅이 삭제를 거부했어요. ${words2}`;
       case "pt-BR":
-        return `Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela.`;
+        return `Cópia de trabalho mantida: os hooks da organização recusaram a remoção dela. ${words2}`;
       case "ru":
-        return `Рабочая копия сохранена: хуки организации отказали в её удалении.`;
+        return `Рабочая копия сохранена: хуки организации отказали в её удалении. ${words2}`;
       case "vi":
-        return `Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó.`;
+        return `Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó. ${words2}`;
       case "zh-Hans":
-        return `已保留工作副本：组织的钩子拒绝了删除。`;
+        return `已保留工作副本：组织的钩子拒绝了删除。${words2}`;
       case "zh-Hant":
-        return `已保留工作副本：組織的 Hook 拒絕了刪除。`;
+        return `已保留工作副本：組織的 Hook 拒絕了刪除。${words2}`;
       case "en-XA":
-        return `[Ŵöŕķîñĝ çöþý ķéþţ: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţš ŕéɱöṽáļ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵöŕķîñĝ çöþý ķéþţ: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţš ŕéɱöṽáļ. ${words2} ~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Working copy kept: the organization's hooks refused its removal.‬`;
+        return `‮Working copy kept: the organization's hooks refused its removal. ‬${words2}`;
     }
-    return `Working copy kept: the organization's hooks refused its removal.`;
+    return `Working copy kept: the organization's hooks refused its removal. ${words2}`;
   }
   function taskFilesListen() {
     switch (currentLanguage()) {
@@ -200339,36 +200374,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting on ${on} · it waits for an app update`;
   }
-  function taskWorkHomeHooksRefused() {
+  function taskWorkHomeHooksRefused(input2) {
+    const words2 = input2.words;
     switch (currentLanguage()) {
       case "ar":
-        return `لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك.`;
+        return `لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك. ${words2}`;
       case "de":
-        return `Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt.`;
+        return `Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt. ${words2}`;
       case "es":
-        return `Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron.`;
+        return `Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron. ${words2}`;
       case "fr":
-        return `Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé.`;
+        return `Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé. ${words2}`;
       case "ja":
-        return `作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。`;
+        return `作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。${words2}`;
       case "ko":
-        return `작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요.`;
+        return `작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요. ${words2}`;
       case "pt-BR":
-        return `Trabalho não trazido para este computador: os hooks da organização o recusaram.`;
+        return `Trabalho não trazido para este computador: os hooks da organização o recusaram. ${words2}`;
       case "ru":
-        return `Работа не забрана на этот компьютер: хуки организации отказали в этом.`;
+        return `Работа не забрана на этот компьютер: хуки организации отказали в этом. ${words2}`;
       case "vi":
-        return `Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối.`;
+        return `Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối. ${words2}`;
       case "zh-Hans":
-        return `未将工作带回这台电脑：组织的钩子拒绝了。`;
+        return `未将工作带回这台电脑：组织的钩子拒绝了。${words2}`;
       case "zh-Hant":
-        return `未將工作帶回這台電腦：組織的 Hook 拒絕了。`;
+        return `未將工作帶回這台電腦：組織的 Hook 拒絕了。${words2}`;
       case "en-XA":
-        return `[Ŵöŕķ ñöţ ƀŕöûĝĥţ ţö ţĥîš çöɱþûţéŕ: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵöŕķ ñöţ ƀŕöûĝĥţ ţö ţĥîš çöɱþûţéŕ: ţĥé öŕĝáñîžáţîöñ'š ĥööķš ŕéƒûšéð îţ. ${words2} ~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Work not brought to this computer: the organization's hooks refused it.‬`;
+        return `‮Work not brought to this computer: the organization's hooks refused it. ‬${words2}`;
     }
-    return `Work not brought to this computer: the organization's hooks refused it.`;
+    return `Work not brought to this computer: the organization's hooks refused it. ${words2}`;
   }
   function terminalStepClose() {
     switch (currentLanguage()) {
@@ -212856,6 +212892,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedComputerJoinedWorkOnlyLocal,
     feedComputerJoinedWorkOnlyPrivate,
     feedComputerLeft,
+    feedComputerLeftoverHooksRefused,
     feedComputerOtherFirstMate,
     feedComputerOutOfReach,
     feedComputerSignedIn,
@@ -218932,6 +218969,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedComputerJoinedWorkOnlyLocal": ["computer", "name"],
     "feedComputerJoinedWorkOnlyPrivate": ["computer", "name"],
     "feedComputerLeft": ["name"],
+    "feedComputerLeftoverHooksRefused": ["branch", "name", "words"],
     "feedComputerOtherFirstMate": ["here", "name", "projects"],
     "feedComputerOutOfReach": ["here", "name", "projects"],
     "feedComputerSignedIn": ["provider", "who"],
@@ -222814,7 +222852,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskBrowserStoppedQuit": [],
     "taskBrowserStoppedTaskClosed": [],
     "taskChecksWaitingForBatch": [],
-    "taskCopyKeptHooksRefused": [],
+    "taskCopyKeptHooksRefused": ["words"],
     "taskFilesListen": [],
     "taskFilesNone": [],
     "taskFilesOpenPicture": ["alt"],
@@ -222936,7 +222974,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskWaitOn": ["on"],
     "taskWaitOnUntil": ["on", "time"],
     "taskWaitOnUpdate": ["on"],
-    "taskWorkHomeHooksRefused": [],
+    "taskWorkHomeHooksRefused": ["words"],
     "terminalStepClose": [],
     "terminalStepCommand": [],
     "terminalStepExited": [],
