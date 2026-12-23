@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "common-program-declarations",
+      "reason": "Docs only: docs/heavy-runs.md gains measured declarations for common heavy programs. Nothing in the app changes."
+    }
+  ]
+}
