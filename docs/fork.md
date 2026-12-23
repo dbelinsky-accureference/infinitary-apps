@@ -6,7 +6,7 @@ Nothing here pushes to upstream or publishes anywhere but the fork's own runs, r
 ## The branches
 
 `fork-stable` starts at an upstream stable tag and carries the fork's patches on top of it.
-It is the fork's default branch, which GitHub needs to run a workflow on request.
+It is the fork's default branch.
 Each patch is a pull request into `fork-stable`, merged with a merge commit, and a pushed `fork-stable` is never rebased.
 A patch stays small and on its own, so one upstream would want can be offered back under the contributor agreement (`CLA.md`).
 `forge-patches` holds the fork's 0.8.19 alphas and takes no more changes.
