@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "fork-merge-method-column",
-      "reason": "Opening a profile this fork's 0.8.19 alphas saved removes one empty column and its history row. No screen changes; without it this version could not open that profile at all."
+      "reason": "Opens a profile this fork's 0.8.19 alphas saved. The fork publishes no release notes."
     }
   ]
 }

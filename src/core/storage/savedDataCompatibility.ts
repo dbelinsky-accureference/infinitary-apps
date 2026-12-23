@@ -5,18 +5,12 @@ import { join } from "node:path";
 export const PERSISTED_FORMAT_REVISION = 1;
 export const SAVED_DATA_REFUSAL_TITLE = "This version cannot open your saved work";
 export const SAVED_DATA_REFUSAL_MESSAGE =
-  "Your saved work was opened by a newer version of Infinitary. Keep or reinstall a compatible alpha version, or wait for a compatible stable version. Your saved work has not been changed.";
-// i18n-exempt: shown in the English refusal window, before the person's language is read
-export const FORK_MERGE_METHOD_REFUSAL =
-  "A project has a merge method set, which this version does not keep. Reinstall the 0.8.19 alpha version you used before to go on working with it. Your saved work has not been changed.";
+  "Your saved work was opened by a different version of Infinitary. Keep or reinstall a compatible alpha version, or wait for a compatible stable version. Your saved work has not been changed.";
 
 export class UnsupportedSavedDataError extends Error {
   readonly code = "unsupported-saved-data";
-  constructor(
-    readonly reason: "database" | "persisted-format",
-    message = SAVED_DATA_REFUSAL_MESSAGE,
-  ) {
-    super(message);
+  constructor(readonly reason: "database" | "persisted-format") {
+    super(SAVED_DATA_REFUSAL_MESSAGE);
     this.name = "UnsupportedSavedDataError";
   }
 }

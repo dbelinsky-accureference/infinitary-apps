@@ -26,7 +26,6 @@ import { createQueryIndexes, markDeferredQueryIndexes } from "./queryIndexes";
 import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import {
   assertPersistedFormatsSupported,
-  FORK_MERGE_METHOD_REFUSAL,
   recordPersistedFormat,
   UnsupportedSavedDataError,
 } from "./savedDataCompatibility";
@@ -182,21 +181,20 @@ export function assertSavedDataCompatible(userDataDir: string): void {
   if (!existsSync(path)) return;
   // Startup owns the app's single-instance lock; no normal service writer is running.
   let known: boolean;
-  let mergeMethodSet = false;
   try {
     known = readDatabaseSnapshot(path, (db) => {
       if (schemaHistoryKnown(db, DATABASE_VERSION)) return true;
       if (!schemaHistoryKnown(db, DATABASE_VERSION, FORK_MERGE_METHOD_VERSION)) return false;
       // i18n-exempt: SQL, never shown to a person
-      mergeMethodSet = !!db.prepare("SELECT 1 FROM repos WHERE merge_method IS NOT NULL").get();
-      return true;
+      if (!db.prepare("SELECT 1 FROM repos WHERE merge_method IS NOT NULL").get()) return true;
+      console.warn("[saved data] repos.merge_method is set: docs/saved-data-compatibility.md");
+      return false;
     });
   } catch {
     // Unreadable/corrupt or unrecognized history is not permission to migrate.
     throw new UnsupportedSavedDataError("database");
   }
   if (!known) throw new UnsupportedSavedDataError("database");
-  if (mergeMethodSet) throw new UnsupportedSavedDataError("database", FORK_MERGE_METHOD_REFUSAL);
 }
 
 export function openDatabase(userDataDir: string, throughVersion?: number): AppDatabase {

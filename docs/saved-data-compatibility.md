@@ -178,7 +178,7 @@ Firstmate 3000 records it in `start-at-login.json` each time it opens and each t
 ## Visible refusal
 
 `UnsupportedSavedDataError` carries the typed `unsupported-saved-data` code.
-The Electron host catches only this refusal and displays a standalone offline window explaining that a newer version opened the saved work, and recommending a compatible alpha or compatible stable, or, for a set merge method, the 0.8.19 alpha used before ("The column the fork's 0.8.19 alphas added").
+The Electron host catches only this refusal and displays a standalone offline window explaining that a different version opened the saved work, and recommending a compatible alpha or compatible stable.
 It has no preload, IPC bridge, agents, account services or normal application shell.
 Closing it does not restore, delete or migrate anything.
 Other startup failures retain their existing handling.
@@ -502,7 +502,7 @@ So the guard accepts the row while the column is null on every project, and the 
 The record then matches upstream's, so upstream's own build of the same version opens it too, and a later open finds nothing to remove.
 A 0.8.19 alpha refuses the record from then on, so going back means restoring a copy made before.
 
-While a project has a value there, the guard refuses with `FORK_MERGE_METHOD_REFUSAL` and changes nothing.
+While a project has a value there, the guard refuses as it does an unknown migration, logs `repos.merge_method is set`, and changes nothing.
 The 0.8.19 alphas can switch the value but not clear it: to open the record here, set `repos.merge_method` to NULL while Infinitary is closed, after choosing on the project's host which merges it allows.
 
 ## A project's working branch

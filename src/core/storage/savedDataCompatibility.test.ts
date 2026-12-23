@@ -1,16 +1,11 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { recordNewerMigration } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import {
-  assertSavedDataCompatible,
-  DATABASE_VERSION,
-  openDatabase,
-  openInMemoryDatabase,
-} from "./db";
-import { FORK_MERGE_METHOD_REFUSAL, UnsupportedSavedDataError } from "./savedDataCompatibility";
+import { assertSavedDataCompatible, openDatabase, openInMemoryDatabase } from "./db";
+import { UnsupportedSavedDataError } from "./savedDataCompatibility";
 
 function snapshot(dir: string): Record<string, string> {
   return Object.fromEntries(
@@ -93,7 +88,7 @@ describe("saved-data compatibility before writable initialization", () => {
   // docs/saved-data-compatibility.md, "The column the fork's 0.8.19 alphas added".
   function savedByEarlierFork(prefix: string): { dir: string; db: Database.Database } {
     const dir = scratchDir(prefix);
-    const db = openDatabase(dir, DATABASE_VERSION - 1);
+    const db = openDatabase(dir, 174);
     db.prepare(
       "INSERT INTO repos (id, path, name, added_at) VALUES ('r1', '/repo', 'Repo', 1)",
     ).run();
@@ -130,9 +125,10 @@ describe("saved-data compatibility before writable initialization", () => {
     db.prepare("UPDATE repos SET merge_method = 'merge'").run();
     db.close();
     const before = snapshot(dir);
-    expect(() => openDatabase(dir)).toThrow(
-      new UnsupportedSavedDataError("database", FORK_MERGE_METHOD_REFUSAL),
-    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() => openDatabase(dir)).toThrow("opened by a different version of Infinitary");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("repos.merge_method is set"));
+    warn.mockRestore();
     expect(snapshot(dir)).toEqual(before);
   });
 });
