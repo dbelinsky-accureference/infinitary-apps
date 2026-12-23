@@ -183,7 +183,7 @@ A hook's `ask` refuses it too, since no person can answer a hook's question abou
 A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, a refused `route` leaves the task's push addresses, and its project's route and address with them, as they were, and a refused `keep` or `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why with the hook's words, while the task still closes.
 The person's own discard of such a copy is refused with those words and removes nothing.
 A computer that runs work answers a `keep` or `retire` its hooks refused as a refusal with their words (`required-hook-answers.md`), so the home keeps the copy and notes it as it does for its own hooks, rather than waiting for the link; a link that drops still waits for the next contact.
-A copy a contact finds refused is noted the same way, once, and is not listed among the copies whose work could not be saved; a left-over working copy whose clean-up is refused stays, and the feed says so once with the hook's words.
+A copy a contact finds refused is noted the same way, once, even when the feed already said its work could not be saved, and is not listed among the copies whose work could not be saved; a left-over working copy whose clean-up is refused stays, and the feed says so once with the hook's words.
 A `bring-home` refused at a turn's end, or for a copy a task left on a computer it moved off, notes once that the work was not brought to this computer, with the hook's words, until a later one goes through.
 
 The orders that only read (status, checking a source's files, bundling and reading a task's work) ask nothing.

@@ -10,8 +10,13 @@ import type { PlacedCopiesOptions } from "./placedCopies";
  * organization's hooks (docs/hooks.md, "Working-copy calls").
  */
 export class PlacedCopyNotes {
-  /** Closed tasks whose copy the feed said stays there at its close. */
+  /** Closed tasks whose copy the feed said stays there because its save failed. */
   private readonly kept = new Set<string>();
+  /**
+   * Tasks whose copy the feed said the hooks keep there. Apart from `kept`,
+   * so a save that failed first does not hide a later refusal's words.
+   */
+  private readonly keptByHooksSaid = new Set<string>();
   /** Tasks whose work the hooks last refused to bring here, until a bring goes through. */
   private readonly notBrought = new Set<string>();
   /** Leftover working copies the feed said the hooks keep there, by computer and task. */
@@ -34,10 +39,10 @@ export class PlacedCopyNotes {
     this.kept.add(taskId);
   }
 
-  /** A copy the hooks refused to retire stays as it was, and the feed says so once, as a copy here does. */
+  /** A copy the hooks refused to retire stays as it was, and the feed says so once with their words. */
   keptByHooks(taskId: string, refused: WorkingCopyRefused): void {
-    if (!this.kept.has(taskId)) {
-      this.kept.add(taskId);
+    if (!this.keptByHooksSaid.has(taskId)) {
+      this.keptByHooksSaid.add(taskId);
       noteKeptByHooks(this.options.tasks, taskId, refused);
     }
     // i18n-exempt: the developer log
