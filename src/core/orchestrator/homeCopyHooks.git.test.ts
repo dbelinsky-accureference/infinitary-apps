@@ -23,6 +23,7 @@ import {
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { installedCopyGuard } from "../../../tests/helpers/hookGuard";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { taskFeedLine } from "../tasks/taskFeed";
 
 // Integration budget (docs/test-cohorts.md): real git for a project, a start
 // and a close, and a real hook per change.
@@ -138,14 +139,39 @@ describe("the home's working-copy changes while hook answers are required", () =
     expect(h.tasks.get(taskId)?.status).toBe("dropped");
     expect(readFileSync(join(worktreeDir, "meter.ts"), "utf8")).toBe("export const meter = 1;\n");
     expect(h.branches()).toContain(branch);
-    expect(h.tasks.timeline(taskId).filter((event) => event.data?.kept === true)).toMatchObject([
-      {
-        data: {
-          said: { m: "taskCopyKeptHooksRefused" },
-          reason: expect.stringContaining(REFUSAL),
-        },
-      },
-    ]);
+    const kept = h.tasks.timeline(taskId).filter((event) => event.data?.kept === true);
+    expect(kept).toMatchObject([{ data: { reason: expect.stringContaining(REFUSAL) } }]);
+    // The feed words the catalog's line with the hook's own words, never "Noted:" around English.
+    const record = h.tasks.get(taskId);
+    if (!record || !kept[0]) throw new Error("no kept note");
+    expect(taskFeedLine(record, kept[0])?.said).toEqual({
+      m: "taskCopyKeptHooksRefused",
+      a: { words: `Organization policy: ${guard.command}: ${REFUSAL}` },
+    });
+
+    // Dropping it again is the person's own discard: refused, it removes
+    // nothing and answers the hook's words, and once the hook allows it, it goes.
+    const refused = await h.supervisor.settling.settle.settleTaskDetailed(
+      taskId,
+      "discard",
+      true,
+      false,
+      "captain",
+    );
+    expect(refused).toMatchObject({ ok: false, text: expect.stringContaining(REFUSAL) });
+    expect(readFileSync(join(worktreeDir, "meter.ts"), "utf8")).toBe("export const meter = 1;\n");
+    expect(h.branches()).toContain(branch);
+    guard.refuse(false);
+    const dropped = await h.supervisor.settling.settle.settleTaskDetailed(
+      taskId,
+      "discard",
+      true,
+      false,
+      "captain",
+    );
+    expect(dropped).toMatchObject({ ok: true });
+    expect(existsSync(worktreeDir)).toBe(false);
+    expect(h.tasks.get(taskId)?.workspaceState).toBe("removed");
   });
 
   it("merges nothing into the project when the hook refuses a land", async () => {

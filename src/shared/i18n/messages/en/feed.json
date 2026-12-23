@@ -81,6 +81,7 @@
   "feedComputerJoinedWorkOnlyLocal": "{name} joined. It takes work only and cannot control your first mate. It reached {computer} on this network.",
   "feedComputerJoinedWorkOnlyPrivate": "{name} joined. It takes work only and cannot control your first mate. It reached {computer} on your private network.",
   "feedComputerLeft": "{name} left.",
+  "feedComputerLeftoverHooksRefused": "{name} keeps a leftover working copy, {branch}: the organization's hooks refused its cleanup. {words}",
   "feedComputerOtherFirstMate": "{name} runs work for another first mate now. Its work on {projects} stops when you remove it {here}.",
   "feedComputerOutOfReach": "{name} is out of reach. Its work on {projects} catches up {here} when it is back.",
   "feedComputerSignedIn": "{who} is signed in to {provider}.",

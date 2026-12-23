@@ -52,8 +52,19 @@ export type WorkingCopyCall = {
   branch: string | null;
 };
 
-/** A change to a task's working copy the organization's hooks refused, in their words. */
-export class WorkingCopyRefused extends Error {}
+/**
+ * A change to a task's working copy the organization's hooks refused:
+ * `message` is the whole refusal served to the first mate, and `words` the
+ * hooks' own, which a note shown to a person fills into its own sentence.
+ */
+export class WorkingCopyRefused extends Error {
+  constructor(
+    message: string,
+    readonly words: string,
+  ) {
+    super(message);
+  }
+}
 
 /** A project's address as a hook reads it: any name or password an address carries taken out. */
 export function repositoryId(origin: string | null | undefined): string | null {
@@ -124,6 +135,7 @@ export class WorkingCopyHooks {
         ? // i18n-exempt: served to the first mate, which words it for the captain.
           `${what} ${words} No person can answer a hook's question about the app's own change to a working copy, so it does not go on.`
         : `${what} ${words}`,
+      words,
     );
   }
 }

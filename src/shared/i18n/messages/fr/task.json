@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "arrêté quand Infinitary a quitté",
   "taskBrowserStoppedTaskClosed": "arrêté à la clôture de la tâche",
   "taskChecksWaitingForBatch": "en attente de son lot",
-  "taskCopyKeptHooksRefused": "Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression.",
+  "taskCopyKeptHooksRefused": "Copie de travail conservée : les hooks de l’organisation ont refusé sa suppression. {words}",
   "taskFilesListen": "Écouter",
   "taskFilesNone": "Aucune carte de cette tâche ne contient encore de fichier, d'image, d'enregistrement ou d'extrait sonore.",
   "taskFilesOpenPicture": "Ouvrir l'image : {alt}",
@@ -150,5 +150,5 @@
   "taskWaitOn": "Attend {on}",
   "taskWaitOnUntil": "Attend {on} · qui attend jusqu’à {time}",
   "taskWaitOnUpdate": "Attend {on} · qui attend une mise à jour de l’app",
-  "taskWorkHomeHooksRefused": "Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé."
+  "taskWorkHomeHooksRefused": "Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé. {words}"
 }

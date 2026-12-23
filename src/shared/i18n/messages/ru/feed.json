@@ -87,6 +87,7 @@
   "feedComputerJoinedWorkOnlyLocal": "Компьютер {name} подключился. Он только берёт работу и не может управлять старпомом. Он нашёл {computer} в этой сети.",
   "feedComputerJoinedWorkOnlyPrivate": "Компьютер {name} подключился. Он только берёт работу и не может управлять старпомом. Он нашёл {computer} через вашу частную сеть.",
   "feedComputerLeft": "{name} больше нет среди ваших устройств.",
+  "feedComputerLeftoverHooksRefused": "{name} хранит оставшуюся рабочую копию, {branch}: хуки организации отказали в её очистке. {words}",
   "feedComputerOtherFirstMate": "Компьютер {name} теперь выполняет работу для другого старпома. Его работа над {projects} остановится, когда вы удалите его {here}.",
   "feedComputerOutOfReach": "Компьютер {name} вне досягаемости. Состояние его работы над {projects} обновится {here}, когда он вернётся.",
   "feedComputerSignedIn": "{who}: выполнен вход в {provider}.",

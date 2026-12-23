@@ -1241,8 +1241,8 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
    * A closed task's working copy there, retired now for a close that waits
    * on it: a stronger-model retry waits for its predecessor's save, and the
    * person's discard removes a copy the rule kept (`PlacedCopies.discard`),
-   * which throws while that computer cannot. Out of reach, the copy is kept
-   * until the next contact retires it.
+   * which throws while that computer cannot or the hooks refuse it. Out of
+   * reach, the copy is kept until the next contact retires it.
    */
   async retireClosedCopy(
     taskId: string,
@@ -1260,7 +1260,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     this.load(taskId, deviceId).closed = true;
     await this.closes.closeThere(deviceId, taskId);
     const outcome = await this.copies.retire(taskId, { noteKept: true });
-    return outcome === "waiting" ? "kept" : outcome;
+    return outcome === "waiting" || outcome === "refused" ? "kept" : outcome;
   }
 
   private closeIfClosed(taskId: string): void {

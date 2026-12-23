@@ -74,6 +74,8 @@ export function installedCopyGuard(refusal: string, { refusing = false } = {}) {
   return {
     hooks,
     copyHooks,
+    /** The hook's command, which names it in a refusal's words. */
+    command: guard.command,
     refuse: guard.refuse,
     require: (choice: EffectivePolicy["requireHookAnswers"]) => {
       required = choice;

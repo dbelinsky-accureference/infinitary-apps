@@ -151,13 +151,15 @@ export type HookRun = z.infer<typeof hookRunSchema>;
 
 /**
  * The organization's hooks on the computer that holds a working copy
- * refused a change to it before it began, in their words
- * (`required-hook-answers.md`): an error crosses the link as words alone,
- * and the home keeps the copy rather than waiting for the link.
+ * refused a change to it before it began (`required-hook-answers.md`): an
+ * error crosses the link as words alone, and the home keeps the copy rather
+ * than waiting for the link. `message` is the whole refusal and `words` the
+ * hooks' own, which the home's note to the person fills in.
  */
 export const hooksRefusedSchema = z.object({
   refused: z.literal("hooks"),
   message: z.string().max(2000),
+  words: z.string().max(2000),
 });
 
 export function hooksRefused(value: unknown): value is z.infer<typeof hooksRefusedSchema> {

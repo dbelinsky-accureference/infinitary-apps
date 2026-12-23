@@ -194,6 +194,8 @@ export class PlacedCopies {
   private readonly retiredThere = new Set<string>();
   /** Leftover working copies the feed said stay there, by computer and task: said once. */
   private readonly saidLeftover = new Set<string>();
+  /** Leftover working copies the feed said the hooks keep there, by computer and task: said once. */
+  private readonly saidLeftoverRefused = new Set<string>();
   /** Closed tasks whose copy the feed said stays there at its close: said once. */
   private readonly saidKept = new Set<string>();
   /** Tasks whose work the hooks last refused to bring here, named once until a bring goes through. */
@@ -866,14 +868,16 @@ export class PlacedCopies {
    * the working copy deleted there. A superseded attempt's work is saved
    * even when all of it merged, so the retry's brief names a kept ref that
    * exists (`supersedeAttempt`). A copy whose save fails stays there and,
-   * with `noteKept`, the feed says so once, as a copy here does. Answers
-   * `waiting` while that computer is out of reach or a step failed: it is
-   * tried again the next time that computer is back.
+   * with `noteKept`, the feed says so once, as a copy here does. A copy the
+   * organization's hooks keep, on either computer, answers `refused`, and
+   * the feed says so once with their words, whatever `noteKept` says.
+   * Answers `waiting` while that computer is out of reach or a step failed:
+   * it is tried again the next time that computer is back.
    */
   retire(
     taskId: string,
     options: { noteKept?: boolean } = {},
-  ): Promise<ClosedCopy["outcome"] | "waiting"> {
+  ): Promise<ClosedCopy["outcome"] | "refused" | "waiting"> {
     return this.serial(taskId, async () => {
       const record = this.options.tasks.get(taskId);
       const deviceId = record?.deviceId;
@@ -905,7 +909,10 @@ export class PlacedCopies {
         if (closed.outcome === "removed") await this.retiredHere(taskId, repoDir, record.branch);
         return closed.outcome;
       } catch (caught) {
-        if (caught instanceof WorkingCopyRefused) return this.keptByHooks(taskId, caught, noteKept);
+        if (caught instanceof WorkingCopyRefused) {
+          this.keptByHooks(taskId, caught);
+          return "refused";
+        }
         this.options.log(
           // i18n-exempt: the developer log
           `could not retire ${taskId}'s working copy there yet: ${messageOf(caught)}`,
@@ -919,10 +926,11 @@ export class PlacedCopies {
    * The person's own discard of a closed task's working copy there, one the
    * rule kept: its conversation there closes, the rule runs once more, and
    * a copy it keeps again is removed with what it holds. Throws while that
-   * computer is out of reach or older than `working-copy-shape.md`, and the
-   * record keeps naming the copy.
+   * computer is out of reach or older than `working-copy-shape.md`, or once
+   * the organization's hooks refuse it here or there, and the record keeps
+   * naming the copy.
    */
-  discard(taskId: string): Promise<"removed" | "kept" | "none"> {
+  discard(taskId: string): Promise<"removed" | "none"> {
     return this.serial(taskId, async () => {
       const record = this.options.tasks.get(taskId);
       const deviceId = record?.deviceId;
@@ -943,19 +951,21 @@ export class PlacedCopies {
             retireCopy(side, taskId, {
               keepAlways: record.closedReason === "superseded",
               home: async () => repoDir,
-            }).catch((caught: unknown) => ({
-              outcome: "kept" as const,
-              reason: messageOf(caught),
-            })),
+            }).catch((caught: unknown) => {
+              // Only a failed save is the discard's to override: a hook's
+              // refusal to save or bring the work here keeps the copy.
+              if (caught instanceof WorkingCopyRefused) throw caught;
+              return { outcome: "kept" as const, reason: messageOf(caught) };
+            }),
           {
             discard: () => side.discard(taskId),
             there: { deviceId, name: this.options.deviceName(deviceId) },
           },
         );
       } catch (caught) {
-        // This Mac's hooks or that computer's refused it: the copy stays as it was.
-        if (caught instanceof WorkingCopyRefused)
-          return this.keptByHooks(taskId, caught, !this.saidKept.has(taskId));
+        // This Mac's hooks or that computer's refused it: the copy stays as
+        // it was, and the person who asked hears why.
+        if (caught instanceof WorkingCopyRefused) this.keptByHooks(taskId, caught);
         throw caught;
       }
       if (closed.outcome !== "removed") return "none";
@@ -1022,18 +1032,17 @@ export class PlacedCopies {
   private notBroughtByHooks(taskId: string, caught: unknown): void {
     if (!(caught instanceof WorkingCopyRefused) || this.saidNotBrought.has(taskId)) return;
     this.saidNotBrought.add(taskId);
-    noteNotBroughtByHooks(this.options.tasks, taskId, caught.message);
+    noteNotBroughtByHooks(this.options.tasks, taskId, caught);
   }
 
   /** A copy the hooks refused to retire stays as it was, and the feed says so once, as a copy here does. */
-  private keptByHooks(taskId: string, refused: WorkingCopyRefused, noteKept: boolean): "kept" {
-    if (noteKept) {
+  private keptByHooks(taskId: string, refused: WorkingCopyRefused): void {
+    if (!this.saidKept.has(taskId)) {
       this.saidKept.add(taskId);
-      noteKeptByHooks(this.options.tasks, taskId, refused.message);
+      noteKeptByHooks(this.options.tasks, taskId, refused);
     }
     // i18n-exempt: the developer log
     this.options.log(`kept ${taskId}'s working copy there: ${refused.message}`);
-    return "kept";
   }
 
   /** What this Mac keeps of a copy retired there goes with it. */
@@ -1085,8 +1094,7 @@ export class PlacedCopies {
         });
         if (record && TaskService.isClosed(record))
           await this.dropAwayCopy(deviceId, taskId, folder).catch((caught: unknown) => {
-            if (caught instanceof WorkingCopyRefused)
-              this.keptByHooks(taskId, caught, !this.saidKept.has(taskId));
+            if (caught instanceof WorkingCopyRefused) this.keptByHooks(taskId, caught);
             else
               this.options.log(
                 `could not remove what ${taskId} left there yet: ${messageOf(caught)}`,
@@ -1094,23 +1102,22 @@ export class PlacedCopies {
           });
         return;
       }
+      let branch: string | null | undefined;
       try {
         await this.options.closeThere(deviceId, taskId);
         const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
+        branch = status.checkedOut?.branch ?? status.leftoverBranch;
         if (
           status.present &&
-          !(await this.retireLeftoverCopy(
-            deviceId,
-            taskId,
-            status.origin,
-            status.checkedOut?.branch ?? status.leftoverBranch,
-          ))
+          !(await this.retireLeftoverCopy(deviceId, taskId, status.origin, branch))
         )
           return;
         await this.ask(deviceId, "inf:session:remove", [
           { orderId: `remove:${taskId}`, task: taskId },
         ]);
       } catch (caught) {
+        if (caught instanceof WorkingCopyRefused)
+          this.sayLeftoverRefused(deviceId, taskId, branch, caught);
         this.options.log(`could not remove what ${taskId} left there yet: ${messageOf(caught)}`);
       }
     });
@@ -1681,6 +1688,33 @@ export class PlacedCopies {
     });
   }
 
+  /**
+   * A leftover copy the organization's hooks refused to clean up stays with
+   * its work, and the feed says so once with the hooks' words; the next
+   * contact tries again.
+   */
+  private sayLeftoverRefused(
+    deviceId: string,
+    taskId: string,
+    branch: string | null | undefined,
+    refused: WorkingCopyRefused,
+  ): void {
+    const key = `${deviceId}:${taskId}`;
+    if (this.saidLeftoverRefused.has(key)) return;
+    this.saidLeftoverRefused.add(key);
+    this.options.broadcastEvent({
+      type: "firstmate_note",
+      ...saidLine(
+        said("feedComputerLeftoverHooksRefused", {
+          name: this.options.deviceName(deviceId),
+          branch: this.options.tasks.get(taskId)?.branch || branch || defaultTaskBranch(taskId),
+          words: refused.words,
+        }),
+      ),
+      taskId,
+    });
+  }
+
   /** The project's origin, as that computer clones it: never a sign-in written into the address. */
   private async originOf(repoId: string): Promise<{ origin: string; name: string }> {
     const name = this.options.projectName(repoId) ?? "the project";
@@ -1706,7 +1740,7 @@ export class PlacedCopies {
     const raw = await this.options.devices.ask(deviceId, channel, args);
     const answer = workOrders[channel].response.parse(raw) as WorkOrderResponse<C>;
     // That computer's own hooks refused it: the same refusal as this Mac's, so callers keep the copy.
-    if (hooksRefused(answer)) throw new WorkingCopyRefused(answer.message);
+    if (hooksRefused(answer)) throw new WorkingCopyRefused(answer.message, answer.words);
     return answer as Exclude<WorkOrderResponse<C>, { refused: "hooks" }>;
   }
 

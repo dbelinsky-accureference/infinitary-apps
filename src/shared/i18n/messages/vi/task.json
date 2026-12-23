@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "đã dừng khi Infinitary thoát",
   "taskBrowserStoppedTaskClosed": "đã dừng khi tác vụ đóng",
   "taskChecksWaitingForBatch": "đang chờ lô gộp",
-  "taskCopyKeptHooksRefused": "Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó.",
+  "taskCopyKeptHooksRefused": "Đã giữ bản sao làm việc: hook của tổ chức đã từ chối xóa nó. {words}",
   "taskFilesListen": "Nghe",
   "taskFilesNone": "Chưa có thẻ nào của tác vụ này chứa tệp, ảnh, bản ghi hay đoạn âm thanh.",
   "taskFilesOpenPicture": "Mở ảnh: {alt}",
@@ -146,5 +146,5 @@
   "taskWaitOn": "Đang chờ {on}",
   "taskWaitOnUntil": "Đang chờ {on} · chờ đến {time}",
   "taskWaitOnUpdate": "Đang chờ {on} · chờ cập nhật ứng dụng",
-  "taskWorkHomeHooksRefused": "Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối."
+  "taskWorkHomeHooksRefused": "Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối. {words}"
 }

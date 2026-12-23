@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "Infinitary 退出时已停止",
   "taskBrowserStoppedTaskClosed": "任务关闭时已停止",
   "taskChecksWaitingForBatch": "等待这批改动",
-  "taskCopyKeptHooksRefused": "已保留工作副本：组织的钩子拒绝了删除。",
+  "taskCopyKeptHooksRefused": "已保留工作副本：组织的钩子拒绝了删除。{words}",
   "taskFilesListen": "收听",
   "taskFilesNone": "这个任务的卡片还没有文件、图片、录屏或声音片段。",
   "taskFilesOpenPicture": "打开图片：{alt}",
@@ -146,5 +146,5 @@
   "taskWaitOn": "正在等待 {on}",
   "taskWaitOnUntil": "正在等待 {on} · 它等到 {time}",
   "taskWaitOnUpdate": "正在等待 {on} · 它在等待应用更新",
-  "taskWorkHomeHooksRefused": "未将工作带回这台电脑：组织的钩子拒绝了。"
+  "taskWorkHomeHooksRefused": "未将工作带回这台电脑：组织的钩子拒绝了。{words}"
 }

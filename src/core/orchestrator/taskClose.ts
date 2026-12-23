@@ -9,6 +9,7 @@ import { isPlanCritique } from "@shared/planCritique";
 import { opensPullRequest } from "@shared/repos";
 import type { TaskDeliveryMode } from "@shared/tasks";
 import { noteKeptByHooks, recordsCopy, retireClosedCopy } from "../computers/copyClose";
+import { WorkingCopyRefused } from "../hooks/workingCopyHooks";
 import { mergingClose } from "../storage/changeProjection";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -720,16 +721,24 @@ export class TaskClosing {
     }
     const workspace = workspaceOf(record);
     // Saving its work and removing its copy and branch ask this computer's
-    // hooks first; refused, the copy stays with its work and the close goes on.
+    // hooks first; refused, the copy stays with its work and the close goes
+    // on, while the person's own discard throws the refusal to its caller.
     if (workspace.cwd || workspace.branch) {
       const refused = await this.host.workspace
         .askBeforeChange({ operation: "retire", ...workspace })
         .then(
           () => undefined,
-          (caught: unknown) => (caught instanceof Error ? caught.message : String(caught)),
+          (caught: unknown) => caught,
         );
       if (refused !== undefined) {
-        if (options.noteKept !== false) noteKeptByHooks(this.host.tasks, record.id, refused);
+        // A check that could not run keeps the copy as a refusal does.
+        const message = refused instanceof Error ? refused.message : String(refused);
+        const refusal =
+          refused instanceof WorkingCopyRefused
+            ? refused
+            : new WorkingCopyRefused(message, message);
+        if (options.noteKept !== false) noteKeptByHooks(this.host.tasks, record.id, refusal);
+        if (options.force) throw refusal;
         return "kept";
       }
     }

@@ -78,6 +78,7 @@
   "feedComputerJoinedWorkOnlyLocal": "{name} 已加入。它只接工作，无法控制你的大副。它通过此网络连接到{computer}。",
   "feedComputerJoinedWorkOnlyPrivate": "{name} 已加入。它只接工作，无法控制你的大副。它通过你的私有网络连接到{computer}。",
   "feedComputerLeft": "{name} 已离开。",
+  "feedComputerLeftoverHooksRefused": "{name} 保留了一个遗留的工作副本 {branch}：组织的钩子拒绝了清理。{words}",
   "feedComputerOtherFirstMate": "{name} 现在为另一位大副运行工作。你{here}移除它后，它在 {projects} 上的工作就会停止。",
   "feedComputerOutOfReach": "{name} 无法联系。它回来后，它在 {projects} 上的工作会{here}补上。",
   "feedComputerSignedIn": "{who} 已登录 {provider}。",

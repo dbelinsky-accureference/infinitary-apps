@@ -324,7 +324,7 @@ The `inf:working-copy:revision` order reads a task's committed revision, and may
 It accepts optional `batchBases` for measuring the merge card's text line count; these do not change the revision's review evidence.
 `inf:working-copy:prepare` takes an optional exact `base`, whose `headSha` its answer must acknowledge, so a computer that ignores the base never starts a review at another commit.
 It may answer the closed variants `preparation-failed` and `preparation-unknown`; `preparation-unknown` may carry a `message` naming what refused this try, such as the organization's hooks, which an older computer never sends.
-`inf:working-copy:keep` and `inf:working-copy:retire` may answer `{ refused: "hooks", message }`, the organization's hooks on the computer that holds the working copy refusing the change before it began, which an older computer never sends.
+`inf:working-copy:keep` and `inf:working-copy:retire` may answer `{ refused: "hooks", message, words }`, the organization's hooks on the computer that holds the working copy refusing the change before it began, with the whole refusal and the hooks' own words, which an older computer never sends.
 
 The `inf:session:source-file` and `inf:working-copy:source-ref` orders carry verified source cards, media and starting work to the destination computer (`docs/helper.md`, "Starting from a source task"), and the home names destination paths and refs only after that computer acknowledges them.
 `inf:working-copy:source-ref` fetches into `refs/infinitary/sources/` from a kept ref under `refs/infinitary/kept/`, and accepts Firstmate 3000's `refs/fm3000/` names too, which the home names to a computer older than `INFINITARY_NAMES_SINCE`.

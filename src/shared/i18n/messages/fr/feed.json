@@ -84,6 +84,7 @@
   "feedComputerJoinedWorkOnlyLocal": "{name} a rejoint. Il prend seulement du travail et ne peut pas contrôler votre second. Il a joint {computer} sur ce réseau.",
   "feedComputerJoinedWorkOnlyPrivate": "{name} a rejoint. Il prend seulement du travail et ne peut pas contrôler votre second. Il a joint {computer} sur votre réseau privé.",
   "feedComputerLeft": "{name} est parti.",
+  "feedComputerLeftoverHooksRefused": "{name} garde une copie de travail restante, {branch} : les hooks de l’organisation ont refusé son nettoyage. {words}",
   "feedComputerOtherFirstMate": "{name} exécute désormais le travail d’un autre second. Son travail sur {projects} s’arrête quand vous le retirez {here}.",
   "feedComputerOutOfReach": "{name} est hors de portée. L’état de son travail sur {projects} sera mis à jour {here} à son retour.",
   "feedComputerSignedIn": "{who} est connecté à {provider}.",

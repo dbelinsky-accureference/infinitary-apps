@@ -78,6 +78,7 @@
   "feedComputerJoinedWorkOnlyLocal": "{name} が参加しました。作業を引き受けるだけで、一等航海士は操作できません。このネットワーク経由で{computer}に接続しました。",
   "feedComputerJoinedWorkOnlyPrivate": "{name} が参加しました。作業を引き受けるだけで、一等航海士は操作できません。プライベートネットワーク経由で{computer}に接続しました。",
   "feedComputerLeft": "{name} が離脱しました。",
+  "feedComputerLeftoverHooksRefused": "{name} は残った作業コピー {branch} を保持しています: 組織のフックが片付けを拒否しました。{words}",
   "feedComputerOtherFirstMate": "{name} は現在、別の一等航海士の作業を実行しています。{projects} での作業は{here}削除すると停止します。",
   "feedComputerOutOfReach": "{name} と連絡がつきません。戻ってきたら、{projects} での作業の状況が{here}更新されます。",
   "feedComputerSignedIn": "{who} は {provider} にサインインしています。",

@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "stopped when Infinitary quit",
   "taskBrowserStoppedTaskClosed": "stopped when the task closed",
   "taskChecksWaitingForBatch": "waiting for its batch",
-  "taskCopyKeptHooksRefused": "Working copy kept: the organization's hooks refused its removal.",
+  "taskCopyKeptHooksRefused": "Working copy kept: the organization's hooks refused its removal. {words}",
   "taskFilesListen": "Listen",
   "taskFilesNone": "No card of this task holds a file, picture, recording or sound clip yet.",
   "taskFilesOpenPicture": "Open picture: {alt}",
@@ -148,5 +148,5 @@
   "taskWaitOn": "Waiting on {on}",
   "taskWaitOnUntil": "Waiting on {on} · it waits until {time}",
   "taskWaitOnUpdate": "Waiting on {on} · it waits for an app update",
-  "taskWorkHomeHooksRefused": "Work not brought to this computer: the organization's hooks refused it."
+  "taskWorkHomeHooksRefused": "Work not brought to this computer: the organization's hooks refused it. {words}"
 }

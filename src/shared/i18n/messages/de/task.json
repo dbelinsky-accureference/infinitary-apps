@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "beim Beenden von Infinitary gestoppt",
   "taskBrowserStoppedTaskClosed": "beim Schließen der Aufgabe gestoppt",
   "taskChecksWaitingForBatch": "wartet auf sein Bündel",
-  "taskCopyKeptHooksRefused": "Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt.",
+  "taskCopyKeptHooksRefused": "Arbeitskopie behalten: Die Hooks der Organisation haben ihr Entfernen abgelehnt. {words}",
   "taskFilesListen": "Anhören",
   "taskFilesNone": "Noch keine Karte dieser Aufgabe enthält eine Datei, ein Bild, eine Aufnahme oder einen Tonclip.",
   "taskFilesOpenPicture": "Bild öffnen: {alt}",
@@ -148,5 +148,5 @@
   "taskWaitOn": "Wartet auf {on}",
   "taskWaitOnUntil": "Wartet auf {on} · das wartet bis {time}",
   "taskWaitOnUpdate": "Wartet auf {on} · das wartet auf ein App-Update",
-  "taskWorkHomeHooksRefused": "Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt."
+  "taskWorkHomeHooksRefused": "Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt. {words}"
 }

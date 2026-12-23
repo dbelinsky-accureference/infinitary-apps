@@ -37,12 +37,15 @@ export function copiesThere(options: {
   hooks?: WorkingCopyHooks;
   /** The home's projects, whose clone a leftover's work comes into; absent, none. */
   projects?: readonly string[];
+  /** Each line the home's feed takes that names no task's record; absent, none is kept. */
+  broadcast?: (event: { type: string; text?: string; said?: unknown; taskId?: string }) => void;
   /**
    * The home's own side: the repository a task's work comes into, the
-   * hooks it asks first and each note the task's record takes. Absent, the
-   * home has no repository and asks nothing.
+   * hooks it asks first, how it fetches its project's default branch and
+   * each note the task's record takes. Absent, the home has no repository
+   * and asks nothing.
    */
-  home?: Pick<PlacedCopiesOptions, "askBeforeChange"> & {
+  home?: Pick<PlacedCopiesOptions, "askBeforeChange" | "refreshDefaultBranch"> & {
     repoDir: string;
     note?: (taskId: string, text: string, options: { data?: unknown }) => void;
   };
@@ -110,10 +113,13 @@ export function copiesThere(options: {
     paths: appPathsFor(scratchDir("infinitary-copies-there-home-")),
     homeRepo: async () => options.home?.repoDir,
     ...(options.home?.askBeforeChange ? { askBeforeChange: options.home.askBeforeChange } : {}),
+    ...(options.home?.refreshDefaultBranch
+      ? { refreshDefaultBranch: options.home.refreshDefaultBranch }
+      : {}),
     projects: () => options.projects ?? [],
     deviceName: () => "Mac mini",
     projectName: () => undefined,
-    broadcastEvent: () => {},
+    broadcastEvent: (event: { type: string }) => options.broadcast?.(event),
     now: () => Date.now(),
     log: () => {},
     closeThere: async () => {},

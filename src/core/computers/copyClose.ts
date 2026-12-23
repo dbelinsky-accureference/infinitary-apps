@@ -77,37 +77,42 @@ export async function retireClosedCopy(
   return { outcome: "removed" };
 }
 
+/** A refusal by the organization's hooks, as `WorkingCopyRefused` carries it. */
+type HooksRefusal = { message: string; words: string };
+
 /**
  * A copy the organization's hooks refused to retire stays with its work and
- * its branch, and the feed says so (docs/hooks.md, "Working-copy calls").
+ * its branch, and the feed and the task's Activity say so with the hooks'
+ * words (docs/hooks.md, "Working-copy calls").
  */
 export function noteKeptByHooks(
   tasks: Pick<TaskService, "note">,
   taskId: string,
-  reason: string,
+  refused: HooksRefusal,
 ): void {
-  const fact = said("taskCopyKeptHooksRefused");
+  const fact = said("taskCopyKeptHooksRefused", { words: refused.words });
   tasks.note(taskId, englishOf(fact), {
     news: true,
     feed: true,
-    data: { said: fact, kept: true, reason },
+    data: { said: fact, feedLine: true, kept: true, reason: refused.message },
   });
 }
 
 /**
  * A task's work the organization's hooks refused to bring to this computer
- * stays where it is, and the feed says so (docs/hooks.md, "Working-copy calls").
+ * stays where it is, and the feed and the task's Activity say so with the
+ * hooks' words (docs/hooks.md, "Working-copy calls").
  */
 export function noteNotBroughtByHooks(
   tasks: Pick<TaskService, "note">,
   taskId: string,
-  reason: string,
+  refused: HooksRefusal,
 ): void {
-  const fact = said("taskWorkHomeHooksRefused");
+  const fact = said("taskWorkHomeHooksRefused", { words: refused.words });
   tasks.note(taskId, englishOf(fact), {
     news: true,
     feed: true,
-    data: { said: fact, reason },
+    data: { said: fact, feedLine: true, reason: refused.message },
   });
 }
 

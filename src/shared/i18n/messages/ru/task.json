@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "остановлен при выходе из Infinitary",
   "taskBrowserStoppedTaskClosed": "остановлен при закрытии задачи",
   "taskChecksWaitingForBatch": "ждёт своего пакета",
-  "taskCopyKeptHooksRefused": "Рабочая копия сохранена: хуки организации отказали в её удалении.",
+  "taskCopyKeptHooksRefused": "Рабочая копия сохранена: хуки организации отказали в её удалении. {words}",
   "taskFilesListen": "Слушать",
   "taskFilesNone": "Ни в одной карточке этой задачи пока нет файла, изображения, записи или звукового фрагмента.",
   "taskFilesOpenPicture": "Открыть изображение: {alt}",
@@ -152,5 +152,5 @@
   "taskWaitOn": "Ждёт {on}",
   "taskWaitOnUntil": "Ждёт {on} · она ждёт до {time}",
   "taskWaitOnUpdate": "Ждёт {on} · она ждёт обновления приложения",
-  "taskWorkHomeHooksRefused": "Работа не забрана на этот компьютер: хуки организации отказали в этом."
+  "taskWorkHomeHooksRefused": "Работа не забрана на этот компьютер: хуки организации отказали в этом. {words}"
 }

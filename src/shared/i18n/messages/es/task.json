@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "se detuvo al cerrarse Infinitary",
   "taskBrowserStoppedTaskClosed": "se detuvo al cerrarse la tarea",
   "taskChecksWaitingForBatch": "esperando su lote",
-  "taskCopyKeptHooksRefused": "Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación.",
+  "taskCopyKeptHooksRefused": "Copia de trabajo conservada: los hooks de la organización rechazaron su eliminación. {words}",
   "taskFilesListen": "Escuchar",
   "taskFilesNone": "Ninguna tarjeta de esta tarea tiene todavía un archivo, una imagen, una grabación o un clip de sonido.",
   "taskFilesOpenPicture": "Abrir imagen: {alt}",
@@ -150,5 +150,5 @@
   "taskWaitOn": "Esperando a {on}",
   "taskWaitOnUntil": "Esperando a {on} · espera hasta {time}",
   "taskWaitOnUpdate": "Esperando a {on} · espera una actualización de la app",
-  "taskWorkHomeHooksRefused": "Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron."
+  "taskWorkHomeHooksRefused": "Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron. {words}"
 }

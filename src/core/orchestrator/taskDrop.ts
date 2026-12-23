@@ -10,6 +10,7 @@ import {
 import { recordsCopy } from "../computers/copyClose";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError } from "../connection/contractChanges";
+import { WorkingCopyRefused } from "../hooks/workingCopyHooks";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
@@ -167,8 +168,15 @@ export class TaskDrop {
             });
           } catch (caught) {
             // A computer that runs work refuses while it is out of reach or
-            // not yet updated, and its words say which.
-            if (!(caught instanceof DeviceOutOfReachError || caught instanceof ComputerBehindError))
+            // not yet updated, and the organization's hooks on either
+            // computer may refuse it; the words say which.
+            if (
+              !(
+                caught instanceof DeviceOutOfReachError ||
+                caught instanceof ComputerBehindError ||
+                caught instanceof WorkingCopyRefused
+              )
+            )
               throw caught;
             return { ok: false, text: caught.message };
           }

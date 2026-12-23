@@ -103,6 +103,8 @@ function computer() {
     refuse: guard.refuse,
     require: guard.require,
     calls: guard.calls,
+    /** The hook's words as a refusal carries them: named by its command, its two lines on one. */
+    words: `Organization policy: ${guard.command}: ${REFUSAL} ${REFUSAL_MORE}`,
   };
 }
 
@@ -223,6 +225,21 @@ describe("a computer that runs work while its organization requires hook answers
     const head = await git(dir, ["rev-parse", "HEAD"]);
     const repo = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
     const artifact = Buffer.from("a run's artifact\n");
+    const artifactPiece = {
+      task: "t-guarded",
+      runId: 7,
+      artifactId: 9,
+      size: artifact.length,
+      sha256: createHash("sha256").update(artifact).digest("hex"),
+      offset: 0,
+      data: artifact.toString("base64"),
+    };
+    const adopt = {
+      orderId: "adopt-1",
+      task: "t-guarded",
+      from: "inf/website-footer",
+      to: "inf/website-rebuilt",
+    };
     at.refuse(true);
 
     // A close's keep and retire answer the refusal by its kind, which the
@@ -244,6 +261,7 @@ describe("a computer that runs work while its organization requires hook answers
       expect(await at.order(channel, request), channel).toEqual({
         refused: "hooks",
         message: expect.stringContaining(REFUSAL),
+        words: at.words,
       });
     const refused = [
       ["inf:working-copy:move-out", { orderId: "move-out-1", task: "t-guarded" }],
@@ -260,30 +278,11 @@ describe("a computer that runs work while its organization requires hook answers
           sha256: "0".repeat(64),
         },
       ],
-      [
-        "inf:working-copy:artifact",
-        {
-          task: "t-guarded",
-          runId: 7,
-          artifactId: 9,
-          size: artifact.length,
-          sha256: createHash("sha256").update(artifact).digest("hex"),
-          offset: 0,
-          data: artifact.toString("base64"),
-        },
-      ],
+      ["inf:working-copy:artifact", artifactPiece],
     ] as const;
     for (const [channel, request] of refused)
       expect(await failure(at.order(channel, request)), channel).toContain(REFUSAL);
-    const adopt = await failure(
-      at.order("inf:working-copy:adopt-branch", {
-        orderId: "adopt-1",
-        task: "t-guarded",
-        from: "inf/website-footer",
-        to: "inf/website-rebuilt",
-      }),
-    );
-    expect(adopt).toContain(REFUSAL);
+    expect(await failure(at.order("inf:working-copy:adopt-branch", adopt))).toContain(REFUSAL);
 
     const asked = (operation: string, branch = "inf/website-footer") => ({
       operation,
@@ -327,6 +326,40 @@ describe("a computer that runs work while its organization requires hook answers
     expect(existsSync(join(dir, "node_modules"))).toBe(false);
     expect(at.released).toEqual([]);
     expect([...(at.held.get("t-guarded")?.orders.keys() ?? [])]).toEqual(["prepare-4"]);
+
+    // Once the hook answers clean, the same orders ask again and go through.
+    at.refuse(false);
+    expect(
+      await at.order("inf:working-copy:install", { orderId: "install-1", task: "t-guarded" }),
+    ).toEqual({ outcome: "skipped" });
+    expect(await at.order("inf:working-copy:artifact", artifactPiece)).toEqual({
+      outcome: "written",
+    });
+    expect(existsSync(join(dir, ".infinitary-artifacts"))).toBe(true);
+    // Work rebuilt on a branch of its own moves the task's mark there.
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-5",
+      task: "t-rebuilt",
+      project: { origin },
+      branch: "website-footer",
+    });
+    await git(at.copies.dir("t-rebuilt"), ["checkout", "-q", "-b", "website-rebuilt"]);
+    const moved = {
+      orderId: "adopt-2",
+      task: "t-rebuilt",
+      from: "website-footer",
+      to: "website-rebuilt",
+    };
+    at.refuse(true);
+    expect(await failure(at.order("inf:working-copy:adopt-branch", moved))).toContain(REFUSAL);
+    at.refuse(false);
+    expect(await at.order("inf:working-copy:adopt-branch", moved)).toEqual({ ok: true });
+    expect(
+      at
+        .calls()
+        .slice(-5)
+        .map((call) => call.tool_input.operation),
+    ).toEqual(["install", "artifact", "prepare", "adopt-branch", "adopt-branch"]);
   });
 
   it("names the builder's project for a review's new working copy, and a left-over branch's project and branch for its retire", async () => {
@@ -362,7 +395,11 @@ describe("a computer that runs work while its organization requires hook answers
     });
 
     expect(review).toMatchObject({ refused: "preparation-failed" });
-    expect(retired).toEqual({ refused: "hooks", message: expect.stringContaining(REFUSAL) });
+    expect(retired).toEqual({
+      refused: "hooks",
+      message: expect.stringContaining(REFUSAL),
+      words: at.words,
+    });
     expect(
       at
         .calls()
@@ -389,7 +426,11 @@ describe("a computer that runs work while its organization requires hook answers
     const dir = at.copies.dir("t-closing");
     writeFileSync(join(dir, "footer.html"), "<footer>website</footer>\n");
     const repo = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
-    const refusal = { refused: "hooks", message: expect.stringContaining(REFUSAL) };
+    const refusal = {
+      refused: "hooks",
+      message: expect.stringContaining(REFUSAL),
+      words: at.words,
+    };
     const keep = { orderId: "keep-2", task: "t-closing" };
 
     at.refuse(true);
@@ -423,18 +464,16 @@ describe("a computer that runs work while its organization requires hook answers
     const at = computer();
     at.refuse(true);
 
-    const moved = await failure(
-      at.order("inf:working-copy:move-in", {
-        orderId: "move-in-1",
-        task: "t-moved",
-        project: { origin },
-        head: main,
-        branch: "inf/website-moved",
-      }),
-    );
-    const seeded = await failure(
-      at.order("inf:working-copy:seed", { task: "t-seeded", sha: main }),
-    );
+    const moveIn = {
+      orderId: "move-in-1",
+      task: "t-moved",
+      project: { origin },
+      head: main,
+      branch: "inf/website-moved",
+    };
+    const seed = { task: "t-seeded", sha: main };
+    const moved = await failure(at.order("inf:working-copy:move-in", moveIn));
+    const seeded = await failure(at.order("inf:working-copy:seed", seed));
 
     expect(moved).toContain(REFUSAL);
     expect(seeded).toContain(REFUSAL);
@@ -444,6 +483,23 @@ describe("a computer that runs work while its organization requires hook answers
     ]);
     expect(at.copies.has("t-moved")).toBe(false);
     expect(existsSync(join(at.dataDir, "default-workspace"))).toBe(false);
+
+    // Once the hook answers clean, the same orders ask again and go on: the
+    // move clones its project and names the commits it lacks, and the seed
+    // makes the workspace and asks for the home's commit.
+    at.refuse(false);
+    expect(await at.order("inf:working-copy:move-in", moveIn)).toEqual({
+      outcome: "need",
+      have: [main],
+    });
+    expect(await at.order("inf:working-copy:seed", seed)).toEqual({ outcome: "need" });
+    expect(existsSync(join(at.dataDir, "default-workspace"))).toBe(true);
+    expect(
+      at
+        .calls()
+        .slice(-2)
+        .map((call) => call.tool_input.operation),
+    ).toEqual(["move-in", "seed"]);
   });
 
   it("asks nothing for a read, even while every hook refuses", async () => {

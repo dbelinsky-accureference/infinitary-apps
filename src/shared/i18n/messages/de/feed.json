@@ -81,6 +81,7 @@
   "feedComputerJoinedWorkOnlyLocal": "{name} ist beigetreten. Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern. Er hat sich in diesem Netzwerk mit {computer} verbunden.",
   "feedComputerJoinedWorkOnlyPrivate": "{name} ist beigetreten. Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern. Er hat sich in deinem privaten Netzwerk mit {computer} verbunden.",
   "feedComputerLeft": "{name} hat deine Geräte verlassen.",
+  "feedComputerLeftoverHooksRefused": "{name} behält eine übrig gebliebene Arbeitskopie, {branch}: Die Hooks der Organisation haben ihr Aufräumen abgelehnt. {words}",
   "feedComputerOtherFirstMate": "{name} führt jetzt Arbeit für einen anderen ersten Offizier aus. Seine Arbeit an {projects} endet, wenn du ihn {here} entfernst.",
   "feedComputerOutOfReach": "{name} ist außer Reichweite. Der Stand seiner Arbeit an {projects} wird {here} aktualisiert, sobald er wieder da ist.",
   "feedComputerSignedIn": "{who} ist bei {provider} angemeldet.",

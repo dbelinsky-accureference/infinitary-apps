@@ -84,6 +84,7 @@
   "feedComputerJoinedWorkOnlyLocal": "{name} entrou. Ele só aceita trabalho e não pode controlar seu imediato. Ele chegou a {computer} por esta rede.",
   "feedComputerJoinedWorkOnlyPrivate": "{name} entrou. Ele só aceita trabalho e não pode controlar seu imediato. Ele chegou a {computer} pela sua rede privada.",
   "feedComputerLeft": "{name} saiu.",
+  "feedComputerLeftoverHooksRefused": "{name} mantém uma cópia de trabalho que sobrou, {branch}: os hooks da organização recusaram a limpeza dela. {words}",
   "feedComputerOtherFirstMate": "{name} agora roda trabalho para outro imediato. O trabalho dele em {projects} para quando você o remover {here}.",
   "feedComputerOutOfReach": "{name} está fora de alcance. O que ele fez em {projects} se atualiza {here} quando ele voltar.",
   "feedComputerSignedIn": "{who} fez login em {provider}.",

@@ -18,7 +18,7 @@
   "taskBrowserStoppedQuit": "Infinitary 結束時已停止",
   "taskBrowserStoppedTaskClosed": "任務關閉時已停止",
   "taskChecksWaitingForBatch": "等待批次",
-  "taskCopyKeptHooksRefused": "已保留工作副本：組織的 Hook 拒絕了刪除。",
+  "taskCopyKeptHooksRefused": "已保留工作副本：組織的 Hook 拒絕了刪除。{words}",
   "taskFilesListen": "收聽",
   "taskFilesNone": "這個任務的卡片還沒有檔案、圖片、錄影或聲音片段。",
   "taskFilesOpenPicture": "開啟圖片：{alt}",
@@ -146,5 +146,5 @@
   "taskWaitOn": "正在等待 {on}",
   "taskWaitOnUntil": "正在等待 {on} · 它等到 {time}",
   "taskWaitOnUpdate": "正在等待 {on} · 它在等待應用程式更新",
-  "taskWorkHomeHooksRefused": "未將工作帶回這台電腦：組織的 Hook 拒絕了。"
+  "taskWorkHomeHooksRefused": "未將工作帶回這台電腦：組織的 Hook 拒絕了。{words}"
 }

@@ -320,13 +320,17 @@ function movedFolders(tasks: PlacedTasks, task: string): MovedFolders {
  */
 async function refusedBy(
   ask: () => Promise<void>,
-): Promise<{ refused: "hooks"; message: string } | undefined> {
+): Promise<{ refused: "hooks"; message: string; words: string } | undefined> {
   try {
     await ask();
     return undefined;
   } catch (caught) {
     if (!(caught instanceof WorkingCopyRefused)) throw caught;
-    return { refused: "hooks", message: cutText(caught.message, 2000) };
+    return {
+      refused: "hooks",
+      message: cutText(caught.message, 2000),
+      words: cutText(caught.words, 2000),
+    };
   }
 }
 
