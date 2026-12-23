@@ -243,6 +243,8 @@ const isolatedUnit = [
   // Its node:fs/promises mock must reach PanelKeptFiles, which
   // panelKeptFiles.bounded.test.ts loads unmocked.
   "src/core/personal/panelKeptFiles.test.ts",
+  // Its node:fs/promises mock must reach resourceMemory.ts, and it stands in Electron's memory reading on process.
+  "src/main/host/resourceMemory.test.ts",
   // Its hash mock must reach StandbyPeers even if another test loaded it unmocked.
   "src/core/standby/peers.test.ts",
   // Its smaller frame must reach the modules that weigh orders, which other files load unmocked.

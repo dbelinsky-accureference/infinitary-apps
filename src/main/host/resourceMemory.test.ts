@@ -325,15 +325,13 @@ slab_unreclaimable 7115800
     expect(withMemoryLimit(computer, computer.totalBytes, 5 * GIB)).toBe(computer);
   });
 
-  it("applies the limit alone when what the group holds cannot be read", () => {
-    expect(withMemoryLimit(computer, 24 * GIB, undefined)).toMatchObject({
-      totalBytes: 24 * GIB,
-      availableBytes: 24 * GIB,
-    });
-  });
-
   describe("read from Linux", () => {
-    afterEach(() => vi.restoreAllMocks());
+    const systemMemoryInfo = Object.getOwnPropertyDescriptor(process, "getSystemMemoryInfo");
+    afterEach(() => {
+      vi.restoreAllMocks();
+      if (systemMemoryInfo) Object.defineProperty(process, "getSystemMemoryInfo", systemMemoryInfo);
+      else Reflect.deleteProperty(process, "getSystemMemoryInfo");
+    });
 
     /** Linux's own files, with an 8 GiB computer that has 6 available and a 1 GiB limit on the app. */
     const linux = (files: Record<string, string>) => {
@@ -350,7 +348,7 @@ slab_unreclaimable 7115800
     const group = "/sys/fs/cgroup/user.slice/app-infinitary-42.scope";
     const files = {
       "/proc/meminfo": "SwapTotal: 8 kB\nSwapFree: 6 kB\n",
-      "/proc/self/cgroup": "1:name=systemd:/other\n0::/user.slice/app-infinitary-42.scope\n",
+      "/proc/self/cgroup": "0::/user.slice/app-infinitary-42.scope\n",
       [`${group}/memory.current`]: `${700 * 1024 ** 2}\n`,
       [`${group}/memory.stat`]: `inactive_file ${100 * 1024 ** 2}\nactive_file ${60 * 1024 ** 2}\nslab_reclaimable ${40 * 1024 ** 2}\n`,
     };
@@ -367,13 +365,42 @@ slab_unreclaimable 7115800
       });
     });
 
-    it("still applies the limit, and leaves swap out, where Linux's files cannot be read", async () => {
-      linux({});
+    // cgroup v1's own names: `total_` counts the groups below, and it lists no reclaimable slab.
+    const v1Files = (folder: string) => ({
+      [`${folder}/memory.usage_in_bytes`]: `${700 * 1024 ** 2}\n`,
+      [`${folder}/memory.stat`]: `inactive_file 0\nactive_file 0\ntotal_inactive_file ${150 * 1024 ** 2}\ntotal_active_file ${50 * 1024 ** 2}\n`,
+    });
+    it.each([
+      {
+        // A hybrid host keeps the v2 line too, for a group with no memory files.
+        host: "a hybrid host",
+        cgroup: "9:cpu,cpuacct:/other\n4:memory:/docker/app\n0::/docker/app\n",
+        folder: "/sys/fs/cgroup/memory/docker/app",
+      },
+      {
+        // Docker shows a v1 container the host's path but mounts the group itself at the root.
+        host: "a Docker container",
+        cgroup: "4:memory:/docker/app\n",
+        folder: "/sys/fs/cgroup/memory",
+      },
+    ])("reads what a cgroup v1 group holds, in $host", async ({ cgroup, folder }) => {
+      linux({ "/proc/self/cgroup": cgroup, ...v1Files(folder) });
       expect(await readResourceMemory()).toEqual({
         totalBytes: GIB,
         limited: true,
-        freeBytes: GIB,
-        availableBytes: GIB,
+        freeBytes: 524 * 1024 ** 2,
+        availableBytes: 524 * 1024 ** 2,
+      });
+    });
+
+    it("counts file cache as held, and leaves swap out, where Linux's files cannot be read", async () => {
+      linux({});
+      vi.spyOn(process, "availableMemory").mockReturnValue(324 * 1024 ** 2);
+      expect(await readResourceMemory()).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        freeBytes: 324 * 1024 ** 2,
+        availableBytes: 324 * 1024 ** 2,
       });
     });
   });

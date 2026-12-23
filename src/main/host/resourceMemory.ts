@@ -204,38 +204,34 @@ export function readWslMachine(
 }
 
 /**
- * What one control group holds that Linux cannot reclaim, from its
- * `memory.current` and `memory.stat`: everything but its file cache and
- * reclaimable slab. Shared memory is in neither, so it stays counted.
+ * What one control group holds that Linux cannot reclaim, from its usage and
+ * its `memory.stat`: everything but its file cache and reclaimable slab.
+ * Shared memory is in neither, so it stays counted. cgroup v1 counts the
+ * groups below only in its `total_` figures and lists no reclaimable slab.
  */
-export function heldFromCgroup(current: string, stat: string): number | undefined {
+export function heldFromCgroup(usage: string, stat: string): number | undefined {
   const figure = (name: string) => {
     const match = new RegExp(`^${name} (\\d+)$`, "m").exec(stat);
     return match ? Number(match[1]) : Number.NaN;
   };
-  const held =
-    Number.parseInt(current, 10) -
-    figure("active_file") -
-    figure("inactive_file") -
-    figure("slab_reclaimable");
+  const reclaimable = stat.includes("total_inactive_file ")
+    ? figure("total_active_file") + figure("total_inactive_file")
+    : figure("active_file") + figure("inactive_file") + figure("slab_reclaimable");
+  const held = Number.parseInt(usage, 10) - reclaimable;
   return Number.isSafeInteger(held) ? Math.max(0, held) : undefined;
 }
 
 /**
  * A Linux reading inside the memory limit set on the app: the lower total, and
  * the lower of the computer's available memory and what the limit leaves.
- * Without `heldBytes` only the limit itself is known, so it alone applies.
  */
 export function withMemoryLimit(
   reading: ResourceMemory,
   limitBytes: number,
-  heldBytes: number | undefined,
+  heldBytes: number,
 ): ResourceMemory {
   if (limitBytes >= reading.totalBytes) return reading;
-  const availableBytes = Math.min(
-    reading.availableBytes ?? 0,
-    Math.max(0, limitBytes - (heldBytes ?? 0)),
-  );
+  const availableBytes = Math.min(reading.availableBytes ?? 0, Math.max(0, limitBytes - heldBytes));
   return {
     ...reading,
     totalBytes: limitBytes,
@@ -246,22 +242,33 @@ export function withMemoryLimit(
 }
 
 /**
- * What the app's own control group holds. The group is looked up each time: a
- * desktop may move the app to a group of its own after it starts.
+ * What the app's own control group holds, read where Node reads its limit
+ * (`uv_get_constrained_memory`): a file that starts with the v2 line is v2,
+ * and a v1 container is told the host's path while its group is mounted at the
+ * root. The group is looked up each time: a desktop may move the app to a group
+ * of its own after it starts.
  */
 async function readCgroupHeld(): Promise<number | undefined> {
   try {
-    const path = /^0::(.*)$/m.exec(await readFile("/proc/self/cgroup", "utf8"))?.[1];
-    if (path === undefined) return undefined;
-    const group = join("/sys/fs/cgroup", path);
-    const [current, stat] = await Promise.all([
-      readFile(join(group, "memory.current"), "utf8"),
-      readFile(join(group, "memory.stat"), "utf8"),
-    ]);
-    return heldFromCgroup(current, stat);
+    const membership = await readFile("/proc/self/cgroup", "utf8");
+    const v2 = /^0::(\/.*)/.exec(membership)?.[1];
+    if (v2 !== undefined) return await groupHeld(join("/sys/fs/cgroup", v2), "memory.current");
+    const v1 = /:memory:(.*)/.exec(membership)?.[1] ?? "";
+    const root = "/sys/fs/cgroup/memory";
+    return await groupHeld(join(root, v1), "memory.usage_in_bytes").catch(() =>
+      groupHeld(root, "memory.usage_in_bytes"),
+    );
   } catch {
     return undefined;
   }
+}
+
+async function groupHeld(group: string, usageFile: string): Promise<number | undefined> {
+  const [usage, stat] = await Promise.all([
+    readFile(join(group, usageFile), "utf8"),
+    readFile(join(group, "memory.stat"), "utf8"),
+  ]);
+  return heldFromCgroup(usage, stat);
 }
 
 async function readLinuxSwap(): Promise<number | undefined> {
@@ -382,8 +389,14 @@ export async function readResourceMemory(
     }
     if (platform === "linux") {
       const [swapUsedBytes, heldBytes] = await Promise.all([readLinuxSwap(), readCgroupHeld()]);
+      const limitBytes = thisComputerSize().memoryBytes;
       return {
-        ...withMemoryLimit(reading, thisComputerSize().memoryBytes, heldBytes),
+        // Node counts file cache as held: too much where the group cannot be read, never too little.
+        ...withMemoryLimit(
+          reading,
+          limitBytes,
+          heldBytes ?? limitBytes - process.availableMemory(),
+        ),
         ...(swapUsedBytes === undefined ? {} : { swapUsedBytes }),
       };
     }
