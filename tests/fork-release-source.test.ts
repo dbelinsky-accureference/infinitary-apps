@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from "vitest";
 import { renderUpdater } from "../packaging/linux/render-updater.mjs";
 import { releaseSourceFor } from "../src/core/update/releaseSource";
-import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
+import { jobStarts, loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
 type Step = { name?: string; if?: string; env?: Record<string, string> };
 type Job = {
@@ -67,30 +67,40 @@ describe("a fork's builds", () => {
       expect(() => render(refused), refused).toThrow("is not an https origin or folder");
   });
 
-  it("build two packages on every event, install them off a pull request and publish from a push alone", () => {
-    // GitHub skips a job whose own condition fails, or that needs a job it skipped.
-    const running = (all: Record<string, Job>, contexts: Record<string, unknown>) => {
-      const runs = (id: string): boolean => {
+  it("build two packages on every event, install them off a pull request and publish from a push whose jobs all pass", () => {
+    const started = (all: Record<string, Job>, contexts: Record<string, unknown>, failed = "") => {
+      const starts = (id: string): boolean => {
         const job = all[id];
         assert(job, `no job ${id}`);
-        return (
-          (job.if === undefined || Boolean(workflowValue(job.if, contexts))) &&
-          [job.needs ?? []].flat().every(runs)
-        );
+        const before = earlier(id);
+        return jobStarts(job.if ?? "success()", contexts, {
+          success: before.every((need) => need !== failed && starts(need)),
+          failure: before.some((need) => need === failed && starts(need)),
+          always: true,
+          cancelled: false,
+        });
       };
-      return Object.keys(all).filter(runs);
+      const earlier = (id: string): string[] =>
+        [all[id]?.needs ?? []].flat().flatMap((need) => [need, ...earlier(need)]);
+      return Object.keys(all).filter(starts);
     };
-    const on = (event_name: string) => running(jobs, { github: { event_name } });
+    const on = (event_name: string, failed?: string) =>
+      started(jobs, { github: { event_name } }, failed);
     const builds = ["stable", "linux", "windows"];
     const installs = ["install-linux", "install-windows"];
     expect(on("pull_request")).toEqual(builds);
     expect(on("workflow_dispatch")).toEqual([...builds, ...installs]);
     expect(on("push")).toEqual([...builds, ...installs, "release", "feed"]);
     expect([jobs.release?.needs].flat().toSorted()).toEqual([...builds, ...installs].toSorted());
+    for (const failed of [...builds, ...installs]) {
+      expect(on("push", failed), failed).not.toContain("release");
+      expect(on("push", failed), failed).not.toContain("feed");
+    }
+    expect(on("push", "release")).not.toContain("feed");
 
     for (const [caller, path] of Object.entries(CALLED)) {
       const { jobs: called } = loadYamlFile(path) as CalledWorkflow;
-      expect(running(called, { inputs: jobs[caller]?.with }), path).toEqual(["build"]);
+      expect(started(called, { inputs: jobs[caller]?.with }), path).toEqual(["build"]);
     }
   });
 
