@@ -7072,6 +7072,7 @@ public enum PhoneMessages {
     public static func `taskWaitOn`(`on`: String) -> String { PhoneWords.format("taskWaitOn", [`on`]) }
     public static func `taskWaitOnUntil`(`on`: String, `time`: String) -> String { PhoneWords.format("taskWaitOnUntil", [`on`, `time`]) }
     public static func `taskWaitOnUpdate`(`on`: String) -> String { PhoneWords.format("taskWaitOnUpdate", [`on`]) }
+    public static func `taskWorkHomeHooksRefused`() -> String { PhoneWords.format("taskWorkHomeHooksRefused", []) }
     public static func `terminalStepClose`() -> String { PhoneWords.format("terminalStepClose", []) }
     public static func `terminalStepCommand`() -> String { PhoneWords.format("terminalStepCommand", []) }
     public static func `terminalStepExited`() -> String { PhoneWords.format("terminalStepExited", []) }
@@ -14459,6 +14460,7 @@ extension PhoneWords {
         "taskWaitOn": ["on"],
         "taskWaitOnUntil": ["on", "time"],
         "taskWaitOnUpdate": ["on"],
+        "taskWorkHomeHooksRefused": [],
         "terminalStepClose": [],
         "terminalStepCommand": [],
         "terminalStepExited": [],

@@ -7777,6 +7777,7 @@
     <string name="taskWaitOn">Wartet auf %1$s</string>
     <string name="taskWaitOnUntil">Wartet auf %1$s · das wartet bis %2$s</string>
     <string name="taskWaitOnUpdate">Wartet auf %1$s · das wartet auf ein App-Update</string>
+    <string name="taskWorkHomeHooksRefused">Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt.</string>
     <string name="terminalStepClose">Das Ergebnis ging an die Karte des Schritts. Drücke Return, um dieses Fenster zu schließen.</string>
     <string name="terminalStepCommand">Der Befehl, genau so, wie er ausgeführt wird:</string>
     <string name="terminalStepExited">Fertig. Exit-Status:</string>

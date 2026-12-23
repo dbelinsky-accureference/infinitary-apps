@@ -8013,6 +8013,7 @@
     <string name="taskWaitOn">Esperando a %1$s</string>
     <string name="taskWaitOnUntil">Esperando a %1$s · espera hasta %2$s</string>
     <string name="taskWaitOnUpdate">Esperando a %1$s · espera una actualización de la app</string>
+    <string name="taskWorkHomeHooksRefused">Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron.</string>
     <string name="terminalStepClose">Su resultado se envió a la tarjeta del paso. Pulsa Return para cerrar esta ventana.</string>
     <string name="terminalStepCommand">El comando, exactamente como se ejecutará:</string>
     <string name="terminalStepExited">Listo. Estado de salida:</string>

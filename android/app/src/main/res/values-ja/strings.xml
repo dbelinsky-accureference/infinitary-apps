@@ -7541,6 +7541,7 @@
     <string name="taskWaitOn">%1$s 待ち</string>
     <string name="taskWaitOnUntil">%1$s 待ち · %2$s まで待機</string>
     <string name="taskWaitOnUpdate">%1$s 待ち · アプリのアップデート待ち</string>
+    <string name="taskWorkHomeHooksRefused">作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。</string>
     <string name="terminalStepClose">結果はステップのカードに送られました。このウインドウを閉じるには Return キーを押してください。</string>
     <string name="terminalStepCommand">実行されるとおりのコマンド:</string>
     <string name="terminalStepExited">完了。終了ステータス:</string>

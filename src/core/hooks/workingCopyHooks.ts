@@ -113,7 +113,10 @@ export class WorkingCopyHooks {
     );
     if (!ran.stop) return;
     // One line, so every start and failure that keeps a message's first line keeps the hook's words.
-    const words = ran.stop.words.split(/\s*\n\s*/).filter(Boolean).join(" ");
+    const words = ran.stop.words
+      .split(/\s*\n\s*/)
+      .filter(Boolean)
+      .join(" ");
     // i18n-exempt: served to the first mate, which words it for the captain.
     const what = `The organization's hooks refused the ${call.operation} of this task's working copy.`;
     throw new WorkingCopyRefused(

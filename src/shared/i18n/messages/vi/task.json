@@ -145,5 +145,6 @@
   "taskWaitNotStarted": "{task} (chưa khởi chạy)",
   "taskWaitOn": "Đang chờ {on}",
   "taskWaitOnUntil": "Đang chờ {on} · chờ đến {time}",
-  "taskWaitOnUpdate": "Đang chờ {on} · chờ cập nhật ứng dụng"
+  "taskWaitOnUpdate": "Đang chờ {on} · chờ cập nhật ứng dụng",
+  "taskWorkHomeHooksRefused": "Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối."
 }

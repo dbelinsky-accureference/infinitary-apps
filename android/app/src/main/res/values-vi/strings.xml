@@ -7541,6 +7541,7 @@
     <string name="taskWaitOn">Đang chờ %1$s</string>
     <string name="taskWaitOnUntil">Đang chờ %1$s · chờ đến %2$s</string>
     <string name="taskWaitOnUpdate">Đang chờ %1$s · chờ cập nhật ứng dụng</string>
+    <string name="taskWorkHomeHooksRefused">Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối.</string>
     <string name="terminalStepClose">Kết quả đã gửi tới thẻ của bước. Nhấn Return để đóng cửa sổ này.</string>
     <string name="terminalStepCommand">Lệnh, đúng như sẽ chạy:</string>
     <string name="terminalStepExited">Xong. Mã trạng thái thoát:</string>

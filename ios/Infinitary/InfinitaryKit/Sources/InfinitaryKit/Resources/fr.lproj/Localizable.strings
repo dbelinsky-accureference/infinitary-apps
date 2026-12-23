@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "Attend %1$@";
 "taskWaitOnUntil" = "Attend %1$@ · qui attend jusqu’à %2$@";
 "taskWaitOnUpdate" = "Attend %1$@ · qui attend une mise à jour de l’app";
+"taskWorkHomeHooksRefused" = "Travail non rapporté sur cet ordinateur : les hooks de l’organisation l’ont refusé.";
 "terminalStepClose" = "Son résultat est allé sur la carte de l’étape. Appuyez sur Retour pour fermer cette fenêtre.";
 "terminalStepCommand" = "La commande, exactement telle qu’elle s’exécutera :";
 "terminalStepExited" = "Terminé. Statut de sortie :";

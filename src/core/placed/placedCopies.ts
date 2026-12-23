@@ -13,6 +13,7 @@ import { said, saidLine } from "@shared/i18n/said";
 import type { AwayCopy } from "@shared/placement";
 import {
   CHECKED_FILES_MAX_PER_ORDER,
+  hooksRefused,
   PLACED_COPY_CHUNK_BYTES,
   SOURCE_REF_FROM,
   type WorkingCopyBase,
@@ -28,7 +29,12 @@ import {
   type FileCheck,
   retireCopy,
 } from "../computers/copies";
-import { type ClosedCopy, noteKeptByHooks, retireClosedCopy } from "../computers/copyClose";
+import {
+  type ClosedCopy,
+  noteKeptByHooks,
+  noteNotBroughtByHooks,
+  retireClosedCopy,
+} from "../computers/copyClose";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
 import { writePiece } from "../files/pieces";
@@ -190,6 +196,8 @@ export class PlacedCopies {
   private readonly saidLeftover = new Set<string>();
   /** Closed tasks whose copy the feed said stays there at its close: said once. */
   private readonly saidKept = new Set<string>();
+  /** Tasks whose work the hooks last refused to bring here, named once until a bring goes through. */
+  private readonly saidNotBrought = new Set<string>();
   /** Closed tasks whose kept copy a contact listed: listed once while this Mac runs, as its own are at boot. */
   private readonly listedKept = new Set<string>();
 
@@ -628,24 +636,21 @@ export class PlacedCopies {
         const notArrived = () =>
           new Error("The source branch did not arrive at its current commit.");
         const into = repoDir;
-        const sha = await this.take(
-          deviceId,
-          taskId,
-          into,
-          "branch",
-          ref,
-          other ? branch : undefined,
-          async (sha) => {
+        const sha = await this.take(deviceId, taskId, into, "branch", ref, {
+          ...(other ? { branch } : {}),
+          landed: async (sha) => {
             if (strict && (await commitOf(into, ref)) !== sha) throw notArrived();
             // What a move continues from if that computer is out of reach later
             // (docs/helper.md, "Moving a task off a computer that is out of reach").
             if (!other && this.options.tasks.get(taskId)?.deviceId === deviceId)
               this.options.tasks.placement.recordHomeCopy(taskId, { sha, at: this.options.now() });
           },
-        );
+        });
         if (strict && !sha) throw notArrived();
+        this.saidNotBrought.delete(taskId);
       } catch (caught) {
         if (strict) throw caught;
+        this.notBroughtByHooks(taskId, caught);
         this.options.log(`could not bring ${taskId}'s branch home: ${messageOf(caught)}`);
       }
       return repoDir;
@@ -748,9 +753,11 @@ export class PlacedCopies {
    * beyond the kept commit before it deletes it (`WorkingCopies.retire`).
    * A computer older than `working-copy-shape.md` saves only what is
    * unmerged, whatever `keepAlways` asks, names no folder, which the
-   * roster's then does, and cannot discard.
+   * roster's then does, and cannot discard. `branch` is what the copy has
+   * checked out there, which this Mac's hooks read for one its records name
+   * no branch for, such as a leftover.
    */
-  copiesOn(deviceId: string): ComputerCopiesSide {
+  copiesOn(deviceId: string, branch?: string | null): ComputerCopiesSide {
     const shaped = () =>
       listsChange(this.options.devices.version(deviceId)?.changes, WORKING_COPY_SHAPE);
     const status: ComputerCopiesSide["status"] = async (taskId) => {
@@ -792,7 +799,9 @@ export class PlacedCopies {
           ])
         ).kept,
       take: async (taskId, kept, repoDir) => {
-        const sha = await this.take(deviceId, taskId, repoDir, "kept", keptRefFor(taskId));
+        const sha = await this.take(deviceId, taskId, repoDir, "kept", keptRefFor(taskId), {
+          named: branch,
+        });
         if (sha !== kept.sha) throw new Error("The kept work that arrived is not what was kept.");
       },
       retire: async (taskId, kept) => {
@@ -923,30 +932,32 @@ export class PlacedCopies {
       this.refuseDiscard(deviceId);
       const side = this.copiesOn(deviceId);
       const repoDir = await this.options.homeRepo(record.repoId ?? null, record.id);
+      let closed: ClosedCopy;
       try {
         await this.askRetire(record, repoDir);
+        await this.options.closeThere(deviceId, taskId);
+        closed = await retireClosedCopy(
+          this.options.tasks,
+          taskId,
+          () =>
+            retireCopy(side, taskId, {
+              keepAlways: record.closedReason === "superseded",
+              home: async () => repoDir,
+            }).catch((caught: unknown) => ({
+              outcome: "kept" as const,
+              reason: messageOf(caught),
+            })),
+          {
+            discard: () => side.discard(taskId),
+            there: { deviceId, name: this.options.deviceName(deviceId) },
+          },
+        );
       } catch (caught) {
+        // This Mac's hooks or that computer's refused it: the copy stays as it was.
         if (caught instanceof WorkingCopyRefused)
           return this.keptByHooks(taskId, caught, !this.saidKept.has(taskId));
         throw caught;
       }
-      await this.options.closeThere(deviceId, taskId);
-      const closed = await retireClosedCopy(
-        this.options.tasks,
-        taskId,
-        () =>
-          retireCopy(side, taskId, {
-            keepAlways: record.closedReason === "superseded",
-            home: async () => repoDir,
-          }).catch((caught: unknown) => ({
-            outcome: "kept" as const,
-            reason: messageOf(caught),
-          })),
-        {
-          discard: () => side.discard(taskId),
-          there: { deviceId, name: this.options.deviceName(deviceId) },
-        },
-      );
       if (closed.outcome !== "removed") return "none";
       await this.retiredHere(taskId, repoDir, record.branch);
       return "removed";
@@ -1007,6 +1018,13 @@ export class PlacedCopies {
     );
   }
 
+  /** Work the hooks refused to bring here stays there, and the feed says so once until a bring goes through. */
+  private notBroughtByHooks(taskId: string, caught: unknown): void {
+    if (!(caught instanceof WorkingCopyRefused) || this.saidNotBrought.has(taskId)) return;
+    this.saidNotBrought.add(taskId);
+    noteNotBroughtByHooks(this.options.tasks, taskId, caught.message);
+  }
+
   /** A copy the hooks refused to retire stays as it was, and the feed says so once, as a copy here does. */
   private keptByHooks(taskId: string, refused: WorkingCopyRefused, noteKept: boolean): "kept" {
     if (noteKept) {
@@ -1061,15 +1079,19 @@ export class PlacedCopies {
       const left = record?.shape?.away_copies?.findLast((entry) => entry.from === deviceId);
       if (left) {
         if (left.kept?.removed !== undefined) return;
-        await this.keepAwayCopy(deviceId, taskId, left, folder).catch((caught: unknown) =>
-          this.options.log(`could not save what ${taskId} left there yet: ${messageOf(caught)}`),
-        );
+        await this.keepAwayCopy(deviceId, taskId, left, folder).catch((caught: unknown) => {
+          this.notBroughtByHooks(taskId, caught);
+          this.options.log(`could not save what ${taskId} left there yet: ${messageOf(caught)}`);
+        });
         if (record && TaskService.isClosed(record))
-          await this.dropAwayCopy(deviceId, taskId, folder).catch((caught: unknown) =>
-            this.options.log(
-              `could not remove what ${taskId} left there yet: ${messageOf(caught)}`,
-            ),
-          );
+          await this.dropAwayCopy(deviceId, taskId, folder).catch((caught: unknown) => {
+            if (caught instanceof WorkingCopyRefused)
+              this.keptByHooks(taskId, caught, !this.saidKept.has(taskId));
+            else
+              this.options.log(
+                `could not remove what ${taskId} left there yet: ${messageOf(caught)}`,
+              );
+          });
         return;
       }
       try {
@@ -1081,7 +1103,7 @@ export class PlacedCopies {
             deviceId,
             taskId,
             status.origin,
-            status.checkedOut?.branch,
+            status.checkedOut?.branch ?? status.leftoverBranch,
           ))
         )
           return;
@@ -1154,6 +1176,7 @@ export class PlacedCopies {
             : `${name} is back and stopped running this task; it holds no working copy of it`,
       },
     );
+    this.saidNotBrought.delete(taskId);
     this.options.awayCopyKept?.(taskId);
   }
 
@@ -1465,8 +1488,17 @@ export class PlacedCopies {
     repoDir: string,
     ref: BundledRef,
     to: string,
-    branch?: string,
-    landed?: (sha: string) => Promise<void>,
+    {
+      branch,
+      landed,
+      named,
+    }: {
+      /** The branch the bundle carries, when it is not the task's own. */
+      branch?: string | undefined;
+      landed?: (sha: string) => Promise<void>;
+      /** The branch this Mac's hooks read where the record names none. */
+      named?: string | null | undefined;
+    } = {},
   ): Promise<string | null> {
     const have = await this.haves(repoDir, taskId);
     const made = await this.ask(deviceId, "inf:working-copy:bundle", [
@@ -1478,14 +1510,14 @@ export class PlacedCopies {
       // This Mac has the commit already: only the ref moves.
       await this.landing(taskId, async () => {
         if ((await commitOf(repoDir, to)) !== sha && !(await this.checkedOut(repoDir, to))) {
-          await this.askBringHome(taskId, repoDir);
+          await this.askBringHome(taskId, repoDir, named);
           await git(repoDir, ["update-ref", to, sha]);
         }
         await landed?.(sha);
       });
       return sha;
     }
-    await this.askBringHome(taskId, repoDir);
+    await this.askBringHome(taskId, repoDir, named);
     const dir = crewmatePlacedDir(this.options.paths, taskId);
     const file = join(dir, `${ref}.bundle`);
     try {
@@ -1505,13 +1537,13 @@ export class PlacedCopies {
   }
 
   /** This Mac's hooks answer before a task's work there comes into `repoDir` here (`take`). */
-  private askBringHome(taskId: string, repoDir: string): Promise<void> {
+  private askBringHome(taskId: string, repoDir: string, named?: string | null): Promise<void> {
     return (
       this.options.askBeforeChange?.({
         operation: "bring-home",
         taskId,
         repoDir,
-        branch: this.options.tasks.get(taskId)?.branch,
+        branch: this.options.tasks.get(taskId)?.branch || named,
       }) ?? Promise.resolve()
     );
   }
@@ -1590,7 +1622,7 @@ export class PlacedCopies {
     origin: string | null | undefined,
     branch: string | null | undefined,
   ): Promise<boolean> {
-    const retired = await retireCopy(this.copiesOn(deviceId), taskId, {
+    const retired = await retireCopy(this.copiesOn(deviceId, branch), taskId, {
       home: async (kept) => {
         const repoDir = await this.leftoverHome(taskId, origin);
         // A kept ref here that holds other work is never written over.
@@ -1670,9 +1702,12 @@ export class PlacedCopies {
     deviceId: string,
     channel: C,
     args: unknown,
-  ): Promise<WorkOrderResponse<C>> {
+  ): Promise<Exclude<WorkOrderResponse<C>, { refused: "hooks" }>> {
     const raw = await this.options.devices.ask(deviceId, channel, args);
-    return workOrders[channel].response.parse(raw) as WorkOrderResponse<C>;
+    const answer = workOrders[channel].response.parse(raw) as WorkOrderResponse<C>;
+    // That computer's own hooks refused it: the same refusal as this Mac's, so callers keep the copy.
+    if (hooksRefused(answer)) throw new WorkingCopyRefused(answer.message);
+    return answer as Exclude<WorkOrderResponse<C>, { refused: "hooks" }>;
   }
 
   /** Seal the queues and wait for every admitted operation before SQLite closes. */

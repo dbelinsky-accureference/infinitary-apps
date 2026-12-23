@@ -151,5 +151,6 @@
   "taskWaitNotStarted": "{task} (не запущена)",
   "taskWaitOn": "Ждёт {on}",
   "taskWaitOnUntil": "Ждёт {on} · она ждёт до {time}",
-  "taskWaitOnUpdate": "Ждёт {on} · она ждёт обновления приложения"
+  "taskWaitOnUpdate": "Ждёт {on} · она ждёт обновления приложения",
+  "taskWorkHomeHooksRefused": "Работа не забрана на этот компьютер: хуки организации отказали в этом."
 }

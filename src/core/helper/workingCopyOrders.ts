@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { cutText } from "@shared/textCut";
-import type { WorkOrderRequest, WorkOrderResponse } from "@shared/work";
+import { hooksRefused, type WorkOrderRequest, type WorkOrderResponse } from "@shared/work";
 import {
   repositoryId,
   WORKING_COPY_ORDERS,
@@ -209,11 +209,12 @@ export async function workingCopyOrder<H extends CopyingConversation>(
         // Its conversation is closed for good first, so nothing changes the copy after.
         if (held.session || held.opening || held.state.running)
           throw new Error("This task's conversation is still open here.");
-        await ask();
-        answer = await copies.keep(
-          held.task,
-          (request as WorkOrderRequest<"inf:working-copy:keep">)[0].always === true,
-        );
+        answer =
+          (await refusedBy(ask)) ??
+          (await copies.keep(
+            held.task,
+            (request as WorkOrderRequest<"inf:working-copy:keep">)[0].always === true,
+          ));
         break;
       case "inf:working-copy:adopt-branch": {
         const [adopt] = request as WorkOrderRequest<"inf:working-copy:adopt-branch">;
@@ -224,16 +225,13 @@ export async function workingCopyOrder<H extends CopyingConversation>(
       }
       case "inf:working-copy:retire": {
         const [retire] = request as WorkOrderRequest<"inf:working-copy:retire">;
-        if (retire.discard) {
-          // As a keep's: nothing may change the copy while it goes.
-          if (held.session || held.opening || held.state.running)
-            throw new Error("This task's conversation is still open here.");
-          await ask();
-          await copies.discard(held.task);
-        } else {
-          await ask();
-          await copies.retire(held.task, retire.kept);
-        }
+        // As a keep's: nothing may change the copy while it goes.
+        if (retire.discard && (held.session || held.opening || held.state.running))
+          throw new Error("This task's conversation is still open here.");
+        answer = await refusedBy(ask);
+        if (answer) break;
+        if (retire.discard) await copies.discard(held.task);
+        else await copies.retire(held.task, retire.kept);
         answer = { ok: true };
         break;
       }
@@ -277,6 +275,8 @@ export async function workingCopyOrder<H extends CopyingConversation>(
       default:
         throw new Error(`${channel} is not a request this computer answers.`);
     }
+    // Asked again on the next try, never answered from what this one said.
+    if (hooksRefused(answer)) return answer;
     if ((channel === "inf:working-copy:prepare" && !preparationUnknown(answer)) || keeping)
       held.orders.delete(fields.orderId);
     host.remember(held, fields.orderId, answer);
@@ -300,6 +300,23 @@ function movedFolders(tasks: PlacedTasks, task: string): MovedFolders {
     sessions: folders.sessions,
     handover: join(folders.temp, HANDOVER_IN_DIR_NAME),
   };
+}
+
+/**
+ * The answer for a change the organization's hooks here refused, in their
+ * words, or undefined once they allow it: the home reads the kind, which an
+ * error loses on its way over the link.
+ */
+async function refusedBy(
+  ask: () => Promise<void>,
+): Promise<{ refused: "hooks"; message: string } | undefined> {
+  try {
+    await ask();
+    return undefined;
+  } catch (caught) {
+    if (!(caught instanceof WorkingCopyRefused)) throw caught;
+    return { refused: "hooks", message: cutText(caught.message, 2000) };
+  }
 }
 
 function preparationUnknown(value: unknown): boolean {

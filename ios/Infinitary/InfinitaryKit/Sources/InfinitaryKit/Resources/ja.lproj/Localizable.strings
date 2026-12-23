@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "%1$@ 待ち";
 "taskWaitOnUntil" = "%1$@ 待ち · %2$@ まで待機";
 "taskWaitOnUpdate" = "%1$@ 待ち · アプリのアップデート待ち";
+"taskWorkHomeHooksRefused" = "作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。";
 "terminalStepClose" = "結果はステップのカードに送られました。このウインドウを閉じるには Return キーを押してください。";
 "terminalStepCommand" = "実行されるとおりのコマンド:";
 "terminalStepExited" = "完了。終了ステータス:";

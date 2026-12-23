@@ -145,5 +145,6 @@
   "taskWaitNotStarted": "{task}(未開始)",
   "taskWaitOn": "{on} 待ち",
   "taskWaitOnUntil": "{on} 待ち · {time} まで待機",
-  "taskWaitOnUpdate": "{on} 待ち · アプリのアップデート待ち"
+  "taskWaitOnUpdate": "{on} 待ち · アプリのアップデート待ち",
+  "taskWorkHomeHooksRefused": "作業をこのコンピューターに持ち帰りませんでした: 組織のフックが拒否しました。"
 }

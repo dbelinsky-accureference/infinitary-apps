@@ -94,6 +94,23 @@ export function noteKeptByHooks(
   });
 }
 
+/**
+ * A task's work the organization's hooks refused to bring to this computer
+ * stays where it is, and the feed says so (docs/hooks.md, "Working-copy calls").
+ */
+export function noteNotBroughtByHooks(
+  tasks: Pick<TaskService, "note">,
+  taskId: string,
+  reason: string,
+): void {
+  const fact = said("taskWorkHomeHooksRefused");
+  tasks.note(taskId, englishOf(fact), {
+    news: true,
+    feed: true,
+    data: { said: fact, reason },
+  });
+}
+
 /** A copy there that goes ends the task's placement on that computer with it. */
 function releaseThere(
   tasks: CopyCloseRecord,

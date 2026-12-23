@@ -225,14 +225,27 @@ describe("a computer that runs work while its organization requires hook answers
     const artifact = Buffer.from("a run's artifact\n");
     at.refuse(true);
 
-    const refused = [
-      ["inf:working-copy:install", { orderId: "install-1", task: "t-guarded" }],
+    // A close's keep and retire answer the refusal by its kind, which the
+    // home reads to keep the copy; the rest fail with its words.
+    const answered = [
       ["inf:working-copy:keep", { orderId: "keep-1", task: "t-guarded" }],
       ["inf:working-copy:retire", { orderId: "retire-1", task: "t-guarded", kept: null }],
       [
         "inf:working-copy:retire",
         { orderId: "retire-2", task: "t-guarded", kept: null, discard: true },
       ],
+    ] as const;
+    expect(
+      await failure(
+        at.order("inf:working-copy:install", { orderId: "install-1", task: "t-guarded" }),
+      ),
+    ).toContain(REFUSAL);
+    for (const [channel, request] of answered)
+      expect(await at.order(channel, request), channel).toEqual({
+        refused: "hooks",
+        message: expect.stringContaining(REFUSAL),
+      });
+    const refused = [
       ["inf:working-copy:move-out", { orderId: "move-out-1", task: "t-guarded" }],
       ["inf:working-copy:revision", { task: "t-guarded", freshReading: true }],
       [
@@ -342,12 +355,14 @@ describe("a computer that runs work while its organization requires hook answers
       task: "t-review",
       base: { task: "t-builder", headSha: main },
     });
-    const retired = await failure(
-      at.order("inf:working-copy:retire", { orderId: "retire-3", task: "t-left", kept: null }),
-    );
+    const retired = await at.order("inf:working-copy:retire", {
+      orderId: "retire-3",
+      task: "t-left",
+      kept: null,
+    });
 
     expect(review).toMatchObject({ refused: "preparation-failed" });
-    expect(retired).toContain(REFUSAL);
+    expect(retired).toEqual({ refused: "hooks", message: expect.stringContaining(REFUSAL) });
     expect(
       at
         .calls()
@@ -360,6 +375,47 @@ describe("a computer that runs work while its organization requires hook answers
     await expect(
       git(repo, ["rev-parse", "--verify", "--quiet", "refs/heads/inf/website-left"]),
     ).resolves.not.toBe("");
+  });
+
+  it("asks again when a refused keep or retire comes again, and does it once the hook allows it", async () => {
+    const { origin } = await project();
+    const at = computer();
+    await at.order("inf:working-copy:prepare", {
+      orderId: "prepare-10",
+      task: "t-closing",
+      project: { origin },
+      branch: "inf/website-closing",
+    });
+    const dir = at.copies.dir("t-closing");
+    writeFileSync(join(dir, "footer.html"), "<footer>website</footer>\n");
+    const repo = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    const refusal = { refused: "hooks", message: expect.stringContaining(REFUSAL) };
+    const keep = { orderId: "keep-2", task: "t-closing" };
+
+    at.refuse(true);
+    expect(await at.order("inf:working-copy:keep", keep)).toEqual(refusal);
+    await expect(
+      git(repo, ["rev-parse", "--verify", "--quiet", keptRefFor("t-closing")]),
+    ).rejects.toThrow();
+    at.refuse(false);
+    const kept = await at.order("inf:working-copy:keep", keep);
+    expect(kept).toEqual({ kept: expect.objectContaining({ sha: expect.any(String) }) });
+    const sha = (kept as { kept: { sha: string } }).kept.sha;
+    expect(await git(repo, ["rev-parse", keptRefFor("t-closing")])).toBe(sha);
+
+    const retire = { orderId: "retire-4", task: "t-closing", kept: sha };
+    at.refuse(true);
+    expect(await at.order("inf:working-copy:retire", retire)).toEqual(refusal);
+    expect(at.copies.has("t-closing")).toBe(true);
+    at.refuse(false);
+    expect(await at.order("inf:working-copy:retire", retire)).toEqual({ ok: true });
+    expect(at.copies.has("t-closing")).toBe(false);
+    expect(
+      at
+        .calls()
+        .slice(1)
+        .map((call) => call.tool_input.operation),
+    ).toEqual(["keep", "keep", "retire", "retire"]);
   });
 
   it("asks before moved work or a seed makes a working copy or a workspace, and a refusal makes neither", async () => {

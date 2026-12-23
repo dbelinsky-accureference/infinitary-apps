@@ -7072,6 +7072,7 @@ object PhoneMessages {
     fun `taskWaitOn`(`on`: String): String = PhoneWords.format("taskWaitOn", listOf(`on`))
     fun `taskWaitOnUntil`(`on`: String, `time`: String): String = PhoneWords.format("taskWaitOnUntil", listOf(`on`, `time`))
     fun `taskWaitOnUpdate`(`on`: String): String = PhoneWords.format("taskWaitOnUpdate", listOf(`on`))
+    fun `taskWorkHomeHooksRefused`(): String = PhoneWords.format("taskWorkHomeHooksRefused", listOf())
     fun `terminalStepClose`(): String = PhoneWords.format("terminalStepClose", listOf())
     fun `terminalStepCommand`(): String = PhoneWords.format("terminalStepCommand", listOf())
     fun `terminalStepExited`(): String = PhoneWords.format("terminalStepExited", listOf())

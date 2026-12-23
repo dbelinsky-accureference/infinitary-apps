@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "正在等待 %1$@";
 "taskWaitOnUntil" = "正在等待 %1$@ · 它等到 %2$@";
 "taskWaitOnUpdate" = "正在等待 %1$@ · 它在等待应用更新";
+"taskWorkHomeHooksRefused" = "未将工作带回这台电脑：组织的钩子拒绝了。";
 "terminalStepClose" = "结果已发送到步骤的卡片。按 Return 键关闭此窗口。";
 "terminalStepCommand" = "命令，与将要运行的完全一致：";
 "terminalStepExited" = "完成。退出状态：";

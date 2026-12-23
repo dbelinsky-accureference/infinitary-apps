@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "بانتظار %1$@";
 "taskWaitOnUntil" = "بانتظار %1$@ · الذي ينتظر حتى %2$@";
 "taskWaitOnUpdate" = "بانتظار %1$@ · الذي ينتظر تحديث التطبيق";
+"taskWorkHomeHooksRefused" = "لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك.";
 "terminalStepClose" = "ذهبت النتيجة إلى بطاقة الخطوة. اضغط Return لإغلاق هذه النافذة.";
 "terminalStepCommand" = "الأمر، تمامًا كما سيعمل:";
 "terminalStepExited" = "تم. حالة الخروج:";

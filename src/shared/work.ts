@@ -1029,7 +1029,19 @@ const sourceFileFields = {
   into: z.enum(["handover"]).optional(),
 };
 
-const preparationWords = z.string().max(2000);
+const refusalWords = z.string().max(2000);
+
+/**
+ * The organization's hooks on the computer that holds the working copy
+ * refused the change before it began, in their words (`required-hook-answers.md`):
+ * an error crosses the link as words alone, and the home keeps the copy
+ * rather than waiting for the link.
+ */
+const hooksRefusedSchema = z.object({ refused: z.literal("hooks"), message: refusalWords });
+
+export function hooksRefused(value: unknown): value is z.infer<typeof hooksRefusedSchema> {
+  return hooksRefusedSchema.safeParse(value).success;
+}
 
 /**
  * The orders a home asks a computer that runs work. The computer answers
@@ -1383,8 +1395,8 @@ export const workOrders = {
       workingBranch: z.string().min(1).max(250).optional(),
     }),
     response: z.union([
-      z.object({ refused: z.literal("preparation-unknown"), message: preparationWords.optional() }),
-      z.object({ refused: z.literal("preparation-failed"), message: preparationWords }),
+      z.object({ refused: z.literal("preparation-unknown"), message: refusalWords.optional() }),
+      z.object({ refused: z.literal("preparation-failed"), message: refusalWords }),
       z.object({
         dir: z.string(),
         branch: z.string(),
@@ -1664,7 +1676,7 @@ export const workOrders = {
      * stronger-model retry's brief names it (`working-copy-shape.md`).
      */
     request: ordered({ always: z.literal(true).optional() }),
-    response: z.object({ kept: keptWorkSchema.nullable() }),
+    response: z.union([hooksRefusedSchema, z.object({ kept: keptWorkSchema.nullable() })]),
   },
   /**
    * The task's work was rebuilt on `to`, the branch its working copy there
@@ -1693,7 +1705,7 @@ export const workOrders = {
   "inf:working-copy:retire": {
     effect: "change",
     request: ordered({ kept: commitSchema.nullable(), discard: z.literal(true).optional() }),
-    response: doneSchema,
+    response: z.union([hooksRefusedSchema, doneSchema]),
   },
   /**
    * One piece of an artifact the home downloaded for the task's crewmate,

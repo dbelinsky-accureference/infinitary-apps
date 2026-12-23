@@ -176,10 +176,12 @@ The Hooks row names `WorkingCopy` in a matcher as changes to a task's working co
 | `retire` | Deleting a working copy or a left-over task branch, at a close or a clean-up, and the home's copy of the branch of a task that ran on another computer |
 
 A computer that runs work asks before each order that changes something (`WORKING_COPY_ORDERS`, `src/core/helper/workingCopyOrders.ts`), and the home asks before its own (`WorkspaceService.askBeforeChange`).
-An order sent again is answered as it was, without asking again, except a `keep` and a `prepare` whose first try may have changed something, which run again and ask again.
+An order sent again is answered as it was, without asking again, except a `keep` and a `prepare` whose first try may have changed something, which run again and ask again, and a `keep` or `retire` its hooks refused, which asks again.
 A refused change does not happen, and what asked for it fails with the words "The organization's hooks refused the `<operation>` of this task's working copy." and the hook's own.
 A hook's `ask` refuses it too, since no person can answer a hook's question about the app's own change.
-A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, a refused `route` leaves the task's push addresses, and its project's route and address with them, as they were, and a refused `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why, while the task still closes.
+A refused start fails with those words, a refused merge merges nothing, a refused `bring-home` leaves the home's copy of the branch where it was, a refused `route` leaves the task's push addresses, and its project's route and address with them, as they were, and a refused `keep` or `retire` at a close keeps the working copy, on whichever computer it is, and its branch, and notes why, while the task still closes.
+A computer that runs work answers a `keep` or `retire` its hooks refused as a refusal with their words (`required-hook-answers.md`), so the home keeps the copy and notes it as it does for its own hooks, rather than waiting for the link; a link that drops still waits for the next contact.
+A `bring-home` refused at a turn's end, or for a copy a task left on a computer it moved off, notes once that the work was not brought to this computer, with the hook's words, until a later one goes through.
 
 The orders that only read (status, checking a source's files, bundling and reading a task's work) ask nothing.
 Neither does a change that undoes one the hooks allowed, such as clearing up after a start that failed or undoing a move, nor the warm working-copy pool's own upkeep.

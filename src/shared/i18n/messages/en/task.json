@@ -147,5 +147,6 @@
   "taskWaitNotStarted": "{task} (not started)",
   "taskWaitOn": "Waiting on {on}",
   "taskWaitOnUntil": "Waiting on {on} · it waits until {time}",
-  "taskWaitOnUpdate": "Waiting on {on} · it waits for an app update"
+  "taskWaitOnUpdate": "Waiting on {on} · it waits for an app update",
+  "taskWorkHomeHooksRefused": "Work not brought to this computer: the organization's hooks refused it."
 }

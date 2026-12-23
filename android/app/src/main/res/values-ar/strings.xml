@@ -8721,6 +8721,7 @@
     <string name="taskWaitOn">بانتظار %1$s</string>
     <string name="taskWaitOnUntil">بانتظار %1$s · الذي ينتظر حتى %2$s</string>
     <string name="taskWaitOnUpdate">بانتظار %1$s · الذي ينتظر تحديث التطبيق</string>
+    <string name="taskWorkHomeHooksRefused">لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك.</string>
     <string name="terminalStepClose">ذهبت النتيجة إلى بطاقة الخطوة. اضغط Return لإغلاق هذه النافذة.</string>
     <string name="terminalStepCommand">الأمر، تمامًا كما سيعمل:</string>
     <string name="terminalStepExited">تم. حالة الخروج:</string>

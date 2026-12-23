@@ -145,5 +145,6 @@
   "taskWaitNotStarted": "{task} (시작 안 함)",
   "taskWaitOn": "{on} 기다리는 중",
   "taskWaitOnUntil": "{on} 기다리는 중 · {time}까지 대기",
-  "taskWaitOnUpdate": "{on} 기다리는 중 · 앱 업데이트 대기"
+  "taskWaitOnUpdate": "{on} 기다리는 중 · 앱 업데이트 대기",
+  "taskWorkHomeHooksRefused": "작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요."
 }

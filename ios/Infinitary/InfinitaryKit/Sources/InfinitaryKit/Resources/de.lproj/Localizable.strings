@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "Wartet auf %1$@";
 "taskWaitOnUntil" = "Wartet auf %1$@ · das wartet bis %2$@";
 "taskWaitOnUpdate" = "Wartet auf %1$@ · das wartet auf ein App-Update";
+"taskWorkHomeHooksRefused" = "Arbeit nicht auf diesen Computer geholt: Die Hooks der Organisation haben es abgelehnt.";
 "terminalStepClose" = "Das Ergebnis ging an die Karte des Schritts. Drücke Return, um dieses Fenster zu schließen.";
 "terminalStepCommand" = "Der Befehl, genau so, wie er ausgeführt wird:";
 "terminalStepExited" = "Fertig. Exit-Status:";

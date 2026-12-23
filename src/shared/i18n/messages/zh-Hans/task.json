@@ -145,5 +145,6 @@
   "taskWaitNotStarted": "{task}（未开始）",
   "taskWaitOn": "正在等待 {on}",
   "taskWaitOnUntil": "正在等待 {on} · 它等到 {time}",
-  "taskWaitOnUpdate": "正在等待 {on} · 它在等待应用更新"
+  "taskWaitOnUpdate": "正在等待 {on} · 它在等待应用更新",
+  "taskWorkHomeHooksRefused": "未将工作带回这台电脑：组织的钩子拒绝了。"
 }

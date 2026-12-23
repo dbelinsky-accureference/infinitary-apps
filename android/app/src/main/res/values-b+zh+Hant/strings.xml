@@ -7541,6 +7541,7 @@
     <string name="taskWaitOn">正在等待 %1$s</string>
     <string name="taskWaitOnUntil">正在等待 %1$s · 它等到 %2$s</string>
     <string name="taskWaitOnUpdate">正在等待 %1$s · 它在等待應用程式更新</string>
+    <string name="taskWorkHomeHooksRefused">未將工作帶回這台電腦：組織的 Hook 拒絕了。</string>
     <string name="terminalStepClose">結果已傳送到步驟的卡片。按 Return 鍵關閉此視窗。</string>
     <string name="terminalStepCommand">指令，與將要執行的完全一致：</string>
     <string name="terminalStepExited">完成。結束狀態：</string>

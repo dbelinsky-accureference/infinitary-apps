@@ -1,4 +1,5 @@
 import { DeviceOutOfReachError } from "../connection/connection";
+import { WorkingCopyRefused } from "../hooks/workingCopyHooks";
 import { checkFile } from "../knowledge/sources";
 import { holdsUnmergedWork, type UnmergedWork } from "../workspace/unmergedWork";
 import type { KeptWork } from "../workspace/workspaceService";
@@ -184,8 +185,10 @@ export async function retireCopy(
   try {
     kept = await side.keep(taskId, options.keepAlways ? { keepAlways: true } : {});
   } catch (caught) {
-    // A link that went proves nothing about the save: the next contact tries again.
-    if (caught instanceof DeviceOutOfReachError) throw caught;
+    // A link that went proves nothing about the save: the next contact tries
+    // again. A hook's refusal is the caller's to name as one.
+    if (caught instanceof DeviceOutOfReachError || caught instanceof WorkingCopyRefused)
+      throw caught;
     return { outcome: "kept", reason: messageOf(caught) };
   }
   if (kept) {

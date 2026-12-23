@@ -12,7 +12,8 @@ export type GuardCall = { tool_name: string; tool_input: Record<string, unknown>
  * An organization's hook program, installed as an administrator installs
  * one: a shell script at an absolute path (`command`). It logs each call it
  * reads and, while it refuses, exits `exit` with `refusal` on its error
- * output. The words live in a file the script prints, so they may hold any
+ * output: every call, or with `operation` only a `WorkingCopy` call naming
+ * it. The words live in a file the script prints, so they may hold any
  * character and several lines.
  */
 export function installedGuard(refusal: string, { refusing = false, exit = 2 } = {}) {
@@ -23,14 +24,17 @@ export function installedGuard(refusal: string, { refusing = false, exit = 2 } =
   const command = join(installed, "guard.sh");
   writeFileSync(log, "");
   writeFileSync(words, `${refusal}\n`);
-  const refuse = (on: boolean) => writeFileSync(verdict, on ? "deny" : "allow");
+  const refuse = (on: boolean, operation?: string) =>
+    writeFileSync(verdict, on ? `deny${operation ? ` "operation":"${operation}"` : ""}` : "allow");
   refuse(refusing);
   writeFileSync(
     command,
     [
       "#!/bin/sh",
       `input=$(cat); printf '%s\\n' "$input" >> '${log}'`,
-      `if [ "$(cat '${verdict}')" = deny ]; then cat '${words}' >&2; exit ${exit}; fi`,
+      `verdict=$(cat '${verdict}')`,
+      `case "$verdict" in deny) refused=1 ;; "deny "*) case "$input" in *"\${verdict#deny }"*) refused=1 ;; esac ;; esac`,
+      `if [ -n "$refused" ]; then cat '${words}' >&2; exit ${exit}; fi`,
       "exit 0",
     ].join("\n"),
   );

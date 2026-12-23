@@ -6833,6 +6833,7 @@
 "taskWaitOn" = "%1$@ 기다리는 중";
 "taskWaitOnUntil" = "%1$@ 기다리는 중 · %2$@까지 대기";
 "taskWaitOnUpdate" = "%1$@ 기다리는 중 · 앱 업데이트 대기";
+"taskWorkHomeHooksRefused" = "작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요.";
 "terminalStepClose" = "결과는 단계 카드로 보냈어요. 이 창을 닫으려면 Return 키를 누르세요.";
 "terminalStepCommand" = "실행될 명령 그대로:";
 "terminalStepExited" = "완료. 종료 상태:";

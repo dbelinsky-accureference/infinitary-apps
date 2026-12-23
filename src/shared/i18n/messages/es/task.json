@@ -149,5 +149,6 @@
   "taskWaitNotStarted": "{task} (sin iniciar)",
   "taskWaitOn": "Esperando a {on}",
   "taskWaitOnUntil": "Esperando a {on} · espera hasta {time}",
-  "taskWaitOnUpdate": "Esperando a {on} · espera una actualización de la app"
+  "taskWaitOnUpdate": "Esperando a {on} · espera una actualización de la app",
+  "taskWorkHomeHooksRefused": "Trabajo no traído a esta computadora: los hooks de la organización lo rechazaron."
 }

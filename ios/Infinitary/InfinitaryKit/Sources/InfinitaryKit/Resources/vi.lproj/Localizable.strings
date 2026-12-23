@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "Đang chờ %1$@";
 "taskWaitOnUntil" = "Đang chờ %1$@ · chờ đến %2$@";
 "taskWaitOnUpdate" = "Đang chờ %1$@ · chờ cập nhật ứng dụng";
+"taskWorkHomeHooksRefused" = "Chưa đưa công việc về máy tính này: hook của tổ chức đã từ chối.";
 "terminalStepClose" = "Kết quả đã gửi tới thẻ của bước. Nhấn Return để đóng cửa sổ này.";
 "terminalStepCommand" = "Lệnh, đúng như sẽ chạy:";
 "terminalStepExited" = "Xong. Mã trạng thái thoát:";

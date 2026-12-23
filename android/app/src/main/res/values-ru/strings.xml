@@ -8249,6 +8249,7 @@
     <string name="taskWaitOn">Ждёт %1$s</string>
     <string name="taskWaitOnUntil">Ждёт %1$s · она ждёт до %2$s</string>
     <string name="taskWaitOnUpdate">Ждёт %1$s · она ждёт обновления приложения</string>
+    <string name="taskWorkHomeHooksRefused">Работа не забрана на этот компьютер: хуки организации отказали в этом.</string>
     <string name="terminalStepClose">Результат отправлен на карточку шага. Нажмите Return, чтобы закрыть это окно.</string>
     <string name="terminalStepCommand">Команда — ровно так, как она выполнится:</string>
     <string name="terminalStepExited">Готово. Код завершения:</string>

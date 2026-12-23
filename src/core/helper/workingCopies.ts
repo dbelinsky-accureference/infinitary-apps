@@ -673,7 +673,10 @@ export class WorkingCopies {
    * the task's kept ref (`inf:working-copy:keep`), as the home saves its
    * own: uncommitted edits and branch commits, null when there is nothing.
    */
-  keep(task: string, always = false): Promise<WorkOrderResponse<"inf:working-copy:keep">> {
+  keep(
+    task: string,
+    always = false,
+  ): Promise<Extract<WorkOrderResponse<"inf:working-copy:keep">, { kept: unknown }>> {
     return this.serial(task, async () => {
       const workspace = await this.copyOf(task);
       if (!workspace) return { kept: null };

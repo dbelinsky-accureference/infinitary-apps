@@ -1094,6 +1094,7 @@ The home's own working copies and each computer's that runs work go by the same 
 - **The organization's hooks.**
   While this computer's own policy requires hook answers, each order that changes a working copy, its refs or its project's clone first asks this computer's own organization hooks, as a `WorkingCopy` call, and is refused, changing nothing, unless they answer clean (`WORKING_COPY_ORDERS`, `src/core/helper/workingCopyOrders.ts`; [hooks](hooks.md), "Working-copy calls").
   A refused `inf:working-copy:prepare` answers `preparation-failed` with the hooks' words, or `preparation-unknown` with them when an earlier try may already have changed something.
+  A refused `inf:working-copy:keep` or `inf:working-copy:retire` answers the `hooks` refusal with their words, which is never kept as the order's answer, so the same order asks them again; the home keeps the copy and its branch, and notes why.
 
 **At the home** (`PlacedCopies`, `src/core/placed/placedCopies.ts`, held by `PlacedSessions` as `copies`):
 

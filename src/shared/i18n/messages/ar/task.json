@@ -155,5 +155,6 @@
   "taskWaitNotStarted": "{task} (لم تبدأ)",
   "taskWaitOn": "بانتظار {on}",
   "taskWaitOnUntil": "بانتظار {on} · الذي ينتظر حتى {time}",
-  "taskWaitOnUpdate": "بانتظار {on} · الذي ينتظر تحديث التطبيق"
+  "taskWaitOnUpdate": "بانتظار {on} · الذي ينتظر تحديث التطبيق",
+  "taskWorkHomeHooksRefused": "لم يُحضَر العمل إلى هذا الحاسوب: رفضت خطافات المؤسسة ذلك."
 }

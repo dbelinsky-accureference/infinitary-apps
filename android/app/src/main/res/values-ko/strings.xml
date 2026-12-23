@@ -7541,6 +7541,7 @@
     <string name="taskWaitOn">%1$s 기다리는 중</string>
     <string name="taskWaitOnUntil">%1$s 기다리는 중 · %2$s까지 대기</string>
     <string name="taskWaitOnUpdate">%1$s 기다리는 중 · 앱 업데이트 대기</string>
+    <string name="taskWorkHomeHooksRefused">작업을 이 컴퓨터로 가져오지 않았어요: 조직의 훅이 거부했어요.</string>
     <string name="terminalStepClose">결과는 단계 카드로 보냈어요. 이 창을 닫으려면 Return 키를 누르세요.</string>
     <string name="terminalStepCommand">실행될 명령 그대로:</string>
     <string name="terminalStepExited">완료. 종료 상태:</string>

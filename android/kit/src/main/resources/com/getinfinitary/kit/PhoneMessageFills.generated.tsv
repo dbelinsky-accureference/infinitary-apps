@@ -7066,6 +7066,7 @@ taskWaitNotStarted	task
 taskWaitOn	on	
 taskWaitOnUntil	on,time	
 taskWaitOnUpdate	on	
+taskWorkHomeHooksRefused		
 terminalStepClose		
 terminalStepCommand		
 terminalStepExited		

@@ -179442,46 +179442,67 @@
           "maxItems": 1
         },
         "response": {
-          "type": "object",
-          "properties": {
-            "kept": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "ref": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256
-                    },
-                    "sha": {
-                      "type": "string",
-                      "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
-                    },
-                    "dirty": {
-                      "type": "boolean"
-                    },
-                    "unlandedCommits": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "ref",
-                    "sha",
-                    "dirty",
-                    "unlandedCommits"
-                  ]
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "refused": {
+                  "type": "string",
+                  "const": "hooks"
                 },
-                {
-                  "type": "null"
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
                 }
+              },
+              "required": [
+                "refused",
+                "message"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kept": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "sha": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+                        },
+                        "dirty": {
+                          "type": "boolean"
+                        },
+                        "unlandedCommits": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "ref",
+                        "sha",
+                        "dirty",
+                        "unlandedCommits"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kept"
               ]
             }
-          },
-          "required": [
-            "kept"
           ]
         }
       },
@@ -179586,15 +179607,36 @@
           "maxItems": 1
         },
         "response": {
-          "type": "object",
-          "properties": {
-            "ok": {
-              "type": "boolean",
-              "const": true
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "refused": {
+                  "type": "string",
+                  "const": "hooks"
+                },
+                "message": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "refused",
+                "message"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "ok"
+              ]
             }
-          },
-          "required": [
-            "ok"
           ]
         }
       },

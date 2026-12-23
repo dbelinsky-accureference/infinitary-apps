@@ -6831,6 +6831,7 @@
 "taskWaitOn" = "Aguardando %1$@";
 "taskWaitOnUntil" = "Aguardando %1$@ · que aguarda até %2$@";
 "taskWaitOnUpdate" = "Aguardando %1$@ · que aguarda uma atualização do app";
+"taskWorkHomeHooksRefused" = "Trabalho não trazido para este computador: os hooks da organização o recusaram.";
 "terminalStepClose" = "O resultado foi para o cartão da etapa. Pressione Return para fechar esta janela.";
 "terminalStepCommand" = "O comando, exatamente como será executado:";
 "terminalStepExited" = "Pronto. Status de saída:";

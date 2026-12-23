@@ -6241,6 +6241,7 @@
   {"said":{"m":"taskWaitOn","a":{"on":"‹on›"}},"words":"Waiting on ‹on›"},
   {"said":{"m":"taskWaitOnUntil","a":{"on":"‹on›","time":"‹time›"}},"words":"Waiting on ‹on› · it waits until ‹time›"},
   {"said":{"m":"taskWaitOnUpdate","a":{"on":"‹on›"}},"words":"Waiting on ‹on› · it waits for an app update"},
+  {"said":{"m":"taskWorkHomeHooksRefused"},"words":"Work not brought to this computer: the organization's hooks refused it."},
   {"said":{"m":"terminalStepClose"},"words":"Its result went to the step's card. Press Return to close this window."},
   {"said":{"m":"terminalStepCommand"},"words":"The command, exactly as it will run:"},
   {"said":{"m":"terminalStepExited"},"words":"Done. Exit status:"},
