@@ -5,7 +5,7 @@ The captain's decision of 2026-10-06 (FI3-1124) adds one door to personalize: th
 
 ## Before the first-launch shell
 
-Saved work in an unsupported database or persisted format stops startup before sign-ins, launch counters or agents start.
+Saved work from an unsupported newer database or persisted format stops startup before sign-ins, launch counters or agents start.
 A standalone window explains that a compatible alpha or stable is needed; no normal shell or first-launch gate is initialized.
 Supported old/current state opens normally.
 See `docs/saved-data-compatibility.md` for the guard.

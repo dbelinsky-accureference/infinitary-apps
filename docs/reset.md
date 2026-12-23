@@ -45,7 +45,7 @@ A home whose first mate a command started (`<app> run`, at boot, by its service 
 A reset starts in three places, each confirmed by the person at this computer:
 
 - **Settings → General**, the row above.
-- **The screens shown when Infinitary cannot open**: the saved-data refusal, when the folder holds saved work this version cannot open (`docs/saved-data-compatibility.md`), Windows' three owner-only refusals (others can read the folder, Windows could not check who can, or making it owner-only did not finish), and the could-not-start screen below.
+- **The screens shown when Infinitary cannot open**: the saved-data refusal, when the folder holds data from a newer version (`docs/saved-data-compatibility.md`), Windows' three owner-only refusals (others can read the folder, Windows could not check who can, or making it owner-only did not finish), and the could-not-start screen below.
   The refusals of a folder an older name left behind and of a move in progress offer no reset, since a reset there would delete what the person is still moving.
 - **The reset command**, `<app> reset`, below.
 

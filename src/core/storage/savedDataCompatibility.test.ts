@@ -86,20 +86,19 @@ describe("saved-data compatibility before writable initialization", () => {
   });
 
   // docs/saved-data-compatibility.md, "The column the fork's 0.8.19 alphas added".
-  function savedByEarlierFork(prefix: string): { dir: string; db: Database.Database } {
-    const dir = scratchDir(prefix);
-    const db = openDatabase(dir, 174);
-    db.prepare(
-      "INSERT INTO repos (id, path, name, added_at) VALUES ('r1', '/repo', 'Repo', 1)",
-    ).run();
-    db.exec("ALTER TABLE repos ADD COLUMN merge_method TEXT");
-    db.prepare("INSERT INTO schema_migrations (version) VALUES (1000001)").run();
-    return { dir, db };
-  }
+  it("opens what the earlier fork builds saved, without their column whatever it holds", () => {
+    const dir = scratchDir("fm-compat-fork-");
+    const old = openDatabase(dir, 174);
+    const add = old.prepare("INSERT INTO repos (id, path, name, added_at) VALUES (?, ?, ?, ?)");
+    add.run("r1", "/one", "One", 1);
+    add.run("r2", "/two", "Two", 2);
+    add.run("r3", "/three", "Three", 3);
+    const repos = old.prepare("SELECT * FROM repos ORDER BY id").all();
+    old.exec("ALTER TABLE repos ADD COLUMN merge_method TEXT");
+    old.prepare("UPDATE repos SET merge_method = 'merge' WHERE id <> 'r3'").run();
+    old.prepare("INSERT INTO schema_migrations (version) VALUES (1000001)").run();
+    old.close();
 
-  it("removes the earlier fork builds' empty column once, leaving upstream's schema", () => {
-    const { dir, db } = savedByEarlierFork("fm-compat-fork-");
-    db.close();
     const fresh = openInMemoryDatabase();
     const read = (from: Database.Database) => ({
       schema: from
@@ -109,26 +108,17 @@ describe("saved-data compatibility before writable initialization", () => {
         .all(),
       history: from.prepare("SELECT version FROM schema_migrations ORDER BY 1").all(),
     });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     for (const _ of ["first open", "second open"]) {
       const opened = openDatabase(dir);
       expect(read(opened)).toEqual(read(fresh));
-      expect(opened.prepare("SELECT id, path, name FROM repos").all()).toEqual([
-        { id: "r1", path: "/repo", name: "Repo" },
-      ]);
+      expect(opened.prepare("SELECT * FROM repos ORDER BY id").all()).toMatchObject(repos);
       opened.close();
     }
-    fresh.close();
-  });
-
-  it("refuses the earlier fork builds' column while a project's merge method is set in it", () => {
-    const { dir, db } = savedByEarlierFork("fm-compat-fork-set-");
-    db.prepare("UPDATE repos SET merge_method = 'merge'").run();
-    db.close();
-    const before = snapshot(dir);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => openDatabase(dir)).toThrow("opened by a different version of Infinitary");
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("repos.merge_method is set"));
+    expect(warn.mock.calls).toEqual([
+      ["[saved data] removed repos.merge_method; projects with a method saved: 2"],
+    ]);
     warn.mockRestore();
-    expect(snapshot(dir)).toEqual(before);
+    fresh.close();
   });
 });

@@ -178,7 +178,7 @@ Firstmate 3000 records it in `start-at-login.json` each time it opens and each t
 ## Visible refusal
 
 `UnsupportedSavedDataError` carries the typed `unsupported-saved-data` code.
-The Electron host catches only this refusal and displays a standalone offline window explaining that a different version opened the saved work, and recommending a compatible alpha or compatible stable.
+The Electron host catches only this refusal and displays a standalone offline window explaining that a newer version opened the saved work, and recommending a compatible alpha or compatible stable.
 It has no preload, IPC bridge, agents, account services or normal application shell.
 Closing it does not restore, delete or migrate anything.
 Other startup failures retain their existing handling.
@@ -208,7 +208,7 @@ Saved work is protected from stable 0.1.25 onward (`docs/alpha.md`, "Activating 
 
 ## Verification
 
-- `savedDataCompatibility.test.ts`: fresh/current/older migration history, future history, invalid and incompatible format markers, refusal preserving all seeded files, WAL-only future migrations, and the column the fork's 0.8.19 alphas added, empty and set.
+- `savedDataCompatibility.test.ts`: fresh/current/older migration history, future history, invalid and incompatible format markers, refusal preserving all seeded files, WAL-only future migrations, and the column the fork's 0.8.19 alphas added.
 - `core.boot.test.ts`: the real startup entry refuses before account/service state is initialized.
 - `saved-data-refusal.spec.ts`: isolated Electron journeys for future database and incompatible non-database format; each sees the explanation with no normal bridge and verifies protected files unchanged after quit.
   Screenshots go to the run's own results folder.
@@ -498,12 +498,11 @@ An older build reads the row as before, but refuses the profile on its migration
 
 This fork's 0.8.19 alphas added `repos.merge_method`, the merge a project prefers, and recorded it as migration 1,000,001.
 This build has neither, and upstream's guard refuses that row.
-So the guard accepts the row while the column is null on every project, and the open that follows drops the column and the row together before any other migration runs (`migrate`, `src/core/storage/db.ts`).
+So the guard accepts the row, and the open that follows drops the column, whatever it holds, and the row in one transaction before any other migration runs (`migrate`, `src/core/storage/db.ts`).
+It logs one line with how many projects had a method saved.
+A merge then goes the way each project's host allows, a squash first (`docs/forge.md`, "A requested merge"), so a project that wants merge commits must allow only those there.
 The record then matches upstream's, so upstream's own build of the same version opens it too, and a later open finds nothing to remove.
 A 0.8.19 alpha refuses the record from then on, so going back means restoring a copy made before.
-
-While a project has a value there, the guard refuses as it does an unknown migration, logs `repos.merge_method is set`, and changes nothing.
-The 0.8.19 alphas can switch the value but not clear it: to open the record here, set `repos.merge_method` to NULL while Infinitary is closed, after choosing on the project's host which merges it allows.
 
 ## A project's working branch
 
