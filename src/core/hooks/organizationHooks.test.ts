@@ -390,3 +390,61 @@ describe("the Hooks list while hook answers are required", () => {
     expect(row).not.toHaveProperty("system");
   });
 });
+
+describe("a forward-slash drive path under a matcher that is not a regular expression", () => {
+  // Issue #15, phase 1: with the choice off an organization's hook is checked
+  // as it always was, its command first; only while answers are required is
+  // a path a Mac or Linux misreads set aside for the hook's other problems.
+  const hooks = pre("C:/Tools/guard.exe", "[");
+  const policy = (requireHookAnswers?: "everywhere") =>
+    policyOf([
+      source("/policy.json", { hooks, ...(requireHookAnswers ? { requireHookAnswers } : {}) }),
+    ]);
+
+  it("lists a file from the project's folder with the choice off, and the matcher while answers are required", () => {
+    expect(organizationRows(policy(), "linux")[0]).toMatchObject({
+      matcher: "[",
+      problem: "working-copy",
+    });
+    const required = organizationRows(policy("everywhere"), "linux")[0];
+    expect(required).toMatchObject({ problem: "matcher" });
+    expect(required).not.toHaveProperty("system");
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "stops no read on a Mac or Linux with the choice off, and every call there while answers are required",
+    async () => {
+      const off = policy();
+      const read = await beforeCall(
+        crewHooks(
+          store({}, () => off),
+          off,
+        ),
+        "claude",
+        work,
+        "Read",
+        {
+          file_path: join(work, "README.md"),
+        },
+      );
+      expect(read.stop).toBeUndefined();
+
+      const on = policy("everywhere");
+      const bash = await beforeCall(
+        {
+          ...crewHooks(
+            store({}, () => on),
+            on,
+          ),
+          required: () => true,
+        },
+        "claude",
+        work,
+        "Bash",
+        { command: "ls" },
+      );
+      expect(bash.stop?.answer).toBe("deny");
+      expect(bash.stop?.words).toContain("not a regular expression");
+    },
+  );
+});

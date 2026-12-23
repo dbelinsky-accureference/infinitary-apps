@@ -114,6 +114,24 @@ export const writtenHookSchema = z.object({
 export type WrittenHook = z.infer<typeof writtenHookSchema>;
 
 /**
+ * Why an organization's hook that Infinitary runs cannot run as written, so
+ * it stops every call it covers: a program or script that is not an
+ * absolute path, a file from the project's folder, a matcher that is not a
+ * regular expression (it then covers every call), a time limit outside 1
+ * second to 10 minutes, or arguments, which Infinitary does not add.
+ */
+export const ORGANIZATION_HOOK_PROBLEMS = [
+  "no-command",
+  "not-absolute",
+  "working-copy",
+  "matcher",
+  "timeout",
+  "args",
+] as const;
+export const organizationHookProblemSchema = z.enum(ORGANIZATION_HOOK_PROBLEMS);
+export type OrganizationHookProblem = z.infer<typeof organizationHookProblemSchema>;
+
+/**
  * One hook as it runs at a crewmate's gate: what to run and when, with
  * the kept copies it names by their fingerprints. The home sends these with
  * each prompt to a computer that runs work, which finds the copies in the
@@ -135,6 +153,17 @@ export const hookRunSchema = z.object({
    * words, as a hook that cannot start does.
    */
   refuse: z.string().max(512).optional(),
+  /**
+   * Every way the policy writes an organization's hook that Infinitary
+   * cannot run, in the order they are checked, as the computer that sent it
+   * reads the paths its command runs. A computer that requires hook answers
+   * sets aside a path only it misreads in a hook for the other system
+   * (docs/hooks.md, "A hook for another system").
+   */
+  problems: z
+    .array(organizationHookProblemSchema)
+    .max(ORGANIZATION_HOOK_PROBLEMS.length)
+    .optional(),
   event: hookEventSchema,
   matcher: z.string().max(1024),
   timeout: z.number().int().positive().max(HOOK_TIMEOUT_MAX_SECONDS),
@@ -165,24 +194,6 @@ export const hooksRefusedSchema = z.object({
 export function hooksRefused(value: unknown): value is z.infer<typeof hooksRefusedSchema> {
   return hooksRefusedSchema.safeParse(value).success;
 }
-
-/**
- * Why an organization's hook that Infinitary runs cannot run as written, so
- * it stops every call it covers: a program or script that is not an
- * absolute path, a file from the project's folder, a matcher that is not a
- * regular expression (it then covers every call), a time limit outside 1
- * second to 10 minutes, or arguments, which Infinitary does not add.
- */
-export const ORGANIZATION_HOOK_PROBLEMS = [
-  "no-command",
-  "not-absolute",
-  "working-copy",
-  "matcher",
-  "timeout",
-  "args",
-] as const;
-export const organizationHookProblemSchema = z.enum(ORGANIZATION_HOOK_PROBLEMS);
-export type OrganizationHookProblem = z.infer<typeof organizationHookProblemSchema>;
 
 /** One hook of the administrator's policy, as Settings lists it read-only. */
 export const organizationHookRowSchema = z.object({
