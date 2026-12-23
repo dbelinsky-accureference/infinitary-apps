@@ -129,7 +129,8 @@ The `npm`, `yarn` and `bun` install rows install this repository's and `docs-sit
   The larger solution builds from clean at 7470 to 7989 MiB on 32 processors and at 3733 MiB when limited to 8, and restores at 4042 to 4250 MiB and at 1285 MiB.
 - **The line does not see what leaves the run's process group.**
   `./gradlew` works in a daemon outside the group: a build whose processes reached 7520 MiB had 317 MiB in its group, and the daemon can outlive the run.
-  Programs that `playwright test` starts leave it too: in one run the group peaked at 2224 MiB and everything it started at 3598. pnpm 12 starts each package script, `pnpm exec` command and `pnpm dlx` tool in a group of its own, so the line sees pnpm's memory alone; pnpm 11, which this repository pins, and `npx` keep them in the run's group.
+  Programs that `playwright test` starts leave it too: in one run the group peaked at 2224 MiB and everything it started at 3598.
+  Under pnpm 12, each package script, `pnpm exec` command and `pnpm dlx` tool starts in a group of its own, so the line sees pnpm's memory alone; pnpm 11, which this repository pins, and `npx` keep them in the run's group.
   Such a run's last line cannot correct its declaration.
 - **A row can be too small for a large run.**
   One `vitest run` over this repository's largest test folder had a sampled peak of 22598 MiB.
