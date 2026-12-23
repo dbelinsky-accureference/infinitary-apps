@@ -29,12 +29,7 @@ import {
   type FileCheck,
   retireCopy,
 } from "../computers/copies";
-import {
-  type ClosedCopy,
-  noteKeptByHooks,
-  noteNotBroughtByHooks,
-  retireClosedCopy,
-} from "../computers/copyClose";
+import { type ClosedCopy, retireClosedCopy } from "../computers/copyClose";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
 import { writePiece } from "../files/pieces";
@@ -61,6 +56,7 @@ import {
   sourceRefFor,
   type WorktreeAcquisition,
 } from "../workspace/workspaceService";
+import { PlacedCopyNotes } from "./placedCopyNotes";
 import { sendSourceFile } from "./sourceFiles";
 import { FOLLOWS_PROJECT_ADDRESS, type WorkDevices } from "./workDevices";
 
@@ -194,16 +190,14 @@ export class PlacedCopies {
   private readonly retiredThere = new Set<string>();
   /** Leftover working copies the feed said stay there, by computer and task: said once. */
   private readonly saidLeftover = new Set<string>();
-  /** Leftover working copies the feed said the hooks keep there, by computer and task: said once. */
-  private readonly saidLeftoverRefused = new Set<string>();
-  /** Closed tasks whose copy the feed said stays there at its close: said once. */
-  private readonly saidKept = new Set<string>();
-  /** Tasks whose work the hooks last refused to bring here, named once until a bring goes through. */
-  private readonly saidNotBrought = new Set<string>();
   /** Closed tasks whose kept copy a contact listed: listed once while this Mac runs, as its own are at boot. */
   private readonly listedKept = new Set<string>();
 
-  constructor(private readonly options: PlacedCopiesOptions) {}
+  private readonly notes: PlacedCopyNotes;
+
+  constructor(private readonly options: PlacedCopiesOptions) {
+    this.notes = new PlacedCopyNotes(options);
+  }
 
   /**
    * Asks the computer for the task's working copy: the project cloned there
@@ -649,10 +643,10 @@ export class PlacedCopies {
           },
         });
         if (strict && !sha) throw notArrived();
-        this.saidNotBrought.delete(taskId);
+        this.notes.broughtHome(taskId);
       } catch (caught) {
         if (strict) throw caught;
-        this.notBroughtByHooks(taskId, caught);
+        this.notes.notBroughtByHooks(taskId, caught);
         this.options.log(`could not bring ${taskId}'s branch home: ${messageOf(caught)}`);
       }
       return repoDir;
@@ -886,7 +880,7 @@ export class PlacedCopies {
       if (!record || !deviceId || !TaskService.isClosed(record)) return "none";
       if (this.retiredThere.has(taskId)) return "removed";
       if (!this.options.devices.inReach(deviceId)) return "waiting";
-      const noteKept = options.noteKept === true && !this.saidKept.has(taskId);
+      const noteKept = options.noteKept === true && !this.notes.keptSaid(taskId);
       try {
         const repoDir = await this.options.homeRepo(record.repoId ?? null, record.id);
         await this.askRetire(record, repoDir);
@@ -901,7 +895,7 @@ export class PlacedCopies {
           { noteKept, there: { deviceId, name: this.options.deviceName(deviceId) } },
         );
         if (closed.outcome === "kept") {
-          if (noteKept) this.saidKept.add(taskId);
+          if (noteKept) this.notes.markKeptSaid(taskId);
           // i18n-exempt: the developer log
           this.options.log(`kept ${taskId}'s working copy there: ${closed.reason}`);
           return "kept";
@@ -910,7 +904,7 @@ export class PlacedCopies {
         return closed.outcome;
       } catch (caught) {
         if (caught instanceof WorkingCopyRefused) {
-          this.keptByHooks(taskId, caught);
+          this.notes.keptByHooks(taskId, caught);
           return "refused";
         }
         this.options.log(
@@ -965,7 +959,7 @@ export class PlacedCopies {
       } catch (caught) {
         // This Mac's hooks or that computer's refused it: the copy stays as
         // it was, and the person who asked hears why.
-        if (caught instanceof WorkingCopyRefused) this.keptByHooks(taskId, caught);
+        if (caught instanceof WorkingCopyRefused) this.notes.keptByHooks(taskId, caught);
         throw caught;
       }
       if (closed.outcome !== "removed") return "none";
@@ -1028,23 +1022,6 @@ export class PlacedCopies {
     );
   }
 
-  /** Work the hooks refused to bring here stays there, and the feed says so once until a bring goes through. */
-  private notBroughtByHooks(taskId: string, caught: unknown): void {
-    if (!(caught instanceof WorkingCopyRefused) || this.saidNotBrought.has(taskId)) return;
-    this.saidNotBrought.add(taskId);
-    noteNotBroughtByHooks(this.options.tasks, taskId, caught);
-  }
-
-  /** A copy the hooks refused to retire stays as it was, and the feed says so once, as a copy here does. */
-  private keptByHooks(taskId: string, refused: WorkingCopyRefused): void {
-    if (!this.saidKept.has(taskId)) {
-      this.saidKept.add(taskId);
-      noteKeptByHooks(this.options.tasks, taskId, refused);
-    }
-    // i18n-exempt: the developer log
-    this.options.log(`kept ${taskId}'s working copy there: ${refused.message}`);
-  }
-
   /** What this Mac keeps of a copy retired there goes with it. */
   private async retiredHere(
     taskId: string,
@@ -1089,12 +1066,12 @@ export class PlacedCopies {
       if (left) {
         if (left.kept?.removed !== undefined) return;
         await this.keepAwayCopy(deviceId, taskId, left, folder).catch((caught: unknown) => {
-          this.notBroughtByHooks(taskId, caught);
+          this.notes.notBroughtByHooks(taskId, caught);
           this.options.log(`could not save what ${taskId} left there yet: ${messageOf(caught)}`);
         });
         if (record && TaskService.isClosed(record))
           await this.dropAwayCopy(deviceId, taskId, folder).catch((caught: unknown) => {
-            if (caught instanceof WorkingCopyRefused) this.keptByHooks(taskId, caught);
+            if (caught instanceof WorkingCopyRefused) this.notes.keptByHooks(taskId, caught);
             else
               this.options.log(
                 `could not remove what ${taskId} left there yet: ${messageOf(caught)}`,
@@ -1117,7 +1094,7 @@ export class PlacedCopies {
         ]);
       } catch (caught) {
         if (caught instanceof WorkingCopyRefused)
-          this.sayLeftoverRefused(deviceId, taskId, branch, caught);
+          this.notes.leftoverRefused(deviceId, taskId, branch, caught);
         this.options.log(`could not remove what ${taskId} left there yet: ${messageOf(caught)}`);
       }
     });
@@ -1183,7 +1160,7 @@ export class PlacedCopies {
             : `${name} is back and stopped running this task; it holds no working copy of it`,
       },
     );
-    this.saidNotBrought.delete(taskId);
+    this.notes.broughtHome(taskId);
     this.options.awayCopyKept?.(taskId);
   }
 
@@ -1684,33 +1661,6 @@ export class PlacedCopies {
     this.options.broadcastEvent({
       type: "firstmate_note",
       text: `${this.options.deviceName(deviceId)} keeps a leftover working copy, because its work could not be saved on ${HERE.this} first: ${this.options.tasks.get(taskId)?.branch || branch || defaultTaskBranch(taskId)}.`,
-      taskId,
-    });
-  }
-
-  /**
-   * A leftover copy the organization's hooks refused to clean up stays with
-   * its work, and the feed says so once with the hooks' words; the next
-   * contact tries again.
-   */
-  private sayLeftoverRefused(
-    deviceId: string,
-    taskId: string,
-    branch: string | null | undefined,
-    refused: WorkingCopyRefused,
-  ): void {
-    const key = `${deviceId}:${taskId}`;
-    if (this.saidLeftoverRefused.has(key)) return;
-    this.saidLeftoverRefused.add(key);
-    this.options.broadcastEvent({
-      type: "firstmate_note",
-      ...saidLine(
-        said("feedComputerLeftoverHooksRefused", {
-          name: this.options.deviceName(deviceId),
-          branch: this.options.tasks.get(taskId)?.branch || branch || defaultTaskBranch(taskId),
-          words: refused.words,
-        }),
-      ),
       taskId,
     });
   }
