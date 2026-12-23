@@ -639,6 +639,7 @@ describe("reservations that nothing uses", () => {
     jobs?: LoadJobs,
     now = () => 0,
     folder = scratchDir("unused-line-"),
+    overridden?: () => boolean,
   ) {
     const created = new LoadLine({
       stateFile: join(folder, "holds.json"),
@@ -647,6 +648,7 @@ describe("reservations that nothing uses", () => {
       processes: async () => rows(),
       groupExists: () => true,
       ...(jobs ? { jobs } : {}),
+      ...(overridden ? { overridden } : {}),
     });
     lines.push(created);
     const journal = (): LoadJournalEntry[] =>
@@ -848,6 +850,22 @@ describe("reservations that nothing uses", () => {
       expect(admitted.map((entry) => entry.basis)).toEqual(bases);
     },
   );
+
+  it("journals a run a recorded override started past a memory limit as an override", async () => {
+    const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
+  4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026
+`);
+    const f = line(
+      () => rows,
+      undefined,
+      undefined,
+      undefined,
+      () => true,
+    );
+    f.line.observe({ ...busy, memory: { ...busy.memory, limited: true } }, rows);
+    await f.line.forTask("task").claim({ pid: 4302, demand: { cpu: 1, memoryBytes: 20 * gib } });
+    expect(f.journal().at(-1)).toMatchObject({ event: "admit", basis: "override" });
+  });
 
   it("keeps the journal's newest lines within its size", async () => {
     const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
