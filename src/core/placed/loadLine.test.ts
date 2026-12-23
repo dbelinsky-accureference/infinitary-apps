@@ -267,7 +267,7 @@ describe("accepted counted-once admission", () => {
     const { line, claim } = setup();
     line.observe({ ...reading, memory: { ...reading.memory, limited: true } }, null);
     await expect(claim(0, 1, 23 * 1024 ** 3)).rejects.toThrow(
-      `Declare at most ${Math.floor(24 * 0.9 * 1024)} MiB, the memory limit on the app less the margin; nothing started.`,
+      "This run declares 23552 MiB of memory, more than this computer can ever give one run. Declare at most 22118 MiB, the memory limit on the app less the margin; nothing started.",
     );
     expect(line.snapshot().runs).toEqual([]);
   });
@@ -828,6 +828,26 @@ describe("reservations that nothing uses", () => {
     expect(blocked?.capacity?.memoryBytes).toBeLessThan(next.demand.memoryBytes);
     expect(pressured).toMatchObject({ capacity: null, pressure: "warning" });
   });
+
+  it.each([
+    { app: "no memory limit", limited: {}, bases: ["installed", "capacity"] },
+    { app: "a memory limit", limited: { limited: true as const }, bases: ["capacity", "capacity"] },
+  ])(
+    "journals what a lone run and a second one were judged by, on an app with $app",
+    async ({ limited, bases }) => {
+      const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
+  4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026
+  4402  4210  4210 0:00.02  2800 Tue Nov  3 21:25:10 2026
+  4403  4402  4403 0:00.03  3100 Tue Nov  3 21:25:10 2026
+`);
+      const f = line(() => rows);
+      f.line.observe({ ...busy, memory: { ...busy.memory, ...limited } }, rows);
+      for (const pid of [4302, 4403])
+        await f.line.forTask("task").claim({ pid, demand: { cpu: 1, memoryBytes: gib } });
+      const admitted = f.journal().filter((entry) => entry.event === "admit");
+      expect(admitted.map((entry) => entry.basis)).toEqual(bases);
+    },
+  );
 
   it("keeps the journal's newest lines within its size", async () => {
     const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026

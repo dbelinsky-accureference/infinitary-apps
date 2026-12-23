@@ -1,11 +1,14 @@
+import { readFile } from "node:fs/promises";
+import * as platform from "@core/platform";
 import { validResourceMemory } from "@shared/resources";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   heldFromCgroup,
   linuxFiguresFromMeminfo,
   macPagesFromVmStat,
   macPressureFromSysctl,
   memoryPressureStandIn,
+  readResourceMemory,
   runningDistributionName,
   type WslExec,
   withMacMemoryFacts,
@@ -14,6 +17,11 @@ import {
   wslMachineFrom,
   wslText,
 } from "./resourceMemory";
+
+vi.mock("node:fs/promises", async (original) => ({
+  ...(await original<typeof import("node:fs/promises")>()),
+  readFile: vi.fn(),
+}));
 
 /**
  * INF-213: the 4:10:05 PM vm_stat of this MacBook, page size 16 KiB as vm_stat
@@ -300,6 +308,7 @@ slab_unreclaimable 7115800
     const within = withMemoryLimit(computer, 24 * GIB, 22 * GIB);
     expect(within).toMatchObject({
       totalBytes: 24 * GIB,
+      freeBytes: 2 * GIB,
       availableBytes: 2 * GIB,
       limited: true,
     });
@@ -320,6 +329,52 @@ slab_unreclaimable 7115800
     expect(withMemoryLimit(computer, 24 * GIB, undefined)).toMatchObject({
       totalBytes: 24 * GIB,
       availableBytes: 24 * GIB,
+    });
+  });
+
+  describe("read from Linux", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    /** Linux's own files, with an 8 GiB computer that has 6 available and a 1 GiB limit on the app. */
+    const linux = (files: Record<string, string>) => {
+      vi.spyOn(platform, "hostPlatform").mockReturnValue("linux");
+      vi.spyOn(process, "constrainedMemory").mockReturnValue(GIB);
+      vi.mocked(readFile).mockImplementation(async (path) => {
+        const text = files[String(path)];
+        if (text === undefined) throw new Error(`ENOENT: ${path}`);
+        return text;
+      });
+      process.getSystemMemoryInfo = () =>
+        ({ total: 8 * 1024 ** 2, free: 1024 ** 2, available: 6 * 1024 ** 2 }) as never;
+    };
+    const group = "/sys/fs/cgroup/user.slice/app-infinitary-42.scope";
+    const files = {
+      "/proc/meminfo": "SwapTotal: 8 kB\nSwapFree: 6 kB\n",
+      "/proc/self/cgroup": "1:name=systemd:/other\n0::/user.slice/app-infinitary-42.scope\n",
+      [`${group}/memory.current`]: `${700 * 1024 ** 2}\n`,
+      [`${group}/memory.stat`]: `inactive_file ${100 * 1024 ** 2}\nactive_file ${60 * 1024 ** 2}\nslab_reclaimable ${40 * 1024 ** 2}\n`,
+    };
+
+    it("reads what the app's own control group holds against its limit", async () => {
+      linux(files);
+      expect(await readResourceMemory()).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        // 1024 MiB less the 500 MiB of the 700 held that Linux cannot give back.
+        freeBytes: 524 * 1024 ** 2,
+        availableBytes: 524 * 1024 ** 2,
+        swapUsedBytes: 2048,
+      });
+    });
+
+    it("still applies the limit, and leaves swap out, where Linux's files cannot be read", async () => {
+      linux({});
+      expect(await readResourceMemory()).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        freeBytes: GIB,
+        availableBytes: GIB,
+      });
     });
   });
 });
