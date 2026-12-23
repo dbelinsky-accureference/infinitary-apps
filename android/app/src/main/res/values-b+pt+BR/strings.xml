@@ -3304,6 +3304,7 @@
     <string name="panelChangeCopyStop">Parar de manter uma cópia em outro computador</string>
     <string name="panelChangeCostLimit">Quando uma tarefa pergunta antes de gastar mais</string>
     <string name="panelChangeCrewGrouping">Agrupar a animação da tripulação por projeto</string>
+    <string name="panelChangeCrewLimit">Tripulantes trabalhando ao mesmo tempo</string>
     <string name="panelChangeCrewModelNames">Mostrar os nomes de modelo da tripulação</string>
     <string name="panelChangeCrewReasoning">Quanto a tripulação pensa</string>
     <string name="panelChangeCrewSlots">Os modelos da tripulação</string>

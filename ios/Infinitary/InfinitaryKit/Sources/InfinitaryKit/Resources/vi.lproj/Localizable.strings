@@ -2742,6 +2742,7 @@
 "panelChangeCopyStop" = "Ngừng giữ bản sao trên máy tính khác";
 "panelChangeCostLimit" = "Khi nào tác vụ hỏi trước khi chi thêm";
 "panelChangeCrewGrouping" = "Nhóm hoạt ảnh thủy thủ đoàn theo dự án";
+"panelChangeCrewLimit" = "Thủy thủ làm cùng lúc";
 "panelChangeCrewModelNames" = "Hiện tên mô hình của thủy thủ đoàn";
 "panelChangeCrewReasoning" = "Mức suy luận của thủy thủ đoàn";
 "panelChangeCrewSlots" = "Các mô hình của thủy thủ đoàn";

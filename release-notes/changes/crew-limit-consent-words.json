@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "crew-limit-consent-words",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A panel that asks to change the crew limit now says so",
+      "body": "When you add a panel that asks to change how many crewmates run at once, its approval card now names that setting. Before, the line for it was blank, so you could agree without seeing what you were agreeing to.",
+      "picture": {
+        "dark": "crew-limit-consent-words-dark.webp",
+        "light": "crew-limit-consent-words-light.webp",
+        "alt": "A panel's approval card listing Theme, Crewmates running at once, Text size, Card size and Language under Changes"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

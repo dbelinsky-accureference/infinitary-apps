@@ -2859,6 +2859,7 @@ object PhoneMessages {
     fun `panelChangeCopyStop`(): String = PhoneWords.format("panelChangeCopyStop", listOf())
     fun `panelChangeCostLimit`(): String = PhoneWords.format("panelChangeCostLimit", listOf())
     fun `panelChangeCrewGrouping`(): String = PhoneWords.format("panelChangeCrewGrouping", listOf())
+    fun `panelChangeCrewLimit`(): String = PhoneWords.format("panelChangeCrewLimit", listOf())
     fun `panelChangeCrewModelNames`(): String = PhoneWords.format("panelChangeCrewModelNames", listOf())
     fun `panelChangeCrewReasoning`(): String = PhoneWords.format("panelChangeCrewReasoning", listOf())
     fun `panelChangeCrewSlots`(): String = PhoneWords.format("panelChangeCrewSlots", listOf())

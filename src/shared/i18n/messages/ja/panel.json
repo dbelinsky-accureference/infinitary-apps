@@ -18,6 +18,7 @@
   "panelChangeCopyStop": "別のコンピュータでのコピー保持をやめる",
   "panelChangeCostLimit": "タスクが追加の支出前に確認するタイミング",
   "panelChangeCrewGrouping": "クルーのアニメーションをプロジェクトごとにまとめる",
+  "panelChangeCrewLimit": "同時に作業する乗組員",
   "panelChangeCrewModelNames": "クルーのモデル名を表示",
   "panelChangeCrewReasoning": "クルーの思考の深さ",
   "panelChangeCrewSlots": "クルーのモデル",
