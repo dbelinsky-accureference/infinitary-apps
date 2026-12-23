@@ -56,6 +56,9 @@ mkdir -m 700 ~/infinitary-backup &&
   (cd ~/.config/infinitary && cp -a firstmate.db* saved-data-format.json knowledge ~/infinitary-backup/)
 ```
 
+A 0.8.19 alpha offers this version as an ordinary update, so make the backup before installing it.
+The first open deletes the merge method saved for each project, so a project that wants merge commits must allow only those on GitHub (`docs/saved-data-compatibility.md`, "The column the fork's 0.8.19 alphas added").
+
 To install the build the fork's feed offers on Ubuntu, with `curl` and `jq` installed:
 
 ```sh
@@ -69,19 +72,6 @@ feed=$(curl -fsSL https://raw.githubusercontent.com/<fork>/fork-feed/feeds/infin
 
 On Windows, run the installer from the fork's latest release.
 Install on the home computer first, then on the computers that join it.
-
-### Coming from a 0.8.19 alpha
-
-A 0.8.19 alpha offers this version as an ordinary update, but this version does not open a record in which a project has a saved merge method: it says a different version made the record, and leaves every file as it was.
-So before installing on either computer, quit Infinitary, make the backup above and run the check, here in PowerShell on Windows with SQLite's command line (`winget install SQLite.SQLite`):
-
-```powershell
-sqlite3 -readonly "$env:APPDATA\infinitary\firstmate.db" "SELECT count(*) FROM repos WHERE merge_method IS NOT NULL"
-```
-
-On Linux the file is `~/.config/infinitary/firstmate.db`.
-Install when it prints `0`, or `no such column`.
-For any other number, clear the value first (`docs/saved-data-compatibility.md`, "The column the fork's 0.8.19 alphas added").
 
 ## Going back
 
