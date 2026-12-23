@@ -153,7 +153,7 @@ The first mate hears once per default-branch commit that holds faults (the `proj
 
 Each folder under `.infinitary/runbooks/` is one runbook for the project the repository is in, read whole from the default branch by `src/core/projectFiles/runbookFolders.ts`.
 Its `runbook.json` takes the bundle's manifest (docs/runbooks.md) with its `id` equal to the folder's name; its author is the repository and its version the commit.
-It may not declare `wakes`, `offers`, `startsOff`, `projects` or `naming`: each is refused by name, as a fault.
+It may not declare `wakes`, `offers`, `startsOff`, `projects`, `naming` or `roles`: each is refused by name, as a fault.
 `replaces` may name only a built-in runbook, which it turns off for its own project's tasks while it is on.
 A manifest naming `panels` lists folders inside the runbook's own folder, each checked and shown as a project's panel is ("Panels").
 A folder holds at most 400 files and 8 MB, of plain files only; its 64 KB cap per file does not apply.
