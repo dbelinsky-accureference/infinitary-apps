@@ -104,7 +104,7 @@ The shared `resourceCapacity` owner retains the existing placement margins: 80 p
 On Linux a memory limit on the app's own control group (a systemd scope's or service's `MemoryHigh` or `MemoryMax`, or a container's), where it is below installed memory, takes installed memory's place in every rule on this page (`readAppGroupMemory`, `withMemoryLimit` in `src/main/host/resourceMemory.ts`).
 Available memory is then the lower of the computer's own and what the limit leaves: the limit less what the group holds, not counting its file cache and reclaimable slab, which Linux gives back.
 On cgroup v1, which lists no reclaimable slab, the slab counts as held, and where the group's cache figures (`memory.stat`) cannot be read, so does its file cache.
-Where the group's usage itself cannot be read, the reading keeps the limit as its total and has no available memory figure, so a run with no recorded override waits until a later reading has one.
+Where the group's usage itself cannot be read, the reading keeps the limit as its total and has no available memory figure, so a run that declares no more than the limit less the margin waits until a later reading has one, unless a recorded override passes its task; a larger one is still refused at once.
 The limit and what counts against it are read from the one group the app runs in, not from one above it, and a limit the app cannot read counts as none.
 A limit on one process, such as a data or address-space limit (`ulimit -d`, `ulimit -v`), is not the group's and changes nothing here.
 The limit is part of the computer's one reading, so Automatic placement and another computer's own crew limit judge by it too ([Routing](routing.md), [Task graph](task-graph.md)).
