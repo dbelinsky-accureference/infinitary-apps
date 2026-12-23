@@ -2,5 +2,6 @@
   "repository": "dbelinsky-accureference/infinitary-apps",
   "downloadBase": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/",
   "releasePage": "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
+  "feedBase": "https://raw.githubusercontent.com/dbelinsky-accureference/infinitary-apps/fork-feed/",
   "tap": null
 }

@@ -68,6 +68,11 @@ on:
         required: false
         type: string
         default: ''
+      package_version:
+        description: A version a package made to try reports in place of package.json's, such as a fork's own (docs/fork.md); it carries no release's notes or diagnostics settings
+        required: false
+        type: string
+        default: ''
       release_source:
         description: A file of the source the packages carry as packaging/release-source.json, such as a fork's own (docs/fork.md); empty keeps the checked-out packaging/release-source.json
         required: false
@@ -373,7 +378,7 @@ jobs:
       - run: pnpm build
         if: ${{ !steps.reuse.outputs.run }}
         env:
-          INFINITARY_RELEASE_VERSION: ${{ inputs.version }}
+          INFINITARY_RELEASE_VERSION: ${{ inputs.version || inputs.package_version }}
       # A release packages the notes job's verified catalog and its hero
       # pictures, as its Mac build and Linux packages do, never the
       # development placeholder `pnpm build` leaves, which the installed app
@@ -446,7 +451,7 @@ jobs:
           node -e 'const n = Number(process.env.ROUNDS || "1"); if (!Number.isInteger(n) || n < 1) { console.error("rounds must be a whole number of at least 1, not " + process.env.ROUNDS); process.exit(1); } console.log("rounds=" + JSON.stringify(Array.from({ length: n }, (_, i) => i + 1)) + "\ncount=" + n)' >> "$GITHUB_OUTPUT"
       - id: version
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || inputs.package_version }}
         run: echo "version=${RELEASE_VERSION:-$(node -p 'require("./package.json").version')}" >> "$GITHUB_OUTPUT"
       - uses: ./.release-tooling/.github/actions/electron-builder-tools
         if: ${{ !steps.reuse.outputs.run }}

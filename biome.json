@@ -844,6 +844,7 @@
         "!tests/export-tasks.test.ts",
         "!tests/corpus-tools-plain-node.test.ts",
         "!tests/generate-self-source.test.ts",
+        "!tests/fork-feed.test.ts",
         "!tests/install-clones.test.ts",
         "!tests/mac-app-launcher.test.ts",
         "!tests/local-codesign.test.ts",
