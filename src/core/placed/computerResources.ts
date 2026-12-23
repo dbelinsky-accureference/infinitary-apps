@@ -104,9 +104,9 @@ export class ComputerResources {
   }
 
   /**
-   * The memory a computer has for its crewmates: this one's within any cap on
-   * the app, and another's as it last read it, however long ago, since what is
-   * installed does not go stale. Undefined for a computer not read yet.
+   * The memory a computer has for its crewmates: within any cap on its app,
+   * this one's as it is now and another's as it last read it, however long ago,
+   * since a computer's size does not go stale. Undefined for a computer not read yet.
    */
   memoryFor(deviceId: null): number;
   memoryFor(deviceId: string | null): number | undefined;

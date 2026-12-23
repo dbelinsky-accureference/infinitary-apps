@@ -14,7 +14,8 @@ type TaskRun = LoadRun & { key: string; taskState: "open" | "finished" | "unknow
 /**
  * The room the waiting computer's line last compared its first waiting run's ask
  * against: the sampled room less what running runs reserve, or installed memory
- * when nothing runs. A sampled reading alone can show far more than the line gives.
+ * when nothing runs on an app with no memory limit. A sampled reading alone can
+ * show far more than the line gives.
  */
 export type LineRoom = { id: string; key: string; ask: LoadDemand; free: LoadDemand };
 /**

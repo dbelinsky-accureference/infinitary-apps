@@ -1,5 +1,7 @@
+import { validResourceMemory } from "@shared/resources";
 import { describe, expect, it } from "vitest";
 import {
+  heldFromCgroup,
   linuxFiguresFromMeminfo,
   macPagesFromVmStat,
   macPressureFromSysctl,
@@ -7,6 +9,7 @@ import {
   runningDistributionName,
   type WslExec,
   withMacMemoryFacts,
+  withMemoryLimit,
   wslMachineBelowInstalled,
   wslMachineFrom,
   wslText,
@@ -266,5 +269,57 @@ describe("rule 3: the app starts no wsl.exe while its line holds no run, and nev
             }
             expect(calls.length).toBeLessThanOrEqual(2);
           }
+  });
+});
+
+describe("a memory limit on the app (#16)", () => {
+  const GIB = 1024 ** 3;
+  /** A 60 GB Linux computer with 44 GiB available. */
+  const computer = { totalBytes: 60 * GIB, freeBytes: 20 * GIB, availableBytes: 44 * GIB };
+
+  it("counts all a group holds but its file cache and reclaimable slab", () => {
+    // Figures of a running app's group on Linux 7.0, shared memory inside `file`.
+    const stat = `anon 661172224
+file 517935104
+kernel 96894976
+shmem 23724032
+inactive_anon 23724032
+inactive_file 489734144
+active_file 4493312
+slab_reclaimable 79356936
+slab_unreclaimable 7115800
+`;
+    expect(heldFromCgroup("1281470464\n", stat)).toBe(
+      1_281_470_464 - 489_734_144 - 4_493_312 - 79_356_936,
+    );
+    expect(heldFromCgroup("1281470464\n", "anon 1\n")).toBeUndefined();
+    expect(heldFromCgroup("max\n", stat)).toBeUndefined();
+  });
+
+  it("gives the lower total, and the lower of the computer's room and the limit's", () => {
+    const within = withMemoryLimit(computer, 24 * GIB, 22 * GIB);
+    expect(within).toMatchObject({
+      totalBytes: 24 * GIB,
+      availableBytes: 2 * GIB,
+      limited: true,
+    });
+    expect(validResourceMemory(within)).toBe(true);
+    // The computer runs out first: another program outside the app holds the rest.
+    expect(
+      withMemoryLimit({ ...computer, availableBytes: 3 * GIB }, 24 * GIB, 4 * GIB).availableBytes,
+    ).toBe(3 * GIB);
+    // Past the limit, as `memory.high` allows for a while, leaves nothing rather than less.
+    expect(withMemoryLimit(computer, 24 * GIB, 25 * GIB).availableBytes).toBe(0);
+  });
+
+  it("keeps the computer's own figures with no limit below them", () => {
+    expect(withMemoryLimit(computer, computer.totalBytes, 5 * GIB)).toBe(computer);
+  });
+
+  it("applies the limit alone when what the group holds cannot be read", () => {
+    expect(withMemoryLimit(computer, 24 * GIB, undefined)).toMatchObject({
+      totalBytes: 24 * GIB,
+      availableBytes: 24 * GIB,
+    });
   });
 });

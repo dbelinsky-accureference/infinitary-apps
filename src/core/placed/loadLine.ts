@@ -133,7 +133,10 @@ export type LoadJournalEntry = {
   demand?: LoadDemand;
   /** What the line had left to give when it compared, or null without a fresh normal reading. */
   capacity?: LoadDemand | null;
-  /** installed: judged against installed memory with nothing running; override: a recorded override passed it. */
+  /**
+   * installed: judged against installed memory with nothing running, on an app
+   * with no memory limit; override: a recorded override passed it.
+   */
   basis?: "capacity" | "installed" | "override";
   /** Blocked front's passing rule: window while smaller runs may pass (PASSING_WINDOW_MS), closed after it. */
   passing?: "window" | "closed";
@@ -845,7 +848,7 @@ export class LoadLine {
     const most = this.most();
     if (most !== undefined && demand.memoryBytes > most && !this.options.overridden?.(taskId))
       throw new Error(
-        `This run declares ${Math.ceil(demand.memoryBytes / MIB)} MiB of memory, more than this computer can ever give one run. Declare at most ${Math.floor(most / MIB)} MiB, its installed memory less the margin; nothing started.`,
+        `This run declares ${Math.ceil(demand.memoryBytes / MIB)} MiB of memory, more than this computer can ever give one run. Declare at most ${Math.floor(most / MIB)} MiB, ${this.observation()?.value.memory.limited ? "the memory limit on the app" : "its installed memory"} less the margin; nothing started.`,
       );
     if (row.group !== row.pid && this.jobs()?.lead(row.pid, row.started) === row.started)
       row.group = row.pid;
@@ -1199,7 +1202,7 @@ export class LoadLine {
       : undefined;
   }
 
-  /** The most memory one run can ever get here: installed less the margin, from a fresh reading. */
+  /** The most memory one run can ever get here: installed, or the app's limit, less the margin, from a fresh reading. */
   private most(): number | undefined {
     return this.empty()?.memoryBytes;
   }
@@ -1315,7 +1318,10 @@ export class LoadLine {
     // With nothing running, the front run's memory ask is judged against installed
     // memory less the same margin, not today's free reading (INF-2165 direction A).
     // Pressure and a fresh reading still gate it through capacity().
-    const installed = most ?? 0;
+    // Under a limit on the app the kernel kills inside the limit whatever the computer
+    // has left, so there the front run is judged by what the limit leaves.
+    const limited = this.observation()?.value.memory.limited === true;
+    const lone = limited ? Math.floor(remaining?.memoryBytes ?? 0) : (most ?? 0);
     let front: string | undefined;
     let frontPassing = false;
     let blocked: string | undefined;
@@ -1332,7 +1338,7 @@ export class LoadLine {
       remaining === null
         ? null
         : running === 0
-          ? { cpu: round(remaining.cpu), memoryBytes: installed }
+          ? { cpu: round(remaining.cpu), memoryBytes: lone }
           : { cpu: round(remaining.cpu), memoryBytes: Math.floor(remaining.memoryBytes) };
     const started = new Map<string, number>();
     // Most urgent first, then least held, then in the order they joined; a running run is never in this order.
@@ -1354,7 +1360,7 @@ export class LoadLine {
             priority === frontPriority &&
             (holdings.get(held.taskId) ?? 0) <= (holdings.get(frontTask) ?? 0)
           : running === 0
-            ? held.demand.memoryBytes <= installed
+            ? held.demand.memoryBytes <= lone
             : measured);
       const entry = {
         taskId: held.taskId,
@@ -1400,7 +1406,7 @@ export class LoadLine {
       entries.push({
         ...entry,
         event: "admit",
-        basis: !fits ? "override" : running === 0 ? "installed" : "capacity",
+        basis: !fits ? "override" : running === 0 && !limited ? "installed" : "capacity",
         ...(fits && front !== undefined ? { passed: front } : {}),
       });
       if (remaining) {

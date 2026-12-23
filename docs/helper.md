@@ -717,6 +717,7 @@ No reader receives a pass that began before it asked, because a crew shell's cla
 Each reader receives its own copy of the rows, so none changes what another read.
 Each pass carries when it began and ended, and the sample's process window runs from its first pass's end to its last's, with births compared to the first pass's start, never to when the sample asked or heard back.
 The Mac adapter adds swap occupancy from `vm.swapusage`, independently of installed memory; Linux reads SwapTotal minus SwapFree from `/proc/meminfo`.
+Linux also applies a memory limit set on the app to the reading, marked `limited` ([Declared heavy runs](heavy-runs.md), "Capacity and pressure").
 None of these additions changes placement, its margins, sampling cadence or process priority.
 
 The open tasks come from memory: `PlacedTasks` scans every task folder's `state.json` once, at its first read after a start, and keeps the set current as it makes a task's folder, saves its state or removes it, so a sample reads no task's state.

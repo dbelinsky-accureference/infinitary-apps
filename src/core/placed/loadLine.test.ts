@@ -240,6 +240,38 @@ describe("accepted counted-once admission", () => {
     expect((await other.claim(0, 1, most)).state).toBe("running");
   });
 
+  // #16: the kernel kills inside the app's memory limit whatever the computer has left,
+  // so there a lone run waits for what the limit leaves.
+  it("judges a lone run by what a memory limit on the app leaves", async () => {
+    const { line, claim, rows } = setup();
+    const under = (heldGib: number) => ({
+      ...reading,
+      memory: {
+        ...reading.memory,
+        limited: true as const,
+        availableBytes: (24 - heldGib) * 1024 ** 3,
+      },
+    });
+    line.observe(under(22), rows);
+    expect(await claim(0, 4, 8 * 1024 ** 3)).toMatchObject({
+      state: "waiting",
+      reason: "capacity",
+      // 2 GiB left is under the 2.4 GiB margin.
+      free: { memoryBytes: 0 },
+    });
+    line.observe(under(13), rows);
+    expect(line.snapshot().runs[0]?.state).toBe("running");
+  });
+
+  it("refuses a run past the app's memory limit at once, naming the limit", async () => {
+    const { line, claim } = setup();
+    line.observe({ ...reading, memory: { ...reading.memory, limited: true } }, null);
+    await expect(claim(0, 1, 23 * 1024 ** 3)).rejects.toThrow(
+      `Declare at most ${Math.floor(24 * 0.9 * 1024)} MiB, the memory limit on the app less the margin; nothing started.`,
+    );
+    expect(line.snapshot().runs).toEqual([]);
+  });
+
   // INF-2165's worked case: a 4 GB run using its 4 GB with 4.0 GB free admits a 1 GB run,
   // because the reading already lacks the running group's resident memory.
   it("counts a running run's memory once, and reserves an unmeasured run's declaration", async () => {

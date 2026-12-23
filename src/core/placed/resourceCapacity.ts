@@ -11,7 +11,7 @@ const IDLE_SHARE = 0.8;
 
 /**
  * The most one run gets on this computer with nothing else running: the idle
- * share of every processor, and installed memory less the margin.
+ * share of every processor, and installed memory, or the app's limit, less the margin.
  */
 export function emptyCapacity(logicalCpus: number, totalBytes: number): LoadDemand {
   return {

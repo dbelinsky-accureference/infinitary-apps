@@ -1,7 +1,7 @@
 import type { ResourceMemory } from "@shared/resources";
 
 /**
- * Bytes of installed memory counted as used, once, by Automatic's rule.
+ * Bytes of installed memory, or of the app's limit, counted as used, once, by Automatic's rule.
  * A reading with `availableBytes` is Linux or Windows: used is installed
  * memory minus that estimate. A reading with purgeable or file-backed bytes is a Mac.
  * At normal pressure, free, speculative and inactive memory count as free,

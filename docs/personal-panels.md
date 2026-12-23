@@ -118,9 +118,10 @@ A panel declares it in `reads` and calls `reads.subscribe("computers.resources",
 All subscribing screens and panels use the same core source and cache, not one sampler per panel.
 A fresh reading gives a panel installed memory, the one memory-used figure and, on a Mac, pressure.
 Show the figure as RAM used, and installed memory minus the figure as free.
+On a Linux computer whose app has a memory limit below installed memory, both are the limit's: the limit, and what of it is used (`docs/heavy-runs.md`, "Capacity and pressure").
 A missing figure is unknown, never zero and never a panel's own math.
 Render unknown as unavailable, never zero usage or spare capacity.
-The values are physical-system facts rather than process limits or scheduling capacity, and must not be written into the panel store as live history.
+The values are observations rather than a task's limits or scheduling capacity, and must not be written into the panel store as live history.
 
 `batches.list` reads each project on batched pull requests from the app's own record: its line, its open batch with the checks the batch pass last read, the changes left out and the batches that ended in the last day (`PanelBatchRepo`; `docs/forge.md`, "The Batches panel").
 A panel declares it like any read; nothing in it asks where the project lives.
