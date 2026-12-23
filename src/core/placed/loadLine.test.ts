@@ -264,7 +264,7 @@ describe("accepted counted-once admission", () => {
     expect(line.snapshot().runs[0]?.state).toBe("running");
   });
 
-  it("starts nothing while what the app holds under its limit is unknown", async () => {
+  it("keeps a run with no override waiting while what the app holds under its limit is unknown", async () => {
     const { line, claim, rows } = setup();
     const { availableBytes: _unknown, ...memory } = reading.memory;
     line.observe({ ...reading, memory: { ...memory, limited: true } }, rows);

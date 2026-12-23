@@ -335,10 +335,9 @@ slab_unreclaimable 7115800
       else Reflect.deleteProperty(process, "getSystemMemoryInfo");
     });
 
-    /** Linux's own files, with an 8 GiB computer that has 6 available and a 1 GiB limit on the app. */
+    /** Linux's own files, on an 8 GiB computer that has 6 available. */
     const linux = (files: Record<string, string>) => {
       vi.spyOn(platform, "hostPlatform").mockReturnValue("linux");
-      vi.spyOn(process, "constrainedMemory").mockReturnValue(GIB);
       vi.mocked(readFile).mockImplementation(async (path) => {
         const text = files[String(path)];
         if (text === undefined) throw new Error(`ENOENT: ${path}`);
@@ -351,6 +350,8 @@ slab_unreclaimable 7115800
     const files = {
       "/proc/meminfo": "SwapTotal: 8 kB\nSwapFree: 6 kB\n",
       "/proc/self/cgroup": "0::/user.slice/app-infinitary-42.scope\n",
+      [`${group}/memory.high`]: `${GIB}\n`,
+      [`${group}/memory.max`]: `${2 * GIB}\n`,
       [`${group}/memory.current`]: `${700 * 1024 ** 2}\n`,
       [`${group}/memory.stat`]: `inactive_file ${100 * 1024 ** 2}\nactive_file ${60 * 1024 ** 2}\nslab_reclaimable ${40 * 1024 ** 2}\n`,
     };
@@ -367,8 +368,32 @@ slab_unreclaimable 7115800
       });
     });
 
+    it("takes the hard limit where the group has no lower one", async () => {
+      linux({ ...files, [`${group}/memory.high`]: "max\n" });
+      expect(await readResourceMemory()).toMatchObject({
+        totalBytes: 2 * GIB,
+        availableBytes: 1548 * 1024 ** 2,
+      });
+    });
+
+    const wholeComputer = { totalBytes: 8 * GIB, freeBytes: GIB, availableBytes: 6 * GIB };
+
+    // Node's own figure is also lowered by a data or address-space limit, which bounds one
+    // process and says nothing of what the group may hold.
+    it("keeps the computer's own figures when only the process has a limit", async () => {
+      vi.spyOn(process, "constrainedMemory").mockReturnValue(GIB);
+      linux({ ...files, [`${group}/memory.high`]: "max\n", [`${group}/memory.max`]: "max\n" });
+      expect(await readResourceMemory()).toEqual({ ...wholeComputer, swapUsedBytes: 2048 });
+    });
+
+    it("keeps the computer's own figures where the limit cannot be read", async () => {
+      linux({});
+      expect(await readResourceMemory()).toEqual(wholeComputer);
+    });
+
     // cgroup v1's own names: `total_` counts the groups below, and it lists no reclaimable slab.
     const v1Files = (folder: string) => ({
+      [`${folder}/memory.limit_in_bytes`]: `${GIB}\n`,
       [`${folder}/memory.usage_in_bytes`]: `${700 * 1024 ** 2}\n`,
       [`${folder}/memory.stat`]: `inactive_file 0\nactive_file 0\ntotal_inactive_file ${150 * 1024 ** 2}\ntotal_active_file ${50 * 1024 ** 2}\n`,
     });
@@ -404,16 +429,16 @@ slab_unreclaimable 7115800
       });
     });
 
-    it.each<{ missing: string; readable: Record<string, string> }>([
-      {
-        missing: "the group's usage",
-        readable: { "/proc/self/cgroup": files["/proc/self/cgroup"] },
-      },
-      { missing: "every one of Linux's files", readable: {} },
-    ])("gives no available memory without $missing", async ({ readable }) => {
-      linux(readable);
+    it("gives no available memory where the group's usage cannot be read", async () => {
+      const { [`${group}/memory.current`]: _usage, ...withoutUsage } = files;
+      linux(withoutUsage);
       const memory = await readResourceMemory();
-      expect(memory).toEqual({ totalBytes: GIB, limited: true, freeBytes: GIB });
+      expect(memory).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        freeBytes: GIB,
+        swapUsedBytes: 2048,
+      });
       expect(memory && validResourceMemory(memory)).toBe(true);
       expect(memory && memoryUsedBytes(memory)).toBeUndefined();
     });

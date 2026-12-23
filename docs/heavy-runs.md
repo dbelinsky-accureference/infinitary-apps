@@ -99,13 +99,14 @@ A timeout is an unknown outcome, not evidence that the host did nothing.
 
 Admission consumes the existing completed resource sample, not another CPU sampling loop.
 The observation's age starts before sampling and must remain within the existing freshness allowance.
-Missing or stale readings admit nothing.
+Missing or stale readings admit nothing without a recorded override.
 The shared `resourceCapacity` owner retains the existing placement margins: 80 percent of observed idle processor capacity, and available memory minus the greater of 512 MiB or 10 percent of installed memory.
-On Linux a memory limit on the app's own control group (a systemd scope's or service's `MemoryHigh` or `MemoryMax`, or a container's), where it is below installed memory, takes installed memory's place in every rule on this page (`thisComputerSize`, `withMemoryLimit` in `src/main/host/resourceMemory.ts`).
+On Linux a memory limit on the app's own control group (a systemd scope's or service's `MemoryHigh` or `MemoryMax`, or a container's), where it is below installed memory, takes installed memory's place in every rule on this page (`readAppGroupMemory`, `withMemoryLimit` in `src/main/host/resourceMemory.ts`).
 Available memory is then the lower of the computer's own and what the limit leaves: the limit less what the group holds, not counting its file cache and reclaimable slab, which Linux gives back.
 On cgroup v1, which lists no reclaimable slab, the slab counts as held, and where the group's cache figures (`memory.stat`) cannot be read, so does its file cache.
-Where the group's usage itself cannot be read, the reading keeps the limit as its total and has no available memory figure, so nothing is admitted until a later reading has one.
-The limit is read from the group the app runs in, not from one above it, and a limit the app cannot read counts as none.
+Where the group's usage itself cannot be read, the reading keeps the limit as its total and has no available memory figure, so a run with no recorded override waits until a later reading has one.
+The limit and what counts against it are read from the one group the app runs in, not from one above it, and a limit the app cannot read counts as none.
+A limit on one process, such as a data or address-space limit (`ulimit -d`, `ulimit -v`), is not the group's and changes nothing here.
 The limit is part of the computer's one reading, so Automatic placement and another computer's own crew limit judge by it too ([Routing](routing.md), [Task graph](task-graph.md)).
 Under a limit a lone run's memory is judged by what the limit leaves, as every other run's is (#16), because the crewmates' own sessions are inside the limit too: past `MemoryHigh` Linux slows the group's programs and takes back what memory it can, and at `MemoryMax`, when it cannot take back enough, it kills one or more of them, however much the computer has left.
 With no limit and no admitted run, the first waiting request starts when its memory declaration is at most installed memory less that same memory margin, regardless of processor load or today's available memory (INF-1685 and INF-2165, direction A).

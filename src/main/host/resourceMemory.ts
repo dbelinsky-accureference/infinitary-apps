@@ -2,7 +2,6 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { thisComputerSize } from "@core/browser/browserLimit";
 import { hostEnv } from "@core/hostEnv";
 import { readVmmemWslResident } from "@core/placed/windowsProcesses";
 import { hostPlatform } from "@core/platform";
@@ -226,7 +225,7 @@ export function heldFromCgroup(usage: string, stat: string): number | undefined 
 /**
  * A Linux reading inside the memory limit set on the app: the lower total, and
  * the lower of the computer's available memory and what the limit leaves. Where
- * what the app holds is unknown, so is the available memory, and no run starts.
+ * what the app holds is unknown, so is the available memory.
  */
 export function withMemoryLimit(
   reading: ResourceMemory,
@@ -245,34 +244,52 @@ export function withMemoryLimit(
   };
 }
 
+type GroupMemory = {
+  /** Infinity where the group has no limit, or it cannot be read. */
+  limitBytes: number;
+  /** Undefined where the group's usage cannot be read. */
+  heldBytes: number | undefined;
+};
+
 /**
- * What the app's own control group holds, read where Node reads its limit
- * (`uv_get_constrained_memory`): a file that starts with the v2 line is v2,
- * and a v1 container is told the host's path while its group is mounted at the
- * root. The group is looked up each time: a desktop may move the app to a group
- * of its own after it starts.
+ * The limit on the app's own control group and what that same group holds.
+ * `process.constrainedMemory()` is no stand-in for the limit: it also counts a
+ * data or address-space limit, which bounds one process. A membership file that
+ * starts with the v2 line is v2, and a v1 container is told the host's path while
+ * its group is mounted at the root. The group is looked up each time: a desktop
+ * may move the app to a group of its own after it starts.
  */
-async function readCgroupHeld(): Promise<number | undefined> {
-  try {
-    const membership = await readFile("/proc/self/cgroup", "utf8");
-    const v2 = /^0::(\/.*)/.exec(membership)?.[1];
-    if (v2 !== undefined) return await groupHeld(join("/sys/fs/cgroup", v2), "memory.current");
-    const v1 = /:memory:(.*)/.exec(membership)?.[1] ?? "";
-    const root = "/sys/fs/cgroup/memory";
-    return await groupHeld(join(root, v1), "memory.usage_in_bytes").catch(() =>
-      groupHeld(root, "memory.usage_in_bytes"),
-    );
-  } catch {
-    return undefined;
-  }
+async function readAppGroupMemory(): Promise<GroupMemory> {
+  const membership = await readFile("/proc/self/cgroup", "utf8").catch(() => "");
+  const v2 = /^0::(\/.*)/.exec(membership)?.[1];
+  if (v2 !== undefined)
+    return groupMemory(join("/sys/fs/cgroup", v2), "memory.current", ["memory.high", "memory.max"]);
+  const v1 = /:memory:(.*)/.exec(membership)?.[1] ?? "";
+  const root = "/sys/fs/cgroup/memory";
+  const read = (group: string) =>
+    groupMemory(group, "memory.usage_in_bytes", ["memory.limit_in_bytes"]);
+  const own = await read(join(root, v1));
+  return own.limitBytes === Number.POSITIVE_INFINITY ? read(root) : own;
 }
 
-async function groupHeld(group: string, usageFile: string): Promise<number | undefined> {
-  const [usage, stat] = await Promise.all([
-    readFile(join(group, usageFile), "utf8"),
-    readFile(join(group, "memory.stat"), "utf8").catch(() => ""),
+async function groupMemory(
+  group: string,
+  usageFile: string,
+  limitFiles: string[],
+): Promise<GroupMemory> {
+  const read = (file: string) => readFile(join(group, file), "utf8").catch(() => "");
+  const [usage, stat, limits] = await Promise.all([
+    read(usageFile),
+    read("memory.stat"),
+    Promise.all(limitFiles.map(read)),
   ]);
-  return heldFromCgroup(usage, stat);
+  return {
+    // v2 writes "max" for no limit.
+    limitBytes: Math.min(
+      ...limits.map((limit) => Number.parseInt(limit, 10)).filter((bytes) => bytes > 0),
+    ),
+    heldBytes: heldFromCgroup(usage, stat),
+  };
 }
 
 async function readLinuxSwap(): Promise<number | undefined> {
@@ -392,9 +409,9 @@ export async function readResourceMemory(
       return null;
     }
     if (platform === "linux") {
-      const [swapUsedBytes, heldBytes] = await Promise.all([readLinuxSwap(), readCgroupHeld()]);
+      const [swapUsedBytes, group] = await Promise.all([readLinuxSwap(), readAppGroupMemory()]);
       return {
-        ...withMemoryLimit(reading, thisComputerSize().memoryBytes, heldBytes),
+        ...withMemoryLimit(reading, group.limitBytes, group.heldBytes),
         ...(swapUsedBytes === undefined ? {} : { swapUsedBytes }),
       };
     }
