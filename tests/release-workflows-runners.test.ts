@@ -654,6 +654,10 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "claude-managed-tier.yml:tier",
     // The AppImage restart check needs FUSE, which a container has none of.
     "appimage-relaunch.yml:restart",
+    // A fork's own builds (docs/fork.md), on GitHub's machines since the fork keeps none of its own.
+    "fork-builds.yml:stable",
+    "fork-builds.yml:release",
+    "fork-builds.yml:feed",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
     "linux-startup.yml:runtime-facts",
     // INF-2465: main's wait for the alpha cut, which main.yml alone calls;
@@ -855,6 +859,12 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
         if (hostedAlways.includes(`${file}:${id}`)) {
           expect(hosted, name).toBe("ubuntu-24.04");
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
+          continue;
+        }
+        if (`${file}:${id}` === "fork-builds.yml:install-linux") {
+          // The Ubuntu the fork's own computer runs (docs/fork.md).
+          expect(hosted, name).toBe("ubuntu-26.04");
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-26.04");
           continue;
         }
         if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
@@ -1230,7 +1240,7 @@ describe("a release's hosted machines", () => {
     });
   });
 
-  it("lets only main's, the swept batch's and a release's calls pass hosted, never a request", () => {
+  it("lets only main's, the swept batch's, a release's, an outside pull request's and a fork's calls pass hosted", () => {
     const passing: string[] = [];
     for (const file of workflows) {
       for (const [id, job] of Object.entries(workflow(file).jobs)) {
@@ -1257,6 +1267,9 @@ describe("a release's hosted machines", () => {
       "contributors.yml:journeys",
       "contributors.yml:sweep",
       "contributors.yml:windows",
+      // A fork's own builds (docs/fork.md), on GitHub's machines since the fork keeps none of its own.
+      "fork-builds.yml:linux",
+      "fork-builds.yml:windows",
       "journeys.yml:linux-overflow",
       "main.yml:verify",
       "release.yml:linux",
@@ -1269,6 +1282,12 @@ describe("a release's hosted machines", () => {
     expect(passed(workflow("journeys.yml").jobs["linux-overflow"], "hosted", { inputs: {} })).toBe(
       false,
     );
+    // A fork's push, pull request and request name no inputs, and pass hosted all the same.
+    for (const id of ["linux", "windows"])
+      expect(
+        passed(workflow("fork-builds.yml").jobs[id], "hosted", { vars: pc, inputs: {} }),
+        id,
+      ).toBe(true);
     // A request names no hosted input of its own.
     for (const file of [
       "verify.yml",

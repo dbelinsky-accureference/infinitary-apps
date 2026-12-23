@@ -492,6 +492,13 @@ The Keychain's items are tied to the signing team, so each saved item asks once 
 ## Download storage
 
 `packaging/release-source.json` owns the production download origin and hidden download-page address.
+The origin may sit below a path, as a repository's release downloads do.
+Its `tap` names the Homebrew tap to fall back on: a null `tap` turns the fallback off, leaving the origin the only source (`docs/fork.md`), and a file with no `tap`, as an older alpha's that a stable promotes, keeps `infinitary-labs/homebrew-tap`.
+A Linux or Windows copy looking for its own update reads the tap's builds file only when the builds file below the feeds answers 404 or cannot be reached at all; one that answers and offers nothing for its channel or system is the answer, and any other error status fails the check (`readBuildsOffer`, `src/core/update/updateChecker.ts`).
+A download for a paired computer is of one exact version, so it reads the tap when the origin's builds file does not name that version's file, or is missing, unreachable or not a valid builds file, and the origin has no `.sha256` for it either; any other error status, a response that breaks off or an aborted request fails the lookup (`publishedDownload`, `src/core/devices/publishedBuilds.ts`).
+The app reads its feeds below `feeds/` of the origin, or of the file's `feedBase` when it names one, an https address ending in `/`, and its downloads below the origin either way.
+The release workflows write their feeds below the origin alone, so a source that names a `feedBase` writes its own feeds there, as a fork's feed job does (`docs/fork.md`).
+`linux-packages.yml` and `windows.yml` build with another file of the source as their release source when a caller names one (`release_source`), as a fork's builds do.
 The hidden download-page address, `/alpha-downloads/`, forwards to the site's official downloads page, `/downloads/`, keeping its query, and the site lists no alpha installers.
 The app keeps naming `/alpha-downloads/` as its release page, since older copies refuse a builds file that names another one (`src/core/update/releaseBuilds.ts`).
 The storage and serving Worker belong to `infinitary-infra`; creating or deploying them is separate from merging this release code.

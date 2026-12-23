@@ -1,5 +1,6 @@
 {
   "repository": "infinitary-labs/infinitary-apps",
   "downloadBase": "https://downloads.getinfinitary.com/",
-  "releasePage": "https://getinfinitary.com/alpha-downloads/"
+  "releasePage": "https://getinfinitary.com/alpha-downloads/",
+  "tap": "infinitary-labs/homebrew-tap"
 }

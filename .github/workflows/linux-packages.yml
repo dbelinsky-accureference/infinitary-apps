@@ -39,13 +39,28 @@ on:
         description: The release's logical version, X.Y.Z or X.Y.Z-alpha.N, which the packages carry and report
         required: true
         type: string
+      package_version:
+        description: A version a package made to try reports in place of package.json's, such as a fork's own (docs/fork.md); it carries no release's notes or diagnostics settings
+        required: false
+        type: string
+        default: ''
       release_runner:
         description: Publishing release package queue; empty keeps hosted routing
         required: false
         type: string
         default: ""
+      release_source:
+        description: A file of the source the packages carry as packaging/release-source.json, such as a fork's own (docs/fork.md); empty keeps the checked-out packaging/release-source.json
+        required: false
+        type: string
+        default: ''
       hosted:
         description: Run on GitHub's hosted Ubuntu, whatever LINUX_RUNNER says (docs/testing.md, "A release's hosted machines")
+        required: false
+        type: boolean
+        default: false
+      build_only:
+        description: Build only the x64 packages and install none, for a caller that checks its own systems (docs/fork.md)
         required: false
         type: boolean
         default: false
@@ -63,11 +78,12 @@ on:
           (.github/actions/linux-packages)
         value: ${{ jobs.build-arm64.outputs.sums }}
 
-# Inside a release the packages belong to that run and are never cancelled
-# from outside it; otherwise a newer run of the same ref replaces an older.
+# Inside a calling run (a release, a fork's build) the packages belong to that
+# run and are never cancelled from outside it; otherwise a newer request of the
+# same ref replaces an older.
 concurrency:
-  group: linux-packages-${{ github.workflow == 'release' && github.run_id || inputs.ref || github.ref }}
-  cancel-in-progress: ${{ github.workflow != 'release' }}
+  group: linux-packages-${{ github.workflow != 'linux-packages' && github.run_id || inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'linux-packages' }}
 
 permissions:
   contents: read
@@ -227,6 +243,11 @@ jobs:
         # Scope Node headers to this install, never to Electron rebuilds.
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - name: Use the caller's release source
+        if: ${{ inputs.release_source }}
+        env:
+          RELEASE_SOURCE: ${{ inputs.release_source }}
+        run: cp -- "$RELEASE_SOURCE" packaging/release-source.json
       # A release's build carries the same diagnostics settings as its Mac
       # build (docs/sharing.md); a package made to try carries none.
       - run: pnpm build
@@ -234,8 +255,9 @@ jobs:
           INFINITARY_UMAMI_HOST: ${{ inputs.version && (vars.INFINITARY_UMAMI_HOST || vars.FM3000_UMAMI_HOST) || '' }}
           INFINITARY_UMAMI_WEBSITE_ID: ${{ inputs.version && (vars.INFINITARY_UMAMI_WEBSITE_ID || vars.FM3000_UMAMI_WEBSITE_ID) || '' }}
           # The self-map names the version the running app reports; a
-          # package made to try reports the repository's.
-          INFINITARY_RELEASE_VERSION: ${{ inputs.version }}
+          # package made to try reports its package_version, or else the
+          # repository's.
+          INFINITARY_RELEASE_VERSION: ${{ inputs.version || inputs.package_version }}
       # A release packages the notes job's verified catalog and its hero
       # pictures, as its Mac build does, never the development placeholder
       # `pnpm build` leaves (docs/release-notes.md). A fetch that failed
@@ -303,7 +325,7 @@ jobs:
           fi
       - id: version
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || inputs.package_version }}
         run: echo "version=${RELEASE_VERSION:-$(node -p 'require("./package.json").version')}" >> "$GITHUB_OUTPUT"
       # The AppImage tools, 7-Zip and fpm electron-builder downloads from
       # GitHub's release server, from the Actions cache (docs/testing.md,
@@ -370,6 +392,7 @@ jobs:
   check:
     name: ${{ format('{0} · Install and run {1}', (inputs.trigger || 'Manual request'), matrix.label) }}
     needs: build
+    if: ${{ !inputs.build_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -518,6 +541,7 @@ jobs:
 
   build-arm64:
     name: ${{ format('{0} · Build Linux packages (ARM64)', (inputs.trigger || 'Manual request')) }}
+    if: ${{ !inputs.build_only }}
     # Always on GitHub's free ARM64 Ubuntu 24.04 runner; x64 self-hosted queues never run ARM64 builds.
     runs-on: ubuntu-24.04-arm
     concurrency:
@@ -566,11 +590,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - name: Use the caller's release source
+        if: ${{ inputs.release_source }}
+        env:
+          RELEASE_SOURCE: ${{ inputs.release_source }}
+        run: cp -- "$RELEASE_SOURCE" packaging/release-source.json
       - run: pnpm build
         env:
           INFINITARY_UMAMI_HOST: ${{ inputs.version && (vars.INFINITARY_UMAMI_HOST || vars.FM3000_UMAMI_HOST) || '' }}
           INFINITARY_UMAMI_WEBSITE_ID: ${{ inputs.version && (vars.INFINITARY_UMAMI_WEBSITE_ID || vars.FM3000_UMAMI_WEBSITE_ID) || '' }}
-          INFINITARY_RELEASE_VERSION: ${{ inputs.version }}
+          INFINITARY_RELEASE_VERSION: ${{ inputs.version || inputs.package_version }}
       - *fetch-catalog
       - *wait-for-catalog
       - *fetch-catalog-again
@@ -586,7 +615,7 @@ jobs:
           fi
       - id: version
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || inputs.package_version }}
         run: echo "version=${RELEASE_VERSION:-$(node -p 'require("./package.json").version')}" >> "$GITHUB_OUTPUT"
       - uses: ./.release-tooling/.github/actions/electron-builder-tools
       - name: Set up Go for built-in Tailscale helper

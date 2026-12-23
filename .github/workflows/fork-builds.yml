@@ -1,0 +1,175 @@
+name: fork-builds
+
+# A fork's own builds (docs/fork.md). Both called workflows build with
+# `--publish never`, so nothing here reaches upstream's release storage. Every
+# job runs on GitHub's hosted machines, whatever LINUX_RUNNER says, since a
+# pull request from anyone runs them and the fork keeps no machines of its own.
+
+# The app runs nothing in the ignored paths. It does run Markdown under
+# resources/, so never ignore **/*.md.
+on:
+  push:
+    branches: [fork-stable]
+    paths-ignore: &docs ["docs/**", "docs-site/**", "release-notes/**", "*.md"]
+  pull_request:
+    branches: [fork-stable]
+    paths-ignore: *docs
+  workflow_dispatch:
+
+# A newer commit of a pull request replaces its older run; every push keeps
+# its own run, and so its release.
+concurrency:
+  group: fork-builds-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stable:
+    name: ${{ format('{0} · Find the upstream stable', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    outputs:
+      trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
+      tag: ${{ steps.stable.outputs.tag }}
+      version: ${{ steps.stable.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - run: scripts/fork-stable.test.sh
+      - run: scripts/fork-release.test.sh
+      - id: stable
+        run: |
+          tag=$(scripts/fork-stable.sh held HEAD)
+          version=$(scripts/fork-stable.sh version HEAD "$GITHUB_RUN_NUMBER")
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Built as upstream builds a package to try, reporting the fork's own version
+  # but carrying no release's notes, which upstream's release workflow alone makes.
+  linux:
+    needs: stable
+    name: ${{ format('{0} · Linux packages', needs.stable.outputs.trigger) }}
+    uses: ./.github/workflows/linux-packages.yml
+    with:
+      trigger: ${{ needs.stable.outputs.trigger }}
+      ref: ${{ github.sha }}
+      release_source: packaging/fork-release-source.json
+      version: ''
+      package_version: ${{ needs.stable.outputs.version }}
+      hosted: true
+      build_only: true
+
+  windows:
+    needs: stable
+    name: ${{ format('{0} · Windows installer', needs.stable.outputs.trigger) }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/windows.yml
+    with:
+      trigger: ${{ needs.stable.outputs.trigger }}
+      ref: ${{ github.sha }}
+      release_source: packaging/fork-release-source.json
+      package_version: ${{ needs.stable.outputs.version }}
+      hosted: true
+      build_only: true
+
+  # The two systems the fork's own computers run, checked before a push
+  # publishes; a request runs them too, and publishes nothing.
+  install-linux:
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: [stable, linux]
+    name: ${{ format('{0} · Install and run the Ubuntu package (Ubuntu 26.04)', needs.stable.outputs.trigger) }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: ./.github/actions/node-headers
+      - uses: ./.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - uses: ./.github/actions/linux-packages
+        with:
+          sums: ${{ needs.linux.outputs.sums }}
+          path: ${{ runner.temp }}/linux-packages
+      - run: scripts/apt-install.sh xvfb
+      - name: Install, open and run a crew turn
+        timeout-minutes: 30
+        env:
+          VERSION: ${{ needs.stable.outputs.version }}
+        run: >-
+          xvfb-run -a -s '-screen 0 1920x1200x24 -ac'
+          scripts/check-linux-package.sh ubuntu-host "$RUNNER_TEMP/linux-packages" "$RUNNER_TEMP/evidence"
+
+  install-windows:
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: [stable, windows]
+    name: ${{ format('{0} · Install the Windows app (Windows Server 2025)', needs.stable.outputs.trigger) }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-installer
+          path: windows-installer
+      - name: Install silently and ask the installed app its version
+        env:
+          VERSION: ${{ needs.stable.outputs.version }}
+        run: |
+          $setup = (Get-Item "windows-installer/Infinitary-$env:VERSION-windows-x64-setup.exe").FullName
+          $p = Start-Process $setup -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
+          $app = (Get-Item "$env:LOCALAPPDATA/Programs/*/Infinitary.exe").FullName
+          $answered = (& $app work version | Out-String).Trim()
+          if (-not $answered.StartsWith("Infinitary $env:VERSION ")) { throw "work version answered [$answered], not $env:VERSION" }
+          $answered
+
+  release:
+    if: ${{ github.event_name == 'push' }}
+    needs: [stable, linux, windows, install-linux, install-windows]
+    name: ${{ format('{0} · Publish the fork release', needs.stable.outputs.trigger) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: ./.github/actions/linux-packages
+        with:
+          sums: ${{ needs.linux.outputs.sums }}
+          path: linux-packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-installer
+          path: windows-installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.stable.outputs.version }}
+          STABLE: ${{ needs.stable.outputs.tag }}
+          WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
+        run: >-
+          scripts/fork-release.sh "$GITHUB_REPOSITORY" "$VERSION" "$STABLE" "$GITHUB_SHA"
+          linux-packages windows-installer
+
+  # One run at a time, and a waiting run may be replaced by a later one: each
+  # names the newest release published by then, so the feed ends on the newest.
+  feed:
+    needs: [stable, release]
+    name: ${{ format('{0} · Update the fork feed', needs.stable.outputs.trigger) }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: fork-feed
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fork-feed.sh "$GITHUB_REPOSITORY" packaging/fork-release-source.json

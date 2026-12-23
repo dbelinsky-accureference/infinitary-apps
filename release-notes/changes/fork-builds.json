@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-builds",
+      "reason": "Builds this fork's packages and offers its copies the fork's own updates; upstream's builds are unchanged. The fork publishes no release notes."
+    }
+  ]
+}
