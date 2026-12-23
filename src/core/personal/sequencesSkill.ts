@@ -228,6 +228,8 @@ export type ServedSequences = {
   sha: string;
   /** Present when the file exists but could not be served. */
   fallback?: SequencesFallback;
+  /** Present when `text` opens with a runbook's first mate role, which the app's mechanics precede. */
+  role?: true;
 };
 
 export function sequencesSha(text: string): string {

@@ -29,6 +29,7 @@ import { seatWords } from "../axi/appToolWords";
 import type { CoreDispatch } from "../dispatcher";
 import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
 import { FIRSTMATE_GUIDES, type FirstmateGuideName, GUIDE_READ } from "../prompts/firstmateGuides";
+import { firstmateGuideText } from "../prompts/roleGuides";
 import type { Runbooks } from "../runbooks/runbooks";
 
 /**
@@ -58,6 +59,8 @@ export type ReadHost = {
   installedKeys?: () => KeymapSnapshot | null;
   /** The runbooks, which `runbooks.crew` and a runbook's `firstmate.guide` read; absent with none connected. */
   runbooks?: Pick<Runbooks, "crewPart" | "firstmateGuide">;
+  /** Whether the open seat's prompt is a first mate role's (`FirstmateSeat.role`), whatever the switch says now. */
+  firstmateRole?: () => boolean;
 };
 
 /**
@@ -272,14 +275,18 @@ export const APP_READS = {
     run: async (_dispatch, args, host) => {
       const { name } = guideArgs.parse(args);
       const own = name.trim().toLowerCase();
+      const role = host.firstmateRole?.();
       if (Object.hasOwn(FIRSTMATE_GUIDES, own))
-        return { guide: own, text: seatWords(FIRSTMATE_GUIDES[own as FirstmateGuideName]) };
+        return {
+          guide: own,
+          text: seatWords(firstmateGuideText(own as FirstmateGuideName, role ?? false)),
+        };
       if (!host.runbooks)
         throw new Error(
           `No guide "${name}". Guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}; runbooks are not connected.`,
         );
       try {
-        const guide = host.runbooks.firstmateGuide(name);
+        const guide = host.runbooks.firstmateGuide(name, role);
         return { guide: guide.runbook, runbook: guide.name, text: seatWords(guide.text) };
       } catch (error) {
         throw new Error(

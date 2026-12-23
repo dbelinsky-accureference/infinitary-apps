@@ -853,10 +853,11 @@ export class Runbooks {
   /**
    * One on runbook's first-mate guide, whole, by the runbook's id or name,
    * or by the id of the runbook it replaces: the guide the index line names,
-   * as it was served before the index.
+   * as it was served before the index. `role` says whether the reader's
+   * prompt is a role's, in place of whether one serves now.
    */
-  firstmateGuide(name: string): { runbook: string; name: string; text: string } {
-    const entries = this.guideEntries();
+  firstmateGuide(name: string, role?: boolean): { runbook: string; name: string; text: string } {
+    const entries = this.guideEntries(this.active(), role);
     const wanted = name.trim().toLowerCase();
     const entry =
       entries.find(({ manifest }) => manifest.id === name.trim()) ??
@@ -878,8 +879,10 @@ export class Runbooks {
     };
   }
   /** The on runbooks that have a first-mate guide, in the served order, every project's own last. */
-  private guideEntries(active = this.active()): (Entry | ProjectEntry)[] {
-    const role = roleServing(active, "firstmate");
+  private guideEntries(
+    active: (Entry | ProjectEntry)[],
+    role = roleServing(active, "firstmate") !== undefined,
+  ): (Entry | ProjectEntry)[] {
     return [...active, ...this.projectEntries(undefined)].filter(
       (entry) => entry.manifest.firstmate && !(role && carriesBuiltinJudgment(entry)),
     );
