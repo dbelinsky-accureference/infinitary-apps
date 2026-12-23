@@ -941,6 +941,32 @@ describe("what a role leaves to the built-ins", () => {
     expect(books.crew(code).role).toBe(OTHER_SUB);
   });
 
+  it("keeps a runbook edited to drop its roles on, as the person turned it, when they choose another provider", () => {
+    const { settings, personal, books } = fixture();
+    const careful = { file: "careful.md", when: { care: ["reviewed"] } };
+    const files = { "careful.md": "# Careful\n\nRun two review rounds." };
+    writeBook(
+      personal,
+      "forge",
+      { roles: { crew: "roles/subagent.md" }, crew: [careful] },
+      { ...files, "roles/subagent.md": SUBAGENT },
+    );
+    books.set("forge", true);
+    // The person moves the roles into a runbook of their own in the folder, keeping the section.
+    writeBook(personal, "forge", { crew: [careful] }, files);
+    writeRoleRunbook(personal, "other", { firstmate: OTHER_MAIN, crew: OTHER_SUB });
+    books.reread();
+    books.set("forge", false);
+    books.set("forge", true);
+
+    books.set("other", true);
+    const careFacts: RunbookFacts = { ...code, care: "reviewed" };
+    expect(books.crew(careFacts).text).toContain("Run two review rounds.");
+    expect(row(books, "forge")?.enabled).toBe(true);
+    expect(settings.getRunbookStates()).toEqual({ forge: true, other: true });
+    expect(books.crew(code).role).toBe(OTHER_SUB);
+  });
+
   it("serves a runbook without roles behind an unreadable one on the kept reads once the role choice no longer names its id", () => {
     const added = writeRoleRunbook(join(scratchDir("inf-runbook-roles-added-"), "plugins"));
     const { personal, books } = fixture({ installed: () => [added] });

@@ -553,21 +553,32 @@ export function switchOn(
 
 /**
  * The switches and role choice after the person turns `manifest`'s switch
- * to `enabled`: turning one on turns off the runbook it replaces, and a role
- * runbook's switch is the choice of it as the role provider.
+ * to `enabled`, among the runbooks a scan admitted (`entries`): turning one
+ * on turns off the runbook it replaces, and a role runbook's switch is the
+ * choice of it as the role provider.
  */
 export function switched(
   before: SavedSwitches,
   manifest: RunbookManifest,
   enabled: boolean,
+  entries: readonly RunbookEntry[],
 ): SavedSwitches {
   const states = { ...before.states, [manifest.id]: enabled };
   if (enabled && manifest.replaces) states[manifest.replaces] = false;
   // The choice moves only from a provider that is not serving (`heldBy`), as
   // one that cannot be read; its switch goes off with it, so a runbook without
-  // roles that later reads under its id is never on by that switch.
-  if (enabled && manifest.roles && before.chosen && before.chosen !== manifest.id)
-    states[before.chosen] = false;
+  // roles that later reads under its id is never on by that switch. A runbook
+  // without roles that already reads there, as one edited to drop its roles,
+  // keeps the switch the person gave it.
+  const previous = before.chosen;
+  if (
+    enabled &&
+    manifest.roles &&
+    previous &&
+    previous !== manifest.id &&
+    !entries.some((entry) => entry.manifest.id === previous && !entry.manifest.roles)
+  )
+    states[previous] = false;
   const chosen = !manifest.roles
     ? before.chosen
     : enabled

@@ -167,6 +167,7 @@ An unreadable runbook counts as a failed provider when its manifest declares `ro
 Its id, name and sides come from what its plain-file checks let through of its manifest, else from its folder's name; any other unreadable runbook keeps its folder's name on its row and never touches the role choice.
 A readable runbook found after an unreadable one with its id still serves only when neither declares `roles` and the id is not the person's role choice (`idHeldBy`), and a copy under such an id is refused: the role choice never serves a runbook whose id failed, and no other runbook takes its switch.
 Choosing another provider, which the person can do only while the chosen one is not serving, turns the chosen one's switch off, so a runbook without roles that later reads under its id stays off until the person turns it on.
+A runbook without roles that already reads under that id, as one edited in its folder to drop its roles, keeps the switch the person gave it.
 Its row in Settings → Runbooks says which rules it replaces, and whether it is held by the runbooks the policy keeps on or cannot be read; the first mate's served instructions say so once.
 A crew role serves only the projects its manifest's `projects` names, when it has the list, and an unsafe data reader always keeps the built-in rules.
 

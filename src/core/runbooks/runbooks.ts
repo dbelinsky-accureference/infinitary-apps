@@ -555,7 +555,7 @@ export class Runbooks {
       if (!this.settings.setRunbookRoleProvider)
         throw new Error("Runbook roles cannot be chosen here.");
     }
-    const { states, chosen } = switched(before, entry.manifest, enabled);
+    const { states, chosen } = switched(before, entry.manifest, enabled, scan.entries);
     // A choice a project still uses keeps a runbook that offers it on, as `offers` reads what is on.
     const had = offered(current);
     const has = offered(this.selection(scan, {}, { states, chosen }));
