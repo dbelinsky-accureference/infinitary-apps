@@ -63,11 +63,12 @@ on:
           (.github/actions/linux-packages)
         value: ${{ jobs.build-arm64.outputs.sums }}
 
-# Inside a release the packages belong to that run and are never cancelled
-# from outside it; otherwise a newer run of the same ref replaces an older.
+# Inside a calling run (a release, a fork's build) the packages belong to that
+# run and are never cancelled from outside it; otherwise a newer request of the
+# same ref replaces an older.
 concurrency:
-  group: linux-packages-${{ github.workflow == 'release' && github.run_id || inputs.ref || github.ref }}
-  cancel-in-progress: ${{ github.workflow != 'release' }}
+  group: linux-packages-${{ github.workflow != 'linux-packages' && github.run_id || inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'linux-packages' }}
 
 permissions:
   contents: read

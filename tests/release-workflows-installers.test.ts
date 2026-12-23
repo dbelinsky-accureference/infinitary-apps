@@ -455,6 +455,27 @@ describe("the Linux packages", () => {
     expect(Object.keys(workflow.on).toSorted()).toEqual(["workflow_call", "workflow_dispatch"]);
   });
 
+  it("lets a newer request of a commit replace an older, never a calling run's packages", () => {
+    const { concurrency } = loadYamlFile(".github/workflows/linux-packages.yml") as {
+      concurrency: { group: string; "cancel-in-progress": string };
+    };
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    const run = (workflow: string, run_id: string) => {
+      const contexts = {
+        github: { workflow, run_id, ref: "refs/heads/forge-patches" },
+        inputs: { ref: commit },
+      };
+      return {
+        group: workflowValue(concurrency.group.replace(/^linux-packages-/, ""), contexts),
+        cancels: workflowValue(concurrency["cancel-in-progress"], contexts),
+      };
+    };
+    expect(run("linux-packages", "1")).toEqual({ group: commit, cancels: true });
+    expect(run("linux-packages", "2")).toEqual({ group: commit, cancels: true });
+    expect(run("release", "3")).toEqual({ group: "3", cancels: false });
+    expect(run("fork-builds", "4")).toEqual({ group: "4", cancels: false });
+  });
+
   it("checks each package on a clean copy of its system and keeps the files on the run alone", () => {
     const workflow = loadYamlFile(".github/workflows/linux-packages.yml") as {
       permissions: Record<string, string>;

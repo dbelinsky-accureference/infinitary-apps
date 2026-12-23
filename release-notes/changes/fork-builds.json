@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-builds",
+      "reason": "A fork's own build workflow and its script for taking an upstream stable; the app a person runs is unchanged."
+    }
+  ]
+}

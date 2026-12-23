@@ -1,0 +1,90 @@
+name: fork-builds
+
+# A fork's own builds (docs/fork.md). Both called workflows build with
+# `--publish never`, so nothing here reaches upstream's release storage. Every
+# job runs on GitHub's hosted machines, whatever LINUX_RUNNER says, since a
+# pull request from anyone runs them and the fork keeps no machines of its own.
+
+on:
+  push:
+    branches: [forge-patches]
+  pull_request:
+    branches: [forge-patches]
+  workflow_dispatch:
+
+# A newer commit of a pull request replaces its older run; every push keeps
+# its own run, and so its release.
+concurrency:
+  group: fork-builds-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stable:
+    name: ${{ format('{0} · Find the upstream stable', github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    outputs:
+      trigger: ${{ github.event_name == 'push' && 'Branch push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }}
+      tag: ${{ steps.stable.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - run: scripts/fork-stable.test.sh
+      - run: scripts/fork-release.test.sh
+      - id: stable
+        run: |
+          tag=$(scripts/fork-stable.sh held HEAD)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  # Built as upstream builds a package to try, with no release version: upstream's
+  # release notes catalog refuses a published version from any other commit
+  # than the one it was published from.
+  linux:
+    needs: stable
+    name: ${{ format('{0} · Linux packages', needs.stable.outputs.trigger) }}
+    uses: ./.github/workflows/linux-packages.yml
+    with:
+      trigger: ${{ needs.stable.outputs.trigger }}
+      ref: ${{ github.sha }}
+      version: ''
+      hosted: true
+
+  windows:
+    needs: stable
+    name: ${{ format('{0} · Windows installer', needs.stable.outputs.trigger) }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/windows.yml
+    with:
+      trigger: ${{ needs.stable.outputs.trigger }}
+      ref: ${{ github.sha }}
+      hosted: true
+
+  release:
+    if: ${{ github.event_name == 'push' }}
+    needs: [stable, linux, windows]
+    name: ${{ format('{0} · Publish the fork release', needs.stable.outputs.trigger) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: ./.github/actions/linux-packages
+        with:
+          sums: ${{ needs.linux.outputs.sums }}
+          path: linux-packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-installer
+          path: windows-installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE: ${{ needs.stable.outputs.tag }}
+          WINDOWS_SUMS: ${{ needs.windows.outputs.sums }}
+        run: >-
+          scripts/fork-release.sh "$GITHUB_REPOSITORY" "$STABLE" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
+          linux-packages windows-installer
