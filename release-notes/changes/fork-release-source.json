@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "fork-release-source",
+      "kind": "fix",
+      "area": "updates",
+      "title": "A copy built from this fork no longer offers to replace itself with Infinitary's own release",
+      "body": "Ubuntu and Windows copies built from this fork now look for new versions only in the fork's own releases. Before, they offered Infinitary's newest release, and installing it removed the fork's changes.",
+      "picture": {
+        "dark": "fork-release-source-dark.webp",
+        "light": "fork-release-source-light.webp",
+        "alt": "The Version row in Settings, General on a copy built from this fork, after Check for updates: no release is available on this channel yet, and no Install button"
+      },
+      "noDocsSite": "The docs site describes Infinitary's own builds; the fork's builds are described in docs/fork.md.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
