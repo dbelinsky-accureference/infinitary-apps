@@ -150,6 +150,21 @@ export const hookRunSchema = z.object({
 export type HookRun = z.infer<typeof hookRunSchema>;
 
 /**
+ * The organization's hooks on the computer that holds a working copy
+ * refused a change to it before it began, in their words
+ * (`required-hook-answers.md`): an error crosses the link as words alone,
+ * and the home keeps the copy rather than waiting for the link.
+ */
+export const hooksRefusedSchema = z.object({
+  refused: z.literal("hooks"),
+  message: z.string().max(2000),
+});
+
+export function hooksRefused(value: unknown): value is z.infer<typeof hooksRefusedSchema> {
+  return hooksRefusedSchema.safeParse(value).success;
+}
+
+/**
  * Why an organization's hook that Infinitary runs cannot run as written, so
  * it stops every call it covers: a program or script that is not an
  * absolute path, a file from the project's folder, a matcher that is not a

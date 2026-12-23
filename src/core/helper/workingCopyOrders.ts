@@ -1,6 +1,7 @@
 import { join } from "node:path";
+import { hooksRefused } from "@shared/hooks";
 import { cutText } from "@shared/textCut";
-import { hooksRefused, type WorkOrderRequest, type WorkOrderResponse } from "@shared/work";
+import type { WorkOrderRequest, WorkOrderResponse } from "@shared/work";
 import {
   repositoryId,
   WORKING_COPY_ORDERS,

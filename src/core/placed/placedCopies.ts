@@ -8,12 +8,12 @@ import { HERE } from "@shared/deviceNames";
 import { computerForgeName } from "@shared/deviceSetup";
 import type { FmEvent } from "@shared/events";
 import { forgeOf } from "@shared/forge";
+import { hooksRefused } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import { said, saidLine } from "@shared/i18n/said";
 import type { AwayCopy } from "@shared/placement";
 import {
   CHECKED_FILES_MAX_PER_ORDER,
-  hooksRefused,
   PLACED_COPY_CHUNK_BYTES,
   SOURCE_REF_FROM,
   type WorkingCopyBase,

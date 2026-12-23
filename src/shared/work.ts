@@ -11,7 +11,7 @@ import {
 import { crewSpeedSchema, speedSelectionSchema } from "./crewSpeed";
 import { cutOffSchema, fmEventSchema, turnFailedSchema, usageSchema } from "./events";
 import { filesAnswerSchema, filesReadInputSchema } from "./files";
-import { HOOKS_MAX, hookRunSchema } from "./hooks";
+import { HOOKS_MAX, hookRunSchema, hooksRefusedSchema } from "./hooks";
 import { imageGenerationChoiceSchema } from "./imageGeneration";
 import { keptFilesKeepSchema } from "./keptFiles";
 import { closeOrder } from "./leftoverPrograms";
@@ -1030,18 +1030,6 @@ const sourceFileFields = {
 };
 
 const refusalWords = z.string().max(2000);
-
-/**
- * The organization's hooks on the computer that holds the working copy
- * refused the change before it began, in their words (`required-hook-answers.md`):
- * an error crosses the link as words alone, and the home keeps the copy
- * rather than waiting for the link.
- */
-const hooksRefusedSchema = z.object({ refused: z.literal("hooks"), message: refusalWords });
-
-export function hooksRefused(value: unknown): value is z.infer<typeof hooksRefusedSchema> {
-  return hooksRefusedSchema.safeParse(value).success;
-}
 
 /**
  * The orders a home asks a computer that runs work. The computer answers
