@@ -148,6 +148,7 @@ function release(version: string, state: "published" | "draft", tag = `releases/
   const names = [
     `infinitary-${version}-linux-amd64.deb`,
     `Infinitary-${version}-windows-x64-setup.exe`,
+    `Infinitary-${version}-windows-x64.zip`,
   ];
   writeFileSync(join(files, "SHA256SUMS"), names.map((n) => `${sha256Of(n)}  ${n}\n`).join(""));
 }
@@ -224,6 +225,10 @@ describe("a fork's update feed", () => {
         download: download("Infinitary-0.8.19-alpha.27-windows-x64-setup.exe"),
       },
     );
+    // The copy a paired Windows PC takes to catch up with its home (docs/devices.md).
+    expect(
+      buildOfferFor(builds, "alpha", { system: "windows", chip: "x64", kind: "zip" })?.download,
+    ).toEqual(download("Infinitary-0.8.19-alpha.27-windows-x64.zip"));
     expect(buildOfferFor(builds, "alpha", { system: "linux", chip: "arm64", kind: "deb" })).toEqual(
       { version: "0.8.19-alpha.27", releaseUrl: forkSource.releasePage, download: null },
     );

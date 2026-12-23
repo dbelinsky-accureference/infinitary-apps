@@ -48,7 +48,9 @@ for attempt in 1 2 3 4 5; do
         version: $version, releaseUrl: $page, sourceCommit: $commit,
         systems: {
           linux: { x64: { deb: download("infinitary-\($version)-linux-amd64.deb") } },
-          windows: { x64: { exe: download("Infinitary-\($version)-windows-x64-setup.exe") } } } } } }
+          windows: { x64: {
+            exe: download("Infinitary-\($version)-windows-x64-setup.exe"),
+            zip: download("Infinitary-\($version)-windows-x64.zip") } } } } } }
   ' | git hash-object -w --stdin)
 
   parent=()

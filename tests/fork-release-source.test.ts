@@ -1,15 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { renderUpdater } from "../packaging/linux/render-updater.mjs";
 import { releaseSourceFor } from "../src/core/update/releaseSource";
 import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
 type Step = { name?: string; if?: string; env?: Record<string, string> };
-type Job = { with?: Record<string, unknown>; steps?: Step[] };
+type Job = {
+  if?: string;
+  needs?: string | string[];
+  with?: Record<string, unknown>;
+  steps?: Step[];
+};
 type CalledWorkflow = {
   on: { workflow_call: { inputs: Record<string, { default?: unknown }> } };
   jobs: Record<string, Job>;
 };
 const { jobs } = loadYamlFile(".github/workflows/fork-builds.yml") as { jobs: Record<string, Job> };
+const CALLED = {
+  linux: ".github/workflows/linux-packages.yml",
+  windows: ".github/workflows/windows.yml",
+};
 
 describe("a fork's builds", () => {
   it("give both builds' packages the fork's own releases and no tap", () => {
@@ -58,6 +67,33 @@ describe("a fork's builds", () => {
       expect(() => render(refused), refused).toThrow("is not an https origin or folder");
   });
 
+  it("build two packages on every event, install them off a pull request and publish from a push alone", () => {
+    // GitHub skips a job whose own condition fails, or that needs a job it skipped.
+    const running = (all: Record<string, Job>, contexts: Record<string, unknown>) => {
+      const runs = (id: string): boolean => {
+        const job = all[id];
+        assert(job, `no job ${id}`);
+        return (
+          (job.if === undefined || Boolean(workflowValue(job.if, contexts))) &&
+          [job.needs ?? []].flat().every(runs)
+        );
+      };
+      return Object.keys(all).filter(runs);
+    };
+    const on = (event_name: string) => running(jobs, { github: { event_name } });
+    const builds = ["stable", "linux", "windows"];
+    const installs = ["install-linux", "install-windows"];
+    expect(on("pull_request")).toEqual(builds);
+    expect(on("workflow_dispatch")).toEqual([...builds, ...installs]);
+    expect(on("push")).toEqual([...builds, ...installs, "release", "feed"]);
+    expect([jobs.release?.needs].flat().toSorted()).toEqual([...builds, ...installs].toSorted());
+
+    for (const [caller, path] of Object.entries(CALLED)) {
+      const { jobs: called } = loadYamlFile(path) as CalledWorkflow;
+      expect(running(called, { inputs: jobs[caller]?.with }), path).toEqual(["build"]);
+    }
+  });
+
   it("give both builds' packages the run's fork version, with no release's notes or diagnostics", () => {
     const version = "0.8.19-alpha.7";
     const contexts = {
@@ -69,8 +105,8 @@ describe("a fork's builds", () => {
       INFINITARY_UMAMI_WEBSITE_ID: "00000000-0000-4000-8000-000000000000",
     };
     const called = {
-      linux: { path: ".github/workflows/linux-packages.yml", builds: ["build", "build-arm64"] },
-      windows: { path: ".github/workflows/windows.yml", builds: ["build"] },
+      linux: { path: CALLED.linux, builds: ["build", "build-arm64"] },
+      windows: { path: CALLED.windows, builds: ["build"] },
     };
     for (const [caller, { path, builds }] of Object.entries(called)) {
       const workflow = loadYamlFile(path) as CalledWorkflow;

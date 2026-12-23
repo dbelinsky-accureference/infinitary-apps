@@ -29,7 +29,7 @@ The version is an alpha of the patch after the newest upstream stable the commit
 So each push builds a newer version than the last, and a fork build's update channel is Alpha unless one was chosen under Settings → General → Update channel.
 Neither package is signed, so Windows warns on the installer's first run.
 
-A push publishes a release tagged `releases/v<version>` with the Ubuntu package, the Windows installer and their `SHA256SUMS` (`scripts/fork-release.sh`).
+A push publishes a release tagged `releases/v<version>` with the Ubuntu package, the Windows installer and zip, their `SHA256SUMS` and a `.sha256` beside each (`scripts/fork-release.sh`).
 It is drafted, filled and only then published, so re-running a stopped run completes the same release, and re-running a finished one changes nothing.
 
 ## The update feed
@@ -37,9 +37,12 @@ It is drafted, filled and only then published, so re-running a stopped run compl
 Both packages carry `packaging/fork-release-source.json` as their release source (the `release_source` input), so an installed copy reads its updates from the fork alone, never from upstream's download storage or Homebrew tap.
 After each release the `feed` job names the newest published one in `feeds/infinitary-builds.json` on the `fork-feed` branch (`scripts/fork-feed.sh`), and an installed Ubuntu or Windows copy offers it.
 GitHub may serve the previous feed for about five minutes.
+A paired Windows PC whose work keeps its own copy catches up with its home from the release's zip (`docs/devices.md`, "Updating a Windows PC").
 
 Updates with no password (`docs/linux-packages.md`) do not work in a fork build: GitHub redirects a release's downloads, and that updater follows no redirect.
-Leave that choice off and install with the password, or with the block below.
+Do not tick "From now on, install updates with no password" beside Install: every install then fails until Turn off is pressed in the same row.
+Install with the password, or with the block below.
+For an account whose `sudo` asks for no password, the app takes the no-password route by itself, so use the block there.
 
 Settings → General → Sharing names Infinitary Labs for the update check's active mark, but a fork build sends the mark with its feed read, which goes to GitHub.
 
@@ -67,7 +70,18 @@ feed=$(curl -fsSL https://raw.githubusercontent.com/<fork>/fork-feed/feeds/infin
 On Windows, run the installer from the fork's latest release.
 Install on the home computer first, then on the computers that join it.
 
-Coming from a 0.8.19 alpha, first read `docs/saved-data-compatibility.md`, "The column the fork's 0.8.19 alphas added": this version refuses a record whose column holds a value.
+### Coming from a 0.8.19 alpha
+
+A 0.8.19 alpha offers this version as an ordinary update, but this version does not open a record in which a project has a saved merge method: it says a different version made the record, and leaves every file as it was.
+So before installing on either computer, quit Infinitary, make the backup above and run the check, here in PowerShell on Windows with SQLite's command line (`winget install SQLite.SQLite`):
+
+```powershell
+sqlite3 -readonly "$env:APPDATA\infinitary\firstmate.db" "SELECT count(*) FROM repos WHERE merge_method IS NOT NULL"
+```
+
+On Linux the file is `~/.config/infinitary/firstmate.db`.
+Install when it prints `0`, or `no such column`.
+For any other number, clear the value first (`docs/saved-data-compatibility.md`, "The column the fork's 0.8.19 alphas added").
 
 ## Going back
 

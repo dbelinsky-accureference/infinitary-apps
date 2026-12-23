@@ -97,7 +97,7 @@ build() {
   echo rpm > "$work/linux/infinitary-$1-linux-x86_64.rpm"
   echo recipe > "$work/linux/aur/PKGBUILD"
   echo "exe $1" > "$work/windows/Infinitary-$1-windows-x64-setup.exe"
-  echo zip > "$work/windows/Infinitary-$1-windows-x64.zip"
+  echo "zip $1" > "$work/windows/Infinitary-$1-windows-x64.zip"
   WINDOWS_SUMS=$(cd "$work/windows" && sha256sum -- *)
   export WINDOWS_SUMS
 }
@@ -114,21 +114,22 @@ files() { (cd "$(release "$1")/files" && printf '%s ' *); }
 sums() {
   printf '%s  %s\n' \
     "$(printf 'exe %s\n' "0.8.19-alpha.$1" | sha256sum | cut -d' ' -f1)" "Infinitary-0.8.19-alpha.$1-windows-x64-setup.exe" \
+    "$(printf 'zip %s\n' "0.8.19-alpha.$1" | sha256sum | cut -d' ' -f1)" "Infinitary-0.8.19-alpha.$1-windows-x64.zip" \
     "$(printf 'deb %s\n' "0.8.19-alpha.$1" | sha256sum | cut -d' ' -f1)" "infinitary-0.8.19-alpha.$1-linux-amd64.deb"
 }
 holds() {
   [[ $(cat "$(release "$1")/files/SHA256SUMS") == "$(sums "$1")" ]] &&
-    (cd "$(release "$1")/files" && sha256sum --check --quiet SHA256SUMS) && echo ok
+    (cd "$(release "$1")/files" && sha256sum --check --quiet SHA256SUMS && diff SHA256SUMS <(cat -- *.sha256)) && echo ok
 }
 
 build 0.8.19-alpha.7
 check "a build publishes" "exit 0" "$(publish 7)"
 check "... in the fork under its version's tag, at the built commit, published" "$commit Infinitary 0.8.19-alpha.7 published" "$(cat "$(release 7)/about")"
-check "... the Ubuntu package and the Windows installer, and their sums" \
-  "Infinitary-0.8.19-alpha.7-windows-x64-setup.exe SHA256SUMS infinitary-0.8.19-alpha.7-linux-amd64.deb " "$(files 7)"
-check "... each the very file its build made" "deb 0.8.19-alpha.7 exe 0.8.19-alpha.7" \
-  "$(cat "$(release 7)/files/"{infinitary-*.deb,Infinitary-*.exe} | tr '\n' ' ' | sed 's/ $//')"
-check "... and the sums of both, which hold" ok "$(holds 7)"
+check "... the Ubuntu package, the Windows installer and zip, and their sums, together and beside each" \
+  "Infinitary-0.8.19-alpha.7-windows-x64-setup.exe Infinitary-0.8.19-alpha.7-windows-x64-setup.exe.sha256 Infinitary-0.8.19-alpha.7-windows-x64.zip Infinitary-0.8.19-alpha.7-windows-x64.zip.sha256 SHA256SUMS infinitary-0.8.19-alpha.7-linux-amd64.deb infinitary-0.8.19-alpha.7-linux-amd64.deb.sha256 " "$(files 7)"
+check "... each the very file its build made" "deb 0.8.19-alpha.7 exe 0.8.19-alpha.7 zip 0.8.19-alpha.7" \
+  "$(cat "$(release 7)/files/"{infinitary-*.deb,Infinitary-*.exe,Infinitary-*.zip} | tr '\n' ' ' | sed 's/ $//')"
+check "... and the sums of all three, which hold" ok "$(holds 7)"
 check "... leaving Latest to the feed job" false "$(cat "$(release 7)/latest")"
 
 check "a re-run of a published build succeeds without sending a file again" "exit 0" "$(GH_STOP=upload publish 7)"
@@ -153,7 +154,7 @@ check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(publi
 
 echo changed > "$work/windows/Infinitary-0.8.19-alpha.9-windows-x64-setup.exe"
 check "an installer that differs from its build's sums is refused" "exit 1" "$(publish 9)"
-check "... saying so" "fork-release: the Windows installer does not match its build's SHA256SUMS." "$(said)"
+check "... saying so" "fork-release: the Windows installer or zip does not match its build's SHA256SUMS." "$(said)"
 check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(published)"
 
 build 0.8.19-alpha.12
@@ -168,6 +169,13 @@ rm "$work/windows/Infinitary-0.8.19-alpha.9-windows-x64-setup.exe"
 WINDOWS_SUMS=$(cd "$work/windows" && sha256sum -- *)
 check "a build without its Windows installer is refused" "exit 1" "$(publish 9)"
 check "... saying so" "fork-release: $work/windows holds no x64 Windows installer of 0.8.19-alpha.9." "$(said)"
+check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(published)"
+
+build 0.8.19-alpha.9
+rm "$work/windows/Infinitary-0.8.19-alpha.9-windows-x64.zip"
+WINDOWS_SUMS=$(cd "$work/windows" && sha256sum -- *)
+check "a build without its Windows zip is refused" "exit 1" "$(publish 9)"
+check "... saying so" "fork-release: $work/windows holds no x64 Windows zip of 0.8.19-alpha.9." "$(said)"
 check "... and nothing is published" "v0.8.19-alpha.7 v0.8.19-alpha.8 " "$(published)"
 
 [[ $failures -eq 0 ]] || { echo "$failures failed"; exit 1; }

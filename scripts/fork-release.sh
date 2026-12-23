@@ -17,7 +17,7 @@ fail() {
 repo=$1 version=$2 stable=$3 commit=$4 linux=$5 windows=$6
 [[ -n "${WINDOWS_SUMS:-}" ]] || fail "WINDOWS_SUMS is empty."
 (cd "$windows" && sha256sum --check --quiet <<< "$WINDOWS_SUMS") ||
-  fail "the Windows installer does not match its build's SHA256SUMS."
+  fail "the Windows installer or zip does not match its build's SHA256SUMS."
 
 # Only the packages named for the release's version, which each build checks
 # its package reports (scripts/check-linux-package.sh, windows.yml): an
@@ -25,16 +25,25 @@ repo=$1 version=$2 stable=$3 commit=$4 linux=$5 windows=$6
 # again after installing it.
 deb="$linux/infinitary-$version-linux-amd64.deb"
 installer="$windows/Infinitary-$version-windows-x64-setup.exe"
+zip="$windows/Infinitary-$version-windows-x64.zip"
 [[ -f "$deb" ]] || fail "$linux holds no x64 Ubuntu package of $version."
 [[ -f "$installer" ]] || fail "$windows holds no x64 Windows installer of $version."
+[[ -f "$zip" ]] || fail "$windows holds no x64 Windows zip of $version."
 
 # Under releases/, where the app reads its downloads below its downloadBase
 # (packaging/fork-release-source.json), which never reads as one of upstream's v tags.
 tag="releases/v$version"
 release=$(mktemp -d)
 trap 'rm -rf "$release"' EXIT
-cp "$deb" "$installer" "$release/"
-(cd "$release" && sha256sum -- * > SHA256SUMS)
+cp "$deb" "$installer" "$zip" "$release/"
+# Each file's own .sha256 is where the app looks up a version the feed no
+# longer names (src/core/devices/publishedBuilds.ts).
+(
+  cd "$release"
+  files=(*)
+  sha256sum -- "${files[@]}" > SHA256SUMS
+  for file in "${files[@]}"; do sha256sum -- "$file" > "$file.sha256"; done
+)
 
 # Drafted first and published last, so a run stopped part-way leaves a draft
 # that its re-run, keeping its run number and so its tag, completes, and
