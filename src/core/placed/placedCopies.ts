@@ -520,7 +520,7 @@ export class PlacedCopies {
     // This Mac's hooks answer before the handoff changes its clone, by the
     // stand-in ref or the fetch; refused, neither computer changes
     // (docs/hooks.md, "Working-copy calls").
-    if (standIn || fetches)
+    if (fetches)
       await this.options.askBeforeChange?.({
         operation: "source-ref",
         taskId,
