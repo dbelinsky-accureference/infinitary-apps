@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "fork-builds",
-      "reason": "A fork's own build workflow and its script for taking an upstream stable; the app a person runs is unchanged."
+      "reason": "Builds this fork's packages and offers its copies the fork's own updates; upstream's builds are unchanged. The fork publishes no release notes."
     }
   ]
 }

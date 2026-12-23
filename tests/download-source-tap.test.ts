@@ -60,7 +60,8 @@ function tapBuilds(names: TapNames) {
 function fixture(ownServer: () => Response) {
   const requests: string[] = [];
   const fetchImpl: typeof fetch = async (input) => {
-    const url = String(input);
+    // Windows adds its system as a query to the same address.
+    const url = String(input).replace(/\?system=windows$/, "");
     requests.push(url);
     if (url === buildsUrlOf(INFINITARY_TAP)) return Response.json(tapBuilds(INFINITARY_TAP));
     if (url === buildsUrlOf(namedTap)) return Response.json(tapBuilds(namedTap));

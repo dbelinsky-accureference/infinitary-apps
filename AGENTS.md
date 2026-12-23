@@ -26,6 +26,11 @@ Vision and interaction: `.claude/skills/infinitary-design/readme.md`.
 - **Only a click updates the home first; other computers and apps only catch up** (`docs/principles.md`).
 - **The captain decides and the fleet does the work** (`docs/required-actions.md`).
 
+## This fork (`docs/fork.md`)
+
+- **One Linux host, one Windows PC, no Mac.** Prove a change on the one it affects; record Mac journeys as skipped, never as passed.
+- **Only a patch being offered upstream** follows upstream’s rules on translations, release notes, pictures and journeys on other platforms.
+
 ## Rules no check will stop you from breaking
 
 - **Signing.** Never package with release `electron-builder.yml`; leave `pnpm dev`, `pnpm codesign:local` and `pnpm package:mac` to the person (`docs/local-code-signing.md`, "In a crewmate's working copy").

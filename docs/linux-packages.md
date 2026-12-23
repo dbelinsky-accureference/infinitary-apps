@@ -180,6 +180,7 @@ A Mac and a run from source never ask, and the app started by a command says the
 
 `linux-packages.yml` runs on request and inside every release, where `release.yml`'s `linux` job calls it with the release's source commit and version.
 There it builds with the notes job's verified catalog and the release's diagnostics settings, and verifies the packaged catalog, as the Mac build does.
+This fork's builds call it with `build_only`, which builds the x64 packages alone and checks none of them (`docs/fork.md`).
 Each job takes the workflow's local actions, and the script the package check runs, from a sparse checkout of the workflow's own commit in `.release-tooling`, and runs them against the source: a stable's source is its alpha's commit, which may predate an action the workflow uses (`tests/release-workflows-linux-actions.test.ts`).
 The build reads Electron's zip from the Electron download step's cache through that checkout's reader, `.github/actions/electron-download/zips.mjs`, so electron-builder asks GitHub's release server for nothing the cache holds (`docs/testing.md`, "Downloads from GitHub's release server").
 No pull request starts it, so the package checks run once for a change rather than on each push (INF-2834).

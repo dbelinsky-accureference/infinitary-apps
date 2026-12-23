@@ -117,7 +117,7 @@ function writeExecutable(path: string, text: string) {
 function cloneOfTheFork(name: string) {
   const dir = join(work, name);
   mkdirSync(dir);
-  git(dir, "init", "--quiet", "--initial-branch=forge-patches");
+  git(dir, "init", "--quiet", "--initial-branch=fork-stable");
   git(dir, "remote", "add", "origin", origin);
   symlinkSync(join(root, "scripts"), join(dir, "scripts"));
   symlinkSync(join(root, "packaging"), join(dir, "packaging"));
@@ -133,7 +133,7 @@ beforeEach(() => {
   mkdirSync(bin);
   writeExecutable(join(bin, "gh"), GH);
   writeFileSync(join(work, "step.sh"), feedStep);
-  git(work, "init", "--quiet", "--bare", "--initial-branch=forge-patches", origin);
+  git(work, "init", "--quiet", "--bare", "--initial-branch=fork-stable", origin);
   checkout = cloneOfTheFork("checkout");
 });
 

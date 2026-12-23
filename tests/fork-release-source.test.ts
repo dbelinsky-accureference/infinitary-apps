@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { renderUpdater } from "../packaging/linux/render-updater.mjs";
 import { releaseSourceFor } from "../src/core/update/releaseSource";
 import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
@@ -41,6 +42,22 @@ describe("a fork's builds", () => {
     });
   });
 
+  // The fork's download base is a folder of its origin, which upstream's never is.
+  it("give the Ubuntu package an updater that reads only below the fork's releases", () => {
+    const template = read("packaging/linux/updater/infinitary-update");
+    const render = (downloadBase: string) =>
+      renderUpdater(template, { version: "0.8.21-alpha.7", downloadBase, installScript: "true" });
+    const { downloadBase } = JSON.parse(read("packaging/fork-release-source.json"));
+    expect(render(downloadBase)).toContain(`\nDOWNLOAD_BASE = "${downloadBase}"\n`);
+    for (const refused of [
+      downloadBase.replace("https:", "http:"),
+      downloadBase.slice(0, -1),
+      `${downloadBase}../`,
+      `${downloadBase}?a=/`,
+    ])
+      expect(() => render(refused), refused).toThrow("is not an https origin or folder");
+  });
+
   it("give both builds' packages the run's fork version, with no release's notes or diagnostics", () => {
     const version = "0.8.19-alpha.7";
     const contexts = {
@@ -81,7 +98,14 @@ describe("a fork's builds", () => {
         const notes = steps.filter((step) => JSON.stringify(step).includes("release-notes"));
         expect(notes.length).toBeGreaterThan(0);
         const runs = (step: Step) =>
-          step.if === undefined || Boolean(workflowValue(step.if, { inputs, vars }));
+          step.if === undefined ||
+          Boolean(
+            workflowValue(step.if, {
+              inputs,
+              vars,
+              steps: { catalog: { outcome: "skipped" } },
+            }),
+          );
         expect(notes.filter(runs).map((step) => `${path} ${build}: ${step.name}`)).toEqual([]);
       }
     }

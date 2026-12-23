@@ -462,7 +462,7 @@ describe("the Linux packages", () => {
     const commit = "0123456789abcdef0123456789abcdef01234567";
     const run = (workflow: string, run_id: string) => {
       const contexts = {
-        github: { workflow, run_id, ref: "refs/heads/forge-patches" },
+        github: { workflow, run_id, ref: "refs/heads/fork-stable" },
         inputs: { ref: commit },
       };
       return {

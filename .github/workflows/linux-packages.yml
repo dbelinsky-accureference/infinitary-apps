@@ -59,6 +59,11 @@ on:
         required: false
         type: boolean
         default: false
+      build_only:
+        description: Build only the x64 packages and install none, for a caller that checks its own systems (docs/fork.md)
+        required: false
+        type: boolean
+        default: false
     outputs:
       sums:
         description: >-
@@ -387,6 +392,7 @@ jobs:
   check:
     name: ${{ format('{0} · Install and run {1}', (inputs.trigger || 'Manual request'), matrix.label) }}
     needs: build
+    if: ${{ !inputs.build_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -535,6 +541,7 @@ jobs:
 
   build-arm64:
     name: ${{ format('{0} · Build Linux packages (ARM64)', (inputs.trigger || 'Manual request')) }}
+    if: ${{ !inputs.build_only }}
     # Always on GitHub's free ARM64 Ubuntu 24.04 runner; x64 self-hosted queues never run ARM64 builds.
     runs-on: ubuntu-24.04-arm
     concurrency:

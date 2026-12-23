@@ -984,18 +984,50 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     expect(coveringBatch(covered)).toBe(41700000001);
   });
 
-  it("publishes a fork's release from a push alone, after both builds", () => {
-    const publishes = (event_name: string) =>
-      runJobNames("fork-builds.yml", { github: { event_name } }).filter((name) =>
-        name.endsWith("Publish the fork release"),
+  it("builds a fork's two packages on every event, installs them off a pull request and publishes from a push alone", () => {
+    // runJobNames reads each job's own condition alone; GitHub also skips one whose needed job it skipped.
+    const needed = [
+      [
+        /^Linux packages \/ Install and run .*\(ARM64;/,
+        "Linux packages / Build Linux packages (ARM64)",
+      ],
+      [/^Update the fork feed$/, "Publish the fork release"],
+    ] as const;
+    const names = (event_name: string) => {
+      const held = runJobNames("fork-builds.yml", { github: { event_name } }).map((name) =>
+        name.replaceAll(/(Branch push|Pull request|Manual request) · /g, ""),
       );
-    expect(publishes("push")).toEqual(["Branch push · Publish the fork release"]);
-    expect(publishes("pull_request")).toEqual([]);
-    expect(publishes("workflow_dispatch")).toEqual([]);
+      return held.filter((name) =>
+        needed.every(([job, need]) => !job.test(name) || held.includes(need)),
+      );
+    };
+    const builds = [
+      "Find the upstream stable",
+      "Linux packages / Build Linux packages",
+      "Windows installer / Build the Windows installer",
+    ];
+    const installs = [
+      "Install and run the Ubuntu package (Ubuntu 26.04)",
+      "Install the Windows app (Windows Server 2025)",
+    ];
+    expect(names("pull_request")).toEqual(builds);
+    expect(names("workflow_dispatch")).toEqual([...builds, ...installs]);
+    expect(names("push")).toEqual([
+      ...builds,
+      ...installs,
+      "Publish the fork release",
+      "Update the fork feed",
+    ]);
     const { jobs } = loadYamlFile(".github/workflows/fork-builds.yml") as {
       jobs: Record<string, { needs?: string[] }>;
     };
-    expect(jobs.release?.needs?.toSorted()).toEqual(["linux", "stable", "windows"]);
+    expect(jobs.release?.needs?.toSorted()).toEqual([
+      "install-linux",
+      "install-windows",
+      "linux",
+      "stable",
+      "windows",
+    ]);
   });
 
   it("reads a name from before the scheme as it was, and a partly renamed one as no known job", () => {

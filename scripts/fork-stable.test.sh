@@ -1,6 +1,6 @@
 #!/bin/bash
 # fork-stable.test.sh - checks scripts/fork-stable.sh against throwaway
-# repositories. The fork's forge-patches starts with no patch, as a new fork's
+# repositories. The fork's fork-stable starts with no patch, as a new fork's
 # does, so only a merge commit keeps a take from fast-forwarding it onto
 # upstream's history.
 set -euo pipefail
@@ -66,7 +66,7 @@ EOF
 chmod +x "$work/bin/gh"
 export PATH="$work/bin:$PATH" GH_PRS="$work/prs"
 touch "$GH_PRS"
-opened() { grep -c "^someone/apps forge-patches $1 someone/apps open " "$GH_PRS" || true; }
+opened() { grep -c "^someone/apps fork-stable $1 someone/apps open " "$GH_PRS" || true; }
 
 commit() { echo "$2" > "$1" && git add "$1" && git commit --quiet -m "$2"; }
 
@@ -80,32 +80,32 @@ commit app.txt four && git tag v1.1.1-alpha.1
 # The fork's branch starts at the stable without the fork holding its tag.
 fork="$work/github.com/someone/apps.git"
 git init --quiet --bare -b trunk "$fork"
-git -C "$work/upstream" push --quiet "$fork" 'v1.0.0^{commit}:refs/heads/forge-patches'
-git clone --quiet -b forge-patches "$fork" "$work/clone"
+git -C "$work/upstream" push --quiet "$fork" 'v1.0.0^{commit}:refs/heads/fork-stable'
+git clone --quiet -b fork-stable "$fork" "$work/clone"
 cd "$work/clone"
 git remote add upstream "$work/upstream"
 
-check "a stable forge-patches holds changes nothing" "exit 0: forge-patches already holds v1.0.0 (its newest stable is v1.0.0)." \
+check "a stable fork-stable holds changes nothing" "exit 0: fork-stable already holds v1.0.0 (its newest stable is v1.0.0)." \
   "$(outcome take v1.0.0)"
-check "... and stays on its branch" "forge-patches $(git rev-parse v1.0.0)" "$(git branch --show-current) $(git rev-parse HEAD)"
+check "... and stays on its branch" "fork-stable $(git rev-parse v1.0.0)" "$(git branch --show-current) $(git rev-parse HEAD)"
 check "... but sends the fork the tag its build reads" "$(git rev-parse v1.0.0)" "$(git ls-remote origin refs/tags/v1.0.0 | cut -f1)"
 check "held names the newest stable a revision holds" v1.0.0 "$("$script" held HEAD)"
 check "version is an alpha of the next patch, numbered by the run" 1.0.1-alpha.7 "$("$script" version HEAD 7)"
 check "... and refuses a run that is not a number" "exit 1: fork-stable: 07 is not a run number." "$(outcome version HEAD 07)"
 
 # Another fork's pull request from a branch of the same name.
-echo "someone/apps forge-patches fork/take-v1.1.0 other/apps open https://github.com/someone/apps/pull/99" >> "$GH_PRS"
+echo "someone/apps fork-stable fork/take-v1.1.0 other/apps open https://github.com/someone/apps/pull/99" >> "$GH_PRS"
 check "take merges the newest stable" "exit 0: https://github.com/someone/apps/pull/2" "$(outcome take)"
 check "held skips alphas" v1.1.0 "$("$script" held v1.1.1-alpha.1)"
 check "version follows the newest stable a revision holds" 1.1.1-alpha.12 "$("$script" version v1.1.1-alpha.1 12)"
 check "take merges on a branch of its own" fork/take-v1.1.0 "$(git branch --show-current)"
-check "the merge's parents are forge-patches and the stable" \
-  "$(git rev-parse origin/forge-patches) $(git rev-parse v1.1.0)" "$(git log -1 --format=%P)"
+check "the merge's parents are fork-stable and the stable" \
+  "$(git rev-parse origin/fork-stable) $(git rev-parse v1.1.0)" "$(git log -1 --format=%P)"
 check "the merge says what it takes" "chore(fork): take upstream v1.1.0" "$(git log -1 --format=%s)"
 check "the fork holds the branch" "$(git rev-parse HEAD)" \
   "$(git ls-remote origin refs/heads/fork/take-v1.1.0 | cut -f1)"
 check "the fork holds the tag" "$(git rev-parse v1.1.0)" "$(git ls-remote origin refs/tags/v1.1.0 | cut -f1)"
-check "the pull request goes into forge-patches from the fork" 1 "$(opened fork/take-v1.1.0)"
+check "the pull request goes into fork-stable from the fork" 1 "$(opened fork/take-v1.1.0)"
 
 merge=$(git rev-parse HEAD)
 check "a second take finds its pull request" "exit 0: https://github.com/someone/apps/pull/2" "$(outcome take)"
@@ -113,13 +113,13 @@ check "... and keeps the merge" "$merge" "$(git rev-parse HEAD)"
 
 # Other clones take at another time, so a fresh merge there could never equal this one.
 export GIT_AUTHOR_DATE=2001-01-01T00:00:00 GIT_COMMITTER_DATE=2001-01-01T00:00:00
-git clone --quiet -b forge-patches "$fork" "$work/second"
+git clone --quiet -b fork-stable "$fork" "$work/second"
 git -C "$work/second" remote add upstream "$work/upstream"
 check "a take from another clone resumes the fork's branch" "exit 0: https://github.com/someone/apps/pull/2" \
   "$(cd "$work/second" && outcome take)"
 check "... at the fork's merge" "$merge" "$(git -C "$work/second" rev-parse HEAD)"
 
-git clone --quiet --single-branch -b forge-patches "$fork" "$work/single"
+git clone --quiet --single-branch -b fork-stable "$fork" "$work/single"
 git -C "$work/single" remote add upstream "$work/upstream"
 check "a take from a single-branch clone resumes the fork's branch" "exit 0: https://github.com/someone/apps/pull/2" \
   "$(cd "$work/single" && outcome take)"
@@ -149,7 +149,7 @@ unset GIT_AUTHOR_DATE GIT_COMMITTER_DATE
 sed -i 's/ someone\/apps open / someone\/apps closed /' "$GH_PRS"
 check "a take whose pull request was closed opens another" "exit 0: https://github.com/someone/apps/pull/3" "$(outcome take)"
 
-git push --quiet origin HEAD:forge-patches
+git push --quiet origin HEAD:fork-stable
 check "an alpha is refused" "exit 1: fork-stable: v1.1.1-alpha.1 is not a stable tag (vX.Y.Z)." \
   "$(outcome take v1.1.1-alpha.1)"
 
@@ -162,9 +162,9 @@ check "a merge that fails for another reason says so" "exit 1: fork-stable: the 
 git merge --abort
 git config --unset commit.gpgSign
 
-git switch --quiet -c patch origin/forge-patches
+git switch --quiet -c patch origin/fork-stable
 commit app.txt "a fork patch"
-git push --quiet origin HEAD:forge-patches
+git push --quiet origin HEAD:fork-stable
 (cd "$work/upstream" && commit app.txt six && git tag v1.3.0)
 check "a merge that stops on conflicts says so" \
   "exit 1: fork-stable: the merge stopped on conflicts: resolve them, commit, then run this again." \

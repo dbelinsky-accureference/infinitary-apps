@@ -1,5 +1,5 @@
 #!/bin/bash
-# fork-stable.sh - the upstream stables a fork's `forge-patches` branch
+# fork-stable.sh - the upstream stables a fork's `fork-stable` branch
 # carries (docs/fork.md).
 #
 # usage: fork-stable.sh held <revision> | version <revision> <run number> | take [vX.Y.Z]
@@ -10,7 +10,7 @@ set -euo pipefail
 
 fork=${FORK_REMOTE:-origin}
 upstream=${UPSTREAM_REMOTE:-upstream}
-base=forge-patches
+base="fork-stable"
 stable='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
 newest() { { grep -E "$stable" || true; } | sort -V | tail -n 1; }
@@ -107,7 +107,7 @@ case "${1:-}" in
     echo "$tag"
     ;;
   # The fork's builds are alphas of the patch after their stable, so each push
-  # to forge-patches, which never moves back to an older stable, publishes a
+  # to fork-stable, which never moves back to an older stable, publishes a
   # build newer than the last.
   version)
     [[ $# -eq 3 ]] || fail "usage: fork-stable.sh version <revision> <run number>"

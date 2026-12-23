@@ -43,7 +43,7 @@ cp "$deb" "$installer" "$release/"
 if ! draft=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft 2>&1); then
   [[ "$draft" == "release not found" ]] || fail "looking up $tag failed: $draft"
   gh release create "$tag" --repo "$repo" --draft --target "$commit" \
-    --title "Infinitary $version" --notes "The forge-patches branch at $commit, on upstream $stable (docs/fork.md)."
+    --title "Infinitary $version" --notes "The fork-stable branch at $commit, on upstream $stable (docs/fork.md)."
   draft=true
 fi
 if [[ "$draft" == true ]]; then

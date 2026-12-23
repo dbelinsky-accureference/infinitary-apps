@@ -82,6 +82,11 @@ on:
         description: Build on GitHub's hosted Windows and skip the fresh Windows 11 check (an outside contributor's pull request)
         type: boolean
         default: false
+      build_only:
+        description: Skip the Windows-only tests, for a caller that only packages (docs/fork.md)
+        required: false
+        type: boolean
+        default: false
       queue:
         description: The fresh Windows 11 machine's queue - release for a publishing release, batch for a merge batch, empty for any other run, which waits behind both
         required: false
@@ -583,6 +588,7 @@ jobs:
   # failed test still fails this workflow, and so its caller's Windows check.
   tests:
     name: ${{ format('{0} · Run the Windows-only tests', (inputs.trigger || 'Manual request')) }}
+    if: ${{ !inputs.build_only }}
     runs-on: ${{ inputs.hosted && 'windows-2025' || vars.WINDOWS_RUNNER || 'windows-2025' }}
     timeout-minutes: 30
     # The batch's and the cut's stop's group for this job, as the build's.

@@ -861,6 +861,12 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
           continue;
         }
+        if (`${file}:${id}` === "fork-builds.yml:install-linux") {
+          // The Ubuntu the fork's own computer runs (docs/fork.md).
+          expect(hosted, name).toBe("ubuntu-26.04");
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-26.04");
+          continue;
+        }
         if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
           expect(hosted, name).toBe("ubuntu-24.04-arm");
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04-arm");
