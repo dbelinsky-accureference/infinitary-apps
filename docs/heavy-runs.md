@@ -99,9 +99,17 @@ A timeout is an unknown outcome, not evidence that the host did nothing.
 
 Admission consumes the existing completed resource sample, not another CPU sampling loop.
 The observation's age starts before sampling and must remain within the existing freshness allowance.
-Missing or stale readings admit nothing.
+Missing or stale readings admit nothing without a recorded override.
 The shared `resourceCapacity` owner retains the existing placement margins: 80 percent of observed idle processor capacity, and available memory minus the greater of 512 MiB or 10 percent of installed memory.
-With no admitted run, the first waiting request starts when its memory declaration is at most installed memory less that same memory margin, regardless of processor load or today's available memory (INF-1685 and INF-2165, direction A).
+On Linux a memory limit on the app's own control group (a systemd scope's or service's `MemoryHigh` or `MemoryMax`, or a container's), where it is below installed memory, takes installed memory's place in every rule on this page (`readAppGroupMemory`, `withMemoryLimit` in `src/main/host/resourceMemory.ts`).
+Available memory is then the lower of the computer's own and what the limit leaves: the limit less what the group holds, not counting its file cache and reclaimable slab, which Linux gives back.
+On cgroup v1, which lists no reclaimable slab, the slab counts as held, and where the group's cache figures (`memory.stat`) cannot be read, so does its file cache.
+Where the group's usage itself cannot be read, the reading keeps the limit as its total and has no available memory figure, so a run that declares no more than the limit less the margin waits until a later reading has one, unless a recorded override passes its task; a larger one is still refused at once.
+The limit and what counts against it are read from the one group the app runs in, not from one above it, and a limit the app cannot read counts as none.
+A limit on one process, such as a data or address-space limit (`ulimit -d`, `ulimit -v`), is not the group's and changes nothing here.
+The limit is part of the computer's one reading, so Automatic placement and another computer's own crew limit judge by it too ([Routing](routing.md), [Task graph](task-graph.md)).
+Under a limit a lone run's memory is judged by what the limit leaves, as every other run's is (#16), because the crewmates' own sessions are inside the limit too: past `MemoryHigh` Linux slows the group's programs and takes back what memory it can, and at `MemoryMax`, when it cannot take back enough, it kills one or more of them, however much the computer has left.
+With no limit and no admitted run, the first waiting request starts when its memory declaration is at most installed memory less that same memory margin, regardless of processor load or today's available memory (INF-1685 and INF-2165, direction A).
 It still needs a fresh reading with a memory figure and normal pressure.
 A claim that declares more memory than that, read from a fresh reading, can never start, so the line refuses it at once with words naming the most it may declare in MiB, unless a recorded override passes its task (INF-6381).
 A waiting run that can never fit, such as one saved before this rule or claimed without a fresh reading, leaves the line at the next fresh reading, and its next claim is refused.
@@ -138,7 +146,7 @@ Priority orders only waiting runs: a running run is never stopped, paused or put
 The saved holds keep their shape and their arrival order; the order by priority and holding is worked out on each pass and never saved.
 The first in line is the most urgent waiting run whose task holds the least, and of those the one that joined first, and it alone has the no-admitted-run exception below.
 Runs pass it with one bounded exception (INF-9271, the captain's 5 minutes).
-While the run first in line does not fit, a later run of the same priority that fits the measured room beside the running runs may start ahead of it, during the first `PASSING_WINDOW_MS` (5 minutes) after that run became first in line.
+While the run first in line does not fit, a later run of the same priority that fits the measured room, less what any running runs reserve, may start ahead of it, during the first `PASSING_WINDOW_MS` (5 minutes) after that run became first in line.
 A less urgent run never passes it (INF-10591, the captain's "only runs of its own priority pass it, for 5 minutes as now"), and neither does a run whose task holds more than the first in line's task, counting the runs that pass starts (INF-11418).
 After the window nothing passes until the first in line starts; a run that ranks before it, more urgent or of a task holding less, can still join ahead of it and become first.
 A passing run never starts through the no-admitted-run exception, which belongs to the first in line.
@@ -169,7 +177,7 @@ It tells only once that computer's own list names the run, which it does only af
 A fresh line reading with a run still waiting after 30 minutes queues a first-mate wake (`line-wait`).
 The home remembers the wake by computer and hold ID, including across restarts.
 It names the run's declaration, wait, place and reason, and the running holds with their task state, declarations and time since admission when known.
-When the line last compared its first waiting run for room, the wake names that run's ask beside the room the line compared it against (`lineRoom`): the sampled room less what running runs reserve, or installed memory less the margin when nothing runs, never the sampled room alone, which can show many gigabytes the line does not have.
+When the line last compared its first waiting run for room, the wake names that run's ask beside the room the line compared it against (`lineRoom`): the sampled room less what running runs reserve, or installed memory less the margin when nothing runs on an app with no memory limit, never the sampled room alone, which can show many gigabytes the line does not have.
 It also names other computers that take work, have a fresh empty line, have no reported pressure that blocks admission, and whose fresh processor and memory room fit the declaration.
 After checking where each task waiting past 30 minutes in that line can move, the notice rereads the line and room.
 It offers every such task that a computer with room takes and whose move checks pass (`movable`), not only the run it is about, each with its oldest wait, its destinations and what its move would wait for beyond its turn and commands, which end once its waiting runs leave the line: its merge, its browser, its open independent review (`ComputerMoveEligibility.moveWouldWaitFor`).
@@ -392,7 +400,7 @@ A failed or slow read, or a `MemTotal` not below installed memory (a WSL 1 distr
 
 Beside its saved holds the line appends one JSON line per event to `load/journal.jsonl`, with the wall-clock time, task id, hold and declaration.
 Each line about a run whose task priority is not normal names it (`priority`).
-It records a run joining the line and how many runs wait ahead of it, each admission with the capacity it compared against and its basis (measured capacity, installed memory for a lone run, or a recorded override) and, for a run that passed the first in line, that run's hold, a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass, `closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level, an admission that lapsed uncollected, a program that exited with its leftovers' resident memory and its peak so far, each release and why, a running run's release with its peak (`peakBytes` and `readings`, or `readings: 0` when no reading measured it), and each refused claim and its words.
+It records a run joining the line and how many runs wait ahead of it, each admission with the capacity it compared against and its basis (measured capacity, installed memory for a lone run on an app with no memory limit, or a recorded override) and, for a run that passed the first in line, that run's hold, a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass, `closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level, an admission that lapsed uncollected, a program that exited with its leftovers' resident memory and its peak so far, each release and why, a running run's release with its peak (`peakBytes` and `readings`, or `readings: 0` when no reading measured it), and each refused claim and its words.
 A blocked front is written when the front, its reason or its passing rule changes, not on every two-second pass.
 The file keeps its newest lines within `JOURNAL_MAX_BYTES`; the oldest half drops.
 The journal is a record for reading later: a failed write never changes admission, and the saved holds stay the truth.
@@ -428,7 +436,7 @@ The age, the quiet stretch and the free room of the run first in line move with 
 The first mate's crew line names a task's run waiting in its computer's line from a fresh reading: which computer, how many runs wait ahead, and when it joined (`line_wait`); `crew_status` says the same with the owner's latest time waited (`line`).
 The join time is placed on the first mate's own clock from the owner's age and holds still while later estimates land within a minute of it, and a farther estimate replaces it; an age no date can place leaves `line_wait` out.
 The run first in line, when it waits for room, says how many processors and how much memory are free, from the room the line last compared it with (`free` on the run); the waiting wrapper prints the same room to the crewmate.
-A waiting run whose ask is more than half of what this computer gives one run with nothing else running (80 percent of its processors, or installed memory less the margin) gets a warning in its claim answer, which the waiting wrapper prints to the crewmate (`large` on the claim answer, worded by `loadLargeWords`, INF-10863).
+A waiting run whose ask is more than half of what this computer gives one run with nothing else running (80 percent of its processors, or installed memory, or the app's limit, less the margin) gets a warning in its claim answer, which the waiting wrapper prints to the crewmate (`large` on the claim answer, worded by `loadLargeWords`, INF-10863).
 Such a run starts only when the line is nearly empty, and once its passing window ends nothing starts behind it, so the warning names its ask against that room and tells the crewmate it may cancel the run and ask again for less, at the end of the line.
 It is a warning, not a cap: only the crewmate knows whether its program can use fewer workers, and the line admits the run as before.
 Running shows the same declaration with its admitted state; it never calls that declaration measured use.

@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { hostEnv } from "@core/hostEnv";
 import { readVmmemWslResident } from "@core/placed/windowsProcesses";
@@ -201,6 +202,96 @@ export function readWslMachine(
   });
 }
 
+/**
+ * What one control group holds that Linux cannot reclaim, from its usage and
+ * its `memory.stat`: everything but its file cache and reclaimable slab.
+ * Shared memory is in neither, so it stays counted. cgroup v1 counts the
+ * groups below only in its `total_` figures and lists no reclaimable slab.
+ * A `memory.stat` without those figures leaves all of the usage held.
+ */
+export function heldFromCgroup(usage: string, stat: string): number | undefined {
+  const figure = (name: string) => {
+    const match = new RegExp(`^${name} (\\d+)$`, "m").exec(stat);
+    return match ? Number(match[1]) : Number.NaN;
+  };
+  const reclaimable = stat.includes("total_inactive_file ")
+    ? figure("total_active_file") + figure("total_inactive_file")
+    : figure("active_file") + figure("inactive_file") + figure("slab_reclaimable");
+  const used = Number.parseInt(usage, 10);
+  if (!Number.isSafeInteger(used)) return undefined;
+  return Number.isNaN(reclaimable) ? used : Math.max(0, used - reclaimable);
+}
+
+/**
+ * A Linux reading inside the memory limit set on the app: the lower total, and
+ * the lower of the computer's available memory and what the limit leaves. Where
+ * what the app holds is unknown, so is the available memory.
+ */
+export function withMemoryLimit(
+  reading: ResourceMemory,
+  limitBytes: number,
+  heldBytes: number | undefined,
+): ResourceMemory {
+  if (limitBytes >= reading.totalBytes) return reading;
+  const { availableBytes: computerBytes = 0, ...rest } = reading;
+  const leftBytes = Math.max(0, limitBytes - (heldBytes ?? 0));
+  return {
+    ...rest,
+    totalBytes: limitBytes,
+    limited: true,
+    freeBytes: Math.min(reading.freeBytes, computerBytes, leftBytes),
+    ...(heldBytes === undefined ? {} : { availableBytes: Math.min(computerBytes, leftBytes) }),
+  };
+}
+
+type GroupMemory = {
+  /** Infinity where the group has no limit, or it cannot be read. */
+  limitBytes: number;
+  /** Undefined where the group's usage cannot be read. */
+  heldBytes: number | undefined;
+};
+
+/**
+ * The limit on the app's own control group and what that same group holds.
+ * `process.constrainedMemory()` is no stand-in for the limit: it also counts a
+ * data or address-space limit, which bounds one process. A membership file that
+ * starts with the v2 line is v2, and a v1 container is told the host's path while
+ * its group is mounted at the root. The group is looked up each time: a desktop
+ * may move the app to a group of its own after it starts.
+ */
+async function readAppGroupMemory(): Promise<GroupMemory> {
+  const membership = await readFile("/proc/self/cgroup", "utf8").catch(() => "");
+  const v2 = /^0::(\/.*)/.exec(membership)?.[1];
+  if (v2 !== undefined)
+    return groupMemory(join("/sys/fs/cgroup", v2), "memory.current", ["memory.high", "memory.max"]);
+  const v1 = /:memory:(.*)/.exec(membership)?.[1] ?? "";
+  const root = "/sys/fs/cgroup/memory";
+  const read = (group: string) =>
+    groupMemory(group, "memory.usage_in_bytes", ["memory.limit_in_bytes"]);
+  const own = await read(join(root, v1));
+  return own.limitBytes === Number.POSITIVE_INFINITY ? read(root) : own;
+}
+
+async function groupMemory(
+  group: string,
+  usageFile: string,
+  limitFiles: string[],
+): Promise<GroupMemory> {
+  const read = (file: string) => readFile(join(group, file), "utf8").catch(() => "");
+  const [usage, stat, limits] = await Promise.all([
+    read(usageFile),
+    read("memory.stat"),
+    Promise.all(limitFiles.map(read)),
+  ]);
+  return {
+    // v2 writes "max" for no limit.
+    limitBytes: Math.min(
+      ...limits.map((limit) => Number.parseInt(limit, 10)).filter((bytes) => bytes > 0),
+    ),
+    heldBytes: heldFromCgroup(usage, stat),
+  };
+}
+
 async function readLinuxSwap(): Promise<number | undefined> {
   try {
     return linuxSwapFromMeminfo(await readFile("/proc/meminfo", "utf8"));
@@ -301,7 +392,7 @@ export function electronMemoryReading(
 
 /**
  * This computer's memory facts in bytes (`electronMemoryReading`), with
- * Linux's swap and the Mac's own reads. A stood-in `pressure` replaces
+ * Linux's swap and any limit on the app (`withMemoryLimit`), and the Mac's own reads. A stood-in `pressure` replaces
  * macOS's level (`memoryPressureStandIn`). On Windows, `gate` is this
  * computer's heavy-run line: the inside read runs only while it holds a run.
  */
@@ -318,8 +409,11 @@ export async function readResourceMemory(
       return null;
     }
     if (platform === "linux") {
-      const swapUsedBytes = await readLinuxSwap();
-      return { ...reading, ...(swapUsedBytes === undefined ? {} : { swapUsedBytes }) };
+      const [swapUsedBytes, group] = await Promise.all([readLinuxSwap(), readAppGroupMemory()]);
+      return {
+        ...withMemoryLimit(reading, group.limitBytes, group.heldBytes),
+        ...(swapUsedBytes === undefined ? {} : { swapUsedBytes }),
+      };
     }
     if (platform === "darwin")
       return withMacMemoryFacts(reading, await readMacMemoryFacts(pressure));

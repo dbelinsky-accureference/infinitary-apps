@@ -20,11 +20,22 @@ const bytes = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 export const macMemoryPressureSchema = z.enum(["normal", "warning", "critical"]);
 export type MacMemoryPressure = z.infer<typeof macMemoryPressureSchema>;
 export const resourceMemorySchema = z.object({
+  /** Installed memory, or the limit set on the app where that is lower (`limited`). */
   totalBytes: bytes.positive(),
+  /**
+   * Linux only: `totalBytes` is a limit on the app's own control group, and
+   * `availableBytes` the lower of the computer's own and what that limit leaves,
+   * absent where what the group holds cannot be read.
+   * An older home drops the field.
+   */
+  limited: z.literal(true).optional(),
   /** Swap occupancy, not part of installed memory or the placement allowance. */
   swapUsedBytes: bytes.optional(),
   freeBytes: bytes,
-  /** Linux MemAvailable. A reading with this is Linux to the one memory figure. */
+  /**
+   * Linux MemAvailable, within any limit on the app, or Windows' available memory.
+   * A Mac's reading never has it.
+   */
   availableBytes: bytes.optional(),
   /** macOS facts. A reading with either of these is a Mac to the one memory figure. */
   purgeableBytes: bytes.optional(),
@@ -155,7 +166,7 @@ export const computerResourceReadingSchema = z.discriminatedUnion("status", [
     observation: sampledResourceObservationSchema,
     ageMs: z.number().nonnegative().max(RESOURCE_MAX_AGE_MS),
     /**
-     * Installed memory the home counts as used, once, by Automatic's rule.
+     * How much of `totalBytes` the home counts as used, once, by Automatic's rule.
      * Absent when the reading has no figure. At most `totalBytes`
      * (`validMemoryUsedBytes`).
      */
@@ -272,7 +283,7 @@ export function validMemoryUsedBytes(
 }
 
 /**
- * What a panel is given for `computers.resources`: installed memory, the one
+ * What a panel is given for `computers.resources`: the reading's total, the one
  * figure and Mac pressure. The raw counts stay on the published reading and
  * never reach a panel, so a panel cannot compute its own RAM used.
  */

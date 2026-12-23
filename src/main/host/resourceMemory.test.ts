@@ -1,16 +1,28 @@
-import { describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
+import { memoryUsedBytes } from "@core/placed/memoryUsed";
+import * as platform from "@core/platform";
+import { validResourceMemory } from "@shared/resources";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  heldFromCgroup,
   linuxFiguresFromMeminfo,
   macPagesFromVmStat,
   macPressureFromSysctl,
   memoryPressureStandIn,
+  readResourceMemory,
   runningDistributionName,
   type WslExec,
   withMacMemoryFacts,
+  withMemoryLimit,
   wslMachineBelowInstalled,
   wslMachineFrom,
   wslText,
 } from "./resourceMemory";
+
+vi.mock("node:fs/promises", async (original) => ({
+  ...(await original<typeof import("node:fs/promises")>()),
+  readFile: vi.fn(),
+}));
 
 /**
  * INF-213: the 4:10:05 PM vm_stat of this MacBook, page size 16 KiB as vm_stat
@@ -266,5 +278,169 @@ describe("rule 3: the app starts no wsl.exe while its line holds no run, and nev
             }
             expect(calls.length).toBeLessThanOrEqual(2);
           }
+  });
+});
+
+describe("a memory limit on the app (#16)", () => {
+  const GIB = 1024 ** 3;
+  /** A 60 GB Linux computer with 44 GiB available. */
+  const computer = { totalBytes: 60 * GIB, freeBytes: 20 * GIB, availableBytes: 44 * GIB };
+
+  it("counts all a group holds but its file cache and reclaimable slab", () => {
+    // Figures of a running app's group on Linux 7.0, shared memory inside `file`.
+    const stat = `anon 661172224
+file 517935104
+kernel 96894976
+shmem 23724032
+inactive_anon 23724032
+inactive_file 489734144
+active_file 4493312
+slab_reclaimable 79356936
+slab_unreclaimable 7115800
+`;
+    expect(heldFromCgroup("1281470464\n", stat)).toBe(
+      1_281_470_464 - 489_734_144 - 4_493_312 - 79_356_936,
+    );
+    // With no cache figures, all of it counts as held.
+    expect(heldFromCgroup("1281470464\n", "anon 1\n")).toBe(1_281_470_464);
+    expect(heldFromCgroup("max\n", stat)).toBeUndefined();
+  });
+
+  it("gives the lower total, and the lower of the computer's room and the limit's", () => {
+    const within = withMemoryLimit(computer, 24 * GIB, 22 * GIB);
+    expect(within).toMatchObject({
+      totalBytes: 24 * GIB,
+      freeBytes: 2 * GIB,
+      availableBytes: 2 * GIB,
+      limited: true,
+    });
+    expect(validResourceMemory(within)).toBe(true);
+    // The computer runs out first: another program outside the app holds the rest.
+    expect(
+      withMemoryLimit({ ...computer, availableBytes: 3 * GIB }, 24 * GIB, 4 * GIB).availableBytes,
+    ).toBe(3 * GIB);
+    // Past the limit, as `memory.high` allows for a while, leaves nothing rather than less.
+    expect(withMemoryLimit(computer, 24 * GIB, 25 * GIB).availableBytes).toBe(0);
+  });
+
+  it("keeps the computer's own figures with no limit below them", () => {
+    expect(withMemoryLimit(computer, computer.totalBytes, 5 * GIB)).toBe(computer);
+  });
+
+  describe("read from Linux", () => {
+    const systemMemoryInfo = Object.getOwnPropertyDescriptor(process, "getSystemMemoryInfo");
+    afterEach(() => {
+      vi.restoreAllMocks();
+      if (systemMemoryInfo) Object.defineProperty(process, "getSystemMemoryInfo", systemMemoryInfo);
+      else Reflect.deleteProperty(process, "getSystemMemoryInfo");
+    });
+
+    /** Linux's own files, on an 8 GiB computer that has 6 available. */
+    const linux = (files: Record<string, string>) => {
+      vi.spyOn(platform, "hostPlatform").mockReturnValue("linux");
+      vi.mocked(readFile).mockImplementation(async (path) => {
+        const text = files[String(path)];
+        if (text === undefined) throw new Error(`ENOENT: ${path}`);
+        return text;
+      });
+      process.getSystemMemoryInfo = () =>
+        ({ total: 8 * 1024 ** 2, free: 1024 ** 2, available: 6 * 1024 ** 2 }) as never;
+    };
+    const group = "/sys/fs/cgroup/user.slice/app-infinitary-42.scope";
+    const files = {
+      "/proc/meminfo": "SwapTotal: 8 kB\nSwapFree: 6 kB\n",
+      "/proc/self/cgroup": "0::/user.slice/app-infinitary-42.scope\n",
+      [`${group}/memory.high`]: `${GIB}\n`,
+      [`${group}/memory.max`]: `${2 * GIB}\n`,
+      [`${group}/memory.current`]: `${700 * 1024 ** 2}\n`,
+      [`${group}/memory.stat`]: `inactive_file ${100 * 1024 ** 2}\nactive_file ${60 * 1024 ** 2}\nslab_reclaimable ${40 * 1024 ** 2}\n`,
+    };
+
+    it("reads what the app's own control group holds against its limit", async () => {
+      linux(files);
+      expect(await readResourceMemory()).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        // 1024 MiB less the 500 MiB of the 700 held that Linux cannot give back.
+        freeBytes: 524 * 1024 ** 2,
+        availableBytes: 524 * 1024 ** 2,
+        swapUsedBytes: 2048,
+      });
+    });
+
+    it("takes the hard limit where the group has no lower one", async () => {
+      linux({ ...files, [`${group}/memory.high`]: "max\n" });
+      expect(await readResourceMemory()).toMatchObject({
+        totalBytes: 2 * GIB,
+        availableBytes: 1548 * 1024 ** 2,
+      });
+    });
+
+    const wholeComputer = { totalBytes: 8 * GIB, freeBytes: GIB, availableBytes: 6 * GIB };
+
+    // Node's own figure is also lowered by a data or address-space limit, which bounds one
+    // process and says nothing of what the group may hold.
+    it("keeps the computer's own figures when only the process has a limit", async () => {
+      vi.spyOn(process, "constrainedMemory").mockReturnValue(GIB);
+      linux({ ...files, [`${group}/memory.high`]: "max\n", [`${group}/memory.max`]: "max\n" });
+      expect(await readResourceMemory()).toEqual({ ...wholeComputer, swapUsedBytes: 2048 });
+    });
+
+    it("keeps the computer's own figures where the limit cannot be read", async () => {
+      linux({});
+      expect(await readResourceMemory()).toEqual(wholeComputer);
+    });
+
+    // cgroup v1's own names: `total_` counts the groups below, and it lists no reclaimable slab.
+    const v1Files = (folder: string) => ({
+      [`${folder}/memory.limit_in_bytes`]: `${GIB}\n`,
+      [`${folder}/memory.usage_in_bytes`]: `${700 * 1024 ** 2}\n`,
+      [`${folder}/memory.stat`]: `inactive_file 0\nactive_file 0\ntotal_inactive_file ${150 * 1024 ** 2}\ntotal_active_file ${50 * 1024 ** 2}\n`,
+    });
+    it.each([
+      {
+        // A hybrid host keeps the v2 line too, for a group with no memory files.
+        host: "a hybrid host",
+        cgroup: "9:cpu,cpuacct:/other\n4:memory:/docker/app\n0::/docker/app\n",
+        folder: "/sys/fs/cgroup/memory/docker/app",
+      },
+      {
+        // Docker shows a v1 container the host's path but mounts the group itself at the root.
+        host: "a Docker container",
+        cgroup: "4:memory:/docker/app\n",
+        folder: "/sys/fs/cgroup/memory",
+      },
+    ])("reads what a cgroup v1 group holds, in $host", async ({ cgroup, folder }) => {
+      linux({ "/proc/self/cgroup": cgroup, ...v1Files(folder) });
+      expect(await readResourceMemory()).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        freeBytes: 524 * 1024 ** 2,
+        availableBytes: 524 * 1024 ** 2,
+      });
+    });
+
+    it("counts file cache as held where only the group's cache figures cannot be read", async () => {
+      const { [`${group}/memory.stat`]: _stat, ...withoutStat } = files;
+      linux(withoutStat);
+      expect(await readResourceMemory()).toMatchObject({
+        totalBytes: GIB,
+        availableBytes: 324 * 1024 ** 2,
+      });
+    });
+
+    it("gives no available memory where the group's usage cannot be read", async () => {
+      const { [`${group}/memory.current`]: _usage, ...withoutUsage } = files;
+      linux(withoutUsage);
+      const memory = await readResourceMemory();
+      expect(memory).toEqual({
+        totalBytes: GIB,
+        limited: true,
+        freeBytes: GIB,
+        swapUsedBytes: 2048,
+      });
+      expect(memory && validResourceMemory(memory)).toBe(true);
+      expect(memory && memoryUsedBytes(memory)).toBeUndefined();
+    });
   });
 });

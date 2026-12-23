@@ -13,6 +13,7 @@ import {
   type LoadJobs,
   type LoadJournalEntry,
   LoadLine,
+  PASSING_WINDOW_MS,
 } from "./loadLine";
 import { type ProcessReading, processesFromPs } from "./processResources";
 
@@ -238,6 +239,68 @@ describe("accepted counted-once admission", () => {
     );
     expect(other.line.snapshot().runs).toEqual([]);
     expect((await other.claim(0, 1, most)).state).toBe("running");
+  });
+
+  // #16: the app's memory limit is all its runs have, whatever the computer has left,
+  // so there a lone run waits for what the limit leaves.
+  it("judges a lone run by what a memory limit on the app leaves", async () => {
+    const { line, claim, rows } = setup();
+    const under = (heldGib: number) => ({
+      ...reading,
+      memory: {
+        ...reading.memory,
+        limited: true as const,
+        availableBytes: (24 - heldGib) * 1024 ** 3,
+      },
+    });
+    line.observe(under(22), rows);
+    expect(await claim(0, 4, 8 * 1024 ** 3)).toMatchObject({
+      state: "waiting",
+      reason: "capacity",
+      // 2 GiB left is under the 2.4 GiB margin.
+      free: { memoryBytes: 0 },
+    });
+    line.observe(under(13), rows);
+    expect(line.snapshot().runs[0]?.state).toBe("running");
+  });
+
+  it("keeps a run with no override waiting while what the app holds under its limit is unknown", async () => {
+    const { line, claim, rows } = setup();
+    const { availableBytes: _unknown, ...memory } = reading.memory;
+    line.observe({ ...reading, memory: { ...memory, limited: true } }, rows);
+    expect((await claim(0, 1)).state).toBe("waiting");
+    line.observe({ ...reading, memory: { ...reading.memory, limited: true } }, rows);
+    expect(line.snapshot().runs[0]?.state).toBe("running");
+  });
+
+  it("lets a run that fits pass a lone front the memory limit blocks, within its window", async () => {
+    const { line, claim, clock, rows } = setup();
+    // 24 GiB less the 2.4 GiB margin and 18 GiB held outside the line leaves 3.6 GiB.
+    const sampled = {
+      ...reading,
+      cpu: { ...reading.cpu, idleFraction: 1 },
+      memory: { ...reading.memory, limited: true as const, availableBytes: 6 * 1024 ** 3 },
+    };
+    line.observe(sampled, rows);
+    expect(await claim(0, 1, 8 * 1024 ** 3)).toMatchObject({ state: "waiting" });
+    clock.now = PASSING_WINDOW_MS;
+    line.observe(sampled, rows, clock.now);
+    expect((await claim(1, 1)).state).toBe("waiting");
+
+    const open = setup();
+    open.line.observe(sampled, open.rows);
+    await open.claim(0, 1, 8 * 1024 ** 3);
+    expect((await open.claim(1, 1)).state).toBe("running");
+    expect(open.line.snapshot().runs[0]?.state).toBe("waiting");
+  });
+
+  it("refuses a run past the app's memory limit at once, naming the limit", async () => {
+    const { line, claim } = setup();
+    line.observe({ ...reading, memory: { ...reading.memory, limited: true } }, null);
+    await expect(claim(0, 1, 23 * 1024 ** 3)).rejects.toThrow(
+      "This run declares 23552 MiB of memory, more than this computer can ever give one run. Declare at most 22118 MiB, the memory limit on the app less the margin; nothing started.",
+    );
+    expect(line.snapshot().runs).toEqual([]);
   });
 
   // INF-2165's worked case: a 4 GB run using its 4 GB with 4.0 GB free admits a 1 GB run,
@@ -607,6 +670,7 @@ describe("reservations that nothing uses", () => {
     jobs?: LoadJobs,
     now = () => 0,
     folder = scratchDir("unused-line-"),
+    overridden?: () => boolean,
   ) {
     const created = new LoadLine({
       stateFile: join(folder, "holds.json"),
@@ -615,6 +679,7 @@ describe("reservations that nothing uses", () => {
       processes: async () => rows(),
       groupExists: () => true,
       ...(jobs ? { jobs } : {}),
+      ...(overridden ? { overridden } : {}),
     });
     lines.push(created);
     const journal = (): LoadJournalEntry[] =>
@@ -795,6 +860,42 @@ describe("reservations that nothing uses", () => {
     expect(blocked).toMatchObject({ demand: next.demand, running: 1, pressure: "normal" });
     expect(blocked?.capacity?.memoryBytes).toBeLessThan(next.demand.memoryBytes);
     expect(pressured).toMatchObject({ capacity: null, pressure: "warning" });
+  });
+
+  it.each([
+    { app: "no memory limit", limited: {}, bases: ["installed", "capacity"] },
+    { app: "a memory limit", limited: { limited: true as const }, bases: ["capacity", "capacity"] },
+  ])(
+    "journals what a lone run and a second one were judged by, on an app with $app",
+    async ({ limited, bases }) => {
+      const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
+  4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026
+  4402  4210  4210 0:00.02  2800 Tue Nov  3 21:25:10 2026
+  4403  4402  4403 0:00.03  3100 Tue Nov  3 21:25:10 2026
+`);
+      const f = line(() => rows);
+      f.line.observe({ ...busy, memory: { ...busy.memory, ...limited } }, rows);
+      for (const pid of [4302, 4403])
+        await f.line.forTask("task").claim({ pid, demand: { cpu: 1, memoryBytes: gib } });
+      const admitted = f.journal().filter((entry) => entry.event === "admit");
+      expect(admitted.map((entry) => entry.basis)).toEqual(bases);
+    },
+  );
+
+  it("journals a run a recorded override started past a memory limit as an override", async () => {
+    const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
+  4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026
+`);
+    const f = line(
+      () => rows,
+      undefined,
+      undefined,
+      undefined,
+      () => true,
+    );
+    f.line.observe({ ...busy, memory: { ...busy.memory, limited: true } }, rows);
+    await f.line.forTask("task").claim({ pid: 4302, demand: { cpu: 1, memoryBytes: 20 * gib } });
+    expect(f.journal().at(-1)).toMatchObject({ event: "admit", basis: "override" });
   });
 
   it("keeps the journal's newest lines within its size", async () => {

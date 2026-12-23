@@ -653,7 +653,7 @@ The shared feed samples every two seconds while a task is active or a local decl
 - A computer that is out of reach or speaks an older protocol is not asked.
   It remains available for the existing manual placement paths; missing observations never change its task placement.
 
-The observations are physical-system facts, not process-enforced limits or a prediction of later build demand.
+The observations are the computer's own facts, within any memory limit on its app, not a task's limits or a prediction of later build demand.
 They do not establish OS/tool/project compatibility, shared-physical-computer identity or pending-start reservations.
 The pure evaluation seam defines conservative admission allowances and typed requirements (`docs/routing.md`, "Read-only computer evaluation").
 Automatic starts combine these observations with fresh compatibility and atomic reservations, as described below.
@@ -668,7 +668,7 @@ An authenticated paired view may read it, but a work connection cannot ask it.
 Its `computers` array contains the home (`computerId: null`) and each paired work computer, with a label and the shared `ComputerResourceReading` shape from `src/shared/resources.ts`.
 Control-only devices are absent; an unreachable or older work computer stays present with an explicit unknown reason.
 A fresh reading carries receiver-owned `ageMs`, the one memory-used figure when the reading has one, CPU idle fraction and logical CPU count, and the OS's separate memory observations.
-A panel is handed installed memory, that figure and Mac pressure, not the raw counts (`docs/personal-panels.md`).
+A panel is handed installed memory, or the limit on the app where that is lower, that figure and Mac pressure, not the raw counts (`docs/personal-panels.md`).
 A failed refresh retains its refusal in memory, so a cached reader sees the same unknown reason as the reader that requested it.
 An expired refusal or observation reads stale; no raw history is kept.
 
@@ -717,7 +717,8 @@ No reader receives a pass that began before it asked, because a crew shell's cla
 Each reader receives its own copy of the rows, so none changes what another read.
 Each pass carries when it began and ended, and the sample's process window runs from its first pass's end to its last's, with births compared to the first pass's start, never to when the sample asked or heard back.
 The Mac adapter adds swap occupancy from `vm.swapusage`, independently of installed memory; Linux reads SwapTotal minus SwapFree from `/proc/meminfo`.
-None of these additions changes placement, its margins, sampling cadence or process priority.
+Neither changes placement, its margins, sampling cadence or process priority.
+Linux also applies a memory limit set on the app to the reading, marked `limited`, so Automatic placement and the computer's crew limit judge by the limit; its margins stay the same shares ([Declared heavy runs](heavy-runs.md), "Capacity and pressure").
 
 The open tasks come from memory: `PlacedTasks` scans every task folder's `state.json` once, at its first read after a start, and keeps the set current as it makes a task's folder, saves its state or removes it, so a sample reads no task's state.
 A closed task opens no more, so its state is never read again for the set; the folders themselves stay (`docs/task-retention.md`).
