@@ -2,27 +2,27 @@
   "schemaVersion": 1,
   "channels": {
     "alpha": {
-      "version": "0.8.21-alpha.71",
+      "version": "0.8.21-alpha.76",
       "releaseUrl": "https://github.com/dbelinsky-accureference/infinitary-apps/releases",
-      "sourceCommit": "e44d6dba820fc1d6cc2fc9e339a5f04346b98758",
+      "sourceCommit": "d4642886b21ef538b0cd94895ab82ce3a74a6730",
       "systems": {
         "linux": {
           "x64": {
             "deb": {
-              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.21-alpha.71/infinitary-0.8.21-alpha.71-linux-amd64.deb",
-              "sha256": "8f8ca0436aa73c57ff8e110dfc5b4c36977eb3c08178e89c6d9ed10443afca29"
+              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.21-alpha.76/infinitary-0.8.21-alpha.76-linux-amd64.deb",
+              "sha256": "b2f6b93fa1bf9aad777e36591cb4bf6d7ca1308b8f6bb3fbf3c77a9f8f9f624b"
             }
           }
         },
         "windows": {
           "x64": {
             "exe": {
-              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.21-alpha.71/Infinitary-0.8.21-alpha.71-windows-x64-setup.exe",
-              "sha256": "95bd28a65a49f639899b2c55ca97ca67b7307010f69d84bc8747f278b1892ace"
+              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.21-alpha.76/Infinitary-0.8.21-alpha.76-windows-x64-setup.exe",
+              "sha256": "9a0d310acc09c450aa1f175bc0dea4d7f5b934ffaa6bd5a55df55c5852058b41"
             },
             "zip": {
-              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.21-alpha.71/Infinitary-0.8.21-alpha.71-windows-x64.zip",
-              "sha256": "2ab12acbcafef70c583364e8585aea7a26319dc4acddd4e8c4489d6619b7f9b8"
+              "url": "https://github.com/dbelinsky-accureference/infinitary-apps/releases/download/releases/v0.8.21-alpha.76/Infinitary-0.8.21-alpha.76-windows-x64.zip",
+              "sha256": "a91aa7c654d0b50aca967603eaf71a2a1e252b116d8a99269dde1da56a021f3b"
             }
           }
         }
