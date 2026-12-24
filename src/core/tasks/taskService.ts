@@ -724,6 +724,10 @@ export class TaskService {
     return this.writer.events.listFor(id);
   }
 
+  latestOfKind(id: string, kind: TaskEvent["kind"]): TaskEvent | undefined {
+    return this.writer.events.latestOfKind(id, kind);
+  }
+
   /** The task's oldest event of `kind` holding an object under `key` (and text under `textKey`), decoding no other. */
   firstWithObject(
     id: string,

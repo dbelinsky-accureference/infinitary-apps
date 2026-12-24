@@ -66,6 +66,7 @@ A plan card's careful review ticks arrive unticked, each with the planner's reas
 
 A change to a role reaches the first mate at its next idle turn and a crewmate at its next conversation.
 Until then each keeps the role it opened with, its guides and its sections, also when another role is turned on.
+A notice waiting for a crewmate reads in the words of the conversation that takes it, and a policy notice leaves out sections chosen beside another role.
 `src/core/prompts/roleMechanics.test.ts` pins each upstream text the mechanics were drawn from.
 When it fails after taking an upstream version, read the named text again, correct ours, and pin the new hash.
 

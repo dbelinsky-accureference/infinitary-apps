@@ -452,7 +452,9 @@ A `briefed` receipt stores each long report its brief copied as a short stand-in
 It is saved in the existing `task_events` columns, so no migration adds it.
 Receipts saved before it carry no references and read the same.
 The event's `data.host` lists where the sections the app wrote whole sit in the stored text, so a conversation reopened under a crew role reads those sections in the role's words (`docs/runbooks.md`, "Roles").
-A receipt without that list, as an older build saves it, is served in the built-in words, and an older build ignores the list.
+A review task's delivery facts list the same for the assignment its commission saved (`reviewHost`).
+A receipt or review without that list, as an older build saves it, is served in the built-in words, and an older build ignores the list.
+A saved policy notice names the crew role its sections were chosen beside (`role`, absent for none), and an older build ignores that too.
 An older build reads such a receipt's text as stored: the `tasks` query shows the stand-ins, each naming the report event a by-key read of that task lists, and nothing is rewritten or lost.
 The format revision therefore stays at 1.
 

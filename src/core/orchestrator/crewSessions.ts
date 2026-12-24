@@ -61,7 +61,7 @@ import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
-import { reviewSectionOf, rowsInRoleWords } from "./roleBrief";
+import { reviewSectionOf, rowsUnderRole } from "./roleBrief";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
@@ -611,28 +611,22 @@ export class CrewSessions {
    * task's list and policies read at this moment (`restartStanding`), so the
    * conversation that replaced the earlier one reads them after its brief,
    * and the brief itself in the words of the crew role the open conversation
-   * was served (`rowsInRoleWords`). The copies are never written back.
+   * was served (`rowsUnderRole`). The copies are never written back.
    */
   withStandingNow<Row extends Pick<InboxRow, "id" | "text" | "facts">>(
     taskId: string,
     lane: readonly Row[],
   ): Row[] {
-    const rows = this.core.tasks.get(taskId)?.crewRole ? this.inRoleWords(taskId, lane) : lane;
-    if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return [...rows];
+    const { tasks } = this.core.options;
+    const role = this.core.tasks.get(taskId)?.crewRole || undefined;
+    const record = role ? tasks.get(taskId) : undefined;
+    const review = this.core.reviewBuilderOf(record) ? record : undefined;
+    const rows = rowsUnderRole(tasks, taskId, role, lane, review);
+    if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return rows;
     return rowsWithStanding(
       rows,
       restartStanding(this.core.options.tasks, this.core.options.tasks.get(taskId)),
     );
-  }
-
-  private inRoleWords<Row extends Pick<InboxRow, "id" | "text" | "facts">>(
-    taskId: string,
-    rows: readonly Row[],
-  ): Row[] {
-    const { tasks } = this.core.options;
-    const record = tasks.get(taskId);
-    const review = record && this.core.reviewBuilderOf(record) ? record : undefined;
-    return rowsInRoleWords(tasks, taskId, rows, review);
   }
 
   /**

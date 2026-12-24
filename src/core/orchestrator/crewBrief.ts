@@ -171,8 +171,8 @@ export type CrewBriefHost = {
   /** This Mac's knowledge for a task, when the computer it runs on reads it. */
   knowledgeFor(taskId: string): KnowledgeService | undefined;
   backendOf(taskId: string): string | undefined;
-  /** The crew role the task's open conversation was served (`TaskRuntime.crewRole`). */
-  crewRoleOf?(taskId: string): string | false | undefined;
+  /** The crew role the task's open conversation was served (`TaskRuntime.crewRole`), or false. */
+  crewRoleOf?(taskId: string): string | false;
   /** The notes section of a crewmate an automation's run started (docs/automation.md, "A rule's notes"). */
   ruleNotesSection?(taskId: string): Promise<string | undefined>;
   /** How the task's conversation names the app's tools, which its brief names them in. */

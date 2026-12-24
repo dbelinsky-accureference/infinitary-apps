@@ -34,7 +34,7 @@ export type ReceiptRef = z.infer<typeof receiptRefSchema>;
 
 /** Where a section the app wrote whole sits in the stored text (`HostSection`). */
 const hostSpanSchema = receiptRefSchema.pick({ at: true, length: true });
-type HostSpan = z.infer<typeof hostSpanSchema>;
+export type HostSpan = z.infer<typeof hostSpanSchema>;
 
 const receiptDataSchema = z.object({
   reports: z.array(receiptRefSchema).default([]),

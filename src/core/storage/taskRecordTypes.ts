@@ -20,6 +20,7 @@ import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import type { ReviewFrom, RunChecks, TaskDeliveryMode } from "@shared/tasks";
 import type { IntegrationAllowance, IntegrationDecline, WriteAsk } from "@shared/writeAsk";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
+import type { HostSpan } from "../tasks/briefReceipt";
 
 export type TaskStatus = "open" | "active" | "done" | "dropped";
 
@@ -788,6 +789,8 @@ export type TaskDelivery = {
    * published field.
    */
   passedHead?: string;
+  /** On a REVIEW task: where its prompt holds a `HostSection`. Not a published field. */
+  reviewHost?: HostSpan[];
   /**
    * A later head a pass covered because its change reading matched.
    * No longer written: the reading stored with that version covers it.

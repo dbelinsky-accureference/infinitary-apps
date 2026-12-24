@@ -12,12 +12,13 @@ import { tierFor } from "../routing/policy";
 import type { RouteResult } from "../routing/router";
 import { expectTaskProject, forgetTaskProject } from "../routing/taskProjects";
 import type { TaskRecord } from "../storage/taskRecords";
+import { compactBrief } from "../tasks/briefReceipt";
 import { effectsAwaitingClearance } from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
 import { briefCarriesPictures } from "./crewBrief";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { TaskIntakeHost } from "./intake";
-import { renderReviewBrief, type SpawnIntent } from "./intentBrief";
+import type { SpawnIntent } from "./intentBrief";
 import { critiqueFacts } from "./planCritiqueFacts";
 import {
   nameRunningModel,
@@ -26,6 +27,7 @@ import {
   refreshPlanCard,
 } from "./planCritiques";
 import { renderPlanCritiqueBrief } from "./planCritiqueWords";
+import { reviewBriefPieces } from "./reviewBrief";
 import {
   acceptedValidationOf,
   carryPassedReview,
@@ -180,8 +182,10 @@ export class IntakeReviews {
       builder.delivery?.reviewVerdict === "pass" ? builder.delivery.reviewSha : undefined;
     // Kept for its reader: the reviewer's conversation names the app's tools
     // in its own words, known only once it opens (docs/axi-commands.md).
-    const brief = keepAppToolMentions(() =>
-      renderReviewBrief(intent, delivery, passedHead ? { ...facts, passedHead } : facts),
+    const { text: brief, host: reviewHost } = compactBrief(
+      keepAppToolMentions(() =>
+        reviewBriefPieces(intent, delivery, passedHead ? { ...facts, passedHead } : facts),
+      ),
     );
     const told = renderKeptAppToolMentions(brief, "tools");
     const taskId = randomUUID().slice(0, 8);
@@ -257,6 +261,7 @@ export class IntakeReviews {
           ...(facts.changeReading ? { reviewChange: facts.changeReading } : {}),
           ...(facts.changeLines ? { reviewLines: facts.changeLines } : {}),
           ...(passedHead ? { passedHead } : {}),
+          reviewHost,
           validationAssignment: validationAssignment(builder.delivery?.liveValidation, headSha),
         });
         storeFilesTree(this.options.tasks, builder.id, headSha, facts.filesTree);

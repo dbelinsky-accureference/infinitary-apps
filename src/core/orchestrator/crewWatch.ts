@@ -649,7 +649,9 @@ export class CrewWatch {
     try {
       const resumed = await this.core.sessions.resumeTask(taskId);
       const served = this.core.sessions.withStandingNow(taskId, due);
-      void this.core.turns.runTurn(resumed, laneTurnText(served), ids, pictures.images, {
+      // The conversation that opened may read other words than the lane was swept in.
+      const text = inTaskWords(resumed, () => laneTurnText(served));
+      void this.core.turns.runTurn(resumed, text, ids, pictures.images, {
         rows: served,
       });
     } catch (caught) {
