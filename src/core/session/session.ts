@@ -322,6 +322,8 @@ export type SessionSpec = {
    * no provider lists or stages a skill from it.
    */
   noRepositorySkills?: true;
+  /** A runbook's crew role serves: the tools bound where the session runs read in its words (`roleTools`). */
+  crewRole?: true;
   runbookSkills?: RunbookSkillFiles[];
   /**
    * The runbooks the home served this session, whose text is in its

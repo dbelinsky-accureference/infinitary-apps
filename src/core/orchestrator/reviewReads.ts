@@ -17,6 +17,7 @@ import { storeFilesTree } from "./reviewCarry";
 import { readsBuilder } from "./reviewCopy";
 import { type ReviewRead, renderReviewHandoff, reviewRead } from "./reviewHandoff";
 import type { Reviews } from "./reviews";
+import { briefRow } from "./roleBrief";
 import { innerFactsOf } from "./wakes";
 
 /**
@@ -101,7 +102,8 @@ export class ReviewReads {
    * Refresh only between review turns; never move a checkout under a running reviewer.
    * A turn whose `rows` open a new conversation is served the assignment even when it
    * is still the first one, unless the restart reason carries the review section itself:
-   * a review's carries only the rest of its brief (`CrewSessions.recordRestart`).
+   * a review's carries only the rest of its brief (`CrewSessions.recordRestart`), and so
+   * does the first turn of one under a crew role (`rowsInRoleWords`).
    * `held` is what this very conversation already read of its assignment: a turn then
    * serves only what changed since (`renderReviewHandoff`), and nothing when nothing did.
    */
@@ -110,7 +112,9 @@ export class ReviewReads {
     rows: readonly number[] = [],
     held?: ReviewRead,
   ): Promise<ReviewServed | undefined> {
+    const opening = task.crewRole ? briefRow(this.host.options.tasks, task.id) : undefined;
     const restarted = rows.some((id) => {
+      if (id === opening) return true;
       const facts = this.host.options.inbox.get(id)?.facts;
       return facts?.kind === "conversation-restart" && (!facts.brief || facts.reviewRest === true);
     });

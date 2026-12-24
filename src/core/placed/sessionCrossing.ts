@@ -105,6 +105,7 @@ export const PLACED_SPEC_FIELDS = {
   },
   noClaudePluginSkills: { carries: ["noClaudePluginSkills", "personalResources"] },
   noRepositorySkills: { carries: ["noRepositorySkills"] },
+  crewRole: { carries: ["crewRole"] },
   runbookSkills: { carries: ["runbookSkills"] },
   runbooks: { carries: ["runbooks"] },
   tools: { carries: ["tools"] },

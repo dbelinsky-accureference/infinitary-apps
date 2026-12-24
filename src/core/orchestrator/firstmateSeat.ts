@@ -12,6 +12,7 @@ import { clockTime, type QuotaSnapshotView } from "@shared/quota";
 import { type SeatToolHeard, seatServing } from "../axi/seatCommands";
 import type { ServedSequences } from "../personal/sequencesSkill";
 import { createPiSessionFactory } from "../pi/sessionFactory";
+import type { FirstmateRole } from "../runbooks/runbooks";
 import type {
   ModelSession,
   SessionEvent,
@@ -132,8 +133,8 @@ export class FirstmateSeat {
   boundLocal = false;
   /** The attached session is served commands in place of its tools (docs/axi-commands.md). */
   commands = false;
-  /** The attached session's prompt is the one a runbook's first mate role follows. */
-  role = false;
+  /** The first mate role the attached session was served, with its guides, until its next idle turn. */
+  role: FirstmateRole | false = false;
   /** Consecutive thinking-runaway failures; Reset on a clean turn or Retry. */
   runawayStreak = 0;
   /** After RUNAWAY_REFUSE_AFTER, idle turns wait for Retry rather than hang. */
@@ -407,8 +408,8 @@ export class FirstmateSeat {
       : undefined;
     const tools = serving?.tools ?? typed;
     const sequences = this.host.sequences();
-    this.role = sequences.role === true;
-    const stamp = firstmateContractStamp(tools, binding.backend, serving?.commands, this.role);
+    this.role = sequences.role ?? false;
+    const stamp = firstmateContractStamp(tools, binding.backend, serving?.commands, !!this.role);
     this.toolsSha = stamp.toolsSha;
     this.promptSha = stamp.promptSha;
     const session = await factory.open(
@@ -424,7 +425,7 @@ export class FirstmateSeat {
             }
           : {}),
         instructions: { text: sequences.text, sha: sequences.sha },
-        role: this.role,
+        role: !!this.role,
         ...(resume ? { resume } : {}),
         summaryPoint: () => this.options.settings.getSummaryPoint(),
       }),
@@ -501,7 +502,8 @@ export class FirstmateSeat {
   serveInstructionsAt(session: ModelSession): void {
     const sequences = this.host.sequences();
     // Switched since admission: the session keeps its text, and the next admission reopens it.
-    if ((sequences.role === true) !== this.role) return;
+    if (!sequences.role !== !this.role) return;
+    this.role = sequences.role ?? false;
     session.serveInstructions({ text: sequences.text, sha: sequences.sha });
     const renewal = session.takeRenewal();
     const seat = this.boundSeat;
@@ -727,7 +729,7 @@ export class FirstmateSeat {
     // The dev-only local seat (roadmap 1.7) changed while a turn ran: this
     // idle boundary is where the rolling session moves onto it, or off it.
     // A runbook's first mate role turned on or off reopens it here too.
-    while (this.seatChanged || (this.host.sequences().role === true) !== this.role) {
+    while (this.seatChanged || !this.host.sequences().role !== !this.role) {
       this.seatChanged = false;
       this.detach();
       const reopened = await this.ensureSession();

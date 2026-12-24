@@ -28,6 +28,7 @@ import {
   toolsFingerprint,
 } from "../pi/piResources";
 import { captainCompletionHeadings, captainLanguageFact } from "../prompts/captainLanguage";
+import { roleTools } from "../prompts/roleWords";
 import type { SelfSourceFacts } from "../selfSource/resolve";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
@@ -505,10 +506,11 @@ function servedCrewmateSpec(
   const { onWebSearch: _routed, ...unrouted } = spec;
   const { onGenerateImage: _pictures, ...searched } =
     spec.search?.tool === ROUTED_SEARCH.tool ? spec : unrouted;
-  const bound = bindTools(
+  const builtIn = bindTools(
     crewmateToolsFor(),
     spec.images ? { ...searched, onGenerateImage: spec.onGenerateImage } : searched,
   );
+  const bound = spec.role === undefined ? builtIn : roleTools(builtIn);
   const served = spec.openReads ? spec.openReads.serve(bound) : bound;
   // An answer too long to read whole goes to a file beside the crewmate's
   // shell; a computer that runs work saves its own (`SessionHost`).
@@ -626,6 +628,7 @@ function servedCrewmateSpec(
     ...(spec.fenced ? { fenced: true as const } : {}),
     ...(spec.providerSearch !== undefined ? { providerSearch: spec.providerSearch } : {}),
     ...(spec.noRepositorySkills ? { noRepositorySkills: true as const } : {}),
+    ...(spec.role === undefined ? {} : { crewRole: true as const }),
     tools,
     ...(split ? { appCommands: split.commands } : {}),
     ...(held ? { appCommandTool: true as const } : {}),

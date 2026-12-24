@@ -10,11 +10,11 @@ import {
 } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { PolicyLocks } from "../../shared/managedPolicy";
-import { RUNBOOK_ROLE_MAX_BYTES } from "../../shared/runbookRoles";
 import type { RunbookFacts } from "../../shared/runbooks";
 import { checkProjectRunbook } from "../projectFiles/runbookFolders";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
+import { RUNBOOK_ROLE_MAX_BYTES } from "./runbookRoles";
 import { Runbooks } from "./runbooks";
 
 // Intent: the fork's issue #14, section 1 and decisions A, B, D and E.
@@ -64,7 +64,7 @@ describe("a role runbook's files", () => {
     writeRoleRunbook(personal, "method", { [side]: full });
     books.set("method", true);
     expect(row("method")?.error).toBeUndefined();
-    expect(served()[side].role).toBe(side === "crew" ? full : true);
+    expect(side === "crew" ? served().crew.role?.text : served().firstmate.text).toContain(full);
 
     writeRoleRunbook(personal, "method", { [side]: `${full}x` });
     expect(row("method")).toMatchObject({ enabled: true, error: expect.stringContaining(refusal) });
@@ -131,8 +131,8 @@ describe("a role runbook's files", () => {
     writeRoleRunbook(personal, "method", { firstmate: "Call {{tool:check_change}}." });
     expect(row("method")?.error).toContain("{{tool:check_change}}");
     writeRoleRunbook(personal, "method", { crew: "Call {{tool:check_change}}." });
-    expect(served().crew.role).toMatch(/^Call .*check.change/);
-    expect(served().crew.role).not.toContain("{{");
+    expect(served().crew.role?.text).toMatch(/^Call .*check.change/);
+    expect(served().crew.role?.text).not.toContain("{{");
   });
 });
 
@@ -148,8 +148,8 @@ describe("which role serves", () => {
     books.set("method", true);
     const on = served();
     expect(on.firstmate.text.startsWith(`${FIRSTMATE_ROLE}\n\n`)).toBe(true);
-    expect(on.firstmate.role).toBe(true);
-    expect(on.crew.role).toBe(CREW_ROLE);
+    expect(on.firstmate.role).toBeDefined();
+    expect(on.crew.role).toEqual({ id: "method", text: CREW_ROLE });
     expect(on.crew.served).toContainEqual({ id: "method", source: "personal" });
 
     writeFileSync(join(dir, "worker.md"), `${CREW_ROLE} Then stop.`);
@@ -211,7 +211,7 @@ describe("which role serves", () => {
     books.set("first", true);
     books.set("second", true);
     expect(settings.getRunbookStates()).toMatchObject({ first: false, second: true });
-    expect(served().crew.role).toBe("Second.");
+    expect(served().crew.role?.text).toBe("Second.");
   });
 
   it("serves neither of two that restored settings hold on, until a click settles it", () => {
@@ -231,7 +231,7 @@ describe("which role serves", () => {
     expect(text.endsWith(`\n\n${before.firstmate.text}`)).toBe(true);
 
     books.set("first", false);
-    expect(served().crew.role).toBe("Second.");
+    expect(served().crew.role?.text).toBe("Second.");
     expect(row("second")?.error).toBeUndefined();
     expect(served().firstmate).toEqual(before.firstmate);
   });

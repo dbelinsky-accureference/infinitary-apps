@@ -1,10 +1,10 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
-import { crewSectionsOf, type RunbookManifest, runbookManifestSchema } from "../../shared/runbooks";
+import { crewSectionsOf } from "../../shared/runbooks";
 import { findUnknownAppToolPlaceholders } from "../axi/appToolWords";
 import { readCardSections } from "./cardSections";
 import { readReaderOffers } from "./readerOffers";
-import { checkRoleFields } from "./runbookRoles";
+import { checkRoleFields, type RoleManifest, roleManifestSchema } from "./runbookRoles";
 
 /** A declared path names a real child, never an absolute path or an escape. */
 export function runbookPath(root: string, file: string): string {
@@ -38,7 +38,7 @@ export const GUIDANCE_FILES = new Set([
 export function checkRunbookFiles(
   root: string,
   identity?: { author: string; version: string },
-): RunbookManifest & { author: string; version: string } {
+): RoleManifest & { author: string; version: string } {
   if (!lstatSync(root).isDirectory() || lstatSync(root).isSymbolicLink())
     throw new Error("A runbook must be a plain folder.");
   if (
@@ -46,7 +46,7 @@ export function checkRunbookFiles(
     lstatSync(join(root, "runbook.json")).isSymbolicLink()
   )
     throw new Error("A runbook manifest must be a plain file.");
-  const manifest = runbookManifestSchema.parse({
+  const manifest = roleManifestSchema.parse({
     ...JSON.parse(readFileSync(join(root, "runbook.json"), "utf8")),
     ...identity,
   });

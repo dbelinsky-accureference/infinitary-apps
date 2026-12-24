@@ -15,7 +15,6 @@ import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
 import type { TaskRuntime } from "./crewRuntime";
 import { PENDING_RESPONSES_END, PENDING_RESPONSES_OPENING } from "./reportWakes";
-import { inRoleWords } from "./roleBrief";
 import {
   type GuidanceUnfit,
   guidanceOf,
@@ -70,8 +69,7 @@ export function composePrompt(
   parts: PromptParts,
   measure = false,
 ): { served: string; lane: number; pending?: string } {
-  const worded = (text?: string) => inRoleWords(core.tasks.get(taskId), text);
-  let served = [worded(parts.leading), parts.kept, parts.fold, worded(parts.lane)]
+  let served = [parts.leading, parts.kept, parts.fold, parts.lane]
     .filter((part) => part !== undefined)
     .join("\n\n");
   const lane = served.length;
@@ -94,7 +92,7 @@ export function composePrompt(
     served += `${PENDING_RESPONSES_OPENING}${parts.label} after context loss):\n${capWithOverflow(pending, "pending-responses", { measure })}${PENDING_RESPONSES_END}`;
   // i18n-exempt: the review assignment is served to the crewmate's model
   if (parts.assignment)
-    served += `\n\nCurrent review assignment (supersedes earlier heads):\n${worded(parts.assignment)}`;
+    served += `\n\nCurrent review assignment (supersedes earlier heads):\n${parts.assignment}`;
   return { served, lane, ...(pending ? { pending } : {}) };
 }
 

@@ -13,6 +13,7 @@ import type { recoveryWay, StallFact, WorkWait } from "@shared/recovery";
 import type { ReviewVerdict } from "@shared/rigor";
 import { roundLinesWords } from "@shared/vocabulary";
 import { type AppToolWordsMode, appTool, seatTool, seatWords } from "../axi/appToolWords";
+import { crewWords } from "../prompts/roleWords";
 import type { CardRefusal } from "../storage/taskRecords";
 import type { RelayedWords } from "../tasks/taskOrigin";
 import type { TaskQueryBuiltOn } from "../tasks/taskQuery";
@@ -661,7 +662,7 @@ export const REPORT_WORDS: KindWords<ReportFacts> = {
   "review-handoff": (facts) => {
     const grown = facts.stage === "fix" ? grownFrom(facts.history, facts.lines) : undefined;
     // i18n-exempt: served to the crewmate in its handoff, stays English
-    return `Host handoff from ${facts.from} at ${facts.head}: ${facts.excerpt}${facts.lines ? `\nThe host counted the whole change at ${facts.head}: ${roundLinesWords(facts.lines)}.` : ""}${facts.findings?.length ? `\n${facts.stage === "card" ? "Findings for the captain" : "Auto-fix findings"}:\n${facts.findings.map((line) => `- ${line}`).join("\n")}` : ""}${facts.history?.length ? `\n${renderReviewHistory(facts.history)}\n` : ""}\n${REVIEW_HANDOFF_NEXT[facts.stage]}${grown ? `\n${outgrownFixRule(grown)}` : ""}`;
+    return `Host handoff from ${facts.from} at ${facts.head}: ${facts.excerpt}${facts.lines ? `\nThe host counted the whole change at ${facts.head}: ${roundLinesWords(facts.lines)}.` : ""}${facts.findings?.length ? `\n${facts.stage === "card" ? "Findings for the captain" : "Auto-fix findings"}:\n${facts.findings.map((line) => `- ${line}`).join("\n")}` : ""}${facts.history?.length ? `\n${renderReviewHistory(facts.history)}\n` : ""}\n${crewWords(REVIEW_HANDOFF_NEXT[facts.stage])}${grown ? `\n${outgrownFixRule(grown)}` : ""}`;
   },
   "requested-response": (facts) =>
     `${REQUESTED_RESPONSE_OPENING}${facts.responseId} to request ${facts.requestId} for task ${facts.taskId}, submitted by task ${facts.contributorTask} (${facts.status}). Request: ${facts.question}\nResponse: ${facts.excerpt}\nThis is a saved response, independent of later reports and continuing work. Handling acknowledges delivery, not correctness. ${requestedResponseNext(facts)}`,

@@ -1088,11 +1088,19 @@ export function codeElsewhereLine({ repository, change, merged }: CodeElsewhere)
  */
 export type ServedReport = { taskId: string; eventId: number; text: string };
 
-/** A brief in pieces: host text, or a report's text off the record. */
-export type BriefPart = string | ServedReport;
+/**
+ * A section the app wrote whole, with nobody else's words in it, so a crew
+ * role's conversation can read it in the role's words (`roleWords`).
+ */
+export type HostSection = { host: string };
+
+/** A brief in pieces: text, a section the app wrote whole, or a report's text off the record. */
+export type BriefPart = string | HostSection | ServedReport;
 
 export function briefText(parts: readonly BriefPart[]): string {
-  return parts.map((part) => (typeof part === "string" ? part : part.text)).join("");
+  return parts
+    .map((part) => (typeof part === "string" ? part : "host" in part ? part.host : part.text))
+    .join("");
 }
 
 export function joinParts(
@@ -1243,7 +1251,7 @@ export function basisSectionParts(
     "",
     "Build on it rather than re-deriving it, and say in your report where it turned out to be wrong.",
   );
-  if (source === "basis" && builder) lines.push("", BUILDER_HANDOFF_WORDS);
+  if (source === "basis" && builder) lines.push("", { host: BUILDER_HANDOFF_WORDS });
   return joinParts(
     lines.map((line) => [line]),
     "\n",

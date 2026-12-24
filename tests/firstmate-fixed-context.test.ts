@@ -17,10 +17,10 @@ import {
   FIRSTMATE_HANDOFF,
 } from "../src/core/prompts/cardContract";
 import { FIRSTMATE_GUIDES, type FirstmateGuideName } from "../src/core/prompts/firstmateGuides";
+import { RUNBOOK_ROLE_MAX_BYTES } from "../src/core/runbooks/runbookRoles";
 import { Runbooks } from "../src/core/runbooks/runbooks";
 import { openInMemoryDatabase } from "../src/core/storage/db";
 import { SettingsStore } from "../src/core/storage/settingsStore";
-import { RUNBOOK_ROLE_MAX_BYTES } from "../src/shared/runbookRoles";
 import { firstmateTools } from "./helpers/firstmateTools";
 import {
   FIRSTMATE_BUDGET,
@@ -90,9 +90,9 @@ async function roleContext() {
   );
   roleBooks.set("method", true);
   const { text, role } = roleBooks.firstmate();
-  expect(role).toBe(true);
+  expect(role).toBeDefined();
   return {
-    systemPrompt: `${buildFirstmateSystemPrompt("pi", undefined, role)}\n\n${text}`,
+    systemPrompt: `${buildFirstmateSystemPrompt("pi", undefined, !!role)}\n\n${text}`,
     tools: piToolsOf(await firstmateTools()),
   };
 }

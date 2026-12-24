@@ -7,6 +7,7 @@ import type { RequiredAction } from "@shared/requiredActions";
 import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
+import { crewWords } from "../prompts/roleWords";
 import { deliveryText, USER_WORDS_PRECEDENCE } from "./briefLines";
 import type { SpawnIntent } from "./intentBrief";
 import { grownFrom, type ReviewHistoryEntry, renderReviewHistory } from "./reviewHistory";
@@ -616,5 +617,11 @@ export function reviewBriefParts(
     { key: "delivery", lines: [`Delivery: ${deliveryText(delivery)}.`] },
     { key: "repair", lines: facts.repair ? repairImpactSection(facts.repair) : [] },
   ];
-  return { parts, target, against, from, passed };
+  // These hold only the app's sentences and commits; the rest carry words, paths and reports.
+  const worded = parts.map((part) =>
+    ["scope", "coverage", "validationRules"].includes(part.key)
+      ? { ...part, lines: part.lines.map(crewWords) }
+      : part,
+  );
+  return { parts: worded, target, against, from, passed };
 }

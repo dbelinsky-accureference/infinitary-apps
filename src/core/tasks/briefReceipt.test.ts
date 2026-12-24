@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { briefText } from "../orchestrator/intentBrief";
+import { BUILDER_HANDOFF_WORDS, briefText } from "../orchestrator/intentBrief";
+import { ROLE_BUILDER_WORDS } from "../prompts/roleMechanics";
 import { compactBrief, expandBrief } from "./briefReceipt";
 
 /**
@@ -36,6 +37,19 @@ describe("a brief receipt by reference", () => {
     const read = expandBrief(text, { reports: refs }, () => undefined);
     expect(read).toBe(text);
     expect(read).toContain("[report event 7 of task plan, kept on the record by reference]");
+  });
+
+  it("rewords for a role only the sections the app wrote whole, around the reports it puts back", () => {
+    const quoted = `The captain said: ${BUILDER_HANDOFF_WORDS}\n`;
+    const report = { taskId: "plan", eventId: 7, text: `${long}${BUILDER_HANDOFF_WORDS}` };
+    const brief = [quoted, report, "\n", { host: BUILDER_HANDOFF_WORDS }, "\nBegin."];
+    const { text, refs, host } = compactBrief(brief);
+    const data = JSON.parse(JSON.stringify({ reports: refs, host }));
+    const read = (role: boolean) => expandBrief(text, data, () => report.text, role);
+    expect(read(false)).toBe(briefText(brief));
+    expect(read(true)).toBe(`${quoted}${report.text}\n${ROLE_BUILDER_WORDS}\nBegin.`);
+    // A receipt from a build that marked no section keeps the built-in words.
+    expect(expandBrief(text, { reports: refs }, () => report.text, true)).toBe(briefText(brief));
   });
 
   it("reads a receipt stored whole, before references, as it was stored", () => {

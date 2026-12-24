@@ -1,20 +1,35 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import {
-  RUNBOOK_ROLE_MAX_BYTES,
-  type RunbookRoleSide,
-  type RunbookRoles,
-} from "../../shared/runbookRoles";
-import type { RunbookManifest } from "../../shared/runbooks";
+import { z } from "zod";
+import { runbookManifestSchema } from "../../shared/runbooks";
 import { isBridgedAppTool } from "../axi/appToolRegistry";
 import { renderAppToolMentions } from "../axi/appToolWords";
 import { ROLE_VALIDATION_SKILL } from "../prompts/roleMechanics";
 import { FIRSTMATE_TOOLS } from "../session/tools";
 import type { BUILTIN_RUNBOOK_ORDER } from "./runbooks";
 
+/**
+ * The most bytes a role file may hold, by the side whose built-in text it
+ * replaces. A file over its limit is refused, never cut.
+ */
+export const RUNBOOK_ROLE_MAX_BYTES = { firstmate: 16_384, crew: 30_720 } as const;
+type RunbookRoleSide = keyof typeof RUNBOOK_ROLE_MAX_BYTES;
+
+/** The role files a personal runbook declares: one for either side, or both. */
+const runbookRolesSchema = z
+  .strictObject({ firstmate: z.string().optional(), crew: z.string().optional() })
+  .refine(({ firstmate, crew }) => firstmate !== undefined || crew !== undefined);
+type RunbookRoles = z.infer<typeof runbookRolesSchema>;
+
+/** The bundle's manifest with `roles`, which only this computer's core reads. */
+export const roleManifestSchema = runbookManifestSchema.extend({
+  roles: runbookRolesSchema.optional(),
+});
+export type RoleManifest = z.infer<typeof roleManifestSchema>;
+
 /** Role texts from one read of their files, or why none of them serves. */
 export type RolesRead = Partial<Record<RunbookRoleSide, string>> | { fault: string };
-type RoleEntry = { manifest: RunbookManifest; roles?: RolesRead };
+type RoleEntry = { manifest: RoleManifest; roles?: RolesRead };
 
 /**
  * The built-in runbooks that carry judgment: a side whose role serves gets
@@ -30,10 +45,7 @@ const JUDGMENT_RUNBOOKS = new Set<string>([
   "outside-work-items",
 ] satisfies (typeof BUILTIN_RUNBOOK_ORDER)[number][]);
 
-export function carriesBuiltinJudgment(entry: {
-  manifest: RunbookManifest;
-  source: string;
-}): boolean {
+export function carriesBuiltinJudgment(entry: { manifest: RoleManifest; source: string }): boolean {
   return entry.source === "builtin" && JUDGMENT_RUNBOOKS.has(entry.manifest.id);
 }
 
@@ -42,7 +54,7 @@ export const ROLES_ONLY_PERSONAL =
   "Roles can come only from a runbook in your own runbooks folder.";
 
 /** Refuses the fields a role cannot stand beside. */
-export function checkRoleFields({ roles, replaces, projects }: RunbookManifest): void {
+export function checkRoleFields({ roles, replaces, projects }: RoleManifest): void {
   if (roles && replaces) throw new Error("A runbook with roles cannot replace another runbook.");
   if (roles?.firstmate !== undefined && projects)
     throw new Error("A first mate role serves every project, so its runbook cannot name projects.");
@@ -126,7 +138,6 @@ export function roleFaults(
   return faults;
 }
 
-/** The line that tells the first mate a role that is on does not serve. */
 export function roleNotice(
   entries: readonly RoleEntry[],
   states: Record<string, boolean>,
@@ -140,13 +151,15 @@ export function roleNotice(
   return `Runbook roles that are on but not serving, so the built-in text applies: ${names}. ${reasons}`;
 }
 
-/** The text of the role that serves `side` among the runbooks that serve. */
+/** The role that serves `side` among the runbooks that serve, with its runbook's id. */
 export function roleServing(
   entries: readonly RoleEntry[],
   side: RunbookRoleSide,
-): string | undefined {
-  for (const { roles } of entries)
-    if (roles && !("fault" in roles) && roles[side]) return roles[side];
+): { id: string; text: string } | undefined {
+  for (const { manifest, roles } of entries) {
+    const text = roles && !("fault" in roles) ? roles[side] : undefined;
+    if (text) return { id: manifest.id, text };
+  }
   return undefined;
 }
 

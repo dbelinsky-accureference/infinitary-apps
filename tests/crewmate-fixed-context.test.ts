@@ -31,13 +31,13 @@ import {
 } from "../src/core/pi/piResources";
 import { piToolsOf } from "../src/core/pi/toolSpec";
 import { CLAUDE_TOOL_DESCRIPTION_CAP } from "../src/core/prompts/cardContract";
+import { RUNBOOK_ROLE_MAX_BYTES } from "../src/core/runbooks/runbookRoles";
 import {
   type SelfSourceFacts,
   sourceContext,
   sourceIdentity,
 } from "../src/core/selfSource/resolve";
 import { bindTools } from "../src/core/session/tools";
-import { RUNBOOK_ROLE_MAX_BYTES } from "../src/shared/runbookRoles";
 import {
   appToolCommandLines,
   CREWMATE_COMMANDS,

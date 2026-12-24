@@ -15,11 +15,15 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { GUARD } from "../../../tests/helpers/planCards";
 import { CREW_ROLE, writeRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { withCrewRole } from "../axi/crewRoleMode";
+import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import { FLEET_WORK } from "../prompts/fleetWork";
 import { ROLE_BUILDER_WORDS, ROLE_PLAN_WORDS } from "../prompts/roleMechanics";
+import { roleTools, roleWords } from "../prompts/roleWords";
 import { Runbooks } from "../runbooks/runbooks";
 import type { SessionSpec } from "../session/session";
 import { openInMemoryDatabase } from "../storage/db";
@@ -35,7 +39,6 @@ import {
 } from "./intentBrief";
 import { type ReviewBriefFacts, reviewBriefParts } from "./reviewBrief";
 import { renderReviewHandoff, reviewRead } from "./reviewHandoff";
-import { roleBriefWords } from "./roleBrief";
 import { renderWake, type WakeFacts } from "./wakes";
 
 fakeCrewTimersEachTest();
@@ -91,7 +94,7 @@ function home(role = true, crewmates: FakeCrewmate[] = []) {
   });
   const start = async (goal: string, shape: WorkShapeAsk = { kind: "fix" }) => {
     const { taskId } = await h.supervisor.intake.commission({
-      title: goal,
+      title: goal.split("\n")[0] ?? "",
       intent: {
         ...intentOf(goal),
         ...(shape.kind === "plan" ? { constraints: [{ kind: "read-only" as const }] } : {}),
@@ -130,7 +133,7 @@ function home(role = true, crewmates: FakeCrewmate[] = []) {
     return { base, prompt: next.promptCalls[0] ?? "" };
   };
   const bases = () => h.sessionSpecs.map((spec) => spec.instructions.base);
-  return { dir, runbooks, h, crewmate, start, raise, reopen, bases };
+  return { personal, dir, runbooks, h, crewmate, start, raise, reopen, bases };
 }
 
 describe("a crew role", () => {
@@ -214,6 +217,115 @@ describe("a crew role", () => {
     expect(role.during).toContain("Judge the work from these facts and your role");
     expect(role.after).toContain("otherwise read the whole change again");
     expect(role.after).not.toContain("Read only the difference after an earlier code pass.");
+  });
+
+  it("keeps its own sections when another role replaces it", async () => {
+    const { personal, runbooks, start, raise } = home();
+    writeRunbook(
+      personal,
+      "other",
+      {
+        roles: { crew: "worker.md" },
+        crew: [{ file: "careful.md", when: { care: ["reviewed"] } }],
+      },
+      { "worker.md": "# Other worker", "careful.md": "Run four rounds on careful work." },
+    );
+    runbooks.set("method", true);
+    const taskId = await start("Load saved readings whole");
+    runbooks.set("other", true);
+    const notice = raise(taskId);
+    expect(notice).toContain("Current policies for");
+    expect(notice).not.toContain("Run four rounds on careful work.");
+    expect(notice).not.toContain(careful.trim());
+  });
+
+  it("leaves what a person or a crewmate wrote as they wrote it, wherever it is served", async () => {
+    const quoted = [
+      "Keep these lines as they are",
+      ...Object.values(BUILT_IN).flat(),
+      "Read only the difference after an earlier code pass.",
+      `The branch was rewritten since ${HEAD}, as I said.`,
+      "Judge the work from these facts and your delivery guidance",
+    ].join("\n");
+    const reviewer = fakeCrewmate();
+    const { runbooks, h, crewmate, start, reopen } = home(true, [reviewer]);
+    runbooks.set("method", true);
+    const taskId = await start(quoted);
+    expect(crewmate.promptCalls[0]).toContain(`Goal: ${quoted}`);
+    await h.supervisor.steer.steerFromCrewmateTab(taskId, `While you work. ${quoted}`);
+    expect(crewmate.steer.mock.calls.flat().join("\n")).toContain(`While you work. ${quoted}`);
+    await reportTurn(crewmate, taskId, `My report. ${quoted}`);
+    await h.supervisor.steer.steerFromCrewmateTab(taskId, `Between turns. ${quoted}`);
+    await tick();
+    expect(crewmate.promptCalls.at(-1)).toContain(`Between turns. ${quoted}`);
+
+    vi.mocked(h.workspace.branchHead).mockResolvedValue(HEAD);
+    await start("Review", { review_of: taskId });
+    const assignment = reviewer.promptCalls[0] ?? "";
+    expect(assignment).toContain(`My report. ${quoted}`);
+    expect(assignment.split("Read the whole change again")).toHaveLength(1);
+    expect((await reopen(taskId)).prompt).toContain(`Goal: ${quoted}`);
+  });
+
+  it("shows a planner's reason for a careful review beside a tick the captain makes", async () => {
+    const { runbooks, h, crewmate, start } = home();
+    const carefulTick = async (goal: string) => {
+      const taskId = await start(goal, { kind: "plan" });
+      const emit = h.sessionSpecs.at(-1)?.tools.find(({ name }) => name === "emit_card");
+      const review = "It changes what every reading shows.";
+      await emit?.run({
+        title: goal,
+        body: "<p>Add the guard.</p>",
+        actions: [
+          { id: "build", label: "Approve and build", default: true },
+          { id: "drop", label: "Abandon" },
+        ],
+        parts: [{ ...GUARD, review }],
+      } as never);
+      crewmate.emit({ type: "turn_end", taskId });
+      crewmate.finishPrompt();
+      await tick();
+      const card = h.cardStore.listOpen().find((open) => open.taskId === taskId);
+      expect(card?.body).toContain(review);
+      return card?.body.match(/<input type="checkbox" name="careful"[^>]*>/)?.[0];
+    };
+    expect(await carefulTick("Plan the unit")).toMatch(/ checked data-inf-recommended>$/);
+    runbooks.set("method", true);
+    expect(await carefulTick("Plan the import")).toBe(
+      `<input type="checkbox" name="careful" value="${GUARD.id}">`,
+    );
+  });
+
+  it("names no tool or field its tools do not have", async () => {
+    const { runbooks, h, start } = home();
+    runbooks.set("method", true);
+    await start("Load saved readings whole");
+    const spec = h.sessionSpecs.at(-1);
+    const held = JSON.stringify([crewmateToolsFor("tools"), spec?.tools]);
+    const said = [spec?.instructions.base, ROLE_PLAN_WORDS, ROLE_BUILDER_WORDS].join("\n");
+    const names = new Set(said.match(/\b[a-z]+(?:_[a-z]+)+\b/g));
+    expect(names.size).toBeGreaterThan(5);
+    // A card reply's field and the app's note on its own source, which no tool's schema lists.
+    const elsewhere = ["anything_else", "infinitary_source"];
+    expect([...names].filter((name) => !held.includes(name)).sort()).toEqual(elsewhere);
+  });
+
+  it("describes its tools without the guidance it withholds", async () => {
+    const { runbooks, h, start } = home();
+    const described = () => JSON.stringify(h.sessionSpecs.at(-1)?.tools);
+    const pointers = ["as your care guidance says", "ticked for a part with a review"];
+    await start("Load saved readings whole");
+    for (const pointer of pointers) expect(described()).toContain(pointer);
+    runbooks.set("method", true);
+    await start("Keep the unit on export");
+    for (const pointer of pointers) expect(described()).not.toContain(pointer);
+    // Every tool a crewmate can hold, the ones this task has no use for included.
+    const withheld = /(care|delivery|rigor) guidance/;
+    for (const words of ["tools", "commands"] as const) {
+      const tools = crewmateToolsFor(words);
+      expect(JSON.stringify(tools)).toContain("from your delivery guidance");
+      expect(JSON.stringify(roleTools(tools))).not.toMatch(withheld);
+    }
   });
 
   it("falls back to the built-in text at the next open when its file disappears", async () => {
@@ -305,27 +417,28 @@ describe("the briefs beside a crew role", () => {
     const built = (at: ReviewBriefFacts) => reviewBriefParts(intentOf("fix it"), "direct-pr", at);
     const read = reviewRead(built(facts(HEAD)), facts(HEAD));
     const handoff = (now: ReviewBriefFacts) =>
-      renderReviewHandoff({
-        built: built(now),
-        facts: now,
-        read,
-        builder: "METE-1",
-        reportCarried: true,
-      }) ?? "";
+      withCrewRole(true, () =>
+        renderReviewHandoff({
+          built: built(now),
+          facts: now,
+          read,
+          builder: "METE-1",
+          reportCarried: true,
+        }),
+      );
     const since = { from: HEAD, commits: [], commitCount: 0, paths: [], pathCount: 0 };
     const again = "Read the whole change again.";
-    expect(roleBriefWords(handoff(facts(REBASED, { ...since, ancestor: false })))).toContain(again);
-    expect(roleBriefWords(handoff(facts(REBASED)))).toContain(again);
-    expect(roleBriefWords(handoff(facts(REBASED, { ...since, ancestor: true })))).not.toContain(
-      again,
-    );
+    expect(handoff(facts(REBASED, { ...since, ancestor: false }))).toContain(again);
+    expect(handoff(facts(REBASED))).toContain(again);
+    expect(handoff(facts(REBASED, { ...since, ancestor: true }))).not.toContain(again);
   });
 
   it("leaves an internal step's card to the role, with where its replies come", () => {
     const step = renderAnswerShapeSection(true);
     expect(step).toContain("opens with the answer in a sentence");
-    expect(roleBriefWords(step)).not.toContain("in a sentence");
-    expect(roleBriefWords(step)).not.toContain("Each figure carries");
-    expect(roleBriefWords(step)).toContain("come to you there, not through the first mate.");
+    const role = roleWords(step);
+    expect(role).not.toContain("in a sentence");
+    expect(role).not.toContain("Each figure carries");
+    expect(role).toContain("come to you there, not through the first mate.");
   });
 });

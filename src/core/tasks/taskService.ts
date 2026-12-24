@@ -851,11 +851,12 @@ export class TaskService {
    * `servedBrief` reads it back whole.
    */
   recordBrief(id: string, brief: readonly BriefPart[], row?: number): void {
-    const { text, refs } = compactBrief(brief);
+    const { text, refs, host } = compactBrief(brief);
     // The lane row that carries the brief - the first turn's leading row, as `Starts` mints it - so
     // a turn knows it serves the brief by its rows alone.
     const data = {
       ...(refs.length > 0 ? { reports: refs } : {}),
+      ...(host.length > 0 ? { host } : {}),
       ...(row !== undefined ? { row } : {}),
     };
     const run = this.writer.write(() => {
@@ -873,29 +874,34 @@ export class TaskService {
     run();
   }
 
-  /** The brief a `briefed` receipt served, each referenced report read back off the record. */
-  servedBrief(receipt: TaskEvent): string {
+  /** The brief of a `briefed` receipt, each referenced report read back off the record, or the one a crew role reads. */
+  servedBrief(receipt: TaskEvent, role = false): string {
     const reports = new Map<string, TaskEvent[]>();
-    return expandBrief(receipt.text, receipt.data, (ref) => {
-      // The named event alone, by its id: a brief can name dozens of reports
-      // of a task whose whole history runs to megabytes, and the record
-      // reads its brief back on every read of the record.
-      const named = this.writer.events.get(ref.event);
-      if (
-        named?.taskId === ref.task &&
-        named.kind === "report" &&
-        reportHash(named.text) === ref.sha256
-      )
-        return named.text;
-      // Ids are local to one database: once a reload renumbers them, the
-      // task's report whose text hashes the same.
-      let own = reports.get(ref.task);
-      if (!own) {
-        own = this.writer.events.listFor(ref.task).filter((event) => event.kind === "report");
-        reports.set(ref.task, own);
-      }
-      return own.find((event) => reportHash(event.text) === ref.sha256)?.text;
-    });
+    return expandBrief(
+      receipt.text,
+      receipt.data,
+      (ref) => {
+        // The named event alone, by its id: a brief can name dozens of reports
+        // of a task whose whole history runs to megabytes, and the record
+        // reads its brief back on every read of the record.
+        const named = this.writer.events.get(ref.event);
+        if (
+          named?.taskId === ref.task &&
+          named.kind === "report" &&
+          reportHash(named.text) === ref.sha256
+        )
+          return named.text;
+        // Ids are local to one database: once a reload renumbers them, the
+        // task's report whose text hashes the same.
+        let own = reports.get(ref.task);
+        if (!own) {
+          own = this.writer.events.listFor(ref.task).filter((event) => event.kind === "report");
+          reports.set(ref.task, own);
+        }
+        return own.find((event) => reportHash(event.text) === ref.sha256)?.text;
+      },
+      role,
+    );
   }
 
   /** The newest feed-worthy timeline events across every task, newest first. */

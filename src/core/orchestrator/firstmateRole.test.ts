@@ -5,12 +5,13 @@ import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { describe, expect, it } from "vitest";
 import { setupWithFlagship } from "../../../tests/helpers/firstmateFlagship";
 import { fakeClockEachTest, tick } from "../../../tests/helpers/firstmateHarness";
-import { FIRSTMATE_ROLE, writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
+import { FIRSTMATE_ROLE, writeRoleRunbook, writeRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { FIRSTMATE_GUIDES } from "../prompts/firstmateGuides";
 import { ROLE_GUIDES } from "../prompts/roleGuides";
 import { FIRSTMATE_ROLE_MECHANICS } from "../prompts/roleMechanics";
 import { Runbooks } from "../runbooks/runbooks";
+import { FIRSTMATE_TOOLS } from "../session/tools";
 import { openInMemoryDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
 import { seedTask } from "../tasks/seedTask";
@@ -57,6 +58,7 @@ function running(backend: "claude" | "pi" = "pi", commands = false) {
   };
   return {
     books,
+    personal,
     role,
     agent,
     specs,
@@ -156,6 +158,63 @@ describe("a first mate role on one running first mate", () => {
     expect(reads().prompt.includes(MECHANICS)).toBe(to === "on");
     expect(reads().served.startsWith(FIRSTMATE_ROLE)).toBe(to === "on");
     expect([await guide("plans"), await guide("sequences")]).toEqual(after);
+  });
+
+  it("keeps the guides its own text names while another role replaces it", async () => {
+    const { books, personal, agent, reads, guide, turn, end } = running();
+    for (const id of ["first", "second"])
+      writeRunbook(
+        personal,
+        id,
+        { roles: { firstmate: "main.md" }, firstmate: "guide.md" },
+        { "main.md": `# Role ${id}`, "guide.md": `The ${id} guide.` },
+      );
+    books.set("first", true);
+    await turn("first");
+    expect([await guide("first"), await guide("second")]).toEqual(["The first guide.", "withheld"]);
+    await agent.converse("second");
+    books.set("second", true);
+    expect(reads().served).toContain("# Role first");
+    expect([await guide("first"), await guide("second")]).toEqual(["The first guide.", "withheld"]);
+    await end();
+    await turn("third");
+    expect(reads().served).toContain("# Role second");
+    expect([await guide("first"), await guide("second")]).toEqual([
+      "withheld",
+      "The second guide.",
+    ]);
+  });
+
+  it.each([false, true])("reads a guide as its prompt says to, commands %s", async (commands) => {
+    const { books, specs, reads, turn } = running("pi", commands);
+    books.set("method", true);
+    await turn("first");
+    const tool = (name: string) => specs.at(-1)?.tools.find((entry) => entry.name === name);
+    const args = '\\{"name": "<guide>"\\}';
+    const said = reads()
+      .prompt.match(
+        new RegExp(
+          `${commands ? "\\S+ \\S+ --read" : "app_state read"} (\\S+?),? (?:--)?args '?${args}'?`,
+        ),
+      )
+      ?.map((words) => words.replace("<guide>", "plans"));
+    const answer = commands
+      ? await tool("app_command")?.run({ command: said?.[0] })
+      : await tool("app_state")?.run({ read: said?.[1], args: { name: "plans" } });
+    expect(answer?.text).toContain("is your role's to decide");
+  });
+
+  it("names no tool or field its tools do not have", async () => {
+    const { books, specs, reads, turn } = running();
+    books.set("method", true);
+    await turn("first");
+    const held = JSON.stringify([specs.at(-1)?.tools, FIRSTMATE_TOOLS]);
+    const said = [reads().prompt, ...Object.values(ROLE_GUIDES)].join("\n");
+    const names = new Set(said.match(/\b[a-z]+(?:_[a-z]+)+\b/g));
+    expect(names.size).toBeGreaterThan(20);
+    // A card reply's field and a hold's two, which no tool's schema lists.
+    const elsewhere = ["anything_else", "on_event", "on_update"];
+    expect([...names].filter((name) => !held.includes(name)).sort()).toEqual(elsewhere);
   });
 
   it("turned on while a seat opens, waits for the next turn", async () => {

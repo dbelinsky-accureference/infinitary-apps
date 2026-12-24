@@ -18,6 +18,7 @@ import { formatDurationShort } from "@shared/quotaSignals";
 import { appTool, seatTool, seatWords } from "../axi/appToolWords";
 import { behindNotePlain, type LineBehind } from "../batches/lineBehind";
 import { INTEGRATIONS_COMMAND } from "../integrations/commandWords";
+import { crewWords } from "../prompts/roleWords";
 import type { SecretAskEnded } from "../secrets/asks";
 import type { SecretBringEnded } from "../secrets/bring";
 import { failureWords, SECRETS_FILES_WORDS } from "../secrets/commandWords";
@@ -862,19 +863,19 @@ function renderChecksSettled(facts: ChecksSettledFacts): string {
   const named = (facts.checks ?? []).map((check) => `${check.name} (${check.state})`).join(", ");
   switch (facts.outcome) {
     case "observed":
-      return `${CHECK_OBSERVATIONS_LEAD} ${change}${head}: ${named}. Read current facts with ${appTool("check_change")} and follow your delivery guidance before offering a merge. This notice is not a merge offer.`;
+      return `${CHECK_OBSERVATIONS_LEAD} ${change}${head}: ${named}. Read current facts with ${appTool("check_change")} and ${crewWords("follow your delivery guidance before offering a merge")}. This notice is not a merge offer.`;
     case "finished": {
       const waiting = (facts.checks ?? []).filter((check) => check.manual);
       if (waiting.length > 0)
         return `The checks on ${change} stopped${head}: ${named}. ${manualHoldWords(waiting)}`;
-      return `The checks on ${change} finished${head}: ${named || "no checks reported"}. Judge the work from these facts and your delivery guidance${facts.approval ? "." : "; offer its merge when ready."}`;
+      return `The checks on ${change} finished${head}: ${named || "no checks reported"}. ${crewWords("Judge the work from these facts and your delivery guidance")}${facts.approval ? "." : "; offer its merge when ready."}`;
     }
     case "first-failure":
       return `The first failed check on ${change} was seen while others are still running${head}: ${named || "a check failed"}. Read its log and diagnose it. The app wakes you again when the checks finish; end your turn instead of calling ${appTool("check_change")} again.`;
     case "passed":
     case "failed":
     case "not-green":
-      return `An earlier check-watch record reports ${JSON.stringify(facts)}. It is history, not a current readiness verdict. Repair counts are retired and place no hold. Read current check facts and follow your delivery guidance before offering a merge.`;
+      return `An earlier check-watch record reports ${JSON.stringify(facts)}. It is history, not a current readiness verdict. Repair counts are retired and place no hold. Read current check facts and ${crewWords("follow your delivery guidance before offering a merge")}.`;
     case "timed-out":
       if (facts.noneStarted && facts.branch)
         // i18n-exempt: a wake served to the crewmate, never shown to a person

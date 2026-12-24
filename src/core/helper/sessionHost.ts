@@ -57,6 +57,7 @@ import {
 } from "../orchestrator/crewSession";
 import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import { sessionPolicy } from "../policy/sessionPolicy";
+import { roleTools } from "../prompts/roleWords";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
@@ -880,22 +881,21 @@ export class SessionHost {
         ...{ taskId: held.task, binding, cwd: folders.work, taskFolder: folders.root },
       });
       // An answer too long to read whole is saved here, beside its shell.
+      const builtIn = bindTools(
+        (
+          this.options.tools ??
+          crewmateToolsFor(words).filter(
+            (tool) => FORWARDED_TOOLS.has(tool.name) || hosted.runsHere(tool.name),
+          )
+        ).filter((tool) => spec.tools.includes(tool.name)),
+        {
+          ...toolCallbacks(this.asks(held), folders, this.options),
+          ...(granted?.browser ? { browser: granted.browser } : {}),
+          ...hosted.callbacks,
+        },
+      );
       const bound = serveAnswerFiles(
-        held.openReads.serve(
-          bindTools(
-            (
-              this.options.tools ??
-              crewmateToolsFor(words).filter(
-                (tool) => FORWARDED_TOOLS.has(tool.name) || hosted.runsHere(tool.name),
-              )
-            ).filter((tool) => spec.tools.includes(tool.name)),
-            {
-              ...toolCallbacks(this.asks(held), folders, this.options),
-              ...(granted?.browser ? { browser: granted.browser } : {}),
-              ...hosted.callbacks,
-            },
-          ),
-        ),
+        held.openReads.serve(spec.crewRole ? roleTools(builtIn) : builtIn),
         folders.temp,
       );
       const split = commands ? splitAppCommands(bound) : undefined;

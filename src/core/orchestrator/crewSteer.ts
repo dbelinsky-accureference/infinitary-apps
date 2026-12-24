@@ -49,7 +49,6 @@ import { crewmateFiles, filesRefusal, pictureHost, pictureSetRefusal } from "./m
 import { HANDOVER_UPDATE_REFUSED, handOverFiles, handOverMore } from "./pictureHandover";
 import { noteSend } from "./repairConversations";
 import { reviewHandoffOf } from "./reportWakes";
-import { inRoleWords } from "./roleBrief";
 import { describeStatus } from "./settleService";
 import { toldInCrewmateTabLine } from "./threadWords";
 import {
@@ -1405,11 +1404,10 @@ export class CrewSteer {
   async steerIntoTurn(
     task: TaskRuntime,
     session: ModelSession,
-    lane: string,
+    text: string,
     ids: number[],
     images?: TurnImage[],
   ): Promise<void> {
-    const text = inRoleWords(task, lane);
     const order = laneOrder(ids);
     const input = handedInput(text, ids, task.handedTurns ?? 0, order);
     const undo = task.turn.carrySteer(ids, text, input);

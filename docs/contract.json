@@ -197481,6 +197481,10 @@
                       "type": "boolean",
                       "const": true
                     },
+                    "crewRole": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "runbookSkills": {
                       "type": "array",
                       "items": {

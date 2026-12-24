@@ -34,8 +34,7 @@ export const PROJECT_RUNBOOKS_FOLDER = `${PROJECT_FOLDER}/runbooks`;
  * What a project's runbook manifest may not declare (docs/project-files.md,
  * "Runbooks"): wakes and offers make the app spend or act for every project,
  * starting off and a projects list are the app's to decide for a runbook of
- * one project, naming is kept only for older manifests, and roles come only
- * from the person's own runbooks folder. A manifest
+ * one project, and naming is kept only for older manifests. A manifest
  * naming one is refused by name, holding back only that runbook.
  */
 export const PROJECT_RUNBOOK_REFUSED_KEYS = [
@@ -44,7 +43,6 @@ export const PROJECT_RUNBOOK_REFUSED_KEYS = [
   "wakes",
   "offers",
   "naming",
-  "roles",
 ] as const;
 
 /** Which runbook folder a path is inside, or undefined for any other path. */

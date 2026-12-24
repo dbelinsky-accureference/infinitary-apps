@@ -43,6 +43,7 @@ const SET: { [K in keyof SessionSpec]?: Partial<HeldSpec> } = {
   personalResources: { personalResources: true },
   noClaudePluginSkills: { noClaudePluginSkills: true },
   noRepositorySkills: { noRepositorySkills: true },
+  crewRole: { crewRole: true },
   runbookSkills: {
     runbookSkills: [{ name: "careful-change", files: { "SKILL.md": "# Careful" } }],
   },

@@ -7,6 +7,7 @@ import { cutText } from "@shared/textCut";
 import { seatTool, seatWords } from "../axi/appToolWords";
 import type { TaskToolsDelegate } from "../pi/taskTools";
 import { START_DIRECTION_REFUSED, START_DIRECTION_STARTED } from "../prompts/startDirection";
+import type { FirstmateRole } from "../runbooks/runbooks";
 import type { TaskRecord } from "../storage/taskRecords";
 import { tagWaitWords } from "../tasks/planChain";
 import { eventStartWait } from "../tasks/queueWait";
@@ -41,7 +42,7 @@ export type FirstmateTaskToolsHost = {
    */
   authority(): ActionAuthority;
   /** `FirstmateSeat.role`. */
-  role(): boolean;
+  role(): FirstmateRole | false;
   /**
    * Save one action that took effect for the messages the turn has read;
    * with `under`, only for those typed under that card; `answers` adds the

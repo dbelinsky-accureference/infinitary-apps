@@ -48,6 +48,7 @@ import { checkRunbookFiles } from "./runbookFiles";
 import {
   carriesBuiltinJudgment,
   ROLES_ONLY_PERSONAL,
+  type RoleManifest,
   type RolesRead,
   readRoles,
   roleFaults,
@@ -81,8 +82,8 @@ export type CrewServing = {
   repository?: boolean;
   locks?: PolicyLocks;
   computer?: ManagedPolicy;
-  /** Whether the conversation opened with a crew role, in place of whether one serves now. */
-  role?: boolean;
+  /** The runbook whose crew role the conversation opened with, or false, in place of the one that serves now. */
+  role?: string | false;
 };
 
 /**
@@ -100,7 +101,7 @@ export function crewServing(policy: EffectivePolicy, computer?: ManagedPolicy | 
 }
 
 type Entry = {
-  manifest: RunbookManifest;
+  manifest: RoleManifest;
   dir: string;
   source: "builtin" | "installed" | "personal";
   roles?: RolesRead;
@@ -112,11 +113,14 @@ type Entry = {
  * It never reaches `entries`, so it offers no panel, wake or choice.
  */
 type ProjectEntry = {
-  manifest: RunbookManifest;
+  manifest: RoleManifest;
   dir: string;
   source: "project";
   project: { id: string; name: string };
 };
+
+/** A first mate role as it was served, with the guides its text names: a switch changes neither. */
+export type FirstmateRole = { guides: readonly (Entry | ProjectEntry)[] };
 
 /** What `Runbooks` reads of the runbooks projects bring (`ProjectRunbooks`). */
 export type ProjectRunbookSource = Pick<
@@ -822,9 +826,9 @@ export class Runbooks {
    * first-mate guide, naming it and its moment, never the guide itself
    * (INF-10098, docs/runbooks.md "Serving and switches"); the first mate
    * reads a guide whole through `firstmateGuide` when its moment comes. The
-   * first mate role that serves comes first, and `role` says that one does.
+   * first mate role that serves comes first, and `role` holds what it serves.
    */
-  firstmate(): { text: string; sha: string; role?: true } {
+  firstmate(): { text: string; sha: string; role?: FirstmateRole } {
     const active = this.active();
     const role = roleServing(active, "firstmate");
     const kept = this.keptEntries;
@@ -843,21 +847,24 @@ export class Runbooks {
       return `${runbookIndexEntry(manifest)}${stands ? `in place of ${stands}, so a read of ${stands} answers it; ` : ""}${manifest.firstmateWhen ?? manifest.description}`;
     });
     const index = lines.length > 0 ? [RUNBOOK_GUIDES_LEAD, ...lines].join("\n") : "";
-    const text = [role, notice, index].filter(Boolean).join("\n\n");
+    const text = [role?.text, notice, index].filter(Boolean).join("\n\n");
     return {
       text,
       sha: createHash("sha256").update(text).digest("hex"),
-      ...(role ? { role: true as const } : {}),
+      ...(role ? { role: { guides: entries } } : {}),
     };
   }
   /**
    * One on runbook's first-mate guide, whole, by the runbook's id or name,
    * or by the id of the runbook it replaces: the guide the index line names,
-   * as it was served before the index. `role` says whether the reader's
-   * prompt is a role's, in place of whether one serves now.
+   * as it was served before the index. `role` is the one the
+   * reader's prompt was served, or false, in place of the one that serves now.
    */
-  firstmateGuide(name: string, role?: boolean): { runbook: string; name: string; text: string } {
-    const entries = this.guideEntries(this.active(), role);
+  firstmateGuide(
+    name: string,
+    role?: FirstmateRole | false,
+  ): { runbook: string; name: string; text: string } {
+    const entries = role ? role.guides : this.guideEntries(this.active(), role);
     const wanted = name.trim().toLowerCase();
     const entry =
       entries.find(({ manifest }) => manifest.id === name.trim()) ??
@@ -884,7 +891,9 @@ export class Runbooks {
     role = roleServing(active, "firstmate") !== undefined,
   ): (Entry | ProjectEntry)[] {
     return [...active, ...this.projectEntries(undefined)].filter(
-      (entry) => entry.manifest.firstmate && !(role && carriesBuiltinJudgment(entry)),
+      (entry) =>
+        entry.manifest.firstmate &&
+        !(role ? carriesBuiltinJudgment(entry) : entry.manifest.roles?.firstmate),
     );
   }
   /** The crew sections the facts select, in runbook then manifest order. */
@@ -902,13 +911,15 @@ export class Runbooks {
     serving: CrewServing,
   ): { entry: Entry | ProjectEntry; sections: ReturnType<typeof crewSectionsOf> }[] {
     const active = this.active(facts.project, false, serving);
-    const role = serving.role ?? roleServing(active, "crew") !== undefined;
+    const role = serving.role ?? roleServing(active, "crew")?.id;
     return active.map((entry) => ({
       entry,
       sections: crewSectionsOf(entry.manifest).filter(
         (section) =>
           runbookMatches(section.when, facts) &&
-          !(role ? carriesBuiltinJudgment(entry) : entry.manifest.roles?.crew),
+          (entry.manifest.roles?.crew
+            ? entry.manifest.id === role
+            : !(role && carriesBuiltinJudgment(entry))),
       ),
     }));
   }
@@ -922,7 +933,7 @@ export class Runbooks {
     serving: CrewServing = {},
   ): {
     /** The crew role that serves, in place of the built-in role text. */
-    role?: string;
+    role?: { id: string; text: string };
     text: string;
     skills: RunbookSkillFiles[];
     sha: string;
@@ -936,7 +947,7 @@ export class Runbooks {
     const chosen = this.crewEntries(facts, serving);
     const entries = chosen.map(({ entry }) => entry);
     const found = roleServing(entries, "crew");
-    const role = found && renderAppToolMentions(found);
+    const role = found && { ...found, text: renderAppToolMentions(found.text) };
     const asks = chosen.flatMap(({ sections }) =>
       sections.flatMap((section) =>
         (section.asks ?? []).map((ask) => (typeof ask === "string" ? [ask] : ask)),
@@ -964,7 +975,9 @@ export class Runbooks {
       ...(role ? { role } : {}),
       text,
       skills,
-      sha: createHash("sha256").update(JSON.stringify({ text, skills, role })).digest("hex"),
+      sha: createHash("sha256")
+        .update(JSON.stringify({ text, skills, role: role?.text }))
+        .digest("hex"),
       wakes: [...new Set(wakes)],
       sectionAsks,
       served,
