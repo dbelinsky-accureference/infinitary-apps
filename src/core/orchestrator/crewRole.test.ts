@@ -19,6 +19,7 @@ import { GUARD } from "../../../tests/helpers/planCards";
 import { CREW_ROLE, writeRunbook } from "../../../tests/helpers/roleRunbook";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { keepAppToolMentions } from "../axi/appToolWords";
 import { withCrewRole } from "../axi/crewRoleMode";
 import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import { FLEET_WORK } from "../prompts/fleetWork";
@@ -431,6 +432,21 @@ describe("the briefs beside a crew role", () => {
     expect(handoff(facts(REBASED, { ...since, ancestor: false }))).toContain(again);
     expect(handoff(facts(REBASED))).toContain(again);
     expect(handoff(facts(REBASED, { ...since, ancestor: true }))).not.toContain(again);
+  });
+
+  it("stores a review's assignment in the built-in words when a role's conversation starts it", () => {
+    const facts = {
+      builderTitle: "Export the unit",
+      branch: "export-unit",
+      headSha: HEAD,
+      builderReport: "Exported the unit.",
+      changedFiles: ["src/meter.ts"],
+    };
+    const assignment = () =>
+      reviewBriefParts(intentOf("fix it"), "direct-pr", facts).parts.flatMap(({ lines }) => lines);
+    const stored = withCrewRole(true, () => keepAppToolMentions(assignment));
+    expect(stored).toEqual(keepAppToolMentions(assignment));
+    expect(withCrewRole(true, assignment)).not.toEqual(assignment());
   });
 
   it("leaves an internal step's card to the role, with where its replies come", () => {
