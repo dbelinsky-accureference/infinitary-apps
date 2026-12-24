@@ -370,10 +370,9 @@ async function briefs(role: "on" | "off" | "absent") {
   await h.supervisor.steer.steerCrewmate(review, "Read the new head.");
   await tick();
   const masked = (text = "") =>
-    [h.paths.crewmatesDir, built, review].reduce(
-      (words, fact) => words.replaceAll(fact, "<>"),
-      text,
-    );
+    [h.paths.crewmatesDir, built, review]
+      .reduce((words, fact) => words.replaceAll(fact, "<>"), text)
+      .replace(/This task was filed .*/, "Filed.");
   return {
     plan: masked(crewmate.promptCalls[0]),
     build: masked(builder.promptCalls[0]),
