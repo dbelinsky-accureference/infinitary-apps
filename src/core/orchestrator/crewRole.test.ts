@@ -33,6 +33,7 @@ import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 import type { CrewSupervisor } from "./crewSupervisor";
+import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { BUILDER_HANDOFF_WORDS, PLAN_AND_PREVIEW_WORDS, REVIEW_BRIEF_OPENING } from "./intentBrief";
 import { type ReviewBriefFacts, reviewBriefParts } from "./reviewBrief";
 import { renderReviewHandoff, reviewRead } from "./reviewHandoff";
@@ -70,7 +71,11 @@ const QUOTED = [
 ].join("\n");
 
 /** A home whose personal runbooks hold a crew role with a section of its own; it starts off. */
-function home(role = true, crewmates: FakeCrewmate[] = []) {
+function home(
+  role = true,
+  crewmates: FakeCrewmate[] = [],
+  build: Pick<CrewSupervisorOptions, "appToolCommands"> = {},
+) {
   const personal = join(scratchDir("inf-crew-role-"), "runbooks");
   const dir = role
     ? writeRunbook(
@@ -90,7 +95,7 @@ function home(role = true, crewmates: FakeCrewmate[] = []) {
     personal,
   );
   const crewmate = fakeCrewmate();
-  const h = setup(crewmate, { runbooks, crewmates });
+  const h = setup(crewmate, { runbooks, crewmates, ...build });
   seedProject(h.db, {
     id: "meterlab",
     name: "Meterlab",
@@ -135,7 +140,7 @@ function home(role = true, crewmates: FakeCrewmate[] = []) {
       base = spec.instructions.base;
       return next;
     };
-    await wake(reboot(h, open, { runbooks }));
+    await wake(reboot(h, open, { runbooks, ...build }));
     await tick();
     return { base, prompt: next.promptCalls[0] ?? "" };
   };
@@ -252,6 +257,47 @@ describe("a crew role", () => {
     expect(builtIn).toContain("Judge the work from these facts and your delivery guidance;");
   });
 
+  it("keeps the tool names a swept notice had before roles, with none on", async () => {
+    const { h, crewmate, start, relaunch } = home(false, [], { appToolCommands: () => true });
+    const taskId = await start("Load saved readings whole");
+    await reportTurn(crewmate, taskId, "Done so far.");
+    const { base, prompt } = await relaunch(taskId, async (next) => {
+      const facts = { kind: "checks-settled", head: HEAD, outcome: "observed" } as const;
+      h.inbox.enqueue(taskId, { facts });
+      await next.watch.sweepInbox(Date.now() + 100_000);
+    });
+    expect(base).toContain("infinitary-change-axi check");
+    // It names the tool, not the command its instructions list: the fork's issue #28.
+    expect(prompt).toContain(
+      "Read current facts with check_change and follow your delivery guidance before offering a merge.",
+    );
+  });
+
+  it.each([
+    ["the role's", true, OWN_CAREFUL, careful.trim()],
+    ["the built-in", false, careful.trim(), OWN_CAREFUL],
+  ])(
+    "gives a conversation %s section when its task rises to Careful",
+    async (_, on, own, other) => {
+      const { runbooks, crewmate, start, raise, relaunch } = home();
+      runbooks.set("method", on);
+      const during = await start("Load saved readings whole");
+      raise(during);
+      await tick();
+      const steered = crewmate.steer.mock.calls.flat().join("\n");
+      await reportTurn(crewmate, during, "Done so far.");
+      const between = await start("Keep the unit on export");
+      await reportTurn(crewmate, between, "Done so far.");
+      raise(between);
+      const { prompt } = await relaunch(between);
+      for (const served of [steered, prompt]) {
+        expect(served).toContain("Current policies for");
+        expect(served).toContain(own);
+        expect(served).not.toContain(other);
+      }
+    },
+  );
+
   it("leaves out of a saved policy notice the sections of the role it was not written beside", async () => {
     const saved = async (role: boolean) => {
       const { runbooks, crewmate, start, raise, relaunch } = home();
@@ -285,7 +331,7 @@ describe("a crew role", () => {
     expect(prompt).not.toContain(OWN_CAREFUL);
   });
 
-  it("keeps its own sections when another role replaces it", async () => {
+  it("takes no section of another role that replaces it", async () => {
     const { personal, runbooks, start, raise } = home();
     writeRunbook(
       personal,

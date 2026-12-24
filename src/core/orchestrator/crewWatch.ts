@@ -3,6 +3,7 @@ import type { FmEvent } from "@shared/events";
 import { reportSummary } from "@shared/feed";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { cutText } from "@shared/textCut";
+import { withCrewRole } from "../axi/crewRoleMode";
 import { interruptedJobNote } from "../bootRecovery";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { unstepped } from "../freeze/passSteps";
@@ -649,8 +650,9 @@ export class CrewWatch {
     try {
       const resumed = await this.core.sessions.resumeTask(taskId);
       const served = this.core.sessions.withStandingNow(taskId, due);
-      // The conversation that opened may read other words than the lane was swept in.
-      const text = inTaskWords(resumed, () => laneTurnText(served));
+      // The conversation that opened may be under another role than the lane was swept in.
+      // The tool names stay the sweep's, as they are without roles (the fork's issue #28).
+      const text = withCrewRole(Boolean(resumed.crewRole), () => laneTurnText(served));
       void this.core.turns.runTurn(resumed, text, ids, pictures.images, {
         rows: served,
       });
