@@ -208,7 +208,7 @@ export function RunbooksTab() {
                 </Button>
               </div>
             )
-          ) : book.error ? null : book.policyOff ? (
+          ) : book.error && !book.enabled ? null : book.policyOff ? (
             <PolicyLockedValue>{m.settingsPolicyOff()}</PolicyLockedValue>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: ROW_GAP }}>

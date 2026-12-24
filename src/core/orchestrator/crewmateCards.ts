@@ -959,7 +959,7 @@ export class CrewmateCards {
     const body = planCardBody(
       this.options,
       task.id,
-      { ...input, body: shown.body },
+      { ...input, body: shown.body, role: Boolean(task.crewRole) },
       merges,
       this.isAnswerTask(task.id),
     );

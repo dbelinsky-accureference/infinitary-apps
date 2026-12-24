@@ -302,12 +302,13 @@ export function firstmateContractStamp(
   tools: readonly BoundTool[],
   backend: SeatBackend = "pi",
   commands?: readonly BoundTool[],
+  role = false,
 ): ContractStamp {
   // A command's help is its tool's own words, so the tools behind the commands are stamped too.
   const contract = [...tools, ...(commands ?? [])];
   return {
     version: FIRSTMATE_CONTRACT_VERSION,
-    promptSha: firstmatePromptSha(backend, commands && seatCommandsNote(commands)),
+    promptSha: firstmatePromptSha(backend, commands && seatCommandsNote(commands), role),
     toolsSha: toolsFingerprint(contract),
     tools: toolFingerprints(contract),
   };
@@ -334,6 +335,8 @@ export type SeatSessionInput = {
   typed?: readonly BoundTool[];
   /** The captain-owned instructions served after the prompt (docs/sequences.md); absent serves none. */
   instructions?: ServedInstructions;
+  /** `instructions` open with a runbook's first mate role: the prompt is the app's mechanics. */
+  role?: boolean;
   resume?: SessionResume;
   /** The person's summary point, read live (Settings → Intelligence); absent is Automatic. */
   summaryPoint?: () => SummaryPoint;
@@ -390,7 +393,11 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
     model: input.model,
     thinking: { level: FIRSTMATE_OPERATIONAL_THINKING_LEVEL, perTurn: true },
     instructions: {
-      base: buildFirstmateSystemPrompt(binding.backend, commands && seatCommandsNote(commands)),
+      base: buildFirstmateSystemPrompt(
+        binding.backend,
+        commands && seatCommandsNote(commands),
+        input.role,
+      ),
       ...(input.instructions ? { served: input.instructions } : {}),
     },
     builtins: "none",
@@ -400,7 +407,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
       record: {
         dir: binding.backend === "claude" ? paths.firstmateClaudeDir : paths.firstmateSessionsDir,
         ...(input.resume ? { resume: input.resume } : {}),
-        stamp: firstmateContractStamp(tools, binding.backend, commands),
+        stamp: firstmateContractStamp(tools, binding.backend, commands, input.role),
       },
     },
     bounds: {

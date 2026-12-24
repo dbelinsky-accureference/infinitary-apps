@@ -171,6 +171,8 @@ export type CrewBriefHost = {
   /** This Mac's knowledge for a task, when the computer it runs on reads it. */
   knowledgeFor(taskId: string): KnowledgeService | undefined;
   backendOf(taskId: string): string | undefined;
+  /** The crew role the task's open conversation was served (`TaskRuntime.crewRole`), or false. */
+  crewRoleOf?(taskId: string): string | false;
   /** The notes section of a crewmate an automation's run started (docs/automation.md, "A rule's notes"). */
   ruleNotesSection?(taskId: string): Promise<string | undefined>;
   /** How the task's conversation names the app's tools, which its brief names them in. */
@@ -449,7 +451,7 @@ export class CrewBrief {
     // The captain's pictures sit right under the captain's words.
     if (pictures) sections.push([pictures]);
     const rigor = this.deriveRigor(taskId);
-    if (rigor) sections.push([renderRigorSection(rigor)]);
+    if (rigor) sections.push([{ host: renderRigorSection(rigor) }]);
     this.stampAutonomy(taskId, repoId);
     const record = this.options.tasks.get(taskId);
     if (record?.intent?.userWords && record.shape?.kind !== "review")
@@ -706,7 +708,8 @@ export class CrewBrief {
     const kind = this.options.tasks.get(taskId)?.shape?.kind;
     const worded: BriefPart[] = [];
     for (const part of parts) {
-      if (part === ANSWER_AUDIENCE) worded.push(renderAnswerShapeSection(crewAnswer, kind));
+      if (part === ANSWER_AUDIENCE)
+        worded.push({ host: renderAnswerShapeSection(crewAnswer, kind) });
       else if (part === CHANGE_AUDIENCE && crewAnswer) worded.push(FLEET_STARTED_CHANGE_WORDS);
       else if (part === OPERATION_AUDIENCE) worded.push(renderOperationShapeSection(crewAnswer));
       // No words: the separator joined before it goes too.
@@ -979,10 +982,11 @@ export class CrewBrief {
    * kept out.
    */
   private runbookServing(taskId: string): CrewServing {
-    return crewServing(
+    const serving = crewServing(
       this.options.policyOf?.(taskId) ?? NO_POLICY,
       this.options.computerPolicyOf?.(taskId),
     );
+    return { ...serving, role: this.host.crewRoleOf?.(taskId) };
   }
 
   /**

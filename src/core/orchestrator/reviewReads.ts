@@ -6,6 +6,7 @@ import {
 import { isHostAssessment } from "@shared/planCritique";
 import { keepAppToolMentions, renderKeptAppToolMentions } from "../axi/appToolWords";
 import type { TaskRecord } from "../storage/taskRecords";
+import { expandBrief } from "../tasks/briefReceipt";
 import { TaskService } from "../tasks/taskService";
 import { currentCarefulApproval, routineRepairReviewDeferred } from "./carefulRepair";
 import type { CrewFacts } from "./crewFacts";
@@ -101,7 +102,8 @@ export class ReviewReads {
    * Refresh only between review turns; never move a checkout under a running reviewer.
    * A turn whose `rows` open a new conversation is served the assignment even when it
    * is still the first one, unless the restart reason carries the review section itself:
-   * a review's carries only the rest of its brief (`CrewSessions.recordRestart`).
+   * a review's carries only the rest of its brief (`CrewSessions.recordRestart`), and so
+   * does the first turn of one under a crew role (`rowsUnderRole`).
    * `held` is what this very conversation already read of its assignment: a turn then
    * serves only what changed since (`renderReviewHandoff`), and nothing when nothing did.
    */
@@ -110,7 +112,7 @@ export class ReviewReads {
     rows: readonly number[] = [],
     held?: ReviewRead,
   ): Promise<ReviewServed | undefined> {
-    const restarted = rows.some((id) => {
+    const renewed = rows.some((id) => {
       const facts = this.host.options.inbox.get(id)?.facts;
       return facts?.kind === "conversation-restart" && (!facts.brief || facts.reviewRest === true);
     });
@@ -121,6 +123,9 @@ export class ReviewReads {
       throw new Error(
         "This review started on another computer. Close it and commission a new review on the builder's computer.",
       );
+    const { tasks } = this.host.options;
+    const opening = task.crewRole && tasks.latestOfKind(task.id, "briefed")?.data?.row;
+    const restarted = renewed || rows.some((id) => id === opening);
     // A new conversation read nothing of the assignment, whatever the old one held.
     const read = restarted ? undefined : held;
     // The first assignment is already prepared and briefed at commission.
@@ -134,8 +139,10 @@ export class ReviewReads {
       throw caught;
     });
     if (!facts) {
-      const kept = restarted ? renderKeptAppToolMentions(review.prompt) : "";
-      return kept ? { text: kept } : undefined;
+      if (!restarted || !review.prompt) return undefined;
+      const host = { host: review.delivery?.reviewHost };
+      const kept = expandBrief(review.prompt, host, () => undefined, Boolean(task.crewRole));
+      return { text: renderKeptAppToolMentions(kept) };
     }
     if (firstAssignment && !restarted && facts.headSha === review.delivery?.headSha)
       return this.briefedRead(review, builder, facts);

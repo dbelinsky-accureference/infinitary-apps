@@ -1,9 +1,10 @@
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
-import { crewSectionsOf, type RunbookManifest, runbookManifestSchema } from "../../shared/runbooks";
+import { crewSectionsOf } from "../../shared/runbooks";
 import { findUnknownAppToolPlaceholders } from "../axi/appToolWords";
 import { readCardSections } from "./cardSections";
 import { readReaderOffers } from "./readerOffers";
+import { checkRoleFields, type RoleManifest, roleManifestSchema } from "./runbookRoles";
 
 /** A declared path names a real child, never an absolute path or an escape. */
 export function runbookPath(root: string, file: string): string {
@@ -37,7 +38,7 @@ export const GUIDANCE_FILES = new Set([
 export function checkRunbookFiles(
   root: string,
   identity?: { author: string; version: string },
-): RunbookManifest & { author: string; version: string } {
+): RoleManifest & { author: string; version: string } {
   if (!lstatSync(root).isDirectory() || lstatSync(root).isSymbolicLink())
     throw new Error("A runbook must be a plain folder.");
   if (
@@ -45,12 +46,13 @@ export function checkRunbookFiles(
     lstatSync(join(root, "runbook.json")).isSymbolicLink()
   )
     throw new Error("A runbook manifest must be a plain file.");
-  const manifest = runbookManifestSchema.parse({
+  const manifest = roleManifestSchema.parse({
     ...JSON.parse(readFileSync(join(root, "runbook.json"), "utf8")),
     ...identity,
   });
   if (!manifest.author || !manifest.version)
     throw new Error("An added runbook must name its author and version.");
+  checkRoleFields(manifest);
   const panels = (manifest.panels ?? []).map((file) => runbookPath(root, file));
   for (const panel of panels) {
     if (!lstatSync(panel).isDirectory()) throw new Error("A runbook's panel must be a folder.");
@@ -79,6 +81,7 @@ export function checkRunbookFiles(
       throw new Error("Runbook guidance and skills cannot include a panel's source folder.");
     return path;
   };
+  for (const file of Object.values(manifest.roles ?? {})) reference(file);
   for (const file of [manifest.skills, manifest.parts]) {
     if (file && !lstatSync(reference(file)).isDirectory())
       throw new Error("Runbook skills and parts must be folders.");
@@ -120,5 +123,10 @@ export function checkRunbookFiles(
   }
   readCardSections(root, manifest);
   readReaderOffers(root, manifest);
-  return { ...manifest, author: manifest.author, version: manifest.version };
+  return {
+    ...manifest,
+    ...(manifest.roles ? { startsOff: true as const } : {}),
+    author: manifest.author,
+    version: manifest.version,
+  };
 }

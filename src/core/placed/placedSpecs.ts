@@ -270,6 +270,7 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
       ? { noClaudePluginSkills: true }
       : {}),
     ...(spec.noRepositorySkills ? { noRepositorySkills: true } : {}),
+    ...(spec.crewRole ? { crewRole: true } : {}),
     ...(taskKey ? { taskKey } : {}),
     // Only to a computer that builds the fence, refused above for any other.
     ...(spec.fenced ? { fenced: true } : {}),

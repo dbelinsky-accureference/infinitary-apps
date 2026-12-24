@@ -717,6 +717,7 @@ export class CrewSupervisor {
         this.sessions.deliverHandover(taskId, path, name, sha256),
       knowledgeFor: (taskId) => this.toolHooks.knowledgeFor(taskId),
       backendOf: (taskId) => this.tasks.get(taskId)?.backend,
+      crewRoleOf: (taskId) => this.tasks.get(taskId)?.crewRole ?? false,
       wordsOf: (taskId) => this.appToolWordsOf(taskId),
       ruleNotesSection: (taskId) =>
         this.ruleNotes?.briefSection(taskId) ?? Promise.resolve(undefined),
@@ -1331,12 +1332,14 @@ export class CrewSupervisor {
     if (Object.values(merging).every((value) => value === undefined)) return "";
     const guidance = this.briefs.addedGuidance(taskId, before, policies);
     if (guidance.length > 0) this.briefs.noteAddedWakes(taskId, before, policies);
+    const role = this.tasks.get(taskId)?.crewRole;
     const wake: TypedWake = {
       facts: {
         kind: "task-policies-changed",
         task: { id: taskId, key: record.key, title: record.title },
         policies,
         ...(guidance.length > 0 ? { guidance } : {}),
+        ...(role ? { role } : {}),
       },
     };
     this.options.inbox.enqueueSteerOnce(taskId, {

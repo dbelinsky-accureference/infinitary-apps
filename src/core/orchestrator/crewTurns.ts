@@ -191,7 +191,9 @@ export class CrewTurns {
       this.afterTurn(task);
       return;
     }
-    await this.runTurn(task, briefText(brief), inboxIds, images);
+    const text = briefText(brief);
+    const [served] = this.core.sessions.withStandingNow(task.id, [{ id: inboxIds[0] ?? 0, text }]);
+    await this.runTurn(task, served?.text ?? text, inboxIds, images);
   }
 
   /**

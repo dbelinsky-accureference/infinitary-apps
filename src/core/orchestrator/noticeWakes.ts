@@ -420,6 +420,8 @@ export type NoticeFacts =
        * its dispatch, so the notice carries what the change adds.
        */
       guidance?: string[];
+      /** The crew role `guidance` was chosen beside (`TaskRuntime.crewRole`). */
+      role?: string;
     }
   | {
       /**

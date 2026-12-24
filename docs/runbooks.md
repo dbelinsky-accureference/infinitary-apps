@@ -39,6 +39,37 @@ Runbooks are outside the first mate's hard fixed-context budget; the model's phy
 A switch affects the first mate's next idle boundary and newly opened crew conversations, not a prompt already running.
 No procedure is refused for exceeding the core budget.
 
+## Roles
+
+A runbook in the personal workspace may declare `roles` with `firstmate`, `crew` or both, each naming one `.md` or `.txt` file in its folder.
+While it is on, that side reads the app's mechanics (`src/core/prompts/roleMechanics.ts`) and then the role, in place of the built-in role text.
+The mechanics say how the app works; the role says how to work.
+Permissions, consent, merge authority and model choice stay with the app.
+A side without a role keeps the built-in text, as both do with no role on.
+
+A first mate role holds at most 16,384 bytes and a crew role 30,720.
+A file over its limit is refused with its name, size and limit, never cut.
+A runbook with `roles` starts off, and its id equals its folder's name.
+`roles` is refused beside `replaces`, beside `projects` when it holds a first mate role, and in an installed or project runbook.
+Turning on one runbook with `roles` turns off any other in the same save.
+When saved settings hold two on, or a role file cannot be read, none of that runbook's text serves; the built-in text does, and the row and the first mate's instructions say why.
+A row keeps its switch while its runbook is on, also when it shows an error.
+
+On a side with a role these built-in runbooks do not serve, whatever their switches say: Common workflows, Rigor levels, Delivery judgment, Commit and PR naming, Testing rules and Outside work items.
+The crew still gets the `careful-change` skill's `validation-shape.json`, with a page that only explains the record (`ROLE_VALIDATION_SKILL`).
+A first mate guide that carries judgment is answered with the fork's own mechanics (`src/core/prompts/roleGuides.ts`), and a guide upstream adds fails a test until it is classed there.
+Other runbooks, project instructions and skills serve as they do without a role.
+
+Beside a crew role, the sentences the app writes in its briefs, wakes and tool descriptions leave the built-in judgment out (`src/core/prompts/roleWords.ts`).
+Only text the app wrote is reworded: what a person, a crewmate or a project wrote is served as written.
+A plan card's careful review ticks arrive unticked, each with the planner's reason beside it, so the captain makes the pick.
+
+A change to a role reaches the first mate at its next idle turn and a crewmate at its next conversation.
+Until then each keeps the role it opened with, its guides and its sections, also when another role is turned on.
+A notice waiting for a crewmate reads in the words of the conversation that takes it, and a policy notice leaves out sections chosen beside another role.
+`src/core/prompts/roleMechanics.test.ts` pins each upstream text the mechanics were drawn from.
+When it fails after taking an upstream version, read the named text again, correct ours, and pin the new hash.
+
 ## Reading a runbook's crew part
 
 The first mate is served only first-mate sections, so it reads a runbook's crew part on request before saying what that runbook has crewmates do.

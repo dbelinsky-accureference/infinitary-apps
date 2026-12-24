@@ -31,6 +31,8 @@ import {
   restoreEnv,
   sentinelPanel,
 } from "../../../tests/helpers/pluginInstallerHarness";
+import { writeRoleRunbook } from "../../../tests/helpers/roleRunbook";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { agreedGrant } from "../personal/framedPanels";
 import { panelRemovalDeps, removePanel } from "../personal/panelRemoval";
 import { ShellPreferencesService } from "../preferences/shellPreferences";
@@ -1016,6 +1018,19 @@ describe("adding runbooks through the panel installer's consent", () => {
       expect(h.records.installed()).toEqual([]);
       expect(h.books.list().find((book) => book.id === "my-workflows")?.path).toBe(path);
       expect(h.cards()).toEqual([]);
+    } finally {
+      h.personal.dispose();
+    }
+  });
+  it("refuses a runbook with roles before any consent card", async () => {
+    const h = await harness();
+    try {
+      const spec = writeRoleRunbook(scratchDir("inf-role-install-"), "method");
+      expect(await h.installer.install({ source: "path", spec })).toBe(
+        "Not added: Roles can come only from a runbook in your own runbooks folder.",
+      );
+      expect(h.cards()).toEqual([]);
+      expect(h.records.installed()).toEqual([]);
     } finally {
       h.personal.dispose();
     }

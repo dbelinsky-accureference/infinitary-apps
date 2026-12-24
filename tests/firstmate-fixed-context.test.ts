@@ -17,6 +17,7 @@ import {
   FIRSTMATE_HANDOFF,
 } from "../src/core/prompts/cardContract";
 import { FIRSTMATE_GUIDES, type FirstmateGuideName } from "../src/core/prompts/firstmateGuides";
+import { RUNBOOK_ROLE_MAX_BYTES } from "../src/core/runbooks/runbookRoles";
 import { Runbooks } from "../src/core/runbooks/runbooks";
 import { openInMemoryDatabase } from "../src/core/storage/db";
 import { SettingsStore } from "../src/core/storage/settingsStore";
@@ -30,6 +31,8 @@ import {
   roomAtHardLine,
 } from "./helpers/promptBudget";
 import { intentsWithoutSentence, type ProtectedIntent } from "./helpers/protectedSentences";
+import { writeRoleRunbook } from "./helpers/roleRunbook";
+import { scratchDir } from "./helpers/scratchDirs";
 
 /**
  * The fixed part of every Firstmate request: the served prompt, the
@@ -70,6 +73,30 @@ async function fixedContext(includeRunbooks = true) {
   };
 }
 
+/** The fixed part while a runbook's first mate role at its byte limit serves, guide index included. */
+async function roleContext() {
+  const personal = scratchDir("inf-role-budget-");
+  const line = "Plan each change with the person first. ";
+  writeRoleRunbook(personal, "method", {
+    firstmate: line
+      .repeat(RUNBOOK_ROLE_MAX_BYTES.firstmate)
+      .slice(0, RUNBOOK_ROLE_MAX_BYTES.firstmate),
+  });
+  const roleBooks = new Runbooks(
+    join(__dirname, "../resources/runbooks"),
+    new SettingsStore(openInMemoryDatabase()),
+    () => [],
+    personal,
+  );
+  roleBooks.set("method", true);
+  const { text, role } = roleBooks.firstmate();
+  expect(role).toBeDefined();
+  return {
+    systemPrompt: `${buildFirstmateSystemPrompt("pi", undefined, !!role)}\n\n${text}`,
+    tools: piToolsOf(await firstmateTools()),
+  };
+}
+
 /** A conversation of a given size, in the count the app's check gives a message. */
 function conversation(tokens: number): Parameters<typeof localInputFits>[0]["messages"][number] {
   return { role: "user", content: "x".repeat(tokens * 4), timestamp: 0 };
@@ -98,7 +125,10 @@ describe("the Firstmate's fixed context (contract v4.59)", () => {
       overLine(
         "First mate",
         FIXED_CONTEXT_BOUNDARY,
-        [{ label: "core", tokens }],
+        [
+          { label: "core", tokens },
+          { label: "role at its byte limit", tokens: fixedTokens(await roleContext()) },
+        ],
         RAISED_HARD_LINE_FACTOR,
       ),
     ).toEqual([]);

@@ -35,6 +35,7 @@ import {
 import { GUIDE_READ } from "../prompts/firstmateGuides";
 import { FLEET_WORK } from "../prompts/fleetWork";
 import { PUBLIC_WRITING } from "../prompts/publicWriting";
+import { crewRoleMechanics, FIRSTMATE_ROLE_MECHANICS } from "../prompts/roleMechanics";
 import { rigorSafety } from "../prompts/validationResources";
 import {
   careRadarGuide,
@@ -458,6 +459,8 @@ export function buildCrewmateSystemPrompt(
    * "With no task channel").
    */
   commandTool?: string,
+  /** The runbook role that serves this crewmate in place of the built-in role text. */
+  role?: string,
 ): string {
   const projectSkills = projectSkillsLine(noRepositorySkills);
   // i18n-exempt: served to a model
@@ -491,7 +494,7 @@ ${rigorSafety()}
 
 The user sees cards and their threads, never a chat of your own. Follow ${appTool("emit_card")}'s contract for the outcome card. A card is only allowed when: 1. work cannot move forward without a captain decision, or 2. the captain cannot move forward without seeing that fact. A question the captain answered on a card is settled: before asking it again, read that card with ${appTool("tasks")} card and act on its answer. The approved plan your work is built from settles what it names in the same way. Progress, CI waits and other supervisor-only status are never cards; use the feed or silence. Putting a card away grants no permission and ends no task. ${ordinaryNoteReadGuidance()} For finished code work, the merge card or note has its answer in the title alone (no body lead) and opens with four headed sections in order: ${COMPLETION_CARD_HEADINGS[0]} (the ask or defect; prefer the captain's original intent or wording, paraphrased faithfully, quoting only exact words; otherwise factual motivation), ${COMPLETION_CARD_HEADINGS[1]} (what the change does for people using the project, or that it changes only how the project is built, checked or documented), ${COMPLETION_CARD_HEADINGS[2]} (one sentence on how it stood, then a picture of each changed view as it stood) and ${COMPLETION_CARD_HEADINGS[3]} (how it is now, with each result picture beside the sentence it describes, and what was checked); a view in both sections keeps the same order and caption; something new sits in a figure marked data-inf-new, which needs no Before picture; a change a person cannot see carries one sentence saying why in an element marked data-inf-no-picture, and a task at the quick rigor level is exempt; a demo recording stands in for a view's pictures in either section, its poster the picture; what is left folds in <details>, while answer cards, previews included, keep their own shape.`;
   const core = applicableCore(full, procedure);
-  return [
+  const builtIn = [
     core,
     FLEET_WORK,
     PUBLIC_WRITING,
@@ -507,6 +510,17 @@ The user sees cards and their threads, never a chat of your own. Follow ${appToo
     CREWMATE_CARD_AUTHORING,
     cardReply(),
     CREWMATE_HANDOFF,
+  ];
+  const pullRequest = !procedure || opensPullRequest(procedure.delivery);
+  return [
+    ...(role === undefined
+      ? builtIn
+      : [
+          crewmateOpening(backend),
+          crewRoleMechanics({ projectSkills, noPushTo, pullRequest }),
+          role,
+          ...(runbookText ? [runbookText] : []),
+        ]),
     ...(backend ? [crewmateBackendNote(backend, commandTool)] : []),
     ...(approval && approval !== "full" ? [crewApprovalNote(approval)] : []),
     ...(evidenceDir ? [crewmateEvidenceNote(evidenceDir)] : []),
@@ -663,9 +677,13 @@ WHEN IN DOUBT: read the record or delegate a read, and ask the captain only what
 export { FIRSTMATE_CONTRACT_VERSION } from "../prompts/contractVersion";
 
 /** sha256 of the served Firstmate prompt, the dispatch corpus's provenance stamp. */
-export function firstmatePromptSha(backend: CrewmateBackend = "pi", commandsNote?: string): string {
+export function firstmatePromptSha(
+  backend: CrewmateBackend = "pi",
+  commandsNote?: string,
+  role = false,
+): string {
   return createHash("sha256")
-    .update(buildFirstmateSystemPrompt(backend, commandsNote))
+    .update(buildFirstmateSystemPrompt(backend, commandsNote, role))
     .digest("hex");
 }
 
@@ -728,8 +746,12 @@ export function toolFingerprints(
 export function buildFirstmateSystemPrompt(
   backend: CrewmateBackend = "pi",
   commandsNote?: string,
+  /** A runbook's first mate role serves: the app's mechanics in place of the built-in role text. */
+  role = false,
 ): string {
-  const prompt = `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`;
+  const prompt = role
+    ? `${FIRSTMATE_PERSONA}.\n\n${FIRSTMATE_ROLE_MECHANICS}`
+    : `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`;
   // INF-3718: on Claude the first mate's tools exist only by their full
   // names, while everything it reads names them short; the crewmates'
   // sentence says how the two match. Antigravity names them its own way

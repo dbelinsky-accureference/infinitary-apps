@@ -31,6 +31,7 @@ import {
 } from "../src/core/pi/piResources";
 import { piToolsOf } from "../src/core/pi/toolSpec";
 import { CLAUDE_TOOL_DESCRIPTION_CAP } from "../src/core/prompts/cardContract";
+import { RUNBOOK_ROLE_MAX_BYTES } from "../src/core/runbooks/runbookRoles";
 import {
   type SelfSourceFacts,
   sourceContext,
@@ -123,6 +124,7 @@ const TASK_SOURCE: SelfSourceFacts = {
 function promptFor(
   runtime: CrewmateBackend | undefined,
   kind: CrewmateProcedureFacts | undefined,
+  role?: string,
 ): string {
   return `${buildCrewmateSystemPrompt(
     runtime,
@@ -138,6 +140,13 @@ function promptFor(
     "use",
     true,
     TASK_LANGUAGE,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    role,
   )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}\n\n${crewmateComputersNote(TASK_COMPUTERS)}\n\n${crewmateTimeZoneNote(TASK_TIME_ZONE)}`;
 }
 
@@ -448,6 +457,17 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
         tokens: fixedTokens(promptFor(runtime, kind)),
       })),
     );
+    // A runbook's crew role at its byte limit, in place of the built-in role text.
+    rows.push({
+      label: "claude, with a role at its limit",
+      tokens: fixedTokens(
+        promptFor(
+          "claude",
+          { delivery: "direct-pr", rigor: "reviewed" },
+          "x".repeat(RUNBOOK_ROLE_MAX_BYTES.crew),
+        ),
+      ),
+    });
     expect(overLine("Crewmate", CREWMATE_BUDGET, rows)).toEqual([]);
   });
 

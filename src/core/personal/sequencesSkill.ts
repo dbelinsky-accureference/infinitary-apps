@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, type Stats, statSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { FirstmateRole } from "../runbooks/runbooks";
 import { WORKSPACE_SKILLS_DIR } from "./workspaceSkills";
 
 export const SEQUENCES_SKILL_RELATIVE_PATH = join(WORKSPACE_SKILLS_DIR, "sequences", "SKILL.md");
@@ -228,6 +229,8 @@ export type ServedSequences = {
   sha: string;
   /** Present when the file exists but could not be served. */
   fallback?: SequencesFallback;
+  /** Present when `text` opens with a runbook's first mate role, which the app's mechanics precede. */
+  role?: FirstmateRole;
 };
 
 export function sequencesSha(text: string): string {

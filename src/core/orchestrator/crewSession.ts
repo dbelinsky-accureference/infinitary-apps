@@ -28,6 +28,7 @@ import {
   toolsFingerprint,
 } from "../pi/piResources";
 import { captainCompletionHeadings, captainLanguageFact } from "../prompts/captainLanguage";
+import { roleTools } from "../prompts/roleWords";
 import type { SelfSourceFacts } from "../selfSource/resolve";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
@@ -65,6 +66,8 @@ export { type CrewmateComputers, type CrewmateProcedureFacts, crewmateProcedureF
 /** A crewmate as the supervisor starts it: the task's facts, and the callbacks its tools run on. */
 export type CrewmateSpec = CrewmateToolDelegate & {
   runbookText?: string;
+  /** The runbook crew role that stands in place of the built-in role text. */
+  role?: string;
   /** The crew's approval mode where it runs as it opens, which its instructions name (docs/managed-policy.md, "Approval modes"). */
   approvalMode?: ApprovalMode;
   /** The person's turned-on hooks for this task, run at its gate (docs/hooks.md). */
@@ -503,10 +506,11 @@ function servedCrewmateSpec(
   const { onWebSearch: _routed, ...unrouted } = spec;
   const { onGenerateImage: _pictures, ...searched } =
     spec.search?.tool === ROUTED_SEARCH.tool ? spec : unrouted;
-  const bound = bindTools(
+  const builtIn = bindTools(
     crewmateToolsFor(),
     spec.images ? { ...searched, onGenerateImage: spec.onGenerateImage } : searched,
   );
+  const bound = spec.role === undefined ? builtIn : roleTools(builtIn);
   const served = spec.openReads ? spec.openReads.serve(bound) : bound;
   // An answer too long to read whole goes to a file beside the crewmate's
   // shell; a computer that runs work saves its own (`SessionHost`).
@@ -591,6 +595,7 @@ function servedCrewmateSpec(
       spec.noRepositorySkills,
       spec.fenced ? undefined : spec.approvalMode,
       held ? toolName : undefined,
+      spec.role,
     ) +
     (commandsNote ? `\n\n${commandsNote}` : "") +
     (spec.images && spec.onGenerateImage ? `\n\n${CREWMATE_PICTURES_LINE}` : "") +
@@ -623,6 +628,7 @@ function servedCrewmateSpec(
     ...(spec.fenced ? { fenced: true as const } : {}),
     ...(spec.providerSearch !== undefined ? { providerSearch: spec.providerSearch } : {}),
     ...(spec.noRepositorySkills ? { noRepositorySkills: true as const } : {}),
+    ...(spec.role === undefined ? {} : { crewRole: true as const }),
     tools,
     ...(split ? { appCommands: split.commands } : {}),
     ...(held ? { appCommandTool: true as const } : {}),

@@ -28,6 +28,7 @@ import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import {
   basisSectionParts,
+  briefText,
   parseSpawnIntent,
   type SpawnIntent,
   unsafeDataReaderWords,
@@ -396,7 +397,7 @@ describe("new work", () => {
     const reader = h.tasks.get("reader");
     if (!reader) throw new Error("no reader");
     const brief = basisSectionParts(sourceFacts(options, cards, reader))
-      .map((part) => (typeof part === "string" ? part : part.text))
+      .map((part) => briefText([part]))
       .join("\n");
     expect(
       fencedSpans(brief)

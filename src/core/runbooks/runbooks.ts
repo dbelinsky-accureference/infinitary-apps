@@ -45,6 +45,17 @@ import type { SettingsStore } from "../storage/settingsStore";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
 import { checkRunbookFiles } from "./runbookFiles";
+import {
+  carriesBuiltinJudgment,
+  ROLES_ONLY_PERSONAL,
+  type RoleManifest,
+  type RolesRead,
+  readRoles,
+  roleFaults,
+  roleNotice,
+  roleServing,
+  roleSkillPage,
+} from "./runbookRoles";
 
 /**
  * How the runbook guide index opens. It names the read the first mate's
@@ -71,6 +82,8 @@ export type CrewServing = {
   repository?: boolean;
   locks?: PolicyLocks;
   computer?: ManagedPolicy;
+  /** The runbook whose crew role the conversation opened with, or false, in place of the one that serves now. */
+  role?: string | false;
 };
 
 /**
@@ -88,9 +101,10 @@ export function crewServing(policy: EffectivePolicy, computer?: ManagedPolicy | 
 }
 
 type Entry = {
-  manifest: RunbookManifest;
+  manifest: RoleManifest;
   dir: string;
   source: "builtin" | "installed" | "personal";
+  roles?: RolesRead;
 };
 
 /**
@@ -99,11 +113,14 @@ type Entry = {
  * It never reaches `entries`, so it offers no panel, wake or choice.
  */
 type ProjectEntry = {
-  manifest: RunbookManifest;
+  manifest: RoleManifest;
   dir: string;
   source: "project";
   project: { id: string; name: string };
 };
+
+/** A first mate role as it was served, with the guides its text names: a switch changes neither. */
+export type FirstmateRole = { guides: readonly (Entry | ProjectEntry)[] };
 
 /** What `Runbooks` reads of the runbooks projects bring (`ProjectRunbooks`). */
 export type ProjectRunbookSource = Pick<
@@ -408,8 +425,16 @@ export class Runbooks {
         // changed to name another never borrow that one's grants or data.
         if (source === "installed" && manifest.id !== basename(dir))
           throw new Error("This runbook's files now name another runbook. Add it again.");
-        if (entries.some((entry) => entry.manifest.id === manifest.id)) continue;
-        entries.push({ manifest, dir, source });
+        const hidden = entries.some((entry) => entry.manifest.id === manifest.id);
+        if (manifest.roles) {
+          if (source === "installed") throw new Error(ROLES_ONLY_PERSONAL);
+          if (manifest.id !== basename(dir))
+            throw new Error("A runbook with roles must have its folder's name as its id.");
+          if (hidden) throw new Error("Another runbook has this id. Rename this one to use it.");
+        }
+        if (hidden) continue;
+        const roles = manifest.roles && readRoles(dir, manifest.roles);
+        entries.push({ manifest, dir, source, ...(roles ? { roles } : {}) });
       } catch (error) {
         unreadable.push({
           id: `unreadable:${dir}`,
@@ -549,6 +574,7 @@ export class Runbooks {
     const sourceBlocked = this.blocked();
     const locks = this.locks();
     const replaced = this.replacedByLock(entries);
+    const faults = roleFaults(entries, states);
     return [
       ...entries.map(({ manifest, dir, source }) => ({
         id: manifest.id,
@@ -557,6 +583,7 @@ export class Runbooks {
         enabled: states[manifest.id] ?? !manifest.startsOff,
         source,
         ...(source === "personal" ? { path: dir } : {}),
+        ...(faults.has(manifest.id) ? { error: faults.get(manifest.id) } : {}),
         ...(source === "personal" && blocked
           ? { policyOff: true as const }
           : source === "installed" && sourceBlocked.has(manifest.id)
@@ -623,6 +650,11 @@ export class Runbooks {
     const before = this.settings.getRunbookStates();
     const states = { ...before, [id]: enabled };
     if (enabled && entry.manifest.replaces) states[entry.manifest.replaces] = false;
+    if (enabled && entry.roles) {
+      if ("fault" in entry.roles) throw new Error(entry.roles.fault);
+      for (const other of entries)
+        if (other.roles && other !== entry) states[other.manifest.id] = false;
+    }
     // A choice a project still uses keeps a runbook that offers it on.
     const had = offersUnder(entries, before);
     const has = offersUnder(entries, states);
@@ -735,11 +767,18 @@ export class Runbooks {
     for (const [id, on] of Object.entries(locks)) merged[id] = (merged[id] ?? true) && on;
     return merged;
   }
-  /** The runbooks that are on, from one scan and one read of the switches. */
+  /**
+   * The runbooks that are on, from one scan and one read of the switches. A
+   * role runbook whose role cannot serve brings nothing else either, so the
+   * built-in text never stands beside another method's guides.
+   */
   private enabled(kept = false, serving: CrewServing = {}): Entry[] {
     const entries = kept ? this.keptEntries : this.entries;
     const states = this.servedStates(entries, serving);
-    return entries.filter(({ manifest }) => states[manifest.id] ?? !manifest.startsOff);
+    const faults = roleFaults(entries, states);
+    return entries.filter(
+      ({ manifest }) => (states[manifest.id] ?? !manifest.startsOff) && !faults.has(manifest.id),
+    );
   }
   /**
    * Whether a project's runbook may stand in for built-in `id`: not when the
@@ -786,10 +825,15 @@ export class Runbooks {
    * The first mate's served runbook text: one line per on runbook's
    * first-mate guide, naming it and its moment, never the guide itself
    * (INF-10098, docs/runbooks.md "Serving and switches"); the first mate
-   * reads a guide whole through `firstmateGuide` when its moment comes.
+   * reads a guide whole through `firstmateGuide` when its moment comes. The
+   * first mate role that serves comes first, and `role` holds what it serves.
    */
-  firstmate(): { text: string; sha: string } {
-    const entries = this.guideEntries();
+  firstmate(): { text: string; sha: string; role?: FirstmateRole } {
+    const active = this.active();
+    const role = roleServing(active, "firstmate");
+    const kept = this.keptEntries;
+    const notice = roleNotice(kept, this.servedStates(kept));
+    const entries = this.guideEntries(active);
     const on = new Set(entries.map(({ manifest }) => manifest.id));
     const lines = entries.map((entry) => {
       const { manifest } = entry;
@@ -802,16 +846,25 @@ export class Runbooks {
       // i18n-exempt: served to the first mate, a model, never shown
       return `${runbookIndexEntry(manifest)}${stands ? `in place of ${stands}, so a read of ${stands} answers it; ` : ""}${manifest.firstmateWhen ?? manifest.description}`;
     });
-    const text = lines.length > 0 ? [RUNBOOK_GUIDES_LEAD, ...lines].join("\n") : "";
-    return { text, sha: createHash("sha256").update(text).digest("hex") };
+    const index = lines.length > 0 ? [RUNBOOK_GUIDES_LEAD, ...lines].join("\n") : "";
+    const text = [role?.text, notice, index].filter(Boolean).join("\n\n");
+    return {
+      text,
+      sha: createHash("sha256").update(text).digest("hex"),
+      ...(role ? { role: { guides: entries } } : {}),
+    };
   }
   /**
    * One on runbook's first-mate guide, whole, by the runbook's id or name,
    * or by the id of the runbook it replaces: the guide the index line names,
-   * as it was served before the index.
+   * as it was served before the index. `role` is the one the
+   * reader's prompt was served, or false, in place of the one that serves now.
    */
-  firstmateGuide(name: string): { runbook: string; name: string; text: string } {
-    const entries = this.guideEntries();
+  firstmateGuide(
+    name: string,
+    role?: FirstmateRole | false,
+  ): { runbook: string; name: string; text: string } {
+    const entries = role ? role.guides : this.guideEntries(this.active(), role);
     const wanted = name.trim().toLowerCase();
     const entry =
       entries.find(({ manifest }) => manifest.id === name.trim()) ??
@@ -833,9 +886,14 @@ export class Runbooks {
     };
   }
   /** The on runbooks that have a first-mate guide, in the served order, every project's own last. */
-  private guideEntries(): (Entry | ProjectEntry)[] {
-    return [...this.active(), ...this.projectEntries(undefined)].filter(
-      (entry) => entry.manifest.firstmate,
+  private guideEntries(
+    active: (Entry | ProjectEntry)[],
+    role = roleServing(active, "firstmate") !== undefined,
+  ): (Entry | ProjectEntry)[] {
+    return [...active, ...this.projectEntries(undefined)].filter(
+      (entry) =>
+        entry.manifest.firstmate &&
+        !(role ? carriesBuiltinJudgment(entry) : entry.manifest.roles?.firstmate),
     );
   }
   /** The crew sections the facts select, in runbook then manifest order. */
@@ -852,10 +910,16 @@ export class Runbooks {
     facts: RunbookFacts,
     serving: CrewServing,
   ): { entry: Entry | ProjectEntry; sections: ReturnType<typeof crewSectionsOf> }[] {
-    return this.active(facts.project, false, serving).map((entry) => ({
+    const active = this.active(facts.project, false, serving);
+    const role = serving.role ?? roleServing(active, "crew")?.id;
+    return active.map((entry) => ({
       entry,
-      sections: crewSectionsOf(entry.manifest).filter((section) =>
-        runbookMatches(section.when, facts),
+      sections: crewSectionsOf(entry.manifest).filter(
+        (section) =>
+          runbookMatches(section.when, facts) &&
+          (entry.manifest.roles?.crew
+            ? entry.manifest.id === role
+            : !(role && carriesBuiltinJudgment(entry))),
       ),
     }));
   }
@@ -868,6 +932,8 @@ export class Runbooks {
      */
     serving: CrewServing = {},
   ): {
+    /** The crew role that serves, in place of the built-in role text. */
+    role?: { id: string; text: string };
     text: string;
     skills: RunbookSkillFiles[];
     sha: string;
@@ -879,6 +945,9 @@ export class Runbooks {
     served: ServedRunbook[];
   } {
     const chosen = this.crewEntries(facts, serving);
+    const entries = chosen.map(({ entry }) => entry);
+    const found = roleServing(entries, "crew");
+    const role = found && { ...found, text: renderAppToolMentions(found.text) };
     const asks = chosen.flatMap(({ sections }) =>
       sections.flatMap((section) =>
         (section.asks ?? []).map((ask) => (typeof ask === "string" ? [ask] : ask)),
@@ -892,14 +961,23 @@ export class Runbooks {
     const roots = chosen.flatMap(({ entry }) =>
       entry.manifest.skills ? [this.path(entry, entry.manifest.skills)] : [],
     );
-    const skills = skillFolders(roots).map(({ name, dir }) => ({ name, files: textFiles(dir) }));
+    const skills = skillFolders(roots).map(({ name, dir }) => ({
+      name,
+      files: { ...textFiles(dir), ...(role ? roleSkillPage(entries, dir) : {}) },
+    }));
     const served = chosen
-      .filter(({ entry, sections }) => sections.length > 0 || entry.manifest.skills)
+      .filter(
+        ({ entry, sections }) =>
+          sections.length > 0 || entry.manifest.skills || (role && entry.manifest.roles?.crew),
+      )
       .map(({ entry }) => ({ id: entry.manifest.id, source: entry.source }));
     return {
+      ...(role ? { role } : {}),
       text,
       skills,
-      sha: createHash("sha256").update(JSON.stringify({ text, skills })).digest("hex"),
+      sha: createHash("sha256")
+        .update(JSON.stringify({ text, skills, role: role?.text }))
+        .digest("hex"),
       wakes: [...new Set(wakes)],
       sectionAsks,
       served,

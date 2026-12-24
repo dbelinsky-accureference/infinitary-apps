@@ -101,6 +101,8 @@ export function setupWithFlagship(options: {
   appToolCommands?: Parameters<typeof createTrackedAgent>[0]["appToolCommands"];
   /** The automations the first mate's seat reads at a move. */
   scheduler?: Parameters<typeof createTrackedAgent>[0]["scheduler"];
+  /** The runbooks the first mate is served; absent, the captain's sequences file. */
+  runbooks?: Parameters<typeof createTrackedAgent>[0]["runbooks"];
 }) {
   const paths = appPathsFor(scratchDir("infinitary-agent-"));
   const db: HarnessDatabase = options.db ?? openInMemoryDatabase();
@@ -233,6 +235,7 @@ export function setupWithFlagship(options: {
     ...(options.savedResetsSpent ? { savedResetsSpent: options.savedResetsSpent } : {}),
     ...(options.appToolCommands ? { appToolCommands: options.appToolCommands } : {}),
     ...(options.scheduler ? { scheduler: options.scheduler } : {}),
+    ...(options.runbooks ? { runbooks: options.runbooks } : {}),
     availableModels: () => options.availableModels ?? [{ provider: "openai-codex", id: "gpt-5.5" }],
     quotaModels: () => (options.catalog ? { generatedAt: "", models: options.catalog } : undefined),
     quotaLine: () => "quota",

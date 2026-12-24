@@ -5,6 +5,7 @@ import {
   type BridgedAppToolName,
   isBridgedAppTool,
 } from "./appToolRegistry";
+import { withCrewRole } from "./crewRoleMode";
 import { SEAT_TOOL_NAMES, type SeatToolName, seatCommandWords } from "./seatRegistry";
 
 /**
@@ -45,10 +46,11 @@ export function withAppToolWords<T>(mode: AppToolWordsMode, work: () => T): T {
  * Runs `work` so that every mention it writes stays a `{{tool:<name>}}`
  * placeholder: for a brief one task writes and another task's conversation
  * reads later, rendered in that reader's words when it reads it
- * (`renderKeptAppToolMentions`).
+ * (`renderKeptAppToolMentions`), and in the built-in words, whatever role
+ * serves the writer.
  */
 export function keepAppToolMentions<T>(work: () => T): T {
-  return currentMode.run("kept", work);
+  return withCrewRole(false, () => currentMode.run("kept", work));
 }
 
 /**

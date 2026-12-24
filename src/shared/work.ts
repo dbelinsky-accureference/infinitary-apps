@@ -270,6 +270,8 @@ export const placedSpecSchema = z.object({
    */
   noClaudePluginSkills: z.literal(true).optional(),
   noRepositorySkills: z.literal(true).optional(),
+  /** A runbook's crew role serves, so the tools this computer binds read in its words; an older one drops the field. */
+  crewRole: z.literal(true).optional(),
   runbookSkills: z.array(runbookSkillFilesSchema).optional(),
   /**
    * The runbooks the home served, by id and source, so the computer holds

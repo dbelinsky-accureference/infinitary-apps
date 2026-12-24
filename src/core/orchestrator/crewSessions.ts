@@ -8,7 +8,6 @@ import type { InterruptEventData } from "@shared/provenance";
 import { catalogEntry, isComingSoonProvider, isProviderOff } from "@shared/providers";
 import { isFolderRepair } from "@shared/routingPolicy";
 import { planOf, type TaskPlan } from "@shared/taskPlan";
-import { renderKeptAppToolMentions } from "../axi/appToolWords";
 import { computerBehind, contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
 import { crewmateSessionsDir } from "../paths";
@@ -62,6 +61,7 @@ import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
+import { reviewSectionOf, rowsUnderRole } from "./roleBrief";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
@@ -229,8 +229,10 @@ export class CrewSessions {
         crewServing(policy, this.core.options.computerPolicyOf?.(task.id)),
       );
       servedRunbooks = runbooksUnder(served.served, policy);
+      task.crewRole = served.role?.id ?? false;
       Object.assign(briefed, {
         runbookText: crewRunbookText(served),
+        role: served.role?.text,
       });
       runbookSkills = served.skills;
       // The host's wakes follow what this conversation was told (docs/forge.md,
@@ -450,11 +452,7 @@ export class CrewSessions {
     // Its kept prompt was served in the words of the conversation it opened
     // in, which a restart can record before this one's runtime holds them.
     const prompt =
-      record && this.core.reviewBuilderOf(record)
-        ? (["tools", "commands"] as const)
-            .map((words) => renderKeptAppToolMentions(record.prompt, words))
-            .find((rendered) => served?.startsWith(rendered))
-        : undefined;
+      record && this.core.reviewBuilderOf(record) ? reviewSectionOf(record, served) : undefined;
     const review = prompt !== undefined;
     const brief = prompt !== undefined ? served?.slice(prompt.length).trimStart() : served;
     const earlier = this.savedConversation(taskId, machine, restart.from);
@@ -611,14 +609,20 @@ export class CrewSessions {
   /**
    * `rows` as the turn composed now serves them: each restart's row with the
    * task's list and policies read at this moment (`restartStanding`), so the
-   * conversation that replaced the earlier one reads them after its brief.
-   * The copies are never written back.
+   * conversation that replaced the earlier one reads them after its brief,
+   * and the brief itself in the words of the crew role the open conversation
+   * was served (`rowsUnderRole`). The copies are never written back.
    */
-  withStandingNow<Row extends Pick<InboxRow, "facts">>(
+  withStandingNow<Row extends Pick<InboxRow, "id" | "text" | "facts">>(
     taskId: string,
-    rows: readonly Row[],
+    lane: readonly Row[],
   ): Row[] {
-    if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return [...rows];
+    const { tasks } = this.core.options;
+    const role = this.core.tasks.get(taskId)?.crewRole || undefined;
+    const record = role ? tasks.get(taskId) : undefined;
+    const review = this.core.reviewBuilderOf(record) ? record : undefined;
+    const rows = rowsUnderRole(tasks, taskId, role, lane, review);
+    if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return rows;
     return rowsWithStanding(
       rows,
       restartStanding(this.core.options.tasks, this.core.options.tasks.get(taskId)),

@@ -44,14 +44,20 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * says it finds the answer and changes nothing, and takes no tick, since an
  * answer ships nothing to review (#401). A part whose planner gave a
  * `review` reason arrives ticked and marked recommended, its reason under
- * it. The ticks form one question whose prompt is the hidden group label;
+ * it; a planner under a crew role gets the reason alone, unticked. The ticks form one question whose prompt is the hidden group label;
  * `carefulFromAnswers` reads its answer, and a tick on a part the answers
  * leave out files nothing.
  */
 export function planPartsStrip(
   { tasks, repos }: Pick<CrewSupervisorOptions, "tasks" | "repos">,
   planId: string,
-  input: { body?: string; planParts?: PlanPart[]; requiredActions?: RequiredAction[] },
+  input: {
+    body?: string;
+    planParts?: PlanPart[];
+    requiredActions?: RequiredAction[];
+    /** The planner works under a crew role: a review reason ticks nothing. */
+    role?: boolean;
+  },
   now: ReadonlyMap<string, NowStep> = new Map(),
 ): string {
   const parts = input.planParts ?? [];
@@ -294,7 +300,7 @@ export function planPartsStrip(
       id: part.id,
       number: String(at + 1),
       label: `<strong>${escapeCardText(part.title)}</strong>`,
-      lines: `${starts}${onlyIf}${plans}${ticks && !isAnswerPart(part) ? carefulTick(part, String(at + 1)) : ""}`,
+      lines: `${starts}${onlyIf}${plans}${ticks && !isAnswerPart(part) ? carefulTick(part, String(at + 1), input.role) : ""}`,
       start: startOf(waits),
       waits,
       order: PLAN_ROWS + at,
@@ -545,6 +551,7 @@ export function planCardBody(
     planParts?: PlanPart[];
     requiredActions?: RequiredAction[];
     stepsNow?: readonly string[];
+    role?: boolean;
   },
   merges: boolean,
   answer = false,
@@ -708,8 +715,9 @@ function stepWaitsLine(step: RequiredAction): string {
 /** The hidden words the ticks' group is labelled by: the question's prompt. */
 const CAREFUL_PROMPT_ID = "inf-plan-careful-prompt";
 
-function carefulTick(part: PlanPart, number: string): string {
-  const recommended = part.review ? " checked data-inf-recommended" : "";
+function carefulTick(part: PlanPart, number: string, role = false): string {
+  // Neither mark under a role: the frame ticks a recommended box by itself (`keepDefaults`).
+  const recommended = part.review && !role ? " checked data-inf-recommended" : "";
   const why = part.review
     ? `<p class="inf-plan-careful-why">${escapeCardText(part.review)}</p>`
     : "";

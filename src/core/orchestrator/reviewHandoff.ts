@@ -3,6 +3,7 @@ import { validationRevision, validationStateRevision } from "@shared/liveValidat
 import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
+import { crewWords } from "../prompts/roleWords";
 import {
   type ReviewBriefFacts,
   type ReviewBriefPartKey,
@@ -169,11 +170,15 @@ function checklistLines(input: {
     // i18n-exempt: served to the reviewer crewmate in its handoff, stays English
     if (!since)
       lines.push(
-        `The host could not read the commits since ${read.head} here: git log --oneline ${read.head}..${head} and git diff --name-only ${read.head} ${head} list them.`,
+        crewWords(
+          `The host could not read the commits since ${read.head} here: git log --oneline ${read.head}..${head} and git diff --name-only ${read.head} ${head} list them.`,
+        ),
       );
     else if (!since.ancestor)
       lines.push(
-        `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${built.from}..${read.head} ${built.from}..${head} lines the two versions up commit by commit.`,
+        crewWords(
+          `The branch was rewritten since ${read.head}, which is not under ${head}, such as by bringing it up to date: git range-diff ${built.from}..${read.head} ${built.from}..${head} lines the two versions up commit by commit.`,
+        ),
       );
     else
       lines.push(

@@ -7,8 +7,9 @@ import type { RequiredAction } from "@shared/requiredActions";
 import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
+import { crewWords } from "../prompts/roleWords";
 import { deliveryText, USER_WORDS_PRECEDENCE } from "./briefLines";
-import type { SpawnIntent } from "./intentBrief";
+import type { BriefPart, SpawnIntent } from "./intentBrief";
 import { grownFrom, type ReviewHistoryEntry, renderReviewHistory } from "./reviewHistory";
 
 /**
@@ -410,6 +411,9 @@ export type ReviewBriefPartKey =
   | "delivery"
   | "repair";
 
+/** The parts that hold only the app's sentences and commits; the rest carry words, paths and reports. */
+const HOST_PARTS: readonly ReviewBriefPartKey[] = ["scope", "coverage", "validationRules"];
+
 /**
  * The reviewer's brief, byte-stable like the escalation brief. The captain's
  * words stay the verbatim, outranking section; the review instruction is
@@ -430,6 +434,15 @@ export function renderReviewBrief(
   return reviewBriefParts(intent, delivery, facts)
     .parts.flatMap((part) => part.lines)
     .join("\n");
+}
+
+/** The same brief in pieces, with its `HOST_PARTS` marked for a reviewer under a crew role. */
+export function reviewBriefPieces(...brief: Parameters<typeof reviewBriefParts>): BriefPart[] {
+  return reviewBriefParts(...brief)
+    .parts.flatMap(({ key, lines }) =>
+      lines.flatMap((line) => ["\n", HOST_PARTS.includes(key) ? { host: line } : line]),
+    )
+    .slice(1);
 }
 
 /** The brief's parts, and the sentence naming the assigned commit that a handoff repeats. */
@@ -616,5 +629,8 @@ export function reviewBriefParts(
     { key: "delivery", lines: [`Delivery: ${deliveryText(delivery)}.`] },
     { key: "repair", lines: facts.repair ? repairImpactSection(facts.repair) : [] },
   ];
-  return { parts, target, against, from, passed };
+  const worded = parts.map((part) =>
+    HOST_PARTS.includes(part.key) ? { ...part, lines: part.lines.map(crewWords) } : part,
+  );
+  return { parts: worded, target, against, from, passed };
 }
