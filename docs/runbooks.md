@@ -60,7 +60,12 @@ The crew still gets the `careful-change` skill's `validation-shape.json`, with a
 A first mate guide that carries judgment is answered with the fork's own mechanics (`src/core/prompts/roleGuides.ts`), and a guide upstream adds fails a test until it is classed there.
 Other runbooks, project instructions and skills serve as they do without a role.
 
+Beside a crew role, the sentences the app writes in its briefs, wakes and tool descriptions leave the built-in judgment out (`src/core/prompts/roleWords.ts`).
+Only text the app wrote is reworded: what a person, a crewmate or a project wrote is served as written.
+A plan card's careful review ticks arrive unticked, each with the planner's reason beside it, so the captain makes the pick.
+
 A change to a role reaches the first mate at its next idle turn and a crewmate at its next conversation.
+Until then each keeps the role it opened with, its guides and its sections, also when another role is turned on.
 `src/core/prompts/roleMechanics.test.ts` pins each upstream text the mechanics were drawn from.
 When it fails after taking an upstream version, read the named text again, correct ours, and pin the new hash.
 

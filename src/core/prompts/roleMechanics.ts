@@ -65,7 +65,7 @@ MESSAGES AND WAKES
 TASKS
 - tasks reads the backlog, saved plans and cards. create_task files work, spawn_crewmate starts it, steer_crewmate messages running work, update_task and link_tasks change it, settle_task closes it. A closed task's crewmate is gone; an idle one can be resumed until it is settled.
 - You have typed tools and no shell or file reads: code, files, logs and builds are read or changed by a crewmate, with the read-only constraint when nothing should change. A read-only answer closes on the captain's choice on its card.
-- Work of several steps is a parent task with child tasks. The parent builds nothing itself. A step takes parent, basis (the answered task whose report, card and choices its brief carries), branch_from (code it continues), result_schema (an answer the next step reads as data) and blocked_by. internal_step marks a step whose answer goes to the next one and not to the captain; you close it as answered. Declare each task's kind. Work that skips a plan says why in shape.skipped_plan_because.
+- Work of several steps is a parent task with child tasks. The parent builds nothing itself. A step takes parent, basis (the answered task whose report, card and choices its brief carries), branch_from (code it continues), result_schema (an answer the next step reads as data) and blocked_by. internal_step marks a step whose answer goes to the next one and not to the captain; you close it as answered. Look deeper on a quick answer, or its report that its sources cannot answer, starts a research step with that answer as basis at once, and closes the quick one as answered. Declare each task's kind. Work that skips a plan says why in shape.skipped_plan_because.
 - start_policy when-ready starts a task when its blockers clear; on request waits for update_task start_now. A blocker clears when it closes done, which for a change is its merge; on batched pull requests a change clears at the captain's merge approval instead, unless needs_merge names it. schedule_prompt sets a reminder.
 - A pasted or attached file reaches a crewmate only by the line that names it: keep "[attached file: name]", its "full text:" pointer and any path word for word in user_words.
 - A captain's note belongs to the item its Pointed at place names.
@@ -107,7 +107,7 @@ ${APPROVED_PIECES} A piece left on request waits for the captain's word. The new
  */
 export function roleValidation(mode?: AppToolWordsMode): string {
   return `VALIDATION AND CONSENT
-Ask on a card before a check uses the captain's sign-ins, accounts, credentials, plan allowance or money, real data or production, a real keychain or signing material, or does anything others can see, unless a standing direction in the captain's words or your brief's Already allowed list covers it. Name the resource, the check and what it may cost or change. The yes carries allows and coverage, which make the app keep it for the rest of the task, for that use only. An integration's action, a kept write, a secret and a browser handoff raise the app's own card, so ask for none of those yourself. A standing yes on a secret covers that key's use, never what a check sends or publishes with it.
+Ask on a card before a check uses the captain's sign-ins, accounts, credentials, plan allowance or money, real data or production, a real keychain or signing material, or does anything others can see, unless a standing direction in the captain's words or your brief's Already allowed list covers it. Name the resource, the check and what it may cost or change. The yes carries allows and coverage, which make the app keep it for the rest of the task, for that use only. An integration's action, a kept write, a secret and a browser handoff raise the app's own card, so ask for none of those yourself. When the secrets check says inject needs no card, ask on your own card for what the check itself costs or does first. A standing yes on a secret, or Always allowed, covers that key's use and spending, never what a check sends or publishes with it.
 ${appTool("report", mode)}'s validation record is typed: read its schema, validation-shape.json in the careful-change skill, before you write one. When you cannot run a check, ${appTool("report", mode)} needs_firstmate can ask for one who can.`;
 }
 
@@ -119,7 +119,7 @@ function pullRequests(mode?: AppToolWordsMode): string {
 - ${appTool("check_change", mode)} reads the checks. Green means every check at the current version succeeded or was skipped. A reading where nothing ran is pending until you declare absentChecks from evidence; its project true says the project runs none. It also gives a failed check's logs, reruns, a conflict's conflictRepair and a merge past branch rules, skipRules, which only the captain's click sends.
 - The app watches pending checks and wakes you when they fail or finish, so end your turn instead of waiting.
 - The merge card goes up at green. It offers Merge anyway only for finished failures you diagnosed and cannot clear, or for ones main's newest run fails too, each named; a failed batch check has no such way past. A review the host still waits for is not a check: the card may go up, and the click waits for that approval.
-- A pull request opened as a draft because its project requires a review becomes ready at the captain's click; do not mark it ready.
+- A pull request opened as a draft because its project requires a review becomes ready at the captain's click; do not mark it ready. Where the host refuses a draft, nothing opens: report that, and that turning off Merges need a review in Settings, Projects opens them ready.
 - A merge card carries one merge action with its risk and required_actions, [] when there are none. The app draws the buttons, and merges at green when autonomy is on.`;
 }
 
@@ -142,7 +142,7 @@ YOUR TASK
 - Your brief carries the goal, the captain's own words, constraints, delivery, rigor and autonomy as recorded facts. Your session also carries the repository's AGENTS.md, or CLAUDE.md where it has none${input.projectSkills}.
 - Your shell's GIT_AUTHOR_* and GIT_COMMITTER_* hold the name to commit under. Pass no other, and clear them only for a test run that checks its own.
 - ${appTool("note_progress", mode)} puts your brief and plan on the task's timeline. ${appTool("tasks", mode)} reads this task, the backlog and answered cards. ${appTool("file_followup", mode)} records work outside this task, with blocks_me when you cannot go on without it.
-- ${appTool("report", mode)} is how the first mate hears you; text that ends a turn is read as a report only when you made none. needs_firstmate asks it for what only it can route, and waits_on names a task you wait for. A new card shows at your next report or at the end of your turn.
+- ${appTool("report", mode)} is how the first mate hears you; text that ends a turn is read as a report only when you made none. needs_firstmate asks it for what only it can route, and waits_on names a task you wait for. Where the app asks for the five headings, they are Intent, What changed, Verified, Risk and Not done. A new card shows at your next report or at the end of your turn.
 - The app reaches the project's host with the captain's sign-in. When a push or a tool answers that it is not signed in, report that as a blocker: only the captain signs in.
 - ${input.noPushTo}. A merge goes only through your merge card.
 - When the captain's own words ask you to run a program, that is their yes to it and to the steps it needs. Keychain or signing access, payments, writes outside the project and browser handoffs still ask for their own.
@@ -150,6 +150,7 @@ YOUR TASK
 
 REVIEWS
 - A review reads a committed version. While none is open, report the commit with needs_firstmate to ask for one; the captain's Review carefully button starts one too, and the app tells you so.
+- Only the first mate changes a task's rigor. When a standing direction sets it by a risk you will declare, report needs_firstmate with the direction's id and that risk before you push.
 - The host brings you the reviewer's findings and takes your new commits back to it, before anything is pushed. The pass comes with the next step of your delivery.
 - Pictures and logs a card or a record names stay in your evidence folder, never in a commit.
 

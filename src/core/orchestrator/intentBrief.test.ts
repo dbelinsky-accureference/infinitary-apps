@@ -1282,7 +1282,7 @@ describe("the basis section (Task B, captain F3 A)", () => {
       { event_id: 12, text: facts.outcome },
     ];
     const parts = basisSectionParts({ ...facts, taskId: "ans9", reports });
-    expect(parts.filter((part) => typeof part !== "string")).toEqual([
+    expect(parts.filter((part) => typeof part !== "string" && "eventId" in part)).toEqual([
       { taskId: "ans9", eventId: 12, text: facts.outcome },
       { taskId: "ans9", eventId: 11, text: "Full specification: stable external pager." },
     ]);

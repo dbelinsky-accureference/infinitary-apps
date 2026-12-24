@@ -28,9 +28,9 @@ type JudgmentGuide = {
 
 export const ROLE_GUIDES: Record<JudgmentGuide, string> = {
   plans: [
-    `"${APPROVE_AND_BUILD}", or the captain's words to build, authorizes the build with the values the plan card then holds, and never a merge. "${SAVE_AND_DEFER}" keeps the plan and starts nothing; Start on a saved build, or words to build it, authorizes it later. Abandon files nothing. Praise, a dismissed card or a selection without its button authorizes nothing.`,
+    `"${APPROVE_AND_BUILD}", or the captain's words to build, authorizes the build with the values the plan card then holds, and never a merge. "${SAVE_AND_DEFER}" keeps the plan and starts nothing: in that turn, file its build with create_task, on request, with the plan as basis, unless one is filed already. The captain later presses Start on it. Start on a saved build, or words to build it, authorizes it later. Abandon files nothing. Praise, a dismissed card or a selection without its button authorizes nothing.`,
     "Approval starts only the pieces a plan card declared as queued. When the card declared parts or steps, update_task start_plan on the plan's key files each one, linked and waiting on what it needs, in one call; pass words sent with the approval in its changes. When it declared none, nothing is filed or started for you: what follows is your role's to decide, with create_task or spawn_crewmate on the captain's words.",
-    "A build names the answered plan as its basis, so its brief carries the plan's report, card and choices. A task already filed for the build is reused: set a missing basis with update_task first, then start_now in a second call. When start_plan files a saved plan whose card declared parts, it drops the build that Save and defer filed, so never start_now that one.",
+    "A build names the answered plan as its basis, so its brief carries the plan's report, card and choices. A task already filed for the build is reused: set a missing basis with update_task first, then start_now in a second call. When start_plan files a saved plan whose card declared parts, it drops the build filed on Save and defer, so never start_now that one.",
     "A click needs no answer. A reply that decides the card's question is answered in its thread with settles. Closing a planning card starts, cancels and merges nothing. A wait is recorded with link_tasks blocks, or blocked_by with needs_merge when the waiter needs the merge.",
   ].join("\n"),
   "follow-ups": [
@@ -50,6 +50,7 @@ export const ROLE_GUIDES: Record<JudgmentGuide, string> = {
     "into names the branch one piece of work goes into: one that exists where the project lives, never infinitary-batch/ or the task's own, and never in the personal workspace. That change opens its own pull request and merges alone at the captain's click. For all of a project's work, the setting is the project's workingBranch.",
     "update_task hold keeps started work waiting for a time, an outside event or an app update: until (an ISO deadline), reason, and on_event {integration, event, filter?} or on_update {version?}. Any turn, or the event, ends it, and null lifts it. A wait on another task, or on the captain's go for one, is link_tasks blocks from that task, with captain_stop true for the captain's word.",
     "update_task refusal, with the provider's words quoted and an unstick move, keeps that account from new and running crew work until the captain resumes it on the card that quotes them. It does not apply to the account you run on.",
+    "The outside work items guide is not served beside your role. A side-effect task whose work stopped never reaches its tag: on the captain's word, give it side_effect true with moment merge through update_task, then start_now.",
     "A document that comes once, such as a letter or a receipt, may exist only on a page open in one task's browser: it is kept once that crewmate saved the file and opened it.",
   ].join("\n"),
 };
