@@ -119,8 +119,6 @@ export class CrewTurns {
   private readonly accountRefusals = new AccountRefusals();
   /** Lane rows a conversation already holds from a turn its provider failed. */
   readonly held = new HeldWords();
-  /** Reviews whose next round's model is being looked at (`lookAtRound`). */
-  private readonly roundLooks = new WeakSet<TaskRuntime>();
 
   private readonly sorting: ReportSorting;
   private readonly renewals: CrewRenewals;
@@ -1597,17 +1595,18 @@ export class CrewTurns {
     });
   }
 
-  /** Delivers a review's rows once the model that reads them is settled; a look that fails keeps it. */
+  /**
+   * Delivers a review's rows once the model that reads them is settled; a look
+   * that fails keeps it. Of two looks at once, the first to settle delivers:
+   * the other finds the crewmate busy or replaced.
+   */
   private lookAtRound(task: TaskRuntime, options: { announce?: boolean }): void {
-    if (this.roundLooks.has(task)) return;
-    this.roundLooks.add(task);
     void moveRound(this.core, task)
       .catch((caught: unknown) => {
         console.warn(`[crew] could not settle which model reads ${task.id}'s next round:`, caught);
         return task;
       })
       .then((next) => {
-        this.roundLooks.delete(task);
         if (next) this.deliverPendingToTask(next, { ...options, roundLooked: true });
       });
   }

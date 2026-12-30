@@ -281,6 +281,24 @@ describe("the model an open review's next round reads on", () => {
     expect(env.opened[3]?.promptCalls).toHaveLength(1);
   });
 
+  it("keeps Sol for changed code when no other model can read it, and later messages arrive", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    env.levels[keyOf(ASTRA)] = [];
+    env.levels[keyOf(OPUS)] = [];
+    env.levels[keyOf(SOL)] = ["high"];
+    env.holds(LATER, EDITED);
+    for (const [index, words] of ["Say what you read.", "Say what it changes."].entries()) {
+      await env.supervisor.steer.steerCrewmate(env.reviewId, words);
+      await tick();
+      expect(env.opened).toHaveLength(3);
+      expect(env.opened[2]?.promptCalls).toHaveLength(2 + index);
+      expect(env.opened[2]?.promptCalls.at(-1)).toContain(words);
+      await reportTurn(env.opened[2] as FakeCrewmate, env.reviewId, "Said it.");
+    }
+  });
+
   it("reads messages that arrive during one look in one turn on the model it settles", async () => {
     const env = await passedOnAstra();
     await env.returns(PASSED, READING);
@@ -330,6 +348,7 @@ describe("the model an open review's next round reads on", () => {
 
     expect(env.opened).toHaveLength(3);
     expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.roundLines(env.reviewId)).toHaveLength(1);
   });
 
   it("keeps the open model when a pin saved since would take the round from Sol", async () => {
