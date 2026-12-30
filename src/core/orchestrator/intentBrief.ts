@@ -1265,17 +1265,24 @@ const REPEATED_WORDS = "[Left out here: another of its reports in this brief has
 /**
  * A text's paragraphs, each with the blank lines after it. A Markdown block or
  * list item with blank lines of its own, such as a code sample, is one
- * paragraph, so no part of it is ever compared alone.
+ * paragraph, so no part of it is ever compared alone. The lexer only says where
+ * to cut, because its tokens do not always add up to the text: a list's items
+ * miss the line break after the list. It also shortens Windows line endings,
+ * which moves every cut, so such a text stays one paragraph.
  */
 function paragraphsOf(text: string): string[] {
-  const paragraphs: string[] = [];
+  const starts = [0];
+  let blockStart = 0;
   for (const block of lexer(text)) {
+    let start = blockStart;
     for (const { raw } of block.type === "list" ? (block as Tokens.List).items : [block]) {
-      if (paragraphs.at(-1)?.endsWith("\n\n") === false) paragraphs.push(paragraphs.pop() + raw);
-      else paragraphs.push(raw);
+      if (text.endsWith("\n\n", start)) starts.push(start);
+      start += raw.length;
     }
+    blockStart += block.raw.length;
   }
-  return paragraphs;
+  if (blockStart !== text.length) return [text];
+  return starts.map((start, index) => text.slice(start, starts[index + 1]));
 }
 
 /**

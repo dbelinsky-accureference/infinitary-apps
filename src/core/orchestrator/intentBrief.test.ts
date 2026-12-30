@@ -1397,6 +1397,10 @@ describe("the basis section (Task B, captain F3 A)", () => {
       ["preformatted HTML", `<pre>\n${first}\n\n${rest}\n</pre>`],
       ["a fence in a list item", `1. \`\`\`ts\n   ${first}\n\n   ${rest}\n   \`\`\``],
       ["indented code", `    ${first}\n\n\n\n    ${rest}`],
+      [
+        "a fence on the line after a numbered list",
+        `1. Read the page.\n2. Return it.\n\`\`\`ts\n${first}\n\n${rest}\n\`\`\``,
+      ],
     ])("takes %s whole, so a changed one keeps every line", (_, code) => {
       const changed = code.replace("after(cursor)", "after(cursor, 50)");
       expect(history([`Old.\n\n${changed}\n\n${scope}`, `New.\n\n${code}\n\n${scope}`])).toBe(
@@ -1414,6 +1418,24 @@ describe("the basis section (Task B, captain F3 A)", () => {
     ])("reads a line that opens no fence as prose: %s", (line) => {
       expect(history([`${line}\n\n${scope}`, `New.\n\n${scope}`])).toBe(
         `Report event 11:\n${line}\n\n${mark}\nReport event 12:\nNew.\n\n${scope}`,
+      );
+    });
+
+    it("sends a report with Windows line endings as it was written", () => {
+      const older = `Old.\r\n\r\n${scope}\r\n\r\nKeep ten rows.`;
+      expect(history([older, `New.\n\n${scope}`])).toBe(
+        `Report event 11:\n${older}\nReport event 12:\nNew.\n\n${scope}`,
+      );
+      expect(history([older, older])).toBe(`Report event 11:\n${mark}\nReport event 12:\n${older}`);
+    });
+
+    it("never cuts a code sample below pasted lines with Windows line endings", () => {
+      // Eleven dropped characters move the cut above the scope to the sample's blank line.
+      const pasted = "Row.\r\n".repeat(11);
+      const draft = (rows: string) =>
+        `${pasted}\n\`\`\`ts\nlimit(${rows});\n\ngo();\n\`\`\`\n\n${scope}`;
+      expect(history([draft("10"), draft("20")])).toBe(
+        `Report event 11:\n${draft("10")}\nReport event 12:\n${draft("20")}`,
       );
     });
 
