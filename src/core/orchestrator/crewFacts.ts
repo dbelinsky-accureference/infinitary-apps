@@ -460,7 +460,7 @@ export class CrewFacts {
     }
   }
 
-  /** Whether rows held on the lane for a picture are held for the first time, so the feed says so once. */
+  /** Whether rows held on the lane for a picture are held for the first time since the app started, so the feed says so once. */
   pictureWaitStarts(rows: readonly InboxRow[]): boolean {
     const first = rows[0]?.id;
     if (first === undefined || this.blockedPictureRows.has(first)) return false;

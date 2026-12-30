@@ -37,7 +37,7 @@ An open review on another Codex model moves to Sol when its builder returns work
 Every later turn on Sol, the first after a restart included, looks again: it goes back to the usual pick when the code changed or when Sol no longer meets those conditions.
 Pictures in the messages a turn delivers count as pictures the model must read, those that arrive while a conversation opens included.
 A review on a model that takes text only moves the same way when a message brings a picture, unless its model or level was asked for.
-While no model that reads pictures can take that review, its messages stay on the lane, the feed says so once, and each inbox sweep looks again.
+While no model that reads pictures can take that review, its messages stay on the lane, the feed says so once per run of the app, and each inbox sweep looks again.
 The review moves between turns and keeps its working copy and record, and its Activity names the model settled on when it is another one than before.
 The move is recorded only once the new conversation opened, and a model that does not open leaves the round with the one before it.
 Sol keeps changed code only when no other model can take it, or when the look or the move fails, as while the builder's computer is out of reach.
