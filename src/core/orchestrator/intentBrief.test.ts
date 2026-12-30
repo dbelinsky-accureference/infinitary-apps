@@ -1348,6 +1348,18 @@ describe("the basis section (Task B, captain F3 A)", () => {
       );
     });
 
+    it("counts the blank line inside a stretch when it weighs the stretch against the mark", () => {
+      const pair = (length: number) => `${"a".repeat(35)}\n\n${"b".repeat(length - 37)}`;
+      const longer = pair(mark.length + 1);
+      expect(history([`Old.\n\n${longer}`, `New.\n\n${longer}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\nReport event 12:\nNew.\n\n${longer}`,
+      );
+      const equal = pair(mark.length);
+      expect(history([`Old.\n\n${equal}`, `New.\n\n${equal}`])).toBe(
+        `Report event 11:\nOld.\n\n${equal}\nReport event 12:\nNew.\n\n${equal}`,
+      );
+    });
+
     it("marks each stretch where it was, with the words between them kept", () => {
       expect(
         history([
@@ -1356,6 +1368,13 @@ describe("the basis section (Task B, captain F3 A)", () => {
         ]),
       ).toBe(
         `Report event 11:\n${mark}\n\nKeep ten rows.\n\n${mark}\nReport event 12:\n${scope}\n\nKeep fifty rows.\n\n${steps}`,
+      );
+    });
+
+    it("compares a numbered plan step by step", () => {
+      const plan = (rows: string) => `1. ${scope}\n\n2. Keep ${rows} rows.\n\n3. ${steps}`;
+      expect(history([`Old.\n\n${plan("ten")}`, `New.\n\n${plan("fifty")}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\n\n2. Keep ten rows.\n\n${mark}\nReport event 12:\nNew.\n\n${plan("fifty")}`,
       );
     });
 
@@ -1370,6 +1389,12 @@ describe("the basis section (Task B, captain F3 A)", () => {
         `\`\`\`\`md\n\`\`\`ts\n${first}\n\`\`\`\n\n${rest}\n\`\`\`\``,
       ],
       ["a fence that quotes the other kind", `~~~md\n\`\`\`\n${first}\n~~~~ts\n\n${rest}\n~~~`],
+      [
+        "a fence that shows a quoted one",
+        `\`\`\`md\n${first}\n> \`\`\`ts\n> rows\n> \`\`\`\n\n${rest}\n\`\`\``,
+      ],
+      ["a fence after one its quote ended", `> ~~~\n> rows\n\n~~~\n${first}\n\n${rest}\n~~~`],
+      ["preformatted HTML", `<pre>\n${first}\n\n${rest}\n</pre>`],
       ["a fence in a list item", `1. \`\`\`ts\n   ${first}\n\n   ${rest}\n   \`\`\``],
       ["indented code", `    ${first}\n\n\n\n    ${rest}`],
     ])("takes %s whole, so a changed one keeps every line", (_, code) => {

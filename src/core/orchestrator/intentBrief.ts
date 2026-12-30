@@ -9,6 +9,7 @@ import {
   type WorkKind,
 } from "@shared/routingPolicy";
 import { RIGOR_WORDS } from "@shared/vocabulary";
+import { lexer, type Tokens } from "marked";
 import { type AppToolWordsMode, appTool, appToolWordsMode } from "../axi/appToolWords";
 import { ANSWER_CARD_AUTHORING, ANSWER_HANDOFF, BASIS_HANDOFF } from "../prompts/cardContract";
 import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
@@ -1261,27 +1262,17 @@ export function basisSectionParts(
 // i18n-exempt: served to the crewmate in its brief, stays English
 const REPEATED_WORDS = "[Left out here: another of its reports in this brief has the same words.]";
 
-/** The line that closes the code fence this line opens, in a list or a quote too. */
-function fenceClose(line: string): RegExp | undefined {
-  const [, lead = "", fence] = /^([\s>*+\-\d.)]*)(`{3,}(?!.*`)|~{3,})/.exec(line) ?? [];
-  if (!fence) return undefined;
-  return new RegExp(`^[\\s>]{0,${lead.length + 3}}${fence[0]}{${fence.length},}\\s*$`);
-}
-
 /**
- * A text's paragraphs; joined by a blank line they are the text. Fenced code
- * counts as one with its blank lines, as does indented text with what it
- * continues, so no part of a block is ever compared alone.
+ * A text's paragraphs, each with the blank lines after it. A Markdown block or
+ * list item with blank lines of its own, such as a code sample, is one
+ * paragraph, so no part of it is ever compared alone.
  */
 function paragraphsOf(text: string): string[] {
   const paragraphs: string[] = [];
-  let close: RegExp | undefined;
-  for (const piece of text.split(/\n\n(?!\n*[ \t])/)) {
-    if (close) paragraphs.push(`${paragraphs.pop()}\n\n${piece}`);
-    else paragraphs.push(piece);
-    for (const line of piece.split("\n")) {
-      if (!close) close = fenceClose(line);
-      else if (close.test(line)) close = undefined;
+  for (const block of lexer(text)) {
+    for (const { raw } of block.type === "list" ? (block as Tokens.List).items : [block]) {
+      if (paragraphs.at(-1)?.endsWith("\n\n") === false) paragraphs.push(paragraphs.pop() + raw);
+      else paragraphs.push(raw);
     }
   }
   return paragraphs;
@@ -1297,29 +1288,33 @@ function withoutRepeats(
   earlier: readonly { event_id: number; text: string }[],
   outcome = "",
 ): { event_id: number; text: string; whole: boolean }[] {
-  const newer = new Set(paragraphsOf(outcome));
+  const words = (paragraph: string) => paragraph.trimEnd();
+  const newer = new Set(paragraphsOf(outcome).map(words));
   return earlier
     .toReversed()
     .map(({ event_id, text }) => {
       const paragraphs = paragraphsOf(text);
-      const kept: string[] = [];
-      let repeated: string[] = [];
+      let served = "";
+      let stretch = "";
+      let whole = true;
       const endStretch = () => {
-        if (repeated.join("\n\n").length > REPEATED_WORDS.length) kept.push(REPEATED_WORDS);
-        else kept.push(...repeated);
-        repeated = [];
+        const repeated = words(stretch);
+        if (repeated.length > REPEATED_WORDS.length) {
+          served += REPEATED_WORDS + stretch.slice(repeated.length);
+          whole = false;
+        } else served += stretch;
+        stretch = "";
       };
       for (const paragraph of paragraphs) {
-        if (newer.has(paragraph)) repeated.push(paragraph);
+        if (newer.has(words(paragraph))) stretch += paragraph;
         else {
           endStretch();
-          kept.push(paragraph);
+          served += paragraph;
         }
       }
       endStretch();
-      for (const paragraph of paragraphs) newer.add(paragraph);
-      const served = kept.join("\n\n");
-      return { event_id, text: served, whole: served === text };
+      for (const paragraph of paragraphs) newer.add(words(paragraph));
+      return { event_id, text: whole ? text : served, whole };
     })
     .reverse();
 }
