@@ -1322,6 +1322,23 @@ describe("the basis section (Task B, captain F3 A)", () => {
       );
     });
 
+    it("compares the reports of dropped work that recorded no final answer", () => {
+      const section = renderBasisSection(
+        {
+          ...facts,
+          outcome: undefined,
+          reports: [
+            { event_id: 11, text: `Draft.\n\n${scope}` },
+            { event_id: 12, text: `Later.\n\n${scope}` },
+          ],
+        },
+        "replacement",
+      );
+      expect(section).toContain(
+        `Report event 11:\nDraft.\n\n${mark}\nReport event 12:\nLater.\n\n${scope}`,
+      );
+    });
+
     it("keeps a paragraph that differs by one word, and one no longer than the mark", () => {
       const short = "Tests pass. ".repeat(20).slice(0, mark.length);
       const older = `${short}\n\n${scope}`;
