@@ -448,7 +448,7 @@ The key itself is older than the migration: a build that reads `receipt` without
 
 ## Brief receipts by reference
 
-A `briefed` receipt stores each long report its brief copied as a short stand-in, such as `[report event 9540 of task 68d38170, kept on the record by reference]`, with the reference in the event's `data.reports` (FI3-390).
+A `briefed` receipt stores each long report its brief copied whole as a short stand-in, such as `[report event 9540 of task 68d38170, kept on the record by reference]`, with the reference in the event's `data.reports` (FI3-390).
 It is saved in the existing `task_events` columns, so no migration adds it.
 Receipts saved before it carry no references and read the same.
 The event's `data.host` lists where the sections the app wrote whole sit in the stored text, so a conversation reopened under a crew role reads those sections in the role's words (`docs/runbooks.md`, "Roles").

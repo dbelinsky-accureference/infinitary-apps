@@ -1261,22 +1261,36 @@ export function basisSectionParts(
 // i18n-exempt: served to the crewmate in its brief, stays English
 const REPEATED_WORDS = "[Left out here: another of its reports in this brief has the same words.]";
 
-/** A text's paragraphs, a code block with blank lines in it as one; joined by a blank line they are the text. */
+/** The line that closes the code fence this line opens, in a list or a quote too. */
+function fenceClose(line: string): RegExp | undefined {
+  const [, lead = "", fence] = /^([\s>*+\-\d.)]*)(`{3,}(?!.*`)|~{3,})/.exec(line) ?? [];
+  if (!fence) return undefined;
+  return new RegExp(`^[\\s>]{0,${lead.length + 3}}${fence[0]}{${fence.length},}\\s*$`);
+}
+
+/**
+ * A text's paragraphs; joined by a blank line they are the text. Fenced code
+ * counts as one with its blank lines, as does indented text with what it
+ * continues, so no part of a block is ever compared alone.
+ */
 function paragraphsOf(text: string): string[] {
   const paragraphs: string[] = [];
-  let inCode = false;
-  for (const piece of text.split("\n\n")) {
-    if (inCode) paragraphs.push(`${paragraphs.pop()}\n\n${piece}`);
+  let close: RegExp | undefined;
+  for (const piece of text.split(/\n\n(?!\n*[ \t])/)) {
+    if (close) paragraphs.push(`${paragraphs.pop()}\n\n${piece}`);
     else paragraphs.push(piece);
-    if (piece.split("```").length % 2 === 0) inCode = !inCode;
+    for (const line of piece.split("\n")) {
+      if (!close) close = fenceClose(line);
+      else if (close.test(line)) close = undefined;
+    }
   }
   return paragraphs;
 }
 
 /**
  * The earlier reports, oldest first, each stretch of paragraphs that a newer
- * one or the final answer repeats word for word replaced by a mark, unless
- * the mark is the longer. A report left `whole` is still its event's text,
+ * one or the final answer repeats word for word replaced by a mark where the
+ * mark is shorter. A report left `whole` is still its event's text,
  * which the brief's receipt can keep by reference.
  */
 function withoutRepeats(

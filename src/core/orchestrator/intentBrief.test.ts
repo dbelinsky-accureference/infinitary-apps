@@ -1295,8 +1295,6 @@ describe("the basis section (Task B, captain F3 A)", () => {
       "The pager keeps its place while rows arrive, on the home and on every other computer.";
     const steps =
       "Store the cursor beside the page, then read the next page from the cursor alone.";
-    const sample =
-      "```ts\nconst page = await rows.after(cursor);\n\nreturn page.length > 0 ? { rows: page, cursor: page.at(-1).id } : { rows: [], cursor };\n```";
     const mark = "[Left out here: another of its reports in this brief has the same words.]";
     const history = (texts: string[], outcome = facts.outcome) => {
       const section = renderBasisSection({
@@ -1324,21 +1322,56 @@ describe("the basis section (Task B, captain F3 A)", () => {
       );
     });
 
-    it("keeps a paragraph that differs by one word, and one shorter than the mark", () => {
-      const older = `Tests pass.\n\n${scope}`;
-      const newer = `Tests pass.\n\n${scope.replace("every", "each")}`;
+    it("keeps a paragraph that differs by one word, and one no longer than the mark", () => {
+      const short = "Tests pass. ".repeat(20).slice(0, mark.length);
+      const older = `${short}\n\n${scope}`;
+      const newer = `${short}\n\n${scope.replace("every", "each")}`;
       expect(history([older, newer])).toBe(
         `Report event 11:\n${older}\nReport event 12:\n${newer}`,
       );
     });
 
-    it("takes a code block whole, so a changed one keeps every line and its closing fence", () => {
-      const changed = sample.replace("after(cursor)", "after(cursor, 50)");
-      expect(history([`Old.\n\n${changed}`, `New.\n\n${sample}`])).toBe(
-        `Report event 11:\nOld.\n\n${changed}\nReport event 12:\nNew.\n\n${sample}`,
+    it("marks each stretch where it was, with the words between them kept", () => {
+      expect(
+        history([
+          `${scope}\n\nKeep ten rows.\n\n${steps}`,
+          `${scope}\n\nKeep fifty rows.\n\n${steps}`,
+        ]),
+      ).toBe(
+        `Report event 11:\n${mark}\n\nKeep ten rows.\n\n${mark}\nReport event 12:\n${scope}\n\nKeep fifty rows.\n\n${steps}`,
       );
-      expect(history([`Old.\n\n${sample}`, `New.\n\n${sample}`])).toBe(
-        `Report event 11:\nOld.\n\n${mark}\nReport event 12:\nNew.\n\n${sample}`,
+    });
+
+    const first = "const page = await rows.after(cursor);";
+    const rest =
+      "return page.length > 0 ? { rows: page, cursor: page.at(-1).id } : { rows: [], cursor };";
+    it.each([
+      ["a backtick fence", `\`\`\`ts\n${first}\n\n${rest}\n\`\`\``],
+      ["a tilde fence", `~~~ts\n${first}\n\n${rest}\n~~~`],
+      [
+        "a longer fence around a shorter one",
+        `\`\`\`\`md\n\`\`\`ts\n${first}\n\`\`\`\n\n${rest}\n\`\`\`\``,
+      ],
+      ["a fence that quotes the other kind", `~~~md\n\`\`\`\n${first}\n~~~~ts\n\n${rest}\n~~~`],
+      ["a fence in a list item", `1. \`\`\`ts\n   ${first}\n\n   ${rest}\n   \`\`\``],
+      ["indented code", `    ${first}\n\n\n\n    ${rest}`],
+    ])("takes %s whole, so a changed one keeps every line", (_, code) => {
+      const changed = code.replace("after(cursor)", "after(cursor, 50)");
+      expect(history([`Old.\n\n${changed}\n\n${scope}`, `New.\n\n${code}\n\n${scope}`])).toBe(
+        `Report event 11:\nOld.\n\n${changed}\n\n${mark}\nReport event 12:\nNew.\n\n${code}\n\n${scope}`,
+      );
+      expect(history([`Old.\n\n${scope}\n\n${code}`, `New.\n\n${scope}\n\n${code}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\nReport event 12:\nNew.\n\n${scope}\n\n${code}`,
+      );
+    });
+
+    it.each([
+      "Put ~~~ around each sample.",
+      "~50 rows fit on a page.",
+      "```rows.after``` names the call.",
+    ])("reads a line that opens no fence as prose: %s", (line) => {
+      expect(history([`${line}\n\n${scope}`, `New.\n\n${scope}`])).toBe(
+        `Report event 11:\n${line}\n\n${mark}\nReport event 12:\nNew.\n\n${scope}`,
       );
     });
 
