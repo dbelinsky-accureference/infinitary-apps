@@ -22,8 +22,10 @@ import type { TaskFiles } from "../files/taskFiles";
 import type { IntegrationAnswer, TaskIntegrations } from "../integrations";
 import { JobManager } from "../jobs/jobManager";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
+import { TASKS_QUERY_TOOL } from "../pi/taskTools";
 import type { BoundTool } from "../session/tools";
 import { forkChildProcess } from "../sql/forkChildProcess";
+import { CLAUDE_SHELL_MAX_BYTES } from "./appToolAnswers";
 import { isBridgedAppTool } from "./appToolRegistry";
 import { appTool, withAppToolWords } from "./appToolWords";
 import { BROWSER_COMMANDS } from "./browserCommands";
@@ -1314,6 +1316,37 @@ describe("the Secrets command's disposable operation proof", () => {
     expect(cmdHelp.exitCode).toBe(0);
     expect(cmdHelp.stdout).toContain("infinitary-card-axi emit");
     expect(cmdHelp.stdout).not.toContain("emit_card");
+  });
+});
+
+describe("a task read through a shell with a limit of its own", () => {
+  it("leaves the longest field out only for the session whose shell shows less", async () => {
+    const channel = await openChannel();
+    const words = "w".repeat(16_000);
+    const tasks: BoundTool = {
+      name: "tasks",
+      label: "tasks",
+      description: "Tasks",
+      parameters: TASKS_QUERY_TOOL.parameters,
+      run: async () => ({
+        text: `1 of 1 matching tasks:\n${JSON.stringify([{ key: "INF-1", goal: "Fix it", card_words: words }])}`,
+      }),
+    };
+    const read = async (shellMaxBytes?: number) =>
+      (
+        await shell(
+          channel.grantAppTools("one-task", [tasks], undefined, shellMaxBytes),
+          ["tasks", "--key", "INF-1"],
+          {},
+          "infinitary-task-axi",
+        )
+      ).stdout;
+
+    const limited = await read(CLAUDE_SHELL_MAX_BYTES);
+    expect(limited).not.toContain(words);
+    expect(limited).toContain("--field <name>");
+    // The same task, its conversation reopened on another runtime.
+    expect(await read()).toContain(words);
   });
 });
 

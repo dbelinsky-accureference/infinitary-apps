@@ -142,6 +142,7 @@ export type SessionHostOptions = {
       task: string,
       appTools: readonly BoundTool[],
       appHome?: (command: string) => Promise<Record<string, unknown>>,
+      shellMaxBytes?: number,
     ) => TaskShell;
     close: (task: string) => void;
   };

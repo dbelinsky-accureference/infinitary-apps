@@ -12,6 +12,8 @@ import {
 export type AppToolGrant = {
   appTools?: readonly BoundTool[];
   appHome?: (command: string) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  /** The bytes the granted shell shows whole, where its runtime sets fewer than the rest (`shellMaxBytes`). */
+  shellMaxBytes?: number | undefined;
 };
 
 /**
@@ -73,7 +75,10 @@ export async function answerAppToolOp(
   }
   try {
     const output = await target.run(checked.data);
-    return { text: output.text };
+    return {
+      text: output.text,
+      ...(grant.shellMaxBytes ? { shellMaxBytes: grant.shellMaxBytes } : {}),
+    };
   } catch (error) {
     return {
       text: error instanceof Error ? error.message : String(error),

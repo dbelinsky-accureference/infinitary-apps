@@ -114,14 +114,12 @@ async function servedFor(output: string, sdkQuery?: ClaudeQueryFactory): Promise
   return served;
 }
 
-/** The SDK's query with the output limit taken out of the environment it is handed. */
 const withClientDefault: ClaudeQueryFactory = ({ prompt, options }) => {
   const env = { ...options.env };
   delete env.BASH_MAX_OUTPUT_LENGTH;
   return query({ prompt, options: { ...options, env } });
 };
 
-/** Numbered lines, `bytes` long in all. */
 function log(bytes: number): string {
   let text = "";
   for (let line = 1; text.length < bytes; line += 1) text += `line ${line} of the build log\n`;

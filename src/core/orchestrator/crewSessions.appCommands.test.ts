@@ -43,7 +43,7 @@ async function opened(
   extras: Pick<SetupExtras, "programProcess"> = {},
 ) {
   const crewmate = fakeCrewmate();
-  const granted: { taskId: string; tools: string[] }[] = [];
+  const granted: { taskId: string; tools: string[]; shellMaxBytes: number | undefined }[] = [];
   const h = setup(crewmate, {
     crewmates,
     ...extras,
@@ -57,8 +57,13 @@ async function opened(
               env: { INFINITARY_AXI_KEY: `/channel/${taskId}.key` },
               path: [],
             }),
-            grantAppTools: (taskId: string, tools: readonly BoundTool[]) => {
-              granted.push({ taskId, tools: tools.map((tool) => tool.name) });
+            grantAppTools: (
+              taskId: string,
+              tools: readonly BoundTool[],
+              _appHome: unknown,
+              shellMaxBytes?: number,
+            ) => {
+              granted.push({ taskId, tools: tools.map((tool) => tool.name), shellMaxBytes });
               return {
                 env: { INFINITARY_AXI_KEY: `/channel/${taskId}.key` },
                 path: ["/app/axi-bin"],
@@ -129,6 +134,8 @@ describe.each<Backend>(["pi", "claude", "antigravity"])("a %s crewmate", (backen
     expect(served(spec.tools)).toEqual(served(off.spec.tools).filter((n) => !isBridgedAppTool(n)));
     expect(served(spec.appCommands ?? [])).toEqual(bridged);
     expect(granted[0]?.tools).toEqual(bridged);
+    // Only Claude's shell shows less than the commands answer by default.
+    expect(granted[0]?.shellMaxBytes).toBe(backend === "claude" ? 15_000 : undefined);
     expect(bridged.length).toBeLessThanOrEqual(BRIDGED_COUNT);
     // A command's line describes only the verbs the seat holds (INF-11054 item 7).
     for (const def of APP_TOOL_COMMANDS.filter((d) =>

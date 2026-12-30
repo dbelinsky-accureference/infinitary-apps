@@ -45,6 +45,8 @@ export type AppToolAnswer = {
   text?: string;
   data?: Record<string, unknown>;
   refused?: "refused" | "invalid";
+  /** What the asking shell shows whole (`AppToolGrant.shellMaxBytes`). */
+  shellMaxBytes?: number;
 };
 
 export type AppToolReply = ChannelReply<AppToolAnswer>;
@@ -992,7 +994,14 @@ function answerOutput(
   }
   const text = answer.text ?? "";
   if (context) {
-    const shaped = shapeAppToolAnswer(commandName, verb, context.toolName, context.params, text);
+    const shaped = shapeAppToolAnswer(
+      commandName,
+      verb,
+      context.toolName,
+      context.params,
+      text,
+      answer.shellMaxBytes,
+    );
     return encodeWithHelp(shaped.data, shaped.help);
   }
   if (text.trim().length > 0) {

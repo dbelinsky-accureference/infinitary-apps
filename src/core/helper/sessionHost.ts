@@ -28,6 +28,7 @@ import {
 } from "@shared/workSecrets";
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
 import { ANTIGRAVITY_ON_COMPUTERS, checkAntigravitySave } from "../antigravity/placedContract";
+import { shellMaxBytes } from "../axi/appToolAnswers";
 import { isBridgedAppTool } from "../axi/appToolRegistry";
 import { appToolWordsFor, splitAppCommands } from "../axi/appToolSwitch";
 import { withAppToolWords } from "../axi/appToolWords";
@@ -934,7 +935,12 @@ export class SessionHost {
       const appShell =
         bridged.length > 0
           ? withAppToolWords(words, () =>
-              this.options.commands?.grantAppTools?.(held.task, bridged, appHome),
+              this.options.commands?.grantAppTools?.(
+                held.task,
+                bridged,
+                appHome,
+                shellMaxBytes(binding.backend),
+              ),
             )
           : undefined;
       // Its git reaches a code host only through this computer's endpoint,

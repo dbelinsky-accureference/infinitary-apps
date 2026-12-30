@@ -889,7 +889,8 @@ It also carries `card_words`, the newest card's words without its markup (`cardW
 Read one named field from a 1-based character offset.
 The answer's nextOffset continues that field, and none ends it.
 A list never pages by field: its rows carry only key, status, title, waiting line, hold (a time the first mate set, `docs/task-graph.md`, "Context block") and closing reason (`taskListRow`, INF-9156).
-Each page fits the same 50,000-character band, in characters and in UTF-8 bytes, so the client does not replace it with a saved file.
+Each page fits the same 50,000-character band, in characters and in UTF-8 bytes, so the client does not replace a typed read's page with a saved file.
+The same page read through a Claude or Pi crewmate's shell (`tasks --field`) follows that shell's own lower limit, and past it the shell names a file that holds what it left out (`docs/claude-client.md`, `BASH_MAX_OUTPUT_LENGTH`).
 The first mate's 100,000-token cap stays the outer limit and is not this band.
 Distinct historical reports and differing closing card and offer bodies remain whole, alongside every event id, answer, action and other metadata.
 This is a paged presentation of the query, not a storage change or a change to authorization.

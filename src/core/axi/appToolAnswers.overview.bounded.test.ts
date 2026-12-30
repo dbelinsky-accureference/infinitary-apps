@@ -2,7 +2,7 @@ import { decode, encode } from "@toon-format/toon";
 import { describe, expect, it, vi } from "vitest";
 import { renderTaskOverview } from "../pi/taskTools";
 import type { TaskQueryRow } from "../tasks/taskQuery";
-import { SHELL_WHOLE_MAX_BYTES } from "./appToolAnswers";
+import { CLAUDE_SHELL_MAX_BYTES, SHELL_WHOLE_MAX_CHARACTERS } from "./appToolAnswers";
 import { renderAppToolReply } from "./appToolCommands";
 
 // Every case runs the real typed overview and the real command answer in memory; the 3,240
@@ -16,7 +16,7 @@ vi.setConfig({ testTimeout: 30_000 });
 // a 557-character outcome and a 713-character goal the typed read kept). As two rules
 // (docs/axi-commands.md):
 // 1. the command answer keeps whole every field the typed key read keeps, unless keeping them all
-//    would pass the 15,000 bytes a crewmate's shell shows whole;
+//    would pass the 30,000 characters a crewmate's shell shows whole;
 // 2. it never passes that band, and every field it leaves out is named with its exact size.
 // Bounded check: goal, outcome, reports and brief each absent, at the typed read's 1,000-character
 // edge or one past it; card_words absent, at the edge, one past it or 14,000; the closing
@@ -184,7 +184,7 @@ const ANSWER_FRAME = 2_000;
 type Omitted = { field: string; as: string; chars: number };
 
 describe("a task key read through the task command", () => {
-  it(`keeps every field the typed read keeps unless the answer would pass ${SHELL_WHOLE_MAX_BYTES} bytes, and names each field it leaves out with its exact size`, () => {
+  it(`keeps every field the typed read keeps unless the answer would pass ${SHELL_WHOLE_MAX_CHARACTERS} characters, and names each field it leaves out with its exact size`, () => {
     let keptAll = 0;
     let leftOutForBand = 0;
     for (const one of CASES) {
@@ -207,14 +207,14 @@ describe("a task key read through the task command", () => {
       const label = JSON.stringify(one);
 
       // Rule 2: the shell shows the answer whole, a parked answer's lead line included.
-      expect(Buffer.byteLength(output), label).toBeLessThanOrEqual(SHELL_WHOLE_MAX_BYTES);
+      expect(output.length, label).toBeLessThanOrEqual(SHELL_WHOLE_MAX_CHARACTERS);
       const parked = renderAppToolReply(
         "infinitary-task-axi",
         "infinitary-task-axi",
         { kind: "earlier", command: "tasks", answer: { text: typedText } },
         [],
       );
-      expect(Buffer.byteLength(parked), label).toBeLessThanOrEqual(SHELL_WHOLE_MAX_BYTES);
+      expect(parked.length, label).toBeLessThanOrEqual(SHELL_WHOLE_MAX_CHARACTERS);
 
       // Rule 2: each of the row's fields is in the answer whole or named with its exact size.
       for (const [field, value] of Object.entries(full)) {
@@ -237,14 +237,14 @@ describe("a task key read through the task command", () => {
       // Rule 1: where every field the typed read keeps fits the band, none is left out.
       const typedKept = Object.keys(typedRow);
       const lowerBound = encode({ ...typedRow, policies: POLICY_VALUES }).length;
-      if (lowerBound + ANSWER_FRAME <= SHELL_WHOLE_MAX_BYTES) {
+      if (lowerBound + ANSWER_FRAME <= SHELL_WHOLE_MAX_CHARACTERS) {
         keptAll += 1;
         expect(
           typedKept.filter((field) => named.has(field)),
           label,
         ).toEqual([]);
       }
-      if (lowerBound > SHELL_WHOLE_MAX_BYTES) {
+      if (lowerBound > SHELL_WHOLE_MAX_CHARACTERS) {
         leftOutForBand += 1;
         expect(
           typedKept.some((field) => named.has(field)),
@@ -257,30 +257,66 @@ describe("a task key read through the task command", () => {
     expect(leftOutForBand).toBeGreaterThan(0);
   });
 
-  it("counts the bytes a shell counts, so words outside ASCII never pass the band", () => {
-    const words = "é".repeat(9_000);
+  it.each([
+    { words: "12,000 letters", text: "w".repeat(12_000), claudeKeeps: true },
+    { words: "16,000 letters", text: "w".repeat(16_000), claudeKeeps: false },
+    { words: "9,000 letters of two bytes each", text: "é".repeat(9_000), claudeKeeps: false },
+  ])("answers an offer of $words by the shell that asked", ({ text, claudeKeeps }) => {
     const typedText = renderTaskOverview({
       rows: [
         {
           ...row({ ...(CASES[0] as Case), resolution: { chars: EDGE, offerInCard: true } }),
-          card_words: words,
+          card_words: text,
         },
       ],
       total: 1,
     });
-    expect(typedText).toContain(words);
-    const output = renderAppToolReply(
-      "infinitary-task-axi",
-      "tasks",
-      { kind: "answer", answer: { text: typedText } },
-      [],
-      { toolName: "tasks", params: { key: "INF-11090" } },
-    );
+    const answers = (shellMaxBytes?: number) => {
+      const answer = { text: typedText, ...(shellMaxBytes ? { shellMaxBytes } : {}) };
+      return [
+        renderAppToolReply("infinitary-task-axi", "tasks", { kind: "answer", answer }, [], {
+          toolName: "tasks",
+          params: { key: "INF-11090" },
+        }),
+        renderAppToolReply(
+          "infinitary-task-axi",
+          "infinitary-task-axi",
+          { kind: "earlier", command: "tasks", answer },
+          [],
+        ),
+      ];
+    };
 
-    expect(Buffer.byteLength(output)).toBeLessThanOrEqual(SHELL_WHOLE_MAX_BYTES);
-    const answer = decode(output) as { omitted?: Omitted[] };
-    expect(answer.omitted).toContainEqual(
-      expect.objectContaining({ field: "card_words", chars: words.length }),
-    );
+    for (const output of answers()) expect(output).toContain(text);
+    for (const output of answers(CLAUDE_SHELL_MAX_BYTES)) {
+      expect(Buffer.byteLength(output)).toBeLessThanOrEqual(CLAUDE_SHELL_MAX_BYTES);
+      expect(output.includes(text)).toBe(claudeKeeps);
+      if (!claudeKeeps) expect(output).toContain(`card_words,text,${text.length}`);
+    }
+  });
+
+  // 200 characters are kept back for the line a parked answer is read back under.
+  it.each([
+    { shell: "Claude's", shellMaxBytes: 15_000, fits: 14_800 },
+    { shell: "any other", shellMaxBytes: undefined, fits: 29_800 },
+  ])("fills $shell shell to its last character", ({ shellMaxBytes, fits }) => {
+    const answered = (letters: number) => {
+      const one = row({ ...(CASES[0] as Case), resolution: { chars: EDGE, offerInCard: true } });
+      const text = renderTaskOverview({
+        rows: [{ ...one, card_words: "w".repeat(letters) }],
+        total: 1,
+      });
+      return renderAppToolReply(
+        "infinitary-task-axi",
+        "tasks",
+        { kind: "answer", answer: { text, ...(shellMaxBytes ? { shellMaxBytes } : {}) } },
+        [],
+        { toolName: "tasks", params: { key: one.key } },
+      );
+    };
+    const frame = answered(100).length - 100;
+
+    expect(answered(fits - frame)).toHaveLength(fits);
+    expect(answered(fits - frame + 1)).toContain(`card_words,text,${fits - frame + 1}`);
   });
 });
