@@ -110,13 +110,13 @@ export function noSwitchWaiting(handle: string): string {
 /** Why a review round reads on another model than the one before it (`moveRound`). */
 export type RoundWhy = "passed" | "changed" | "unserved";
 
-// i18n-exempt: lines only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
-const ROUND_WHY: Record<RoundWhy, string> = {
-  passed: "the code already passed review and has not changed since",
-  changed: "no passed review covers the code as it is now",
-  unserved: "the model for code that already passed cannot take it now",
-};
-
 export function roundModelLine(name: string, why: RoundWhy): string {
-  return `${name} reads this round: ${ROUND_WHY[why]}`;
+  // i18n-exempt: a line only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
+  return `${name} reads this round: ${
+    why === "passed"
+      ? "the code already passed review and has not changed since"
+      : why === "changed"
+        ? "no passed review covers the code as it is now"
+        : "the model for code that already passed cannot take it now"
+  }`;
 }
