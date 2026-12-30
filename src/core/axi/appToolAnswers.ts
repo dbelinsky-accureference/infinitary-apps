@@ -21,12 +21,13 @@ export type ShapedAppAnswer = {
 };
 
 /**
- * The command answer a crewmate's shell hands its model whole: Claude Code's
- * Bash tool cuts output past 30,000 characters (its BASH_MAX_OUTPUT_LENGTH
- * default, which the app does not raise), below Pi's shell, which keeps
- * 32,768 (`OUTPUT_CAP` in src/core/jobs/jobManager.ts).
+ * The command output a crewmate's shell hands its model whole. Claude Code's
+ * Bash tool gets it as its BASH_MAX_OUTPUT_LENGTH (`CLAUDE_CODING_ENV` in
+ * src/core/claude/claudeSessionOptions.ts), which it counts in bytes, below
+ * Pi's shell, which keeps 32,768 characters (`OUTPUT_CAP` in
+ * src/core/jobs/jobManager.ts).
  */
-export const SHELL_WHOLE_MAX_CHARACTERS = 30_000;
+export const SHELL_WHOLE_MAX_BYTES = 15_000;
 /** Room for the one line a parked answer is read back under (`renderAppToolReply`'s earlier lead). */
 const EARLIER_LEAD_ROOM = 200;
 const GITHUB_FIELDS_HINT_CHARS = 2_000;
@@ -86,8 +87,8 @@ function serializedLength(value: unknown): { as: "text" | "json"; chars: number 
 
 /** Measured as `renderAppToolReply` prints a shaped answer: one TOON object with its help, and a newline. */
 function fitsShellWhole(shaped: ShapedAppAnswer): boolean {
-  const printed = encode({ ...shaped.data, help: shaped.help }).length + 1;
-  return printed <= SHELL_WHOLE_MAX_CHARACTERS - EARLIER_LEAD_ROOM;
+  const printed = Buffer.byteLength(encode({ ...shaped.data, help: shaped.help })) + 1;
+  return printed <= SHELL_WHOLE_MAX_BYTES - EARLIER_LEAD_ROOM;
 }
 
 function countBy(values: Iterable<string>): Record<string, number> {
