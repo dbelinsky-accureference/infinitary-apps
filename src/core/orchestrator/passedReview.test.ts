@@ -1,0 +1,425 @@
+import type { Slot } from "@shared/modelSlots";
+import type { ModelPin } from "@shared/quota";
+import type { WorkShape } from "@shared/routingPolicy";
+import { describe, expect, it, vi } from "vitest";
+import {
+  catalogLessRouter,
+  type FakeCrewmate,
+  fakeCrewmate,
+  fakeCrewTimersEachTest,
+  intentOf,
+  reportTurn,
+  reviewTurn,
+  setup,
+  tick,
+} from "../../../tests/helpers/crewHarness";
+import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { SettingsStore } from "../storage/settingsStore";
+import type { TaskDelivery } from "../storage/taskRecords";
+import { seedProject } from "../workspace/seedProject";
+import { passedReviewModel } from "./passedReview";
+import type { ReviewerPick } from "./reviewerChoice";
+
+fakeCrewTimersEachTest();
+
+const OPUS = { provider: "anthropic-claude", id: "claude-opus-5-6" };
+const ASTRA = { provider: "openai-codex", id: "gpt-6.3-astra" };
+const SOL = { provider: "openai-codex", id: "gpt-6.2-sol" };
+/** A Codex model placed at no level until a case places it. */
+const TERRA = { provider: "openai-codex", id: "gpt-6.1-terra" };
+const keyOf = (model: { provider: string; id: string }) => `${model.provider}/${model.id}`;
+const LEVELS: Record<string, readonly Slot[]> = {
+  [keyOf(OPUS)]: ["high"],
+  [keyOf(ASTRA)]: ["high"],
+  [keyOf(SOL)]: ["medium"],
+};
+
+const PASSED = "0123456789abcdef0123456789abcdef01234567";
+const LATER = "fedcba9876543210fedcba9876543210fedcba98";
+const READING = "a".repeat(64);
+const EDITED = "b".repeat(64);
+const REPORT =
+  "Intent: await the meter flush. What changed: the test awaits it. Verified: ten runs.";
+
+/** A builder that reported its change, over a real router with three placed models. */
+async function reported(
+  options: {
+    builtOn?: { provider: string; id: string };
+    pick?: ReviewerPick;
+    pins?: ModelPin[];
+  } = {},
+) {
+  /** Every conversation in the order it opened, each on the model it was asked for. */
+  const opened: FakeCrewmate[] = [];
+  const levels = { ...LEVELS };
+  const env = setup(fakeCrewmate(), {
+    open: async (spec) => {
+      const crewmate = fakeCrewmate(spec.model ? { model: spec.model } : {});
+      opened.push(crewmate);
+      return crewmate;
+    },
+    realRouter: (db) => {
+      if (options.pins)
+        new SettingsStore(db).setRoutingSettings({ dynamicRouting: true, pins: options.pins });
+      return catalogLessRouter(db, [OPUS, ASTRA, SOL, TERRA], {
+        slotsFor: (model) => levels[keyOf(model)] ?? [],
+      });
+    },
+    reviewerChooser: { pick: async () => options.pick },
+  });
+  const project = seedProject(env.db, {
+    id: "meter",
+    name: "meter",
+    path: scratchDir("infinitary-meter-"),
+    delivery: "direct-pr",
+  });
+  const { taskId: builderId } = await env.supervisor.intake.commission({
+    title: "Fix the meter test",
+    intent: intentOf("fix it"),
+    repoId: project.id,
+    shape: { rigor_ask: "reviewed", override_model_id: keyOf(options.builtOn ?? OPUS) },
+  });
+  await tick();
+  const [builder] = opened;
+  if (!builder) throw new Error("The builder's conversation did not open.");
+  await reportTurn(builder, builderId, REPORT);
+  /** The version the builder's working copy holds, and its change reading. */
+  const holds = (head: string, reading: string | null) => {
+    vi.mocked(env.workspace.branchHead).mockResolvedValue(head);
+    vi.mocked(env.workspace.reviewChangeReading).mockResolvedValue(reading);
+  };
+  const review = async (shape: Pick<WorkShape, "override_model_id"> = {}) => {
+    const { taskId, started } = await env.supervisor.intake.commission({
+      title: "Review",
+      intent: intentOf("review it"),
+      shape: { review_of: builderId, ...shape },
+    });
+    await started;
+    await tick();
+    return taskId;
+  };
+  /** What the review's record shows, unfolded, about the model that reads each round. */
+  const roundLines = (reviewId: string) =>
+    env.tasks
+      .timeline(reviewId)
+      .filter((event) => event.data?.news === true)
+      .map((event) => event.text)
+      .filter((text) => text.includes("reads this round"));
+  return { ...env, opened, levels, builder, builderId, holds, review, roundLines };
+}
+
+/** The builder's record after a pass at `PASSED`, whose live proof no reviewer has read. */
+const PASS: Partial<TaskDelivery> = {
+  reviewVerdict: "pass",
+  reviewSha: PASSED,
+  reviewChange: READING,
+  reviewLines: { added: 4, deleted: 2 },
+  reviewedAt: 1,
+  liveValidation: { ...noSurfaceProof(PASSED), reviews: [] },
+};
+
+describe("the model a new review reads on after a pass", () => {
+  it.each([
+    { name: "the commit that passed", head: PASSED, reading: READING, model: SOL },
+    { name: "a new commit with the same change", head: LATER, reading: READING, model: SOL },
+    {
+      name: "a new commit with other code in as many lines",
+      head: LATER,
+      reading: EDITED,
+      model: ASTRA,
+    },
+    { name: "the commit that passed, its change unreadable", head: PASSED, model: SOL },
+    {
+      name: "a new commit, the change unreadable at both",
+      head: LATER,
+      delivery: { reviewChange: undefined },
+      model: ASTRA,
+    },
+    {
+      name: "the commit a later review found something in",
+      head: PASSED,
+      reading: READING,
+      delivery: { reviewVerdict: "findings" as const },
+      model: ASTRA,
+    },
+    {
+      name: "the commit that passed, with a model the captain named",
+      head: PASSED,
+      reading: READING,
+      shape: { override_model_id: keyOf(ASTRA) },
+      model: ASTRA,
+    },
+    {
+      name: "the commit that passed, with a model a standing direction calls for",
+      head: PASSED,
+      reading: READING,
+      pick: { mode: "prefer" as const, key: keyOf(ASTRA) },
+      model: ASTRA,
+    },
+    {
+      name: "the commit that passed, with a model pinned in Settings",
+      head: PASSED,
+      reading: READING,
+      pins: [ASTRA],
+      model: ASTRA,
+    },
+    {
+      name: "the commit that passed, built on the provider that serves Sol",
+      head: PASSED,
+      reading: READING,
+      builtOn: ASTRA,
+      model: OPUS,
+    },
+  ])("reads $name on $model.id", async ({ head, reading, model, delivery, shape, ...options }) => {
+    const env = await reported(options);
+    seedDelivery(env.tasks, env.builderId, { ...PASS, ...delivery });
+    env.holds(head, reading ?? null);
+    vi.mocked(env.workspace.changeLines).mockResolvedValue({ added: 4, deleted: 2 } as never);
+
+    const reviewId = await env.review(shape);
+
+    expect(env.specs.at(-1)?.model).toEqual(model);
+    expect(env.tasks.get(reviewId)?.model).toBe(keyOf(model));
+    expect(env.roundLines(reviewId)).toEqual(
+      model === SOL
+        ? [expect.stringContaining("already passed review and has not changed since")]
+        : [],
+    );
+  });
+});
+
+describe("the model an open review's next round reads on", () => {
+  /** A review on Astra that passed the code and stays open for the builder's live proof. */
+  async function passedOnAstra(
+    options: Parameters<typeof reported>[0] = {},
+    shape: Pick<WorkShape, "override_model_id"> = {},
+  ) {
+    const env = await reported(options);
+    env.holds(PASSED, READING);
+    seedDelivery(env.tasks, env.builderId, {
+      liveValidation: { ...noSurfaceProof(PASSED), runs: [], reviews: [] },
+    });
+    const reviewId = await env.review(shape);
+    expect(env.specs.at(-1)?.model).toEqual(ASTRA);
+    /** The reviewer's newest conversation passes the code and leaves the live proof open. */
+    const passes = async () => {
+      const spec = env.specs.length - 1;
+      await reviewTurn(env, env.opened[spec] as FakeCrewmate, spec, reviewId, "Passed the code.", {
+        code: "clear",
+        verdict: "inconclusive",
+        reason: "The live proof does not show it yet.",
+      });
+    };
+    await passes();
+    expect(env.tasks.get(env.builderId)?.delivery?.reviewVerdict).toBe("pass");
+    expect(env.tasks.get(reviewId)?.status).toBe("active");
+    /** The builder records a proof run at `head` and reports it, which returns it to the reviewer. */
+    const returns = async (head: string, reading: string) => {
+      env.holds(head, reading);
+      const kept = env.tasks.get(env.builderId)?.delivery?.liveValidation;
+      const [run] = noSurfaceProof(head).runs;
+      if (!kept || !run) throw new Error("The builder has no live validation to add a run to.");
+      const revision = kept.runs.length + 1;
+      seedDelivery(env.tasks, env.builderId, {
+        liveValidation: {
+          ...kept,
+          runs: [...kept.runs, { ...run, id: `run-${revision}`, revision }],
+        },
+      });
+      await reportTurn(env.builder, env.builderId, `${REPORT} Proof run ${revision}.`);
+      await tick();
+    };
+    return { ...env, reviewId, passes, returns };
+  }
+
+  it("moves to Sol for the passed commit, and back to Astra once the code changed", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: SOL });
+    expect(env.tasks.get(env.reviewId)?.model).toBe(keyOf(SOL));
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.opened[1]?.dispose).toHaveBeenCalled();
+    expect(
+      env.db
+        .prepare("SELECT model FROM routing_decisions WHERE task_id = ? ORDER BY id DESC LIMIT 1")
+        .get(env.reviewId),
+    ).toMatchObject({ model: SOL.id });
+    await env.passes();
+
+    await env.returns(LATER, EDITED);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened[3]?.promptCalls).toHaveLength(1);
+    expect(env.opened[3]?.promptCalls[0]).toContain(LATER);
+    expect(env.roundLines(env.reviewId)).toEqual([
+      expect.stringMatching(/gpt-6\.2-sol reads this round: the code already passed/),
+      expect.stringMatching(/gpt-6\.3-astra reads this round: no passed review covers/),
+    ]);
+  });
+
+  it("keeps Astra for a message that returns no work", async () => {
+    const env = await passedOnAstra();
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+  });
+
+  it("leaves Sol for a message that arrives once the builder's code changed", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    env.holds(LATER, EDITED);
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened[3]?.promptCalls).toHaveLength(1);
+  });
+
+  it("reads messages that arrive during one look in one turn on the model it settles", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    env.holds(LATER, EDITED);
+    await Promise.all([
+      env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last."),
+      env.supervisor.steer.steerCrewmate(env.reviewId, "Then say what it changes."),
+    ]);
+    await tick();
+
+    expect(env.opened).toHaveLength(4);
+    expect(env.opened[3]?.promptCalls).toHaveLength(1);
+    expect(env.opened[3]?.promptCalls[0]).toContain("Say which file you read last.");
+    expect(env.opened[3]?.promptCalls[0]).toContain("Then say what it changes.");
+  });
+
+  it("reads the round on the open model when the move fails", async () => {
+    const env = await passedOnAstra();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(env.supervisor.moves, "moveReview").mockRejectedValueOnce(new Error("no reading"));
+    await env.returns(PASSED, READING);
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+  });
+
+  it("opens nothing for a review closed while its next round's model is looked at", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    env.holds(LATER, EDITED);
+    let answer: (reading: string) => void = () => undefined;
+    vi.mocked(env.workspace.reviewChangeReading).mockImplementation(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+    await env.supervisor.settling.closing.closeTask(env.reviewId, {
+      status: "dropped",
+      reason: "discarded",
+      actor: "captain",
+    });
+    expect(env.tasks.get(env.reviewId)?.status).not.toBe("active");
+    answer(EDITED);
+    await tick();
+
+    expect(env.opened).toHaveLength(3);
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+  });
+
+  it("keeps the open model when a pin saved since would take the round from Sol", async () => {
+    const env = await passedOnAstra();
+    env.levels[keyOf(TERRA)] = ["high"];
+    new SettingsStore(env.db).setRoutingSettings({ dynamicRouting: true, pins: [TERRA] });
+    await env.returns(PASSED, READING);
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+  });
+
+  it("keeps the open model for changed code when routing would now pick another", async () => {
+    const env = await passedOnAstra();
+    env.levels[keyOf(ASTRA)] = [];
+    env.levels[keyOf(SOL)] = ["high"];
+    await env.returns(LATER, EDITED);
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+  });
+
+  it.each([
+    { name: "the captain named", shape: { override_model_id: keyOf(ASTRA) }, options: {} },
+    {
+      name: "a standing direction calls for",
+      shape: {},
+      options: { pick: { mode: "prefer" as const, key: keyOf(ASTRA) } },
+    },
+    { name: "is pinned in Settings", shape: {}, options: { pins: [ASTRA] } },
+  ])("keeps the model $name for the passed commit", async ({ shape, options }) => {
+    const env = await passedOnAstra(options, shape);
+    await env.returns(PASSED, READING);
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+    expect(env.tasks.get(env.reviewId)?.model).toBe(keyOf(ASTRA));
+  });
+
+  it("reads changed code on Astra when it came back while Sol was still reading", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    expect(env.specs.at(-1)?.model).toEqual(SOL);
+    await env.supervisor.steer.steerCrewmate(env.builderId, "Await the second flush too.");
+    await tick();
+    await env.returns(LATER, EDITED);
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+
+    await reportTurn(env.opened[2] as FakeCrewmate, env.reviewId, "Read the proof.");
+    await tick();
+
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.specs.at(-1)?.model).toEqual(ASTRA);
+    expect(env.opened[3]?.promptCalls[0]).toContain(LATER);
+  });
+});
+
+describe("passedReviewModel", () => {
+  const reading = (
+    choice: { provider: string; id: string } | undefined,
+    sol: { miss?: string; band?: "room" | "near_floor" | "credits" } | undefined,
+  ) => ({
+    usual: {
+      result: { ...(choice ? { choice } : {}) },
+      candidates: [
+        { provider: OPUS.provider, model: OPUS.id, status: "", band: "near_floor" },
+        { provider: SOL.provider, model: SOL.id, status: "", band: sol?.band ?? "room" },
+      ],
+    },
+    models: [
+      { ref: OPUS, miss: "it cannot take the review now" },
+      ...(sol ? [{ ref: SOL, ...(sol.miss ? { miss: sol.miss } : {}) }] : []),
+    ],
+  });
+
+  it("answers Sol when the usual reviewer is another Codex model", () => {
+    expect(passedReviewModel(reading(ASTRA, {}) as never)).toBe(keyOf(SOL));
+  });
+
+  it.each([
+    { name: "the usual reviewer is on another provider", choice: OPUS, sol: {} },
+    { name: "no model can take the review", choice: undefined, sol: {} },
+    { name: "Sol is not placed at a level", choice: ASTRA, sol: undefined },
+    { name: "Sol's allowance is spent", choice: ASTRA, sol: { miss: "its allowance is spent" } },
+    {
+      name: "Sol's allowance is nearly spent",
+      choice: ASTRA,
+      sol: { band: "near_floor" as const },
+    },
+    { name: "Sol runs on credits", choice: ASTRA, sol: { band: "credits" as const } },
+  ])("answers nothing when $name", ({ choice, sol }) => {
+    expect(passedReviewModel(reading(choice, sol) as never)).toBeUndefined();
+  });
+});

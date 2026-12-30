@@ -106,3 +106,11 @@ export function whoAsked(by: "captain" | "firstmate"): string {
 export function noSwitchWaiting(handle: string): string {
   return `${handle} has no switch to another model still waiting.`;
 }
+
+/** The record line of a review round that reads on the cheaper model, or that left it again. */
+export function roundModelLine(name: string, passed: boolean): string {
+  // i18n-exempt: a line only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
+  return passed
+    ? `${name} reads this round: the code already passed review and has not changed since`
+    : `${name} reads this round: no passed review covers the code as it is now`;
+}

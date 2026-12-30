@@ -6,7 +6,7 @@ import { moveOutOfReach } from "@shared/recordBar";
 import { levelDefaultReasoning, type WorkShape } from "@shared/routingPolicy";
 import type { MoveOptions, TaskView } from "@shared/tasks";
 import { computerBehind } from "../connection/contractChanges";
-import type { RoutePreview } from "../routing/router";
+import type { RouteOptions, RoutePreview } from "../routing/router";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { runQueuedTaskAccountSwitch, type SwitchMove, switchTaskAccount } from "./accountSwitch";
@@ -25,6 +25,7 @@ import {
   askOf,
   modelSwitchedLine,
   noSwitchWaiting,
+  roundModelLine,
   switchAskedLine,
   switchChoice,
   switchedShape,
@@ -310,6 +311,76 @@ export class TaskMoves {
         fresh: true as const,
       };
     });
+  }
+
+  /**
+   * An idle review's move to the model its next round reads on (`moveRound`):
+   * `passedModel` while a pass stands, else routing's own choice for the
+   * review. The choice is its newest routing row and stays off its shape, so
+   * a later route judges it afresh. Answers the crewmate to go on with, the
+   * same one when routing keeps its model, or undefined when a turn, a move
+   * or a close took the task first.
+   */
+  async moveReview(
+    task: TaskRuntime,
+    route: Pick<RouteOptions, "avoidProvider" | "images">,
+    passedModel?: string,
+  ): Promise<TaskRuntime | undefined> {
+    const router = this.options.router;
+    if (!router) return task;
+    if (this.isMoving(task.id) || this.switches.has(task.id)) return undefined;
+    this.moving.add(task.id);
+    try {
+      const pool = await this.poolWhere(task.id);
+      const move = await router.inOrder(async (): Promise<MoveTarget | "stays" | undefined> => {
+        const prepared = await router.prepare({ ...route, ...(pool ? { pool } : {}) });
+        const record = this.options.tasks.get(task.id);
+        if (record?.status !== "active") return undefined;
+        const shape = this.host.queuedShape(record);
+        const preview = router.preview(
+          record.prompt,
+          passedModel ? { ...shape, review_model: passedModel } : shape,
+          { ...prepared, taskId: task.id },
+        );
+        const choice = preview.result.choice;
+        if (!choice || offeringKey(choice) === record.model) return "stays";
+        // A pin that outranks it, or a check it no longer passes, leaves the review where it runs.
+        if (passedModel && offeringKey(choice) !== passedModel) return "stays";
+        const model = { provider: choice.provider, id: choice.id };
+        const { pick, accountId } = await this.accountWhere(task.id, model);
+        if (this.host.runtime(task.id) !== task || task.turn.busy || this.host.disposed())
+          return undefined;
+        this.host.releaseSession(task);
+        this.host.forgetRuntime(task.id);
+        this.options.tasks.atomic(
+          () => {
+            pick?.record();
+            router.commit(task.id, preview);
+            this.options.tasks.placement.recordConversation(task.id, {
+              model,
+              accountId: accountId ?? null,
+            });
+            this.options.tasks.note(
+              task.id,
+              roundModelLine(this.host.modelName(model), passedModel !== undefined),
+              { news: true },
+            );
+          },
+          () => pick?.selected(),
+        );
+        const level = preview.result.servedBucket ?? preview.result.bucket;
+        return {
+          model,
+          ...(accountId ? { accountId } : {}),
+          thinkingLevel: this.effortFor(record, model, level),
+          providerName: this.providerName(model.provider),
+        };
+      });
+      if (move === "stays") return task;
+      return move && (await this.host.resumeTask(task.id, move));
+    } finally {
+      this.moving.delete(task.id);
+    }
   }
 
   /** The record's switch to a named model or a Difficulty level, its Switch now, or with null its Keep. */

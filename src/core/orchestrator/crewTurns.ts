@@ -44,6 +44,7 @@ import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
 import { checkBackAsk, checkBackAskOnce } from "./jobWakes";
 import { outageFailedWake } from "./outageWakes";
+import { moveRound, roundLooksFirst } from "./passedReview";
 import { PlanCritiques } from "./planCritiques";
 import {
   BACKLOG_STEER_LINE,
@@ -118,6 +119,8 @@ export class CrewTurns {
   private readonly accountRefusals = new AccountRefusals();
   /** Lane rows a conversation already holds from a turn its provider failed. */
   readonly held = new HeldWords();
+  /** Reviews whose next round's model is being looked at (`lookAtRound`). */
+  private readonly roundLooks = new WeakSet<TaskRuntime>();
 
   private readonly sorting: ReportSorting;
   private readonly renewals: CrewRenewals;
@@ -1541,11 +1544,18 @@ export class CrewTurns {
    * newest (`QUEUED_GUIDANCE_FOLD`, INF-1137). Rows are marked in-flight
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
-  deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
+  deliverPendingToTask(
+    task: TaskRuntime,
+    /** `roundLooked`: the review's model for these rows was just looked at (`moveRound`). */
+    options: { announce?: boolean; roundLooked?: true } = {},
+  ): void {
     inTaskWords(task, () => this.deliverPendingInWords(task, options));
   }
 
-  private deliverPendingInWords(task: TaskRuntime, options: { announce?: boolean }): void {
+  private deliverPendingInWords(
+    task: TaskRuntime,
+    options: { announce?: boolean; roundLooked?: true },
+  ): void {
     // A runtime let go as its turn ended takes no more turns.
     if (this.core.tasks.get(task.id) !== task) return;
     if (task.turn.closing || !task.session || task.turn.busy) return;
@@ -1569,6 +1579,13 @@ export class CrewTurns {
       void this.renewals.recoverContext(task);
       return;
     }
+    if (
+      !options.roundLooked &&
+      roundLooksFirst(this.core, this.core.options.tasks.get(task.id), rows)
+    ) {
+      this.lookAtRound(task, options);
+      return;
+    }
     const ids = this.deliverRows(task.id, rows);
     const served = this.core.sessions.withStandingNow(task.id, rows);
     const text = laneTurnText(served);
@@ -1578,6 +1595,21 @@ export class CrewTurns {
       rows: served,
       ...(lead ? { lead } : {}),
     });
+  }
+
+  /** Delivers a review's rows once the model that reads them is settled; a look that fails keeps it. */
+  private lookAtRound(task: TaskRuntime, options: { announce?: boolean }): void {
+    if (this.roundLooks.has(task)) return;
+    this.roundLooks.add(task);
+    void moveRound(this.core, task)
+      .catch((caught: unknown) => {
+        console.warn(`[crew] could not settle which model reads ${task.id}'s next round:`, caught);
+        return task;
+      })
+      .then((next) => {
+        this.roundLooks.delete(task);
+        if (next) this.deliverPendingToTask(next, { ...options, roundLooked: true });
+      });
   }
 
   /**
