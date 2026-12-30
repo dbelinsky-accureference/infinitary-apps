@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Slot } from "@shared/modelSlots";
 import type { ModelPin } from "@shared/quota";
 import type { WorkShape } from "@shared/routingPolicy";
@@ -8,14 +9,19 @@ import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
+  reboot,
   reportTurn,
   reviewTurn,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { solidPng } from "../../../tests/helpers/images";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { keepImages, loadImages } from "../attachments";
+import type { Router } from "../routing/router";
+import type { SessionSpec } from "../session/session";
 import { SettingsStore } from "../storage/settingsStore";
 import type { TaskDelivery } from "../storage/taskRecords";
 import { seedProject } from "../workspace/seedProject";
@@ -54,17 +60,29 @@ async function reported(
   /** Every conversation in the order it opened, each on the model it was asked for. */
   const opened: FakeCrewmate[] = [];
   const levels = { ...LEVELS };
+  /** Models a case leaves no room on, each with the percent of its allowance left. */
+  const spent: { provider: string; id: string; left: number }[] = [];
+  /** What a case does as a model's conversation opens, by model; throwing opens nothing. */
+  const onOpen = new Map<string, () => void>();
+  const open = async (spec: SessionSpec) => {
+    if (spec.model) onOpen.get(keyOf(spec.model))?.();
+    const crewmate = fakeCrewmate(spec.model ? { model: spec.model } : {});
+    opened.push(crewmate);
+    return crewmate;
+  };
   const env = setup(fakeCrewmate(), {
-    open: async (spec) => {
-      const crewmate = fakeCrewmate(spec.model ? { model: spec.model } : {});
-      opened.push(crewmate);
-      return crewmate;
-    },
+    open,
     realRouter: (db) => {
       if (options.pins)
         new SettingsStore(db).setRoutingSettings({ dynamicRouting: true, pins: options.pins });
       return catalogLessRouter(db, [OPUS, ASTRA, SOL, TERRA], {
         slotsFor: (model) => levels[keyOf(model)] ?? [],
+        capabilityFor: ({ id }) => ({
+          reasoning: true,
+          input: id === TERRA.id ? ["text"] : ["text", "image"],
+          contextWindow: 272_000,
+        }),
+        spent,
       });
     },
     reviewerChooser: { pick: async () => options.pick },
@@ -107,7 +125,19 @@ async function reported(
       .filter((event) => event.data?.news === true)
       .map((event) => event.text)
       .filter((text) => text.includes("reads this round"));
-  return { ...env, opened, levels, builder, builderId, holds, review, roundLines };
+  return {
+    ...env,
+    open,
+    opened,
+    levels,
+    spent,
+    onOpen,
+    builder,
+    builderId,
+    holds,
+    review,
+    roundLines,
+  };
 }
 
 /** The builder's record after a pass at `PASSED`, whose live proof no reviewer has read. */
@@ -316,14 +346,143 @@ describe("the model an open review's next round reads on", () => {
     expect(env.opened[3]?.promptCalls[0]).toContain("Then say what it changes.");
   });
 
-  it("reads the round on the open model when the move fails", async () => {
+  it("reads the round on Astra again when Sol does not open", async () => {
     const env = await passedOnAstra();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.spyOn(env.supervisor.moves, "moveReview").mockRejectedValueOnce(new Error("no reading"));
+    env.onOpen.set(keyOf(SOL), () => {
+      throw new Error("The model did not open.");
+    });
+    await env.returns(PASSED, READING);
+
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.opened[2]?.promptCalls[0]).toContain("Proof run 1.");
+    expect(env.tasks.get(env.reviewId)?.model).toBe(keyOf(ASTRA));
+    expect(env.roundLines(env.reviewId)).toEqual([]);
+  });
+
+  it("reads the round on the open model when the look at the models fails", async () => {
+    const env = await passedOnAstra();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(env.router as unknown as Router, "reviewerModels").mockImplementationOnce(() => {
+      throw new Error("no reading");
+    });
     await env.returns(PASSED, READING);
 
     expect(env.opened).toHaveLength(2);
     expect(env.opened[1]?.promptCalls).toHaveLength(2);
+  });
+
+  it("goes back to Astra when the code changes while Sol opens", async () => {
+    const env = await passedOnAstra();
+    env.onOpen.set(keyOf(SOL), () => env.holds(LATER, EDITED));
+    await env.returns(PASSED, READING);
+
+    expect(env.opened[2]?.promptCalls).toHaveLength(0);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened[3]?.promptCalls).toHaveLength(1);
+  });
+
+  it.each([
+    { name: "a picture", pictures: 1, model: SOL },
+    { name: "words alone", pictures: 0, model: TERRA },
+  ])("reads $name for changed code on a model that takes it", async ({ pictures, model }) => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    env.levels[keyOf(ASTRA)] = [];
+    env.levels[keyOf(OPUS)] = [];
+    env.levels[keyOf(TERRA)] = ["high"];
+    env.holds(LATER, EDITED);
+    const kept = keepImages(
+      randomUUID(),
+      Array.from({ length: pictures }, () => solidPng(40, 200, 120)),
+    );
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Compare it with this.", "captain", {
+      ...(pictures ? { images: loadImages(kept), attachments: kept } : {}),
+    });
+    await tick();
+
+    expect(env.specs.at(-1)?.model).toEqual(model);
+    expect(env.opened.at(-1)?.promptCalls.at(-1)).toContain("Compare it with this.");
+    expect(env.tasks.get(env.reviewId)?.status).toBe("active");
+  });
+
+  it("leaves Sol for the passed code once Sol's allowance is nearly spent", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    env.spent.push({ ...SOL, left: 8 }, { ...ASTRA, left: 60 });
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened[3]?.promptCalls).toHaveLength(1);
+    expect(env.roundLines(env.reviewId).at(-1)).toMatch(
+      /gpt-6\.3-astra reads this round: .*cannot/,
+    );
+  });
+
+  it("keeps Sol for the passed code while its allowance lasts", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.passes();
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+
+    expect(env.opened).toHaveLength(3);
+    expect(env.opened[2]?.promptCalls).toHaveLength(2);
+  });
+
+  it("reads changed code on Astra when the app restarted while it waited", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    await env.supervisor.steer.steerCrewmate(env.builderId, "Await the second flush too.");
+    await tick();
+    await env.returns(LATER, EDITED);
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    await env.supervisor.disposeAll();
+
+    const again = reboot(
+      { paths: env.paths, db: env.db, workspace: env.workspace as never },
+      env.open,
+      {
+        specs: env.specs,
+        router: env.router as unknown as Router,
+      },
+    );
+    await again.watch.sweepTaskLane(env.reviewId, Date.now());
+    await tick();
+
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened.at(-1)?.promptCalls).toHaveLength(1);
+    expect(env.opened.at(-1)?.promptCalls[0]).toContain(LATER);
+    expect(
+      env.opened.filter((one) => one.promptCalls.some((text) => text.includes(LATER))),
+    ).toEqual([env.opened.at(-1)]);
+    await again.disposeAll();
+  });
+
+  it("carries on with changed code on Astra in the new conversation of a full one", async () => {
+    const env = await passedOnAstra();
+    await env.returns(PASSED, READING);
+    for (const full of [2, 3]) {
+      const crewmate = env.opened[full] as FakeCrewmate;
+      const error = "This request exceeds the context window.";
+      crewmate.emit({ type: "turn_failed", taskId: env.reviewId, error, contextOverflow: true });
+      crewmate.emit({ type: "turn_end", taskId: env.reviewId });
+      crewmate.finishPrompt();
+      await tick();
+    }
+    expect(env.specs.map((spec) => spec.model).slice(2)).toEqual([SOL, SOL]);
+    env.holds(LATER, EDITED);
+    await env.supervisor.turns.unstick(env.reviewId, "restart");
+    await tick();
+
+    expect(env.opened[4]?.promptCalls).toHaveLength(0);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.opened[5]?.promptCalls).toHaveLength(1);
   });
 
   it("opens nothing for a review closed while its next round's model is looked at", async () => {
@@ -420,16 +579,12 @@ describe("passedReviewModel", () => {
     choice: { provider: string; id: string } | undefined,
     sol: { miss?: string; band?: "room" | "near_floor" | "credits" } | undefined,
   ) => ({
-    usual: {
-      result: { ...(choice ? { choice } : {}) },
-      candidates: [
-        { provider: OPUS.provider, model: OPUS.id, status: "", band: "near_floor" },
-        { provider: SOL.provider, model: SOL.id, status: "", band: sol?.band ?? "room" },
-      ],
-    },
+    usual: { result: { ...(choice ? { choice } : {}) } },
     models: [
-      { ref: OPUS, miss: "it cannot take the review now" },
-      ...(sol ? [{ ref: SOL, ...(sol.miss ? { miss: sol.miss } : {}) }] : []),
+      { ref: OPUS, miss: "it cannot take the review now", band: "near_floor" },
+      ...(sol
+        ? [{ ref: SOL, band: sol.band ?? "room", ...(sol.miss ? { miss: sol.miss } : {}) }]
+        : []),
     ],
   });
 

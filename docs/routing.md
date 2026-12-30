@@ -33,9 +33,12 @@ Sol must be placed at a level and pass the ladder's own checks, with more than 1
 A model or level named for the review, one a standing direction calls for and a saved pin all come first.
 
 A new review is routed this way when it starts.
-An open review on another Codex model moves to Sol when its builder returns work the pass still covers (`moveRound`), and back to the usual pick before a turn that would read anything else.
-It moves between turns, keeps its working copy and record, and says in its Activity which model reads the round.
-Sol keeps such a turn only when no other model can take it, or when the look or the move fails, as while the builder's computer is out of reach.
+An open review on another Codex model moves to Sol when its builder returns work the pass still covers (`moveRound`).
+Every later turn on Sol, the first after a restart included, looks again: it goes back to the usual pick when the code changed or when Sol no longer meets those conditions.
+Pictures in the messages a turn delivers count as pictures the model must read.
+The review moves between turns and keeps its working copy and record, and its Activity says which model reads the round.
+The move is recorded only once the new conversation opened, and a model that does not open leaves the round with the one before it.
+Sol keeps changed code only when no other model can take it, or when the look or the move fails, as while the builder's computer is out of reach.
 The choice is a routing row and never part of the review's shape.
 
 On upgrade from Dynamic routing Off, saved pins remain inactive until restored in Settings → Intelligence → Models.

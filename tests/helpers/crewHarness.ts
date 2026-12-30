@@ -444,7 +444,7 @@ export type SetupExtras = {
  * when nothing is placed. `capabilityFor` reads each model's def, as the
  * models' own runtimes would; `slotsFor` names the levels each model is
  * placed at instead; `spent` lists subscription models whose allowance the
- * catalog reads as used up.
+ * catalog reads as used up, or down to the percent in `left`.
  */
 function namedAmong<T extends { provider: string; id: string }>(
   models: readonly T[],
@@ -460,7 +460,7 @@ export function catalogLessRouter(
   options: {
     capabilityFor?: import("@core/routing/capability").ModelCapabilityLookup;
     slotsFor?: (model: { provider: string; id: string }) => readonly Slot[];
-    spent?: readonly { provider: string; id: string }[];
+    spent?: readonly { provider: string; id: string; left?: number }[];
     /** Models placed in Settings that this computer does not serve. */
     unserved?: readonly { provider: string; id: string }[];
     /** Use on for this computer's providers, as `Router`'s own option. */
@@ -482,7 +482,11 @@ export function catalogLessRouter(
     quota: {
       latestModels: () => ({
         generatedAt: "now",
-        models: spent.map((model) => ({ ...model, label: model.id, effectivePercentRemaining: 0 })),
+        models: spent.map((model) => ({
+          ...model,
+          label: model.id,
+          effectivePercentRemaining: model.left ?? 0,
+        })),
       }),
       latest: () => undefined,
     } as unknown as QuotaService,

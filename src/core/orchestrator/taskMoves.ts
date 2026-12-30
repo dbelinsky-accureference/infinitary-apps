@@ -19,12 +19,14 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { ModelReroutes, type ModelWaitCause } from "./modelReroutes";
 import { moveAccount } from "./moveAccount";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./moveErrors";
+import { PASSED_REVIEW_MODEL } from "./passedReview";
 import { repairShape } from "./repairLane";
 import { describeStatus } from "./settleService";
 import {
   askOf,
   modelSwitchedLine,
   noSwitchWaiting,
+  type RoundWhy,
   roundModelLine,
   switchAskedLine,
   switchChoice,
@@ -315,24 +317,26 @@ export class TaskMoves {
 
   /**
    * An idle review's move to the model its next round reads on (`moveRound`):
-   * `passedModel` while a pass stands, else routing's own choice for the
+   * the cheaper one for code that `passed`, else routing's own choice for the
    * review. The choice is its newest routing row and stays off its shape, so
-   * a later route judges it afresh. Answers the crewmate to go on with, the
-   * same one when routing keeps its model, or undefined when a turn, a move
-   * or a close took the task first.
+   * a later route judges it afresh. It is recorded only once its conversation
+   * opened: one that did not open leaves the review on the model it had.
+   * Answers the crewmate to go on with, the same one when routing keeps its
+   * model, or undefined when a turn, a move or a close took the task first.
    */
   async moveReview(
     task: TaskRuntime,
     route: Pick<RouteOptions, "avoidProvider" | "images">,
-    passedModel?: string,
+    why: RoundWhy,
   ): Promise<TaskRuntime | undefined> {
+    const passedModel = why === "passed" ? PASSED_REVIEW_MODEL : undefined;
     const router = this.options.router;
     if (!router) return task;
     if (this.isMoving(task.id) || this.switches.has(task.id)) return undefined;
     this.moving.add(task.id);
     try {
       const pool = await this.poolWhere(task.id);
-      const move = await router.inOrder(async (): Promise<MoveTarget | "stays" | undefined> => {
+      const move = await router.inOrder(async () => {
         const prepared = await router.prepare({ ...route, ...(pool ? { pool } : {}) });
         const record = this.options.tasks.get(task.id);
         if (record?.status !== "active") return undefined;
@@ -343,41 +347,51 @@ export class TaskMoves {
           { ...prepared, taskId: task.id },
         );
         const choice = preview.result.choice;
-        if (!choice || offeringKey(choice) === record.model) return "stays";
+        if (!choice || offeringKey(choice) === record.model) return "stays" as const;
         // A pin that outranks it, or a check it no longer passes, leaves the review where it runs.
-        if (passedModel && offeringKey(choice) !== passedModel) return "stays";
+        if (passedModel && offeringKey(choice) !== passedModel) return "stays" as const;
         const model = { provider: choice.provider, id: choice.id };
         const { pick, accountId } = await this.accountWhere(task.id, model);
         if (this.host.runtime(task.id) !== task || task.turn.busy || this.host.disposed())
           return undefined;
         this.host.releaseSession(task);
         this.host.forgetRuntime(task.id);
-        this.options.tasks.atomic(
-          () => {
-            pick?.record();
-            router.commit(task.id, preview);
-            this.options.tasks.placement.recordConversation(task.id, {
-              model,
-              accountId: accountId ?? null,
-            });
-            this.options.tasks.note(
-              task.id,
-              roundModelLine(this.host.modelName(model), passedModel !== undefined),
-              { news: true },
-            );
-          },
-          () => pick?.selected(),
-        );
+        const commit = () =>
+          this.options.tasks.atomic(
+            () => {
+              pick?.record();
+              router.commit(task.id, preview);
+              this.options.tasks.placement.recordConversation(task.id, {
+                model,
+                accountId: accountId ?? null,
+              });
+              this.options.tasks.note(task.id, roundModelLine(this.host.modelName(model), why), {
+                news: true,
+              });
+            },
+            () => pick?.selected(),
+          );
         const level = preview.result.servedBucket ?? preview.result.bucket;
-        return {
+        const target: MoveTarget = {
           model,
           ...(accountId ? { accountId } : {}),
           thinkingLevel: this.effortFor(record, model, level),
           providerName: this.providerName(model.provider),
         };
+        return { target, commit };
       });
       if (move === "stays") return task;
-      return move && (await this.host.resumeTask(task.id, move));
+      if (!move) return undefined;
+      const opened = await this.host.resumeTask(task.id, move.target).catch((caught: unknown) => {
+        console.warn(`[crew] ${task.id}'s next round could not open on another model:`, caught);
+        return undefined;
+      });
+      if (this.host.disposed() || this.options.tasks.get(task.id)?.status !== "active")
+        return undefined;
+      if (!opened) return await this.host.resumeTask(task.id);
+      if (this.host.runtime(task.id) !== opened) return undefined;
+      move.commit();
+      return opened;
     } finally {
       this.moving.delete(task.id);
     }

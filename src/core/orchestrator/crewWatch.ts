@@ -32,6 +32,7 @@ import { IDLE_CLIENT_LOOK_MS } from "./crewSessions";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { retireLeftoverBranches } from "./leftoverBranches";
 import { MainCheckWatcher } from "./mainCheckWake";
+import { roundLooksFirst } from "./passedReview";
 import { refusedKind } from "./promptContext";
 import { sendQuietLooks } from "./quietLook";
 import { RunWatcher } from "./runWatch";
@@ -649,6 +650,11 @@ export class CrewWatch {
     const ids = this.core.turns.deliverRows(taskId, due);
     try {
       const resumed = await this.core.sessions.resumeTask(taskId);
+      if (roundLooksFirst(this.core, this.core.options.tasks.get(taskId), due)) {
+        this.core.options.inbox.reparkUndelivered(ids);
+        this.core.turns.deliverPendingToTask(resumed);
+        return;
+      }
       const served = this.core.sessions.withStandingNow(taskId, due);
       // The conversation that opened may be under another role than the lane was swept in.
       // The tool names stay the sweep's, as they are without roles (the fork's issue #28).

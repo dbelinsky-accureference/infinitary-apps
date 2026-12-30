@@ -290,7 +290,10 @@ export class IntakeReviews {
     if (passedModel && routed?.choice && offeringKey(routed.choice) === passedModel)
       this.options.tasks.note(
         taskId,
-        roundModelLine(this.options.router?.modelLabel(routed.choice) ?? routed.choice.id, true),
+        roundModelLine(
+          this.options.router?.modelLabel(routed.choice) ?? routed.choice.id,
+          "passed",
+        ),
         { news: true },
       );
     // No hold: the parent edge is the one join, a child out of the close

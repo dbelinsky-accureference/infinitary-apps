@@ -204,10 +204,8 @@ export class CrewRenewals {
       // The full conversation's last words were acknowledged as it failed,
       // so with nothing waiting the new one still takes its turn, on the
       // restart's words, as `recoverContext`'s does.
-      if (full && this.core.facts.deliverableRows(taskId, this.core.now()).length === 0) {
-        if (!resumed.turn.busy && !resumed.turn.closing)
-          void this.core.turns.runTurn(resumed, CONTEXT_CONTINUE_TEXT);
-      } else this.core.turns.deliverPendingToTask(resumed);
+      if (full) this.core.turns.carryOn(resumed);
+      else this.core.turns.deliverPendingToTask(resumed);
       return {
         ok: true,
         text: `${handle} continues in a new conversation with its brief and kept guidance.`,

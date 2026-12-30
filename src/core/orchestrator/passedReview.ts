@@ -7,7 +7,7 @@ import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
 import type { ReviewBriefFacts } from "./reviewBrief";
 import { reviewCoversHead } from "./reviewCarry";
-import { innerFactsOf } from "./wakes";
+import { innerFactsOf, rowAttachments } from "./wakes";
 
 /**
  * The cheaper model that reads a change again after a pass that still covers
@@ -34,26 +34,25 @@ export function passStands(
   );
 }
 
+type ReviewerReading = ReturnType<Router["reviewerModels"]>;
+
+/** Never while its allowance is spent, nearly spent or on credits, though the ladder would still use it. */
+function passedModelServes(reading: ReviewerReading): boolean {
+  const model = reading.models.find((entry) => offeringKey(entry.ref) === PASSED_REVIEW_MODEL);
+  return !!model && !model.miss && model.band !== "near_floor" && model.band !== "credits";
+}
+
 /**
  * The cheaper model for such a round, or undefined where the usual reviewer
  * reads it. It only takes the place of another model of its own provider, so
- * the provider routing chose for independence or allowance stands, and never
- * while its own allowance is spent, nearly spent or on credits.
+ * the provider routing chose for independence or allowance stands.
  */
-export function passedReviewModel(
-  reading: ReturnType<Router["reviewerModels"]> | undefined,
-): string | undefined {
+export function passedReviewModel(reading: ReviewerReading | undefined): string | undefined {
   const usual = reading?.usual.result.choice;
   if (usual?.provider !== parseOfferingKey(PASSED_REVIEW_MODEL).provider) return undefined;
-  const model = reading?.models.find((entry) => offeringKey(entry.ref) === PASSED_REVIEW_MODEL);
-  if (!model || model.miss) return undefined;
-  const band = reading?.usual.candidates?.find(
-    (fact) => offeringKey({ provider: fact.provider, id: fact.model }) === PASSED_REVIEW_MODEL,
-  )?.band;
-  return band === "near_floor" || band === "credits" ? undefined : PASSED_REVIEW_MODEL;
+  return reading && passedModelServes(reading) ? PASSED_REVIEW_MODEL : undefined;
 }
 
-/** The review's shape names a model or level of someone's choosing, which every round keeps. */
 function modelAsked(review: TaskRecord): boolean {
   const shape = review.shape;
   return Boolean(
@@ -85,32 +84,44 @@ export function roundLooksFirst(
 }
 
 /**
- * Moves an open review, between turns, to the model its next round reads on:
- * the cheaper one while the pass stands, else the usual reviewer. Answers the
- * crewmate the waiting rows go to, or undefined when another turn, move or
- * close took the task meanwhile.
+ * Moves an open review, between turns, to the model that reads `rows`: the
+ * cheaper one while the pass stands and it may serve, else the usual
+ * reviewer. Answers the crewmate the rows go to, or undefined when another
+ * turn, move or close took the task meanwhile.
  */
 export async function moveRound(
   core: CrewCore,
   task: TaskRuntime,
+  rows: readonly InboxRow[],
 ): Promise<TaskRuntime | undefined> {
   const review = core.options.tasks.get(task.id);
   const builder = core.reviewBuilderOf(review);
   if (!review || !builder) return task;
   const passed = passStands(builder.delivery, await core.reviews.reviewFacts(builder));
-  if (passed === (review.model === PASSED_REVIEW_MODEL)) return task;
+  const onPassedModel = review.model === PASSED_REVIEW_MODEL;
+  if (!passed && !onPassedModel) return task;
   const avoidProvider = core.options.router?.servedProvider(builder.id);
   const route = {
     ...(avoidProvider ? { avoidProvider } : {}),
-    images: briefCarriesPictures(core.options.tasks, task.id, review.shape ?? undefined),
+    images:
+      rowAttachments(rows).length > 0 ||
+      briefCarriesPictures(core.options.tasks, task.id, review.shape ?? undefined),
   };
-  if (!passed) return core.moves.moveReview(task, route);
+  if (!passed) return core.moves.moveReview(task, route, "changed");
   const reading = await core.placement.reviewerModels(
     review.prompt,
     core.starts.queuedShape(review),
     review.deviceId ?? null,
     { ...route, taskId: task.id },
   );
-  const model = passedReviewModel(reading);
-  return model ? core.moves.moveReview(task, route, model) : task;
+  if (onPassedModel)
+    return !reading || passedModelServes(reading)
+      ? task
+      : core.moves.moveReview(task, route, "unserved");
+  if (!passedReviewModel(reading)) return task;
+  const next = await core.moves.moveReview(task, route, "passed");
+  // The builder may have committed while the cheaper model's conversation opened.
+  return next && core.options.tasks.get(task.id)?.model === PASSED_REVIEW_MODEL
+    ? moveRound(core, next, rows)
+    : next;
 }

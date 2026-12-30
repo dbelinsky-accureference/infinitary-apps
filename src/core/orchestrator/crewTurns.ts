@@ -1527,7 +1527,14 @@ export class CrewTurns {
   carryOn(task: TaskRuntime): void {
     if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
       this.deliverPendingToTask(task);
-    else if (!task.turn.busy && !task.turn.closing) void this.runTurn(task, CONTEXT_CONTINUE_TEXT);
+    else if (roundLooksFirst(this.core, this.core.options.tasks.get(task.id), []))
+      this.lookAtRound(task, [], (next) => this.goOn(next));
+    else this.goOn(task);
+  }
+
+  private goOn(task: TaskRuntime): void {
+    if (this.core.tasks.get(task.id) !== task || !task.session) return;
+    if (!task.turn.busy && !task.turn.closing) void this.runTurn(task, CONTEXT_CONTINUE_TEXT);
   }
 
   /**
@@ -1581,7 +1588,9 @@ export class CrewTurns {
       !options.roundLooked &&
       roundLooksFirst(this.core, this.core.options.tasks.get(task.id), rows)
     ) {
-      this.lookAtRound(task, options);
+      this.lookAtRound(task, rows, (next) =>
+        this.deliverPendingToTask(next, { ...options, roundLooked: true }),
+      );
       return;
     }
     const ids = this.deliverRows(task.id, rows);
@@ -1596,18 +1605,22 @@ export class CrewTurns {
   }
 
   /**
-   * Delivers a review's rows once the model that reads them is settled; a look
-   * that fails keeps it. Of two looks at once, the first to settle delivers:
-   * the other finds the crewmate busy or replaced.
+   * Hands a review's next turn on once the model that reads it is settled; a
+   * look that fails keeps the crewmate it has. Of two looks at once, the first
+   * to settle goes on: the other finds the crewmate busy or replaced.
    */
-  private lookAtRound(task: TaskRuntime, options: { announce?: boolean }): void {
-    void moveRound(this.core, task)
+  private lookAtRound(
+    task: TaskRuntime,
+    rows: readonly InboxRow[],
+    go: (next: TaskRuntime) => void,
+  ): void {
+    void moveRound(this.core, task, rows)
       .catch((caught: unknown) => {
         console.warn(`[crew] could not settle which model reads ${task.id}'s next round:`, caught);
-        return task;
+        return this.core.tasks.get(task.id);
       })
       .then((next) => {
-        if (next) this.deliverPendingToTask(next, { ...options, roundLooked: true });
+        if (next) go(next);
       });
   }
 
