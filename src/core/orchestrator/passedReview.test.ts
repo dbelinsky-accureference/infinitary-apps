@@ -63,9 +63,9 @@ async function reported(
   /** Models a case leaves no room on, each with the percent of its allowance left. */
   const spent: { provider: string; id: string; left: number }[] = [];
   /** What a case does as a model's conversation opens, by model; throwing opens nothing. */
-  const onOpen = new Map<string, () => void>();
+  const onOpen = new Map<string, () => void | Promise<void>>();
   const open = async (spec: SessionSpec) => {
-    if (spec.model) onOpen.get(keyOf(spec.model))?.();
+    if (spec.model) await onOpen.get(keyOf(spec.model))?.();
     const crewmate = fakeCrewmate(spec.model ? { model: spec.model } : {});
     opened.push(crewmate);
     return crewmate;
@@ -381,12 +381,11 @@ describe("the model an open review's next round reads on", () => {
     expect(env.opened[2]?.promptCalls).toHaveLength(0);
     expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
     expect(env.opened[3]?.promptCalls).toHaveLength(1);
+    expect(env.roundLines(env.reviewId)).toEqual([]);
   });
 
-  it.each([
-    { name: "a picture", pictures: 1, model: SOL },
-    { name: "words alone", pictures: 0, model: TERRA },
-  ])("reads $name for changed code on a model that takes it", async ({ pictures, model }) => {
+  /** A review on Sol whose code changed, with a text-only model as the only usual reviewer. */
+  async function changedForTextOnly() {
     const env = await passedOnAstra();
     await env.returns(PASSED, READING);
     await env.passes();
@@ -394,18 +393,85 @@ describe("the model an open review's next round reads on", () => {
     env.levels[keyOf(OPUS)] = [];
     env.levels[keyOf(TERRA)] = ["high"];
     env.holds(LATER, EDITED);
-    const kept = keepImages(
-      randomUUID(),
-      Array.from({ length: pictures }, () => solidPng(40, 200, 120)),
-    );
-    await env.supervisor.steer.steerCrewmate(env.reviewId, "Compare it with this.", "captain", {
-      ...(pictures ? { images: loadImages(kept), attachments: kept } : {}),
-    });
+    const kept = keepImages(randomUUID(), [solidPng(40, 200, 120)]);
+    const images = loadImages(kept);
+    const sendsPicture = () =>
+      env.supervisor.steer.steerCrewmate(env.reviewId, "Compare it with this.", "captain", {
+        images,
+        attachments: kept,
+      });
+    /** The pictures each prompt of a conversation carried, by their bytes. */
+    const picturesOf = (crewmate: FakeCrewmate | undefined) =>
+      crewmate?.promptImageCalls.map((sent) => sent?.map(({ data }) => data));
+    const picture = images.map(({ data }) => data);
+    return { ...env, sendsPicture, picturesOf, picture };
+  }
+
+  it.each([
+    { name: "a picture", pictures: 1, model: SOL },
+    { name: "words alone", pictures: 0, model: TERRA },
+  ])("reads $name for changed code on a model that takes it", async ({ pictures, model }) => {
+    const env = await changedForTextOnly();
+    if (pictures) await env.sendsPicture();
+    else await env.supervisor.steer.steerCrewmate(env.reviewId, "Compare it with this.");
     await tick();
 
     expect(env.specs.at(-1)?.model).toEqual(model);
     expect(env.opened.at(-1)?.promptCalls.at(-1)).toContain("Compare it with this.");
+    expect(env.picturesOf(env.opened.at(-1))?.at(-1)).toEqual(pictures ? env.picture : undefined);
     expect(env.tasks.get(env.reviewId)?.status).toBe("active");
+  });
+
+  it.each([
+    { swept: false, model: SOL, lines: [] },
+    { swept: true, model: SOL, lines: [] },
+    { swept: false, model: ASTRA, lines: [expect.stringMatching(/astra .*no passed review/)] },
+  ])(
+    "reads a picture sent while a text-only model opens on $model.id (inbox swept: $swept)",
+    async ({ swept, model, lines }) => {
+      const env = await changedForTextOnly();
+      let open: () => void = () => undefined;
+      env.onOpen.set(keyOf(TERRA), () => new Promise<void>((resolve) => (open = resolve)));
+      await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+      await tick();
+      expect(env.specs.at(-1)?.model).toEqual(TERRA);
+      if (model === ASTRA) env.levels[keyOf(ASTRA)] = ["high"];
+      const sent = env.sendsPicture();
+      await tick();
+      const sweep = swept
+        ? env.supervisor.watch.sweepTaskLane(env.reviewId, Date.now())
+        : undefined;
+      open();
+      await Promise.all([sent, sweep]);
+      await tick();
+
+      const [textOnly, reader] = env.opened.slice(3);
+      expect(textOnly?.promptCalls).toHaveLength(0);
+      expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model });
+      expect(reader?.promptCalls).toHaveLength(1);
+      expect(reader?.promptCalls[0]).toContain("Say which file you read last.");
+      expect(reader?.promptCalls[0]).toContain("Compare it with this.");
+      expect(env.picturesOf(reader)).toEqual([env.picture]);
+      expect(env.roundLines(env.reviewId).slice(1)).toEqual(lines);
+    },
+  );
+
+  it("reads a picture sent after the round moved to a text-only model on one that takes it", async () => {
+    const env = await changedForTextOnly();
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+    const textOnly = env.opened[3] as FakeCrewmate;
+    expect(textOnly.promptCalls).toHaveLength(1);
+    await env.sendsPicture();
+    await reportTurn(textOnly, env.reviewId, "Said it.");
+    await tick();
+
+    expect(textOnly.promptCalls).toHaveLength(1);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: SOL });
+    expect(env.picturesOf(env.opened.at(-1))).toEqual([env.picture]);
+    expect(env.roundLines(env.reviewId).at(-1)).toMatch(
+      /gpt-6\.2-sol reads this round: .*cannot read the pictures/,
+    );
   });
 
   it("leaves Sol for the passed code once Sol's allowance is nearly spent", async () => {

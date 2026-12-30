@@ -1,5 +1,5 @@
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
-import type { Router } from "../routing/router";
+import type { RouteOptions, Router } from "../routing/router";
 import type { InboxRow } from "../storage/inboxStore";
 import type { TaskDelivery, TaskRecord } from "../storage/taskRecords";
 import { briefCarriesPictures } from "./crewBrief";
@@ -7,6 +7,7 @@ import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
 import type { ReviewBriefFacts } from "./reviewBrief";
 import { reviewCoversHead } from "./reviewCarry";
+import { type RoundWhy, roundModelLine } from "./switchLines";
 import { innerFactsOf, rowAttachments } from "./wakes";
 
 /**
@@ -60,11 +61,22 @@ function modelAsked(review: TaskRecord): boolean {
   );
 }
 
+/** Whether `rows` bring pictures that the open review's model is known not to read. */
+function picturesUnread(core: CrewCore, reviewId: string, rows: readonly InboxRow[]): boolean {
+  const model = core.options.tasks.get(reviewId)?.model;
+  return (
+    !!model &&
+    rowAttachments(rows).length > 0 &&
+    core.options.router?.readsNoPictures(parseOfferingKey(model)) === true
+  );
+}
+
 /**
  * Whether an open review's waiting rows must first look at which model reads
  * them (`moveRound`): on the cheaper model always, since any turn takes the
- * builder's newest commit; on another model of its provider only when the
- * builder returns its work after a pass.
+ * builder's newest commit; on any model that cannot read their pictures; on
+ * another model of the cheaper one's provider only when the builder returns
+ * its work after a pass.
  */
 export function roundLooksFirst(
   core: CrewCore,
@@ -73,7 +85,7 @@ export function roundLooksFirst(
 ): boolean {
   const builder = core.reviewBuilderOf(review);
   if (!review?.model || !builder || !core.options.router || modelAsked(review)) return false;
-  if (review.model === PASSED_REVIEW_MODEL) return true;
+  if (review.model === PASSED_REVIEW_MODEL || picturesUnread(core, review.id, rows)) return true;
   if (builder.delivery?.reviewVerdict !== "pass") return false;
   if (parseOfferingKey(review.model).provider !== parseOfferingKey(PASSED_REVIEW_MODEL).provider)
     return false;
@@ -84,44 +96,76 @@ export function roundLooksFirst(
 }
 
 /**
- * Moves an open review, between turns, to the model that reads `rows`: the
- * cheaper one while the pass stands and it may serve, else the usual
- * reviewer. Answers the crewmate the rows go to, or undefined when another
- * turn, move or close took the task meanwhile.
+ * Moves an open review, between turns, to the model that reads the rows `due`
+ * answers: the cheaper one while the pass stands and it may serve, else the
+ * usual reviewer. What changes while a conversation opens is looked at again,
+ * and the record names only the model settled on. Answers the crewmate the
+ * rows go to, or undefined when another turn, move or close took the task
+ * meanwhile.
  */
 export async function moveRound(
   core: CrewCore,
   task: TaskRuntime,
-  rows: readonly InboxRow[],
+  due: () => readonly InboxRow[],
 ): Promise<TaskRuntime | undefined> {
-  const review = core.options.tasks.get(task.id);
-  const builder = core.reviewBuilderOf(review);
-  if (!review || !builder) return task;
-  const passed = passStands(builder.delivery, await core.reviews.reviewFacts(builder));
+  const before = core.options.tasks.get(task.id)?.model;
+  let next: TaskRuntime | undefined = task;
+  let why: RoundWhy | undefined;
+  try {
+    for (let again = true; next && again; ) {
+      const review = core.options.tasks.get(task.id);
+      const builder = core.reviewBuilderOf(review);
+      if (!review || !builder) return next;
+      const avoidProvider = core.options.router?.servedProvider(builder.id);
+      const rows = due();
+      const images =
+        rowAttachments(rows).length > 0 ||
+        briefCarriesPictures(core.options.tasks, task.id, review.shape ?? undefined);
+      const route = { ...(avoidProvider ? { avoidProvider } : {}), images };
+      const reason = await roundMove(core, review, builder, route, rows);
+      if (reason) {
+        // Pictures that came while the round's first move opened are not why it left its model.
+        why = reason === "pictures" ? (why ?? reason) : reason;
+        next = await core.moves.moveReview(
+          next,
+          route,
+          reason === "passed" ? PASSED_REVIEW_MODEL : undefined,
+        );
+      }
+      again =
+        (reason === "passed" && core.options.tasks.get(task.id)?.model === PASSED_REVIEW_MODEL) ||
+        (!images && picturesUnread(core, task.id, due()));
+    }
+    return next;
+  } finally {
+    const review = core.options.tasks.get(task.id);
+    if (next && why && review?.model && review.model !== before)
+      core.options.tasks.note(
+        task.id,
+        roundModelLine(core.turns.modelName(parseOfferingKey(review.model)), why),
+        { news: true },
+      );
+  }
+}
+
+/** Why the review leaves its model for this round, or undefined when it stays. */
+async function roundMove(
+  core: CrewCore,
+  review: TaskRecord,
+  builder: TaskRecord,
+  route: Pick<RouteOptions, "avoidProvider" | "images">,
+  rows: readonly InboxRow[],
+): Promise<RoundWhy | undefined> {
   const onPassedModel = review.model === PASSED_REVIEW_MODEL;
-  if (!passed && !onPassedModel) return task;
-  const avoidProvider = core.options.router?.servedProvider(builder.id);
-  const route = {
-    ...(avoidProvider ? { avoidProvider } : {}),
-    images:
-      rowAttachments(rows).length > 0 ||
-      briefCarriesPictures(core.options.tasks, task.id, review.shape ?? undefined),
-  };
-  if (!passed) return core.moves.moveReview(task, route, "changed");
-  const reading = await core.placement.reviewerModels(
-    review.prompt,
-    core.starts.queuedShape(review),
-    review.deviceId ?? null,
-    { ...route, taskId: task.id },
-  );
-  if (onPassedModel)
-    return !reading || passedModelServes(reading)
-      ? task
-      : core.moves.moveReview(task, route, "unserved");
-  if (!passedReviewModel(reading)) return task;
-  const next = await core.moves.moveReview(task, route, "passed");
-  // The builder may have committed while the cheaper model's conversation opened.
-  return next && core.options.tasks.get(task.id)?.model === PASSED_REVIEW_MODEL
-    ? moveRound(core, next, rows)
-    : next;
+  if (passStands(builder.delivery, await core.reviews.reviewFacts(builder))) {
+    const reading = await core.placement.reviewerModels(
+      review.prompt,
+      core.starts.queuedShape(review),
+      review.deviceId ?? null,
+      { ...route, taskId: review.id },
+    );
+    if (onPassedModel) return !reading || passedModelServes(reading) ? undefined : "unserved";
+    if (passedReviewModel(reading)) return "passed";
+  } else if (onPassedModel) return "changed";
+  return picturesUnread(core, review.id, rows) ? "pictures" : undefined;
 }

@@ -19,15 +19,12 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { ModelReroutes, type ModelWaitCause } from "./modelReroutes";
 import { moveAccount } from "./moveAccount";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./moveErrors";
-import { PASSED_REVIEW_MODEL } from "./passedReview";
 import { repairShape } from "./repairLane";
 import { describeStatus } from "./settleService";
 import {
   askOf,
   modelSwitchedLine,
   noSwitchWaiting,
-  type RoundWhy,
-  roundModelLine,
   switchAskedLine,
   switchChoice,
   switchedShape,
@@ -317,8 +314,8 @@ export class TaskMoves {
 
   /**
    * An idle review's move to the model its next round reads on (`moveRound`):
-   * the cheaper one for code that `passed`, else routing's own choice for the
-   * review. The choice is its newest routing row and stays off its shape, so
+   * `passedModel` for code that already passed, else routing's own choice for
+   * the review. The choice is its newest routing row and stays off its shape, so
    * a later route judges it afresh. It is recorded only once its conversation
    * opened: one that did not open leaves the review on the model it had.
    * Answers the crewmate to go on with, the same one when routing keeps its
@@ -327,9 +324,8 @@ export class TaskMoves {
   async moveReview(
     task: TaskRuntime,
     route: Pick<RouteOptions, "avoidProvider" | "images">,
-    why: RoundWhy,
+    passedModel?: string,
   ): Promise<TaskRuntime | undefined> {
-    const passedModel = why === "passed" ? PASSED_REVIEW_MODEL : undefined;
     const router = this.options.router;
     if (!router) return task;
     if (this.isMoving(task.id) || this.switches.has(task.id)) return undefined;
@@ -364,9 +360,6 @@ export class TaskMoves {
               this.options.tasks.placement.recordConversation(task.id, {
                 model,
                 accountId: accountId ?? null,
-              });
-              this.options.tasks.note(task.id, roundModelLine(this.host.modelName(model), why), {
-                news: true,
               });
             },
             () => pick?.selected(),

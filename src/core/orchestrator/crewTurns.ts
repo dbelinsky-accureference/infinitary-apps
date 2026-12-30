@@ -1528,7 +1528,7 @@ export class CrewTurns {
     if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
       this.deliverPendingToTask(task);
     else if (roundLooksFirst(this.core, this.core.options.tasks.get(task.id), []))
-      this.lookAtRound(task, [], (next) => this.goOn(next));
+      this.lookAtRound(task, (next) => this.goOn(next));
     else this.goOn(task);
   }
 
@@ -1565,12 +1565,9 @@ export class CrewTurns {
     if (this.core.tasks.get(task.id) !== task) return;
     if (task.turn.closing || !task.session || task.turn.busy) return;
     if (this.core.facts.laneHeld(task.id)) return;
-    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
-    const admitted = this.core.facts.admitted(task.id);
     // A started task in the backlog (INF-2062) takes a turn only for words sent to it, told so.
     const backlog = this.core.facts.inBacklog(task.id);
-    const through = backlog || task.turn.stage === "stopped" ? (admitted ?? -1) : undefined;
-    const rows = this.core.facts.deliverableRows(task.id, this.core.now(), through);
+    const rows = this.dueRows(task);
     if (rows.length === 0) return;
     const pictures = this.core.facts.rowPictures(task.id, rows);
     if (pictures.blocked) return;
@@ -1588,7 +1585,7 @@ export class CrewTurns {
       !options.roundLooked &&
       roundLooksFirst(this.core, this.core.options.tasks.get(task.id), rows)
     ) {
-      this.lookAtRound(task, rows, (next) =>
+      this.lookAtRound(task, (next) =>
         this.deliverPendingToTask(next, { ...options, roundLooked: true }),
       );
       return;
@@ -1604,17 +1601,21 @@ export class CrewTurns {
     });
   }
 
+  /** The lane rows a turn would take now. */
+  private dueRows(task: TaskRuntime): InboxRow[] {
+    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
+    const held = this.core.facts.inBacklog(task.id) || task.turn.stage === "stopped";
+    const through = held ? (this.core.facts.admitted(task.id) ?? -1) : undefined;
+    return this.core.facts.deliverableRows(task.id, this.core.now(), through);
+  }
+
   /**
    * Hands a review's next turn on once the model that reads it is settled; a
    * look that fails keeps the crewmate it has. Of two looks at once, the first
    * to settle goes on: the other finds the crewmate busy or replaced.
    */
-  private lookAtRound(
-    task: TaskRuntime,
-    rows: readonly InboxRow[],
-    go: (next: TaskRuntime) => void,
-  ): void {
-    void moveRound(this.core, task, rows)
+  private lookAtRound(task: TaskRuntime, go: (next: TaskRuntime) => void): void {
+    void moveRound(this.core, task, () => this.dueRows(task))
       .catch((caught: unknown) => {
         console.warn(`[crew] could not settle which model reads ${task.id}'s next round:`, caught);
         return this.core.tasks.get(task.id);

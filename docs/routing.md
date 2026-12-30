@@ -35,8 +35,9 @@ A model or level named for the review, one a standing direction calls for and a 
 A new review is routed this way when it starts.
 An open review on another Codex model moves to Sol when its builder returns work the pass still covers (`moveRound`).
 Every later turn on Sol, the first after a restart included, looks again: it goes back to the usual pick when the code changed or when Sol no longer meets those conditions.
-Pictures in the messages a turn delivers count as pictures the model must read.
-The review moves between turns and keeps its working copy and record, and its Activity says which model reads the round.
+Pictures in the messages a turn delivers count as pictures the model must read, those that arrive while a conversation opens included.
+A review on a model that takes text only moves the same way when a message brings a picture, unless its model or level was asked for.
+The review moves between turns and keeps its working copy and record, and its Activity names the model settled on when it is another one than before.
 The move is recorded only once the new conversation opened, and a model that does not open leaves the round with the one before it.
 Sol keeps changed code only when no other model can take it, or when the look or the move fails, as while the builder's computer is out of reach.
 The choice is a routing row and never part of the review's shape.

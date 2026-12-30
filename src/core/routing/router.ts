@@ -353,6 +353,11 @@ export class Router {
     return this.evaluate(prompt, shape, options);
   }
 
+  /** Whether the model is known to take text only; one no def describes is not. */
+  readsNoPictures(ref: PiModelRef): boolean {
+    return this.options.capabilityFor?.(ref)?.input.includes("image") === false;
+  }
+
   /**
    * The reviewer question's models (INF-5021; docs/delivery-rigor.md,
    * "Which model reviews"): the usual pick, evaluated as `preview` does and

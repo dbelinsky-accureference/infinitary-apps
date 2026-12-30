@@ -107,8 +107,7 @@ export function noSwitchWaiting(handle: string): string {
   return `${handle} has no switch to another model still waiting.`;
 }
 
-/** Why a review round reads on another model than the one before it (`moveRound`). */
-export type RoundWhy = "passed" | "changed" | "unserved";
+export type RoundWhy = "passed" | "changed" | "unserved" | "pictures";
 
 export function roundModelLine(name: string, why: RoundWhy): string {
   // i18n-exempt: a line only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
@@ -117,6 +116,8 @@ export function roundModelLine(name: string, why: RoundWhy): string {
       ? "the code already passed review and has not changed since"
       : why === "changed"
         ? "no passed review covers the code as it is now"
-        : "the model for code that already passed cannot take it now"
+        : why === "pictures"
+          ? "the model before it cannot read the pictures sent with it"
+          : "the model for code that already passed cannot take it now"
   }`;
 }
