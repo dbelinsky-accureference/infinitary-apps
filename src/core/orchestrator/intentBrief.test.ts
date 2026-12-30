@@ -7,6 +7,7 @@ import {
   renderKeptAppToolMentions,
   withAppToolWords,
 } from "../axi/appToolWords";
+import { compactBrief, expandBrief } from "../tasks/briefReceipt";
 import { FLEET_STARTED_ANSWER_WORDS } from "./crewStartedWords";
 import {
   AFTER_MERGE_DELIVERY_RULE,
@@ -1287,6 +1288,81 @@ describe("the basis section (Task B, captain F3 A)", () => {
       { taskId: "ans9", eventId: 11, text: "Full specification: stable external pager." },
     ]);
     expect(briefText(parts)).toBe(renderBasisSection({ ...facts, reports }));
+  });
+
+  describe("a plan its reports repeat", () => {
+    const scope =
+      "The pager keeps its place while rows arrive, on the home and on every other computer.";
+    const steps =
+      "Store the cursor beside the page, then read the next page from the cursor alone.";
+    const sample =
+      "```ts\nconst page = await rows.after(cursor);\n\nreturn page.length > 0 ? { rows: page, cursor: page.at(-1).id } : { rows: [], cursor };\n```";
+    const mark = "[Left out here: another of its reports in this brief has the same words.]";
+    const history = (texts: string[], outcome = facts.outcome) => {
+      const section = renderBasisSection({
+        ...facts,
+        outcome,
+        reports: [...texts, outcome].map((text, index) => ({ event_id: 11 + index, text })),
+      });
+      return section.slice(section.indexOf("Report event 11:"), section.indexOf("\n\nIts card,"));
+    };
+
+    it("keeps the newest copy and leaves one mark for each stretch an older report repeats", () => {
+      expect(
+        history([
+          `First draft.\n\n## Scope\n\n${scope}\n\n${steps}\n\nOpen: which key?`,
+          `Second draft.\n\n## Scope\n\n${scope}\n\n${steps}\n\nThe key is the row's id.`,
+        ]),
+      ).toBe(
+        `Report event 11:\nFirst draft.\n\n${mark}\n\nOpen: which key?\nReport event 12:\nSecond draft.\n\n## Scope\n\n${scope}\n\n${steps}\n\nThe key is the row's id.`,
+      );
+    });
+
+    it("leaves out what the final answer repeats", () => {
+      expect(history([`Draft.\n\n${scope}`], `Approved.\n\n${scope}`)).toBe(
+        `Report event 11:\nDraft.\n\n${mark}`,
+      );
+    });
+
+    it("keeps a paragraph that differs by one word, and one shorter than the mark", () => {
+      const older = `Tests pass.\n\n${scope}`;
+      const newer = `Tests pass.\n\n${scope.replace("every", "each")}`;
+      expect(history([older, newer])).toBe(
+        `Report event 11:\n${older}\nReport event 12:\n${newer}`,
+      );
+    });
+
+    it("takes a code block whole, so a changed one keeps every line and its closing fence", () => {
+      const changed = sample.replace("after(cursor)", "after(cursor, 50)");
+      expect(history([`Old.\n\n${changed}`, `New.\n\n${sample}`])).toBe(
+        `Report event 11:\nOld.\n\n${changed}\nReport event 12:\nNew.\n\n${sample}`,
+      );
+      expect(history([`Old.\n\n${sample}`, `New.\n\n${sample}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\nReport event 12:\nNew.\n\n${sample}`,
+      );
+    });
+
+    it("reads back off the receipt as it was served", () => {
+      const texts = [
+        `First draft.\n\n${scope}\n\n${steps}\n\n${"An idea dropped later. ".repeat(20)}`,
+        `Second draft.\n\n${scope}\n\n${steps}\n\n${"The rest of the plan. ".repeat(20)}`,
+      ];
+      const reports = [...texts, facts.outcome].map((text, index) => ({
+        event_id: 11 + index,
+        text,
+      }));
+      const parts = basisSectionParts({ ...facts, taskId: "ans9", reports });
+      const { text, refs } = compactBrief(parts);
+      expect(refs.map((ref) => ref.event)).toEqual([12]);
+      expect(
+        expandBrief(
+          text,
+          { reports: refs },
+          (ref) => reports.find((report) => report.event_id === ref.event)?.text,
+        ),
+      ).toBe(briefText(parts));
+      expect(briefText(parts)).toContain(`First draft.\n\n${mark}`);
+    });
   });
 });
 

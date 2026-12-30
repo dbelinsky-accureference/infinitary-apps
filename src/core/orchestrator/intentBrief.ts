@@ -997,7 +997,7 @@ export type BasisBriefFacts = {
   /** The basis task's conversational handle. */
   key: string;
   /**
-   * Its id, which marks each report the section copies as that task's
+   * Its id, which marks each report the section copies whole as that task's
    * event, so the receipt can keep it by reference; without one the
    * reports are plain text.
    */
@@ -1119,7 +1119,7 @@ export function renderBasisSection(
 }
 
 /**
- * The basis section in pieces, each report it copies marked as its event.
+ * The basis section in pieces, each report it copies whole marked as its event.
  * `builder` is false for a review or repair assessment, whose basis is the
  * change it reads: it builds nothing, so it reads no builder's hand-over.
  */
@@ -1174,9 +1174,9 @@ export function basisSectionParts(
     lines.push(
       "",
       "Its earlier reports in chronological order (history, not additional approval):",
-      ...earlier.flatMap((entry) => [
-        `Report event ${entry.event_id}:`,
-        report(entry.event_id, entry.text),
+      ...withoutRepeats(earlier, facts.outcome).flatMap(({ event_id, text, whole }) => [
+        `Report event ${event_id}:`,
+        whole ? report(event_id, text) : text,
       ]),
     );
   }
@@ -1256,6 +1256,58 @@ export function basisSectionParts(
     lines.map((line) => [line]),
     "\n",
   );
+}
+
+// i18n-exempt: served to the crewmate in its brief, stays English
+const REPEATED_WORDS = "[Left out here: another of its reports in this brief has the same words.]";
+
+/** A text's paragraphs, a code block with blank lines in it as one; joined by a blank line they are the text. */
+function paragraphsOf(text: string): string[] {
+  const paragraphs: string[] = [];
+  let inCode = false;
+  for (const piece of text.split("\n\n")) {
+    if (inCode) paragraphs.push(`${paragraphs.pop()}\n\n${piece}`);
+    else paragraphs.push(piece);
+    if (piece.split("```").length % 2 === 0) inCode = !inCode;
+  }
+  return paragraphs;
+}
+
+/**
+ * The earlier reports, oldest first, each stretch of paragraphs that a newer
+ * one or the final answer repeats word for word replaced by a mark, unless
+ * the mark is the longer. A report left `whole` is still its event's text,
+ * which the brief's receipt can keep by reference.
+ */
+function withoutRepeats(
+  earlier: readonly { event_id: number; text: string }[],
+  outcome = "",
+): { event_id: number; text: string; whole: boolean }[] {
+  const newer = new Set(paragraphsOf(outcome));
+  return earlier
+    .toReversed()
+    .map(({ event_id, text }) => {
+      const paragraphs = paragraphsOf(text);
+      const kept: string[] = [];
+      let repeated: string[] = [];
+      const endStretch = () => {
+        if (repeated.join("\n\n").length > REPEATED_WORDS.length) kept.push(REPEATED_WORDS);
+        else kept.push(...repeated);
+        repeated = [];
+      };
+      for (const paragraph of paragraphs) {
+        if (newer.has(paragraph)) repeated.push(paragraph);
+        else {
+          endStretch();
+          kept.push(paragraph);
+        }
+      }
+      endStretch();
+      for (const paragraph of paragraphs) newer.add(paragraph);
+      const served = kept.join("\n\n");
+      return { event_id, text: served, whole: served === text };
+    })
+    .reverse();
 }
 
 /**

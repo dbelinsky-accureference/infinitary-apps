@@ -8,7 +8,7 @@ import { roleWords } from "../prompts/roleWords";
  * crewmate's first turn served. Most of a grounded builder's
  * brief is report text copied off another task's timeline, and report
  * events are kept whole and never compacted, so the receipt stores each
- * such copy as a reference to its event wherever the reference is the
+ * whole copy as a reference to its event wherever the reference is the
  * smaller of the two, and the reader puts the text back.
  *
  * The stored text stays readable on its own: each referenced report is a
