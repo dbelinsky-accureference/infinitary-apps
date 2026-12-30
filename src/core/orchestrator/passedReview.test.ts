@@ -191,10 +191,11 @@ describe("the model a new review reads on after a pass", () => {
 });
 
 describe("the model an open review's next round reads on", () => {
-  /** A review on Astra that passed the code and stays open for the builder's live proof. */
+  /** A review, on Astra by default, that passed the code and stays open for the live proof. */
   async function passedOnAstra(
     options: Parameters<typeof reported>[0] = {},
     shape: Pick<WorkShape, "override_model_id"> = {},
+    reviewer = ASTRA,
   ) {
     const env = await reported(options);
     env.holds(PASSED, READING);
@@ -202,7 +203,7 @@ describe("the model an open review's next round reads on", () => {
       liveValidation: { ...noSurfaceProof(PASSED), runs: [], reviews: [] },
     });
     const reviewId = await env.review(shape);
-    expect(env.specs.at(-1)?.model).toEqual(ASTRA);
+    expect(env.specs.at(-1)?.model).toEqual(reviewer);
     /** The reviewer's newest conversation passes the code and leaves the live proof open. */
     const passes = async () => {
       const spec = env.specs.length - 1;
@@ -335,6 +336,15 @@ describe("the model an open review's next round reads on", () => {
     const env = await passedOnAstra();
     env.levels[keyOf(TERRA)] = ["high"];
     new SettingsStore(env.db).setRoutingSettings({ dynamicRouting: true, pins: [TERRA] });
+    await env.returns(PASSED, READING);
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+  });
+
+  it("keeps a reviewer on another provider when routing would now pick a Codex model", async () => {
+    const env = await passedOnAstra({ builtOn: ASTRA }, {}, OPUS);
+    env.levels[keyOf(OPUS)] = [];
     await env.returns(PASSED, READING);
 
     expect(env.opened).toHaveLength(2);
