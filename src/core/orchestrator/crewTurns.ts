@@ -44,7 +44,7 @@ import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
 import { checkBackAsk, checkBackAskOnce } from "./jobWakes";
 import { outageFailedWake } from "./outageWakes";
-import { moveRound, roundLooksFirst } from "./passedReview";
+import { moveRound, picturesUnread, roundLooksFirst } from "./passedReview";
 import { PlanCritiques } from "./planCritiques";
 import {
   BACKLOG_STEER_LINE,
@@ -1590,6 +1590,18 @@ export class CrewTurns {
       );
       return;
     }
+    // A prompt its model refuses would close the review as failed: the rows wait, and the next
+    // sweep looks again.
+    if (options.roundLooked && picturesUnread(this.core, task.id, rows)) {
+      if (this.core.facts.pictureWaitStarts(rows))
+        this.core.options.broadcastEvent({
+          type: "firstmate_note",
+          // i18n-exempt: a line only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
+          text: `A message to ${task.crewmate} is waiting: the model it runs on cannot read its picture. It goes on once a model that reads pictures can take the review.`,
+          taskId: task.id,
+        });
+      return;
+    }
     const ids = this.deliverRows(task.id, rows);
     const served = this.core.sessions.withStandingNow(task.id, rows);
     const text = laneTurnText(served);
@@ -1601,7 +1613,6 @@ export class CrewTurns {
     });
   }
 
-  /** The lane rows a turn would take now. */
   private dueRows(task: TaskRuntime): InboxRow[] {
     // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
     const held = this.core.facts.inBacklog(task.id) || task.turn.stage === "stopped";

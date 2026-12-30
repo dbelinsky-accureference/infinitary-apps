@@ -20,6 +20,7 @@ import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { keepImages, loadImages } from "../attachments";
+import { refuseUnreadablePictures } from "../pi/session";
 import type { Router } from "../routing/router";
 import type { SessionSpec } from "../session/session";
 import { SettingsStore } from "../storage/settingsStore";
@@ -67,6 +68,13 @@ async function reported(
   const open = async (spec: SessionSpec) => {
     if (spec.model) await onOpen.get(keyOf(spec.model))?.();
     const crewmate = fakeCrewmate(spec.model ? { model: spec.model } : {});
+    if (spec.model?.id === TERRA.id) {
+      const { prompt } = crewmate;
+      crewmate.prompt = async (text, images, order) => {
+        refuseUnreadablePictures({ name: TERRA.id, input: ["text"] }, images);
+        return prompt(text, images, order);
+      };
+    }
     opened.push(crewmate);
     return crewmate;
   };
@@ -423,12 +431,11 @@ describe("the model an open review's next round reads on", () => {
   });
 
   it.each([
-    { swept: false, model: SOL, lines: [] },
-    { swept: true, model: SOL, lines: [] },
-    { swept: false, model: ASTRA, lines: [expect.stringMatching(/astra .*no passed review/)] },
+    { model: SOL, lines: [] },
+    { model: ASTRA, lines: [expect.stringMatching(/astra .*no passed review/)] },
   ])(
-    "reads a picture sent while a text-only model opens on $model.id (inbox swept: $swept)",
-    async ({ swept, model, lines }) => {
+    "reads a picture sent while a text-only model opens on $model.id",
+    async ({ model, lines }) => {
       const env = await changedForTextOnly();
       let open: () => void = () => undefined;
       env.onOpen.set(keyOf(TERRA), () => new Promise<void>((resolve) => (open = resolve)));
@@ -438,11 +445,8 @@ describe("the model an open review's next round reads on", () => {
       if (model === ASTRA) env.levels[keyOf(ASTRA)] = ["high"];
       const sent = env.sendsPicture();
       await tick();
-      const sweep = swept
-        ? env.supervisor.watch.sweepTaskLane(env.reviewId, Date.now())
-        : undefined;
       open();
-      await Promise.all([sent, sweep]);
+      await sent;
       await tick();
 
       const [textOnly, reader] = env.opened.slice(3);
@@ -455,6 +459,70 @@ describe("the model an open review's next round reads on", () => {
       expect(env.roundLines(env.reviewId).slice(1)).toEqual(lines);
     },
   );
+
+  it("keeps a picture waiting while no model that reads it can take the review", async () => {
+    const env = await changedForTextOnly();
+    env.spent.push({ ...SOL, left: 0 }, { ...TERRA, left: 60 });
+    let open: () => void = () => undefined;
+    env.onOpen.set(keyOf(TERRA), () => new Promise<void>((resolve) => (open = resolve)));
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+    const sent = env.sendsPicture();
+    await tick();
+    open();
+    await sent;
+    await tick();
+    const sweeps = async () => {
+      await env.supervisor.watch.sweepTaskLane(env.reviewId, Date.now());
+      await tick();
+    };
+    await sweeps();
+
+    expect(env.tasks.get(env.reviewId)?.status).toBe("active");
+    expect(env.opened).toHaveLength(4);
+    expect(env.opened[3]?.promptCalls).toHaveLength(0);
+    expect(
+      env.events.filter(
+        (event) =>
+          event.type === "firstmate_note" &&
+          event.taskId === env.reviewId &&
+          event.text.includes("cannot read its picture"),
+      ),
+    ).toHaveLength(1);
+    expect(env.roundLines(env.reviewId)).toHaveLength(1);
+
+    env.spent.length = 0;
+    await sweeps();
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: SOL });
+    expect(env.opened[4]?.promptCalls).toHaveLength(1);
+    expect(env.opened[4]?.promptCalls[0]).toContain("Say which file you read last.");
+    expect(env.opened[4]?.promptCalls[0]).toContain("Compare it with this.");
+    expect(env.picturesOf(env.opened[4])).toEqual([env.picture]);
+  });
+
+  it("reads a picture that waited over a restart on a model that takes it", async () => {
+    const env = await changedForTextOnly();
+    await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
+    await tick();
+    expect(env.tasks.get(env.reviewId)?.model).toBe(keyOf(TERRA));
+    await env.sendsPicture();
+    await env.supervisor.disposeAll();
+    const before = env.opened.length;
+
+    const again = reboot(
+      { paths: env.paths, db: env.db, workspace: env.workspace as never },
+      env.open,
+      { specs: env.specs, router: env.router as unknown as Router },
+    );
+    await again.watch.sweepTaskLane(env.reviewId, Date.now());
+    await tick();
+
+    const [resumed, reader] = env.opened.slice(before);
+    expect(resumed?.promptCalls).toHaveLength(0);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: SOL });
+    expect(env.picturesOf(reader)?.at(-1)).toEqual(env.picture);
+    await again.disposeAll();
+  });
 
   it("reads a picture sent after the round moved to a text-only model on one that takes it", async () => {
     const env = await changedForTextOnly();

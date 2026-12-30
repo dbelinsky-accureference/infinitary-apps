@@ -62,7 +62,11 @@ function modelAsked(review: TaskRecord): boolean {
 }
 
 /** Whether `rows` bring pictures that the open review's model is known not to read. */
-function picturesUnread(core: CrewCore, reviewId: string, rows: readonly InboxRow[]): boolean {
+export function picturesUnread(
+  core: CrewCore,
+  reviewId: string,
+  rows: readonly InboxRow[],
+): boolean {
   const model = core.options.tasks.get(reviewId)?.model;
   return (
     !!model &&
@@ -139,7 +143,13 @@ export async function moveRound(
     return next;
   } finally {
     const review = core.options.tasks.get(task.id);
-    if (next && why && review?.model && review.model !== before)
+    if (
+      next &&
+      why &&
+      review?.model &&
+      review.model !== before &&
+      !picturesUnread(core, task.id, due())
+    )
       core.options.tasks.note(
         task.id,
         roundModelLine(core.turns.modelName(parseOfferingKey(review.model)), why),
