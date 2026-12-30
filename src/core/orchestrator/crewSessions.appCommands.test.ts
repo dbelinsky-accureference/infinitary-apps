@@ -134,7 +134,6 @@ describe.each<Backend>(["pi", "claude", "antigravity"])("a %s crewmate", (backen
     expect(served(spec.tools)).toEqual(served(off.spec.tools).filter((n) => !isBridgedAppTool(n)));
     expect(served(spec.appCommands ?? [])).toEqual(bridged);
     expect(granted[0]?.tools).toEqual(bridged);
-    // Only Claude's shell shows less than the commands answer by default.
     expect(granted[0]?.shellMaxBytes).toBe(backend === "claude" ? 15_000 : undefined);
     expect(bridged.length).toBeLessThanOrEqual(BRIDGED_COUNT);
     // A command's line describes only the verbs the seat holds (INF-11054 item 7).

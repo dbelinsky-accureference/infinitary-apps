@@ -27,9 +27,10 @@ export type ShapedAppAnswer = {
  */
 export const SHELL_WHOLE_MAX_CHARACTERS = 30_000;
 /**
- * The command output a Claude crewmate's Bash tool hands its model whole: the
- * app sets it as the client's BASH_MAX_OUTPUT_LENGTH (`CLAUDE_CODING_ENV` in
- * src/core/claude/claudeSessionOptions.ts), which counts bytes.
+ * The output of a successful command that a Claude crewmate's Bash tool hands
+ * its model whole: the app sets it as the client's BASH_MAX_OUTPUT_LENGTH
+ * (`CLAUDE_CODING_ENV` in src/core/claude/claudeSessionOptions.ts), which
+ * counts bytes.
  */
 export const CLAUDE_SHELL_MAX_BYTES = 15_000;
 

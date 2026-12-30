@@ -27,12 +27,13 @@ import { createClaudeSessionFactory } from "./session";
 vi.setConfig({ testTimeout: 20_000 });
 
 /**
- * A Claude crewmate reads a command's output whole up to 15,000 bytes. Past
- * that its client saves all of it to a file and serves the start of it with
- * the file's path, so nothing a command printed is lost. Held on the client
- * the product would run, boxed by the e2e stub and opened through Claude's
- * factory the way the supervisor opens it; the control, with the setting
- * taken out, serves the same output whole.
+ * A Claude crewmate reads a successful command's output whole up to 15,000
+ * bytes. Past that its client saves all of it to a file and serves the start
+ * of it with the file's path. A failed command's output follows the client's
+ * own cut (docs/claude-client.md). Held on the client the product would run,
+ * boxed by the e2e stub and opened through Claude's factory the way the
+ * supervisor opens it; the control, with the setting taken out, serves the
+ * same output whole.
  */
 
 const MODEL = "claude-haiku-4-5";
@@ -126,7 +127,7 @@ function log(bytes: number): string {
   return `${text.slice(0, bytes - 1)}.`;
 }
 
-describe("a Claude crewmate's command output", () => {
+describe("the output of a Claude crewmate's successful command", () => {
   it("is served whole up to 15,000 bytes, and past them names the file that holds all of it", async () => {
     const whole = log(15_000);
     expect(await servedFor(whole)).toContain(whole);
