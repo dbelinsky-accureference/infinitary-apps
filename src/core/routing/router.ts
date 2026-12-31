@@ -7,7 +7,7 @@ import {
   servedModelKey,
   servedProviderOf,
 } from "@shared/quota";
-import { CREW_NEAR_FLOOR_PERCENT } from "@shared/quotaSignals";
+import { bandOf, CREW_NEAR_FLOOR_PERCENT, type SpendBand } from "@shared/quotaSignals";
 import type { RuleId, WorkShape } from "@shared/routingPolicy";
 import type { QuotaService } from "../quota/quotaService";
 import type { DecisionStore, RoutingCandidateFact, SelectionFacts } from "../storage/decisionStore";
@@ -353,22 +353,37 @@ export class Router {
     return this.evaluate(prompt, shape, options);
   }
 
+  /** Whether the model is known to take text only; one no def describes is not. */
+  readsNoPictures(ref: PiModelRef): boolean {
+    return this.options.capabilityFor?.(ref)?.input.includes("image") === false;
+  }
+
   /**
    * The reviewer question's models (INF-5021; docs/delivery-rigor.md,
    * "Which model reviews"): the usual pick, evaluated as `preview` does and
    * recorded nowhere, and each model a person placed at a level, premium
    * included, that the pool serves, with why it cannot take this review
-   * now by the ladder's own per-model checks (`preferenceMiss`).
+   * now by the ladder's own per-model checks (`preferenceMiss`) and the
+   * band of its allowance, where a reading names it.
    */
   reviewerModels(
     prompt: string,
     shape: WorkShape,
     options: PreparedRouteOptions,
-  ): { usual: RoutePreview; models: { ref: PiModelRef; slots: Slot[]; miss?: string }[] } {
+  ): {
+    usual: RoutePreview;
+    models: { ref: PiModelRef; slots: Slot[]; miss?: string; band?: SpendBand }[];
+  } {
     const { input } = this.inputFor(prompt, shape, options);
     const models = placedModels(input).map(({ ref, slots }) => {
       const miss = preferenceMiss(input, ref);
-      return { ref, slots, ...(miss ? { miss } : {}) };
+      const reading = input.catalog.find((model) => servedModelKey(model) === servedModelKey(ref));
+      return {
+        ref,
+        slots,
+        ...(miss ? { miss } : {}),
+        ...(reading ? { band: bandOf(reading) } : {}),
+      };
     });
     return { usual: this.evaluate(prompt, shape, options), models };
   }

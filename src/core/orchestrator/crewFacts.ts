@@ -445,9 +445,7 @@ export class CrewFacts {
     try {
       return { images: loadImages(refs) };
     } catch (caught) {
-      const first = rows[0]?.id;
-      if (first !== undefined && !this.blockedPictureRows.has(first)) {
-        this.blockedPictureRows.add(first);
+      if (this.pictureWaitStarts(rows)) {
         const why =
           caught instanceof AttachmentUnavailableError
             ? caught.message
@@ -460,6 +458,14 @@ export class CrewFacts {
       }
       return { blocked: true };
     }
+  }
+
+  /** Whether rows held on the lane for a picture are held for the first time since the app started, so the feed says so once. */
+  pictureWaitStarts(rows: readonly InboxRow[]): boolean {
+    const first = rows[0]?.id;
+    if (first === undefined || this.blockedPictureRows.has(first)) return false;
+    this.blockedPictureRows.add(first);
+    return true;
   }
 
   /**

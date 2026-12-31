@@ -7,7 +7,7 @@ Model lists are `docs/model-lists.md`; decision models are `docs/decision-models
 
 A model named for the task is tried first, then the eligible pins in the saved order, then a review's preferred model, then models ranked by the task’s level and available allowance.
 A model named for the task passes the ladder's own allowance check: where its allowance is spent and its account does not keep going on credits, nothing is chosen, since a named model is never swapped for another, while an allowance with no reading still serves it (`RoutingInput.named`).
-A review's preferred model (`review_model`, the reviewer question's pick from the standing directions, `docs/decision-models.md`) is taken only while it passes the ladder's own per-model checks (`preferenceMiss`), and otherwise the ladder chooses as if it were not set.
+A review's preferred model (`review_model`: the reviewer question's pick from the standing directions, `docs/decision-models.md`, or GPT-6.2 Sol for a round after a pass, below) is taken only while it passes the ladder's own per-model checks (`preferenceMiss`), and otherwise the ladder chooses as if it were not set.
 The first mate’s own model is chosen separately in Settings → Intelligence.
 `TaskPlacement.routeTask` uses the same capability, allowance and premium rules on every start and records the result in the task’s model explanation.
 There is no global switch for model choice or requested recovery moves.
@@ -22,6 +22,26 @@ A model with no reading counts as unknown, never as nearly spent; a review never
 The same rule serves this Mac's pool, a computer's own pool, a reopen's route and the repair assessment.
 When the placement changed which model the review got, the routing row saves it as `selection.reviewer` (`kept` on the builder's provider, or `away` from it while a builder-provider model ranked ahead), with the model it passed over, and Why this model names that model.
 A person steers it through the first mate: "review my changes with <model>" becomes a standing direction the reviewer question reads (`docs/decision-models.md`), and "move <task> to <model>" moves one running review (`update_task` `override_model_id`).
+
+### A round after a pass
+
+A review round on code that already passed reads on GPT-6.2 Sol (`PASSED_REVIEW_MODEL`, `src/core/orchestrator/passedReview.ts`) in place of a costlier Codex model.
+The builder's newest verdict must be a pass that still covers the version: the same commit, or the same change by content (its change reading, `docs/delivery-rigor.md`).
+An equal count of changed lines is not enough, and a change that cannot be read goes to the usual reviewer.
+The usual pick is worked out first, and Sol only replaces another Codex model there, so the provider chosen for independence or allowance stands.
+Sol must be placed at a level and pass the ladder's own checks, with more than 10% of its allowance left and not on credits.
+A model or level named for the review, one a standing direction calls for and a saved pin all come first.
+
+A new review is routed this way when it starts.
+An open review on another Codex model moves to Sol when its builder returns work the pass still covers (`moveRound`).
+Every later turn on Sol, the first after a restart included, looks again: it goes back to the usual pick when the code changed or when Sol no longer meets those conditions.
+Pictures in the messages a turn delivers count as pictures the model must read, those that arrive while a conversation opens included.
+A review on a model that takes text only moves the same way when a message brings a picture, unless its model or level was asked for.
+While no model that reads pictures can take that review, its messages stay on the lane, the feed says so once per run of the app, and each inbox sweep looks again.
+The review moves between turns and keeps its working copy and record, and its Activity names the model settled on when it is another one than before.
+The move is recorded only once the new conversation opened, and a model that does not open leaves the round with the one before it.
+Sol keeps changed code only when no other model can take it, or when the look or the move fails, as while the builder's computer is out of reach.
+The choice is a routing row and never part of the review's shape.
 
 On upgrade from Dynamic routing Off, saved pins remain inactive until restored in Settings → Intelligence → Models.
 Projects previously set to Automatic stay at home until you choose Automatic again under Projects → Runs on.
@@ -258,7 +278,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Recency overrides only inside the leader's band, and the reasons name a higher-scored model passed over because of its band.
   A model on credits stays at its level ahead of every weaker one, and the reasons and Why this model say it keeps going on credits.
   The first mate and the decision models keep the three groups of `compareSpendRank` (INF-898: lasts through every reset, runs out first, unmeasurable); only crew routing and the crew account pick read the bands.
-  Nothing becomes ineligible for it: pins, slots, capability, the 0% exclusion and the fallback ladder are unchanged, and a running crewmate keeps its model; the reviewer's provider changes only as "Which model reviews" above says.
+  Nothing becomes ineligible for it: pins, slots, capability, the 0% exclusion and the fallback ladder are unchanged, and a running crewmate keeps its model, except an open review ("A round after a pass" above); the reviewer's provider changes only as "Which model reviews" above says.
   The model catalog's best account per model, a computer's own pool and the account pick rank the same way.
 - A task on a computer that runs work routes among that computer's own subscriptions, never this Mac's (`docs/helper.md`, "A task's model"): `Router.decide` takes a `pool` in place of this Mac's models and quota catalog, the slot record, pins and the ladder read it as they read this Mac's own, and its reasons name it.
   No account of this Mac's is selected for such a task.

@@ -106,3 +106,18 @@ export function whoAsked(by: "captain" | "firstmate"): string {
 export function noSwitchWaiting(handle: string): string {
   return `${handle} has no switch to another model still waiting.`;
 }
+
+export type RoundWhy = "passed" | "changed" | "unserved" | "pictures";
+
+export function roundModelLine(name: string, why: RoundWhy): string {
+  // i18n-exempt: a line only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
+  return `${name} reads this round: ${
+    why === "passed"
+      ? "the code already passed review and has not changed since"
+      : why === "changed"
+        ? "no passed review covers the code as it is now"
+        : why === "pictures"
+          ? "the model before it cannot read the pictures sent with it"
+          : "the model for code that already passed cannot take it now"
+  }`;
+}

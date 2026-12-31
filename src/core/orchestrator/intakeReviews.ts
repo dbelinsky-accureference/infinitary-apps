@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { latestValidationRun, validationAssignment } from "@shared/liveValidation";
+import { offeringKey } from "@shared/modelSlots";
 import {
   isPlanCritique,
   PLAN_CRITIQUE_SOURCE,
@@ -19,6 +20,7 @@ import { briefCarriesPictures } from "./crewBrief";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { TaskIntakeHost } from "./intake";
 import type { SpawnIntent } from "./intentBrief";
+import { passedReviewModel, passStands } from "./passedReview";
 import { critiqueFacts } from "./planCritiqueFacts";
 import {
   nameRunningModel,
@@ -36,6 +38,7 @@ import {
 } from "./reviewCarry";
 import { reviewPick, reviewPickLine } from "./reviewPick";
 import { describeStatus } from "./settleService";
+import { roundModelLine } from "./switchLines";
 import { workspaceOf } from "./taskClose";
 import { limitWaitFor } from "./useOnHold";
 import { withBasisVerdict } from "./workShape";
@@ -225,10 +228,21 @@ export class IntakeReviews {
       );
     }
     const shape = pick ? { ...asked, review_model: pick.key } : asked;
+    // Routed with, never kept on the review's shape: its later rounds may read changed code.
+    const passedModel =
+      !input.named && !pick && passStands(builder.delivery, facts)
+        ? passedReviewModel(
+            await this.host.placement.reviewerModels(told, asked, builder.deviceId ?? null, {
+              ...route,
+              taskId: builder.id,
+            }),
+          )
+        : undefined;
+    const routedShape = passedModel ? { ...shape, review_model: passedModel } : shape;
     // Use on reads the review as a task of its builder's project before its row is filed.
     expectTaskProject(this.options.tasks, taskId, builder.projectId ?? null);
     const routed = await this.host.placement
-      .routeTask(taskId, told, shape, builder.deviceId ?? null, route, (routed) => {
+      .routeTask(taskId, told, routedShape, builder.deviceId ?? null, route, (routed) => {
         this.refuseUnservedName(builder, handle, input.named, routed);
         // Two asks for the same review at once - the captain's click and the
         // first mate's spawn - open one review: the second finds the first.
@@ -273,6 +287,15 @@ export class IntakeReviews {
       this.options.tasks.note(taskId, reviewPickLine(pick, routed, this.options.router), {
         news: true,
       });
+    if (passedModel && routed?.choice && offeringKey(routed.choice) === passedModel)
+      this.options.tasks.note(
+        taskId,
+        roundModelLine(
+          this.options.router?.modelLabel(routed.choice) ?? routed.choice.id,
+          "passed",
+        ),
+        { news: true },
+      );
     // No hold: the parent edge is the one join, a child out of the close
     // gate holds nothing, and whether a merge waits for the verdict is the
     // care runbook's guidance, never a host edge (INF-1876).

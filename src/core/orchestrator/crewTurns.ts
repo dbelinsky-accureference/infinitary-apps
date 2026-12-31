@@ -44,6 +44,7 @@ import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
 import { checkBackAsk, checkBackAskOnce } from "./jobWakes";
 import { outageFailedWake } from "./outageWakes";
+import { moveRound, picturesUnread, roundLooksFirst } from "./passedReview";
 import { PlanCritiques } from "./planCritiques";
 import {
   BACKLOG_STEER_LINE,
@@ -1526,7 +1527,14 @@ export class CrewTurns {
   carryOn(task: TaskRuntime): void {
     if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
       this.deliverPendingToTask(task);
-    else if (!task.turn.busy && !task.turn.closing) void this.runTurn(task, CONTEXT_CONTINUE_TEXT);
+    else if (roundLooksFirst(this.core, this.core.options.tasks.get(task.id), []))
+      this.lookAtRound(task, (next) => this.goOn(next));
+    else this.goOn(task);
+  }
+
+  private goOn(task: TaskRuntime): void {
+    if (this.core.tasks.get(task.id) !== task || !task.session) return;
+    if (!task.turn.busy && !task.turn.closing) void this.runTurn(task, CONTEXT_CONTINUE_TEXT);
   }
 
   /**
@@ -1541,21 +1549,25 @@ export class CrewTurns {
    * newest (`QUEUED_GUIDANCE_FOLD`, INF-1137). Rows are marked in-flight
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
-  deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
+  deliverPendingToTask(
+    task: TaskRuntime,
+    /** `roundLooked`: the review's model for these rows was just looked at (`moveRound`). */
+    options: { announce?: boolean; roundLooked?: true } = {},
+  ): void {
     inTaskWords(task, () => this.deliverPendingInWords(task, options));
   }
 
-  private deliverPendingInWords(task: TaskRuntime, options: { announce?: boolean }): void {
+  private deliverPendingInWords(
+    task: TaskRuntime,
+    options: { announce?: boolean; roundLooked?: true },
+  ): void {
     // A runtime let go as its turn ended takes no more turns.
     if (this.core.tasks.get(task.id) !== task) return;
     if (task.turn.closing || !task.session || task.turn.busy) return;
     if (this.core.facts.laneHeld(task.id)) return;
-    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
-    const admitted = this.core.facts.admitted(task.id);
     // A started task in the backlog (INF-2062) takes a turn only for words sent to it, told so.
     const backlog = this.core.facts.inBacklog(task.id);
-    const through = backlog || task.turn.stage === "stopped" ? (admitted ?? -1) : undefined;
-    const rows = this.core.facts.deliverableRows(task.id, this.core.now(), through);
+    const rows = this.dueRows(task);
     if (rows.length === 0) return;
     const pictures = this.core.facts.rowPictures(task.id, rows);
     if (pictures.blocked) return;
@@ -1569,6 +1581,27 @@ export class CrewTurns {
       void this.renewals.recoverContext(task);
       return;
     }
+    if (
+      !options.roundLooked &&
+      roundLooksFirst(this.core, this.core.options.tasks.get(task.id), rows)
+    ) {
+      this.lookAtRound(task, (next) =>
+        this.deliverPendingToTask(next, { ...options, roundLooked: true }),
+      );
+      return;
+    }
+    // A prompt its model refuses would close the review as failed: the rows wait, and the next
+    // sweep looks again.
+    if (options.roundLooked && picturesUnread(this.core, task.id, rows)) {
+      if (this.core.facts.pictureWaitStarts(rows))
+        this.core.options.broadcastEvent({
+          type: "firstmate_note",
+          // i18n-exempt: a line only this fork writes, kept out of the catalog (AGENTS.md, "This fork")
+          text: `A message to ${task.crewmate} is waiting: the model it runs on cannot read its picture. It goes on once a model that reads pictures can take the review.`,
+          taskId: task.id,
+        });
+      return;
+    }
     const ids = this.deliverRows(task.id, rows);
     const served = this.core.sessions.withStandingNow(task.id, rows);
     const text = laneTurnText(served);
@@ -1578,6 +1611,29 @@ export class CrewTurns {
       rows: served,
       ...(lead ? { lead } : {}),
     });
+  }
+
+  private dueRows(task: TaskRuntime): InboxRow[] {
+    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
+    const held = this.core.facts.inBacklog(task.id) || task.turn.stage === "stopped";
+    const through = held ? (this.core.facts.admitted(task.id) ?? -1) : undefined;
+    return this.core.facts.deliverableRows(task.id, this.core.now(), through);
+  }
+
+  /**
+   * Hands a review's next turn on once the model that reads it is settled; a
+   * look that fails keeps the crewmate it has. Of two looks at once, the first
+   * to settle goes on: the other finds the crewmate busy or replaced.
+   */
+  private lookAtRound(task: TaskRuntime, go: (next: TaskRuntime) => void): void {
+    void moveRound(this.core, task, () => this.dueRows(task))
+      .catch((caught: unknown) => {
+        console.warn(`[crew] could not settle which model reads ${task.id}'s next round:`, caught);
+        return this.core.tasks.get(task.id);
+      })
+      .then((next) => {
+        if (next) go(next);
+      });
   }
 
   /**
