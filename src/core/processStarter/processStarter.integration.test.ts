@@ -36,6 +36,8 @@ afterEach(() => {
 async function starter() {
   const helpers: HostChildProcess[] = [];
   let ready = 0;
+  /** Answers that stay on their way to the app, as when the starter dies before they arrive. */
+  const unheard = new Set<StarterAnswer["type"]>();
   const forked = forkChildProcess(ENTRY);
   const spawner: HostChildSpawner = {
     spawn: () => {
@@ -44,14 +46,23 @@ async function starter() {
       helper.onMessage((message) => {
         if ((message as StarterAnswer).type === "ready") ready += 1;
       });
-      return helper;
+      return {
+        pid: helper.pid,
+        postMessage: (message) => helper.postMessage(message),
+        onMessage: (listener) =>
+          helper.onMessage((message) => {
+            if (!unheard.has((message as StarterAnswer).type)) listener(message);
+          }),
+        onExit: (listener) => helper.onExit(listener),
+        kill: () => helper.kill(),
+      };
     },
   };
   const logged: string[] = [];
   stops.push(startProcessesThrough(spawner, (line) => logged.push(line)));
   const readyAgain = (count: number) => vi.waitFor(() => expect(ready).toBe(count), 10_000);
   await readyAgain(1);
-  return { helpers, logged, readyAgain, pid: () => String(helpers.at(-1)?.pid) };
+  return { helpers, logged, readyAgain, unheard, pid: () => String(helpers.at(-1)?.pid) };
 }
 
 /** Whether a process is still running; one that ended and waits to be reaped is not. */
@@ -74,6 +85,22 @@ function sleeper() {
         expect(pid).toBeGreaterThan(0);
         return pid;
       }, 10_000),
+  };
+}
+
+/** A script that ends at once, leaving a child that holds its output. */
+function leftBehind() {
+  const dir = scratchDir("inf-starter-");
+  const written = (name: string) =>
+    vi.waitFor(() => {
+      const pid = Number(readFileSync(join(dir, name), "utf8"));
+      expect(pid).toBeGreaterThan(0);
+      return pid;
+    }, 10_000);
+  return {
+    script: `echo $$ > '${dir}/leader'; sleep 30 & echo $! > '${dir}/child'`,
+    leader: () => written("leader"),
+    pid: () => written("child"),
   };
 }
 
@@ -175,7 +202,7 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
   });
 
   it("ends a git and every program it started at its time limit and at an abort", async () => {
-    await starter();
+    const { unheard } = await starter();
     const timed = sleeper();
     const run = git(timed.script, { timeoutMs: 1_000 });
     const rejected = expect(run).rejects.toMatchObject({ killed: true });
@@ -184,10 +211,27 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
     await gone(child);
 
     // Aborted before the app knows the program's number.
+    unheard.add("started");
+    const aborted = sleeper();
     const abort = new AbortController();
-    const early = git("sleep 30 & wait", { signal: abort.signal });
+    const early = git(aborted.script, { signal: abort.signal });
+    const grandchild = await aborted.pid();
     abort.abort();
     await expect(early).rejects.toMatchObject({ name: "AbortError" });
+    await gone(grandchild);
+  });
+
+  it("ends what a program left behind when stopped before the app heard it exit", async () => {
+    const { unheard } = await starter();
+    unheard.add("started").add("exit");
+    const left = leftBehind();
+    const abort = new AbortController();
+    const run = git(left.script, { signal: abort.signal });
+    const child = await left.pid();
+    await gone(await left.leader());
+    abort.abort();
+    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    await gone(child);
   });
 
   it("records a crew shell's task while it runs, and stops it with its group", async () => {
@@ -238,6 +282,32 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
     await readyAgain(2);
     expect(helpers).toHaveLength(2);
     expect((await git("echo $PPID")).trim()).toBe(pid());
+  });
+
+  it("never reports a success for a program whose starter died while its output was open", async () => {
+    const { pid } = await starter();
+    const ends: (number | null)[] = [];
+    const jobs = new JobManager({ onExit: (end) => ends.push(end.exitCode), belowUi: false });
+    const left = leftBehind();
+    await jobs.run({ ownerId: "task-9", command: left.script, cwd: "/tmp", background: true });
+    const child = await left.pid();
+    // The app has heard the shell end once it no longer counts it as the task's.
+    await vi.waitFor(() => expect([...processRoots.read().values()]).not.toContain("task-9"));
+    process.kill(Number(pid()), "SIGKILL");
+    await gone(child);
+    await vi.waitFor(() => expect(ends).toEqual([null]), 10_000);
+  });
+
+  it("stops a program whose starter died before the app heard its number", async () => {
+    const { unheard, pid } = await starter();
+    unheard.add("started");
+    const sleeping = sleeper();
+    const run = git(sleeping.script, { timeoutMs: 60_000 });
+    const rejected = expect(run).rejects.toMatchObject({ message: STARTER_ENDED });
+    const child = await sleeping.pid();
+    process.kill(Number(pid()), "SIGKILL");
+    await rejected;
+    await gone(child);
   });
 
   it("keeps starting programs itself when no starter can be launched", async () => {

@@ -96,15 +96,19 @@ function start(request: Extract<StarterRequest, { type: "start" }>): void {
 
 function kill(id: number, signal: NodeJS.Signals): void {
   const entry = running.get(id);
-  if (!entry || entry.child.exitCode !== null || entry.child.signalCode !== null) return;
+  if (!entry) return;
   // The app signals a group itself once it knows the program's number; a stop
-  // that reaches here first must end the whole group too.
+  // that reaches here first must end the whole group too, which may outlive
+  // the program that leads it.
   try {
-    if (entry.detached && entry.child.pid !== undefined) process.kill(-entry.child.pid, signal);
-    else entry.child.kill(signal);
+    if (entry.detached && entry.child.pid !== undefined) {
+      process.kill(-entry.child.pid, signal);
+      return;
+    }
   } catch {
-    entry.child.kill(signal);
+    // The group is empty.
   }
+  entry.child.kill(signal);
 }
 
 // A Ctrl-C in the terminal that started the app reaches the app, which ends

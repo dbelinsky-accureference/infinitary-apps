@@ -12,8 +12,8 @@ import {
 } from "./scenarios/processStarter";
 
 /**
- * On Linux the app's programs are started by its own small process, so no
- * start holds the window's main thread for a copy of the app
+ * On Linux the app's own small process starts the programs routed to it, so
+ * those starts do not hold the window's main thread for a copy of the app
  * (docs/architecture.md §17, "Starting programs on Linux").
  */
 test.skip(process.platform !== "linux", "a Mac and Windows start programs without that copy");

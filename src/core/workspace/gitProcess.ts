@@ -57,15 +57,16 @@ export function runGitProcess(
       if (killed || child.exitCode !== null || child.signalCode !== null) return;
       killed = true;
       failure ??= why;
-      // Its helpers hold these pipes too: the run ends when git does.
-      child.stdout?.destroy();
-      child.stderr?.destroy();
       try {
         if (ownGroup && child.pid !== undefined) process.kill(-child.pid, "SIGTERM");
         else child.kill("SIGTERM");
       } catch {
         child.kill("SIGTERM");
       }
+      // Its helpers hold these pipes too: the run ends when git does. Dropped
+      // after the kill, which a starter that has seen them close no longer hears.
+      child.stdout?.destroy();
+      child.stderr?.destroy();
     };
     const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
     const onAbort = () => stop(signal ? abortError(signal) : undefined);

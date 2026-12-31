@@ -3,7 +3,7 @@
     "id": "linux-shorter-pauses",
     "kind": "fix",
     "title": "Fewer brief pauses on Linux",
-    "body": "Infinitary no longer pauses each time it starts a background program while the crew works.",
+    "body": "Infinitary pauses less often while the crew works, because most of the background programs it starts no longer hold it up.",
     "area": "other",
     "noPicture": "A pause that no longer happens shows nothing on screen.",
     "provenance": { "origin": "change" }

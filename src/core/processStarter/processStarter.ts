@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
+import { readdirSync, readFileSync } from "node:fs";
 import type { HostChildProcess, HostChildSpawner } from "../host";
 import type { StarterAnswer, StarterRequest, StartRequest, StreamName } from "./protocol";
 
@@ -63,6 +65,35 @@ export const ORPHAN_GRACE_MS = 2_000;
 // i18n-exempt: served with a program's error output, to the model or the log.
 export const STARTER_ENDED = "The process that started this program ended, so it was stopped.";
 
+/**
+ * Names one start in its program's environment, which whatever it starts
+ * inherits: it finds a program whose starter died before telling its number.
+ */
+const START_MARK = "INFINITARY_START";
+
+/** The processes whose environment holds `entry`. */
+function holding(entry: string): number[] {
+  return readdirSync("/proc")
+    .map(Number)
+    .filter((pid) => {
+      if (!Number.isInteger(pid)) return false;
+      try {
+        return readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").includes(entry);
+      } catch {
+        // Ended, or another user's.
+        return false;
+      }
+    });
+}
+
+function signalIfRunning(pid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(pid, signal);
+  } catch {
+    // Already gone.
+  }
+}
+
 class Output extends EventEmitter {
   private dropped = false;
   constructor(private readonly drop: () => void) {
@@ -93,6 +124,7 @@ class Started extends EventEmitter implements StartedProcess {
     private readonly id: number,
     private readonly detached: boolean,
     piped: boolean,
+    private readonly mark: string,
     private readonly send: (request: StarterRequest) => void,
   ) {
     super();
@@ -140,39 +172,40 @@ class Started extends EventEmitter implements StartedProcess {
   }
 
   /**
-   * The starter died. Its program runs on with nobody reading it or able to
-   * report its end, so it is stopped; a caller is never told it ended before
-   * it was signalled for good.
+   * The starter died before this program closed. Nothing can read it or report
+   * its end, so it is stopped with what is left of its group and reported as
+   * interrupted, even when the program itself had already ended: its output may
+   * be cut short. A caller is never told it closed before it was signalled for
+   * good, or told twice that it exited.
    */
   orphan(): void {
     this.orphaned = true;
     this.stderr.take(Buffer.from(`${STARTER_ENDED}\n`));
     if (this.pid === undefined) {
-      // Unknown whether it started at all, so it is not started again.
+      // It may be running with no number heard. It is not started again.
+      for (const pid of holding(`${START_MARK}=${this.mark}`)) signalIfRunning(pid, "SIGKILL");
       this.emit("error", new Error(STARTER_ENDED));
       this.close(null, null);
       return;
     }
-    if (this.ended) {
-      this.close(this.exitCode, this.signalCode);
+    // Once a program without a group of its own has ended, its number is not its own.
+    if (this.ended && !this.detached) {
+      this.close(null, "SIGKILL");
       return;
     }
     this.signalOrphan("SIGTERM");
     setTimeout(() => {
       this.signalOrphan("SIGKILL");
-      this.signalCode = "SIGKILL";
-      this.emit("exit", null, this.signalCode);
-      this.close(null, this.signalCode);
+      if (!this.ended) {
+        this.signalCode = "SIGKILL";
+        this.emit("exit", null, this.signalCode);
+      }
+      this.close(null, "SIGKILL");
     }, ORPHAN_GRACE_MS);
   }
 
   private signalOrphan(signal: NodeJS.Signals): void {
-    if (this.pid === undefined) return;
-    try {
-      process.kill(this.detached ? -this.pid : this.pid, signal);
-    } catch {
-      // Already gone.
-    }
+    if (this.pid !== undefined) signalIfRunning(this.detached ? -this.pid : this.pid, signal);
   }
 
   private close(code: number | null, signal: NodeJS.Signals | null): void {
@@ -207,12 +240,18 @@ export class ProcessStarter {
     if (!this.ready) return undefined;
     this.nextId += 1;
     const id = this.nextId;
-    const program = new Started(id, request.detached, request.stdin === "pipe", (message) =>
+    const mark = randomUUID();
+    const program = new Started(id, request.detached, request.stdin === "pipe", mark, (message) =>
       this.helper?.postMessage(message),
     );
     this.programs.set(id, program);
     program.once("close", () => this.programs.delete(id));
-    this.helper?.postMessage({ type: "start", id, ...request } satisfies StarterRequest);
+    this.helper?.postMessage({
+      type: "start",
+      id,
+      ...request,
+      env: { ...request.env, [START_MARK]: mark },
+    } satisfies StarterRequest);
     return program;
   }
 
