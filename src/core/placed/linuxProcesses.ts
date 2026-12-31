@@ -66,6 +66,7 @@ function linuxProcess(pid, stat, statm, pageSize, ticks, bootMs) {
  * its processor time and wall-clock birth are unknown; a stat it cannot parse
  * leaves the program out.
  */
+// i18n-exempt: the parser's own source, which no person reads
 export const linuxProcess = new Function(`${PARSE}\nreturn linuxProcess;`)() as (
   pid: number,
   stat: string,
