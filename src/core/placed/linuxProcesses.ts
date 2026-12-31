@@ -66,15 +66,18 @@ function linuxProcess(pid, stat, statm, pageSize, ticks, bootMs) {
  * its processor time and wall-clock birth are unknown; a stat it cannot parse
  * leaves the program out.
  */
-// i18n-exempt: the parser's own source, which no person reads
-export const linuxProcess = new Function(`${PARSE}\nreturn linuxProcess;`)() as (
+export function linuxProcess(
   pid: number,
   stat: string,
   statm: string,
   pageSize: number,
   ticks: number | undefined,
   bootMs: number | undefined,
-) => ProcessReading | undefined;
+): ProcessReading | undefined {
+  // i18n-exempt: the parser's own source, which no person reads
+  const parse = new Function(`${PARSE}\nreturn linuxProcess;`)();
+  return parse(pid, stat, statm, pageSize, ticks, bootMs);
+}
 
 /**
  * Linux's process table, read and parsed in one synchronous pass over /proc on
