@@ -1,4 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { accessSync, constants, statSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Writable } from "node:stream";
 import type { StarterAnswer, StarterRequest, StreamName } from "./protocol";
 
 /**
@@ -6,6 +9,10 @@ import type { StarterAnswer, StarterRequest, StreamName } from "./protocol";
  * on Linux"): a small process that starts the app's programs, so the copy of
  * the starting process that Linux makes at each start is of this one, never
  * of the app's main process.
+ *
+ * A program waits in a shell until the app says it has the program's number,
+ * so one the app cannot stop never runs: a starter that dies closes the pipe
+ * the shell waits on, and the shell ends.
  *
  * It runs under Electron's `utilityProcess` in the app and under a plain
  * `fork` in tests. It imports nothing but Node itself and the protocol's
@@ -48,27 +55,67 @@ function parentPort(): Port {
   };
 }
 
+// i18n-exempt: a shell line the app runs, never shown to a person.
+const HOLD = 'IFS= read -r INFINITARY_GO <&3 || exit 125; exec 3<&-; exec "$@"';
+
+/**
+ * Whether starting `file` directly would find a program to run. One that would
+ * not is started without the shell, so its error is the one Node gives.
+ */
+function runnable(file: string, cwd: string, env: NodeJS.ProcessEnv): boolean {
+  const folders = file.includes("/") ? [""] : (env.PATH ?? "/usr/bin:/bin").split(":");
+  const found = (path: string): boolean => {
+    try {
+      accessSync(path, constants.X_OK);
+      return statSync(path).isFile();
+    } catch {
+      return false;
+    }
+  };
+  try {
+    return statSync(cwd).isDirectory() && folders.some((dir) => found(resolve(cwd, dir, file)));
+  } catch {
+    return false;
+  }
+}
+
 const port = parentPort();
-const running = new Map<number, { child: ChildProcess; detached: boolean; untaken: number }>();
+type Running = {
+  child: ChildProcess;
+  detached: boolean;
+  untaken: number;
+  /** Where the waiting shell is told to run its program; absent for one not held. */
+  gate: Writable | undefined;
+};
+const running = new Map<number, Running>();
 
 function start(request: Extract<StarterRequest, { type: "start" }>): void {
   const { id, detached } = request;
   let child: ChildProcess;
   try {
-    child = spawn(request.file, request.args, {
-      cwd: request.cwd,
-      env: request.env,
-      detached,
-      windowsHide: true,
-      stdio: [request.stdin, "pipe", "pipe"],
-    });
+    const held = runnable(request.file, request.cwd, request.env);
+    child = spawn(
+      held ? "/bin/sh" : request.file,
+      held ? ["-c", HOLD, "sh", request.file, ...request.args] : request.args,
+      {
+        cwd: request.cwd,
+        env: request.env,
+        detached,
+        windowsHide: true,
+        stdio: [request.stdin, "pipe", "pipe", ...(held ? (["pipe"] as const) : [])],
+      },
+    );
   } catch (caught) {
     const { message, code } = caught as NodeJS.ErrnoException;
     port.send({ type: "error", id, error: { message, code } });
     port.send({ type: "close", id, code: null, signal: null });
     return;
   }
-  const entry = { child, detached, untaken: 0 };
+  const gate = (child.stdio[3] ?? undefined) as Writable | undefined;
+  // A shell stopped while it waited breaks the pipe; its exit says why.
+  gate?.on("error", () => {});
+  child.on("exit", () => gate?.destroy());
+  const entry: Running = { child, detached, untaken: 0, gate };
   running.set(id, entry);
   if (child.pid !== undefined) port.send({ type: "started", id, pid: child.pid });
   // A program that ended before it read all of its input breaks the pipe; its exit says why.
@@ -121,6 +168,9 @@ port.listen((request) => {
   switch (request.type) {
     case "start":
       start(request);
+      return;
+    case "go":
+      running.get(request.id)?.gate?.end("\n", () => running.get(request.id)?.gate?.destroy());
       return;
     case "input":
       running.get(request.id)?.child.stdin?.end(request.data);

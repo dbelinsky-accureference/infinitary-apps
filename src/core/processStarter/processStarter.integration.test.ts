@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -74,17 +74,11 @@ function running(pid: number): boolean {
   }
 }
 
-/**
- * A script that writes its own child's number to a file and waits on it. A
- * `bare` child has nothing in its environment, and writes the number itself
- * once that is so.
- */
-function sleeper({ bare = false } = {}) {
+/** A script that writes its own child's number to a file and waits on it. */
+function sleeper() {
   const file = join(scratchDir("inf-starter-"), "pid");
   return {
-    script: bare
-      ? `env -i /bin/sh -c 'echo $$ > "$0"; exec /bin/sleep 30' '${file}' & wait`
-      : `sleep 30 & echo $! > '${file}'; wait`,
+    script: `sleep 30 & echo $! > '${file}'; wait`,
     pid: () =>
       vi.waitFor(() => {
         const pid = Number(readFileSync(file, "utf8"));
@@ -109,6 +103,15 @@ function leftBehind() {
     pid: () => written("child"),
   };
 }
+
+/** A script that leaves a file behind once it runs, and waits. */
+function marker() {
+  const file = join(scratchDir("inf-starter-"), "ran");
+  return { script: `echo > '${file}'; sleep 30`, ran: () => existsSync(file) };
+}
+
+/** Long enough for a program that was not held back to have run. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 500));
 
 const gone = (pid: number) => vi.waitFor(() => expect(running(pid)).toBe(false), 10_000);
 
@@ -187,6 +190,7 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
       const answer = message as StarterAnswer;
       if (answer.type === "output") bytes += answer.chunk.byteLength;
       if (answer.type === "exit") exited = true;
+      if (answer.type === "started") helper.postMessage({ type: "go", id: 1 });
       if (answer.type === "ready")
         helper.postMessage({
           type: "start",
@@ -216,27 +220,39 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
     await rejected;
     await gone(child);
 
-    // Aborted before the app knows the program's number.
+    // Aborted before the app knows the program's number: it never runs.
     unheard.add("started");
-    const aborted = sleeper();
+    const aborted = marker();
     const abort = new AbortController();
     const early = git(aborted.script, { signal: abort.signal });
-    const grandchild = await aborted.pid();
+    await settled();
     abort.abort();
     await expect(early).rejects.toMatchObject({ name: "AbortError" });
-    await gone(grandchild);
+    expect(aborted.ran()).toBe(false);
   });
 
-  it("ends what a program left behind when stopped before the app heard it exit", async () => {
-    const { unheard } = await starter();
-    unheard.add("started").add("exit");
+  it("ends what a program left behind when asked to stop after it exited", async () => {
+    const helper = forkChildProcess(ENTRY).spawn();
+    stops.push(helper.kill);
     const left = leftBehind();
-    const abort = new AbortController();
-    const run = git(left.script, { signal: abort.signal });
+    helper.onMessage((message) => {
+      const answer = message as StarterAnswer;
+      if (answer.type === "started") helper.postMessage({ type: "go", id: 1 });
+      if (answer.type === "ready")
+        helper.postMessage({
+          type: "start",
+          id: 1,
+          file: "/bin/sh",
+          args: ["-c", left.script],
+          cwd: "/",
+          env,
+          detached: true,
+          stdin: "ignore",
+        });
+    });
     const child = await left.pid();
     await gone(await left.leader());
-    abort.abort();
-    await expect(run).rejects.toMatchObject({ name: "AbortError" });
+    helper.postMessage({ type: "kill", id: 1, signal: "SIGTERM" });
     await gone(child);
   });
 
@@ -304,16 +320,18 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
     await vi.waitFor(() => expect(ends).toEqual([null]), 10_000);
   });
 
-  it("stops the whole group of a program whose starter died before the app heard its number", async () => {
+  it("never runs a program whose starter died before the app had its number", async () => {
     const { unheard, pid } = await starter();
     unheard.add("started");
-    const sleeping = sleeper({ bare: true });
-    const run = git(sleeping.script, { timeoutMs: 60_000 });
+    const held = marker();
+    const run = git(held.script, { timeoutMs: 60_000 });
     const rejected = expect(run).rejects.toMatchObject({ message: STARTER_ENDED });
-    const child = await sleeping.pid();
+    await settled();
+    expect(held.ran()).toBe(false);
     process.kill(Number(pid()), "SIGKILL");
     await rejected;
-    await gone(child);
+    await settled();
+    expect(held.ran()).toBe(false);
   });
 
   it("keeps starting programs itself when no starter can be launched", async () => {

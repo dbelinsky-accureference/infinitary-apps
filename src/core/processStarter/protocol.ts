@@ -13,6 +13,8 @@ export type StreamName = "stdout" | "stderr";
 
 export type StarterRequest =
   | ({ type: "start"; id: number } & StartRequest)
+  /** The app has the program's number: the starter lets it run. */
+  | { type: "go"; id: number }
   | { type: "input"; id: number; data: string | undefined }
   | { type: "kill"; id: number; signal: NodeJS.Signals }
   /** The app has taken this much output; the starter reads on. */
