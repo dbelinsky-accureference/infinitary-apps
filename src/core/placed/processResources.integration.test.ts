@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
+import { Worker } from "node:worker_threads";
 import { describe, expect, it, vi } from "vitest";
 import { reachMark } from "../../../tests/helpers/reachMark";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -10,6 +11,7 @@ import { claudeClientSpawn } from "../claude/claudeClientProcess";
 import { hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
 import type { DiskTaskFolders } from "./diskFolders";
+import { type ProcTable, readProcTable } from "./linuxProcesses";
 import {
   ProcessAttribution,
   type ProcessReading,
@@ -242,5 +244,37 @@ describe("live task process observation", () => {
     } finally {
       process.kill(orphan, "SIGKILL");
     }
+  });
+});
+
+describe("Linux's process table", () => {
+  // Parsing a few thousand programs on the app's main thread pauses it, so the
+  // reading thread's own message must hold finished rows, not the files' text.
+  it.runIf(process.platform === "linux")("arrives parsed from the reading thread", async () => {
+    let answer: Partial<ProcTable> | undefined;
+    const post = Worker.prototype.postMessage;
+    const spy = vi.spyOn(Worker.prototype, "postMessage").mockImplementation(function (
+      this: Worker,
+      message,
+    ) {
+      this.once("message", (sent) => {
+        answer = sent;
+      });
+      post.call(this, message);
+    });
+    try {
+      await readProcTable(5_000, { pageSize: 4096, ticks: 100 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(answer?.rows?.find((row) => row.pid === process.pid)).toMatchObject({
+      parent: process.ppid,
+      started: expect.stringMatching(/^linux:\d+$/),
+      residentBytes: expect.any(Number),
+      cpuMs: expect.any(Number),
+      bornMs: expect.any(Number),
+    });
+    expect(answer?.folders?.get(process.pid)).toBe(process.cwd());
+    expect(answer?.names?.get(process.pid)).toBeTruthy();
   });
 });

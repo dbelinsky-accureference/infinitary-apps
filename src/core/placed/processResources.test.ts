@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  linuxProcess,
-  ProcessAttribution,
-  processesFromPs,
-  processResources,
-} from "./processResources";
+import { linuxProcess } from "./linuxProcesses";
+import { ProcessAttribution, processesFromPs, processResources } from "./processResources";
 import { ProcessRoots } from "./processRoots";
 
 // INF-1621 piece 1: metadata fields from this Mac's ps reading, not %CPU or arguments.
