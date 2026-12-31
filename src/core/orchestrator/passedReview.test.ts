@@ -546,7 +546,7 @@ describe("the model an open review's next round reads on", () => {
     const env = await passedOnAstra();
     await env.returns(PASSED, READING);
     await env.passes();
-    env.spent.push({ ...SOL, left: 8 }, { ...ASTRA, left: 60 });
+    env.spent.push({ ...ASTRA, left: 60 }, { ...SOL, left: 8 });
     await env.supervisor.steer.steerCrewmate(env.reviewId, "Say which file you read last.");
     await tick();
 
