@@ -558,6 +558,16 @@ describe("the model an open review's next round reads on", () => {
     );
   });
 
+  it("keeps Astra for the passed commit while Sol's allowance is nearly spent", async () => {
+    const env = await passedOnAstra();
+    env.spent.push({ ...ASTRA, left: 60 }, { ...SOL, left: 8 });
+    await env.returns(PASSED, READING);
+
+    expect(env.opened).toHaveLength(2);
+    expect(env.opened[1]?.promptCalls).toHaveLength(2);
+    expect(env.roundLines(env.reviewId)).toEqual([]);
+  });
+
   it("keeps Sol for the passed code while its allowance lasts", async () => {
     const env = await passedOnAstra();
     await env.returns(PASSED, READING);
