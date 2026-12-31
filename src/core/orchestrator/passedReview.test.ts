@@ -554,7 +554,7 @@ describe("the model an open review's next round reads on", () => {
     expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
     expect(env.opened[3]?.promptCalls).toHaveLength(1);
     expect(env.roundLines(env.reviewId).at(-1)).toMatch(
-      /gpt-6\.3-astra reads this round: .*cannot/,
+      /gpt-6\.3-astra reads this round: .*cannot take it now/,
     );
   });
 
