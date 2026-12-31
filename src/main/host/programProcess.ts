@@ -10,12 +10,15 @@ import { stopsWithoutWaiting } from "./stopWithoutWaiting";
  * (src/core/program/programProcess.ts). Its output goes nowhere: a script
  * reaches the app only through its host functions.
  */
-export function createProgramProcessSpawner(entryPath: string): HostChildSpawner {
+export function createProgramProcessSpawner(
+  entryPath: string,
+  serviceName = "Infinitary Program",
+): HostChildSpawner {
   return {
     spawn: (): HostChildProcess => {
       const child = stopsWithoutWaiting(
         utilityProcess.fork(entryPath, [], {
-          serviceName: "Infinitary Program",
+          serviceName,
           stdio: "ignore",
         }),
       );

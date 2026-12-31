@@ -1050,6 +1050,18 @@ A look that must run on a thread a stuck first mate does not hold up, as the for
 `startCore(host)` (`src/core/index.ts`) builds all of it and returns `{ services, paths, events, dispatch, dispose }`; the host composes the adapters over it.
 The `src/core/core.*.test.ts` files boot the entire core under vitest - plain Node, no Electron runtime - and drives it through `dispatch` against real SQLite and real stores, with a stand-in shell, and over the connection with devices that know only the wire.
 
+### Starting programs on Linux
+
+Node starts a program on Linux with `fork`, which copies the starting process's memory map while its thread waits.
+The app's main process has a large one, so each start there held the window's thread for tens of milliseconds.
+On Linux the app therefore keeps one small utility process, the starter (`src/core/processStarter/`), and `startProcess` asks it to start the program; a Mac and Windows start programs directly. git's runner (`src/core/workspace/gitProcess.ts`), hooks, crew shells and the systemd journal read use it; a new caller on a path that runs often does too.
+
+- A start never waits for the starter: until it says it is ready, the app starts the program itself.
+- A program started by the starter has no `pid` until the starter answers, so a caller records its owner with `whenStarted`, and a `kill` asked earlier reaches the program, with its group when it leads one.
+- The starter stops reading a program's output once `UNTAKEN_MAX` bytes wait for the app.
+- When the starter dies, the app stops the programs it was running and reports them ended, since nothing can read them or report their end, and the next start launches another, up to `STARTER_LAUNCHES` in all; after that the app starts its programs itself.
+- Its programs stay under the app in the process tree, so ownership read from ancestry holds.
+
 ## 18. The UI plugin system
 
 `docs/ui-plugins.md`.

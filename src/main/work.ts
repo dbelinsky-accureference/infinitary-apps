@@ -24,6 +24,7 @@ import { createAxiProcessSpawner } from "./host/axiProcess";
 import { diskDiscovery } from "./host/diskDiscovery";
 import { hostProbes } from "./host/hostProbes";
 import { nativeStandbyLock } from "./host/nativeSecrets";
+import { startProcessStarter } from "./host/processStarter";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
 import { createTaskBrowserHost } from "./host/taskBrowser";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
@@ -174,6 +175,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
       args: app.isPackaged ? [] : [app.getAppPath()],
     });
   }
+  startProcessStarter(mainDir);
   // Nothing is ever drawn, and the connection is Node's own, so Chromium's
   // graphics and network services each run as a thread of this process
   // rather than a process of their own, and graphics never touches the
