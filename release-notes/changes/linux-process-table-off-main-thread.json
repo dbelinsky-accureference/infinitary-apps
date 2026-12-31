@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "linux-process-table-off-main-thread",
+      "reason": "More of the same brief pauses on Linux, which the linux-shorter-pauses note already announces."
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { claudeClientSpawn } from "../claude/claudeClientProcess";
 import { hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
 import type { DiskTaskFolders } from "./diskFolders";
+import { readProcTable } from "./linuxProcesses";
 import {
   ProcessAttribution,
   type ProcessReading,
@@ -242,5 +243,22 @@ describe("live task process observation", () => {
     } finally {
       process.kill(orphan, "SIGKILL");
     }
+  });
+});
+
+describe("Linux's process table", () => {
+  // Parsing a few thousand programs on the app's main thread pauses it, so the
+  // reading thread must hand over finished rows rather than the files' text.
+  it.runIf(process.platform === "linux")("arrives parsed from the reading thread", async () => {
+    const table = await readProcTable(5_000, { pageSize: 4096, ticks: 100 });
+    expect(table?.rows.find((row) => row.pid === process.pid)).toMatchObject({
+      parent: process.ppid,
+      started: expect.stringMatching(/^linux:\d+$/),
+      residentBytes: expect.any(Number),
+      cpuMs: expect.any(Number),
+      bornMs: expect.any(Number),
+    });
+    expect(table?.folders.get(process.pid)).toBe(process.cwd());
+    expect(table?.names.get(process.pid)).toBeTruthy();
   });
 });

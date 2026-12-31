@@ -158,93 +158,6 @@ function linuxConfigValue(name: "CLK_TCK" | "PAGESIZE"): Promise<number | undefi
   return value;
 }
 
-/** /proc/PID/stat uses the host's clock ticks, not ps's whole-second Linux TIME. */
-export function linuxProcessTime(
-  text: string,
-  ticks: number,
-): { cpuMs: number; started: string } | undefined {
-  const end = text.lastIndexOf(")");
-  if (end < 0 || !Number.isFinite(ticks) || ticks <= 0) return undefined;
-  const fields = text
-    .slice(end + 1)
-    .trim()
-    .split(/\s+/);
-  const user = Number(fields[11]);
-  const system = Number(fields[12]);
-  const born = fields[19];
-  if (
-    !Number.isSafeInteger(user) ||
-    user < 0 ||
-    !Number.isSafeInteger(system) ||
-    system < 0 ||
-    !born ||
-    !/^\d+$/.test(born)
-  )
-    return undefined;
-  return { cpuMs: ((user + system) * 1000) / ticks, started: `linux:${born}` };
-}
-
-/**
- * One program's row from its /proc/PID/stat and /proc/PID/statm, with the
- * meanings `ps -axo pid,ppid,pgid,time,rss,lstart,stat` gives: resident pages
- * from statm, as ps reads them (stat's own count can read lower on a recent
- * kernel), at the host's page size; and its birth as the boot-relative tick (`linux:<tick>`),
- * placed on the wall clock through `bootMs`. Without the host's clock ticks
- * its processor time and wall-clock birth are unknown; a stat it cannot parse
- * leaves the program out.
- */
-export function linuxProcess(
-  pid: number,
-  stat: string,
-  statm: string,
-  pageSize: number,
-  ticks: number | undefined,
-  bootMs: number | undefined,
-): ProcessReading | undefined {
-  const end = stat.lastIndexOf(")");
-  if (end < 0) return undefined;
-  const fields = stat
-    .slice(end + 1)
-    .trim()
-    .split(/\s+/);
-  const state = fields[0] ?? "";
-  const parent = Number(fields[1]);
-  const group = Number(fields[2]);
-  const born = fields[19];
-  const pages = Number(statm.trim().split(/\s+/)[1]);
-  if (
-    !Number.isSafeInteger(pid) ||
-    pid <= 0 ||
-    !Number.isSafeInteger(parent) ||
-    parent < 0 ||
-    !Number.isSafeInteger(group) ||
-    group < 0 ||
-    !born ||
-    !/^\d+$/.test(born) ||
-    !Number.isSafeInteger(pages) ||
-    pages < 0
-  )
-    return undefined;
-  const time = ticks === undefined ? undefined : linuxProcessTime(stat, ticks);
-  return {
-    pid,
-    parent,
-    group,
-    started: `linux:${born}`,
-    residentBytes: pages * pageSize,
-    ...(time
-      ? {
-          cpuMs: time.cpuMs,
-          ...(bootMs === undefined || ticks === undefined
-            ? {}
-            : { bornMs: bootMs + (Number(born) * 1000) / ticks }),
-        }
-      : {}),
-    ...(state.includes("Z") || state.includes("X") ? { exited: true } : {}),
-    ...(state.includes("T") || state.includes("t") ? { stopped: true } : {}),
-  };
-}
-
 /**
  * One reading of the process table: its rows, or null when it could not be
  * read, and when it began and ended. A process window is measured between
@@ -264,46 +177,17 @@ export type ProcessPass = {
   names?: Map<number, string>;
 };
 
-/** The program's name from its /proc/PID/stat: the text between the first `(` and the last `)`. */
-export function linuxProcessName(stat: string): string | undefined {
-  const start = stat.indexOf("(");
-  const end = stat.lastIndexOf(")");
-  return start >= 0 && end > start ? stat.slice(start + 1, end) : undefined;
-}
-
 async function linuxPass(): Promise<ProcessPass> {
   const pageSize = await linuxConfigValue("PAGESIZE");
   const ticks = await linuxConfigValue("CLK_TCK");
   const asked = performance.now();
   const askedWall = Date.now();
-  const table = pageSize === undefined ? undefined : await readProcTable(RESOURCE_READ_TIMEOUT_MS);
-  if (!table || pageSize === undefined)
-    return { rows: null, began: asked, ended: performance.now(), beganWall: askedWall };
-  // Linux birth ticks count from boot; /proc/uptime, read as the pass began, places boot on the wall clock.
-  const uptime = Number(table.uptime?.split(/\s+/)[0]);
-  const bootMs =
-    table.uptime !== undefined && Number.isFinite(uptime) && uptime >= 0
-      ? table.beganWall - uptime * 1000
-      : undefined;
-  const rows: ProcessReading[] = [];
-  const folders = new Map<number, string>();
-  const names = new Map<number, string>();
-  for (const [name, stat, statm, cwd] of table.entries) {
-    const row = linuxProcess(Number(name), stat, statm, pageSize, ticks, bootMs);
-    if (!row) continue;
-    rows.push(row);
-    if (cwd) folders.set(row.pid, cwd.replace(/ \(deleted\)$/, ""));
-    const program = linuxProcessName(stat);
-    if (program) names.set(row.pid, program);
-  }
-  return {
-    rows: rows.length ? rows : null,
-    began: table.began,
-    ended: table.ended,
-    beganWall: table.beganWall,
-    folders,
-    names,
-  };
+  const table =
+    pageSize === undefined
+      ? undefined
+      : await readProcTable(RESOURCE_READ_TIMEOUT_MS, { pageSize, ticks });
+  if (!table) return { rows: null, began: asked, ended: performance.now(), beganWall: askedWall };
+  return { ...table, rows: table.rows.length ? table.rows : null };
 }
 
 async function psPass(): Promise<ProcessReading[] | null> {

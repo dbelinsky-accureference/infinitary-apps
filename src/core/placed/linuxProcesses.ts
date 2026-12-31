@@ -1,75 +1,153 @@
 import { Worker } from "node:worker_threads";
+import type { ProcessReading } from "./processResources";
+
+/** The host configuration a row is worked out with. */
+export type ProcHost = { pageSize: number; ticks?: number };
 
 /**
- * Linux's process table, read in one synchronous pass over /proc on a thread
- * of its own (docs/helper.md, "Running tasks’ resource use"). A read on the
- * app's main thread would wait for a turn of that thread at every file, which
- * on a busy helper stretches a table of 800 programs to tens of seconds; here
- * the pass takes as long as the files do, whatever the main thread is doing.
- *
- * The thread only reads: each numbered folder's `stat`, its `statm` and its
- * `cwd` link, one file at a time so a large table cannot exhaust file descriptors, and
- * `/proc/uptime` once. Parsing stays with `processResources.ts`. Nothing else
- * is read, never a program's arguments or environment.
+ * The parser's code, as plain JavaScript the reading thread evaluates, like
+ * `outboxWriter.ts`'s: it needs no built file of its own, and no build tool's
+ * helper can reach into it.
  */
-const PROC_PASS = `
+const PARSE = String.raw`
+function linuxProcessName(stat) {
+  const start = stat.indexOf("(");
+  const end = stat.lastIndexOf(")");
+  return start >= 0 && end > start ? stat.slice(start + 1, end) : undefined;
+}
+function linuxProcess(pid, stat, statm, pageSize, ticks, bootMs) {
+  const end = stat.lastIndexOf(")");
+  if (end < 0) return undefined;
+  const fields = stat.slice(end + 1).trim().split(/\s+/);
+  const state = fields[0] ?? "";
+  const parent = Number(fields[1]);
+  const group = Number(fields[2]);
+  const born = fields[19];
+  const pages = Number(statm.trim().split(/\s+/)[1]);
+  if (
+    !Number.isSafeInteger(pid) ||
+    pid <= 0 ||
+    !Number.isSafeInteger(parent) ||
+    parent < 0 ||
+    !Number.isSafeInteger(group) ||
+    group < 0 ||
+    !born ||
+    !/^\d+$/.test(born) ||
+    !Number.isSafeInteger(pages) ||
+    pages < 0
+  )
+    return undefined;
+  const row = { pid, parent, group, started: "linux:" + born, residentBytes: pages * pageSize };
+  // utime and stime, in the host's clock ticks rather than ps's whole-second TIME.
+  const user = Number(fields[11]);
+  const system = Number(fields[12]);
+  if (
+    ticks > 0 &&
+    Number.isSafeInteger(user) &&
+    user >= 0 &&
+    Number.isSafeInteger(system) &&
+    system >= 0
+  ) {
+    row.cpuMs = ((user + system) * 1000) / ticks;
+    if (bootMs !== undefined) row.bornMs = bootMs + (Number(born) * 1000) / ticks;
+  }
+  if (state.includes("Z") || state.includes("X")) row.exited = true;
+  if (state.includes("T") || state.includes("t")) row.stopped = true;
+  return row;
+}
+`;
+
+/**
+ * One program's row from its /proc/PID/stat and /proc/PID/statm, with the
+ * meanings `ps -axo pid,ppid,pgid,time,rss,lstart,stat` gives: resident pages
+ * from statm, as ps reads them (stat's own count can read lower on a recent
+ * kernel), at the host's page size; and its birth as the boot-relative tick (`linux:<tick>`),
+ * placed on the wall clock through `bootMs`. Without the host's clock ticks
+ * its processor time and wall-clock birth are unknown; a stat it cannot parse
+ * leaves the program out.
+ */
+export const linuxProcess = new Function(`${PARSE}\nreturn linuxProcess;`)() as (
+  pid: number,
+  stat: string,
+  statm: string,
+  pageSize: number,
+  ticks: number | undefined,
+  bootMs: number | undefined,
+) => ProcessReading | undefined;
+
+/**
+ * Linux's process table, read and parsed in one synchronous pass over /proc on
+ * a thread of its own (docs/helper.md, "Running tasks’ resource use"). A read
+ * on the app's main thread would wait for a turn of that thread at every file,
+ * which on a busy helper stretches a table of 800 programs to tens of seconds,
+ * and parsing a few thousand programs there pauses it; here the pass takes as
+ * long as the files do, whatever the main thread is doing.
+ *
+ * The thread reads each numbered folder's `stat`, its `statm` and its `cwd`
+ * link, one file at a time so a large table cannot exhaust file descriptors,
+ * and `/proc/uptime` once. Nothing else is read, never a program's arguments or
+ * environment.
+ */
+const PROC_PASS = `${PARSE}
 const { parentPort } = require("node:worker_threads");
 const { readdirSync, readFileSync, readlinkSync } = require("node:fs");
 const clock = () => Number(process.hrtime.bigint()) / 1e6;
-parentPort.on("message", (id) => {
+parentPort.on("message", ({ id, pageSize, ticks }) => {
   const began = clock();
   const beganWall = Date.now();
-  let uptime;
+  // Linux birth ticks count from boot; /proc/uptime, read as the pass begins, places boot on the wall clock.
+  let bootMs;
   try {
-    uptime = readFileSync("/proc/uptime", "utf8");
+    const uptime = Number(readFileSync("/proc/uptime", "utf8").split(" ")[0]);
+    if (uptime >= 0) bootMs = beganWall - uptime * 1000;
   } catch {}
-  let names;
+  let entries;
   try {
-    names = readdirSync("/proc");
+    entries = readdirSync("/proc");
   } catch (error) {
     parentPort.postMessage({ id, failed: String(error) });
     return;
   }
-  const entries = [];
-  for (const name of names) {
-    if (!/^[0-9]+$/.test(name)) continue;
+  const rows = [];
+  const folders = new Map();
+  const names = new Map();
+  for (const entry of entries) {
+    if (!/^[0-9]+$/.test(entry)) continue;
     let stat;
     let statm;
     try {
-      stat = readFileSync("/proc/" + name + "/stat", "utf8");
-      statm = readFileSync("/proc/" + name + "/statm", "utf8");
+      stat = readFileSync("/proc/" + entry + "/stat", "utf8");
+      statm = readFileSync("/proc/" + entry + "/statm", "utf8");
     } catch {
       continue;
     }
-    let cwd;
+    const row = linuxProcess(Number(entry), stat, statm, pageSize, ticks, bootMs);
+    if (!row) continue;
+    rows.push(row);
     try {
-      cwd = readlinkSync("/proc/" + name + "/cwd");
+      folders.set(row.pid, readlinkSync("/proc/" + entry + "/cwd").replace(/ \\(deleted\\)$/, ""));
     } catch {}
-    entries.push(cwd === undefined ? [name, stat, statm] : [name, stat, statm, cwd]);
+    const name = linuxProcessName(stat);
+    if (name) names.set(row.pid, name);
   }
-  parentPort.postMessage({ id, entries, uptime, began, ended: clock(), beganWall });
+  parentPort.postMessage({ id, rows, folders, names, began, ended: clock(), beganWall });
 });
 `;
 
-/** One pass's files as read: `[pid, stat, statm, cwd?]` for each program, and when it began and ended. */
+/** One pass's parsed table, and when it began and ended. */
 export type ProcTable = {
-  entries: [string, string, string, string?][];
-  uptime?: string;
+  rows: ProcessReading[];
+  /** Each readable program's working folder. */
+  folders: Map<number, string>;
+  /** Each program's name as `stat` lists it, cut at 15 characters. */
+  names: Map<number, string>;
   /** Monotonic, on `performance.now()`'s scale in this thread. */
   began: number;
   ended: number;
   beganWall: number;
 };
 
-type Answer = {
-  id: number;
-  failed?: string;
-  entries?: ProcTable["entries"];
-  uptime?: string;
-  began?: number;
-  ended?: number;
-  beganWall?: number;
-};
+type Answer = { id: number; failed?: string } & Partial<ProcTable>;
 
 /**
  * `process.hrtime` is one monotonic clock for every thread of the process,
@@ -102,7 +180,7 @@ class ProcThread {
     this.worker.unref();
   }
 
-  read(timeoutMs: number): Promise<Answer | undefined> {
+  read(host: ProcHost, timeoutMs: number): Promise<Answer | undefined> {
     const id = ++this.lastId;
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
@@ -117,7 +195,7 @@ class ProcThread {
         clearTimeout(timer);
         resolve(answer);
       });
-      this.worker.postMessage(id);
+      this.worker.postMessage({ id, ...host });
     });
   }
 }
@@ -128,8 +206,11 @@ const forget = (lost: ProcThread) => {
   if (thread === lost) thread = undefined;
 };
 
-/** The table's files, or undefined when /proc could not be listed or the pass took longer than `timeoutMs`. */
-export async function readProcTable(timeoutMs: number): Promise<ProcTable | undefined> {
+/** The process table, or undefined when /proc could not be listed or the pass took longer than `timeoutMs`. */
+export async function readProcTable(
+  timeoutMs: number,
+  host: ProcHost,
+): Promise<ProcTable | undefined> {
   let reader: ProcThread;
   try {
     thread ??= new ProcThread(forget);
@@ -137,17 +218,20 @@ export async function readProcTable(timeoutMs: number): Promise<ProcTable | unde
   } catch {
     return undefined;
   }
-  const answer = await reader.read(timeoutMs);
+  const answer = await reader.read(host, timeoutMs);
   if (
-    !answer?.entries ||
+    !answer?.rows ||
+    !answer.folders ||
+    !answer.names ||
     answer.began === undefined ||
     answer.ended === undefined ||
     answer.beganWall === undefined
   )
     return undefined;
   return {
-    entries: answer.entries,
-    ...(answer.uptime === undefined ? {} : { uptime: answer.uptime }),
+    rows: answer.rows,
+    folders: answer.folders,
+    names: answer.names,
     began: onThisClock(answer.began),
     ended: onThisClock(answer.ended),
     beganWall: answer.beganWall,
