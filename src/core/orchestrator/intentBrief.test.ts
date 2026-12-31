@@ -7,6 +7,7 @@ import {
   renderKeptAppToolMentions,
   withAppToolWords,
 } from "../axi/appToolWords";
+import { compactBrief, expandBrief } from "../tasks/briefReceipt";
 import { FLEET_STARTED_ANSWER_WORDS } from "./crewStartedWords";
 import {
   AFTER_MERGE_DELIVERY_RULE,
@@ -1287,6 +1288,178 @@ describe("the basis section (Task B, captain F3 A)", () => {
       { taskId: "ans9", eventId: 11, text: "Full specification: stable external pager." },
     ]);
     expect(briefText(parts)).toBe(renderBasisSection({ ...facts, reports }));
+  });
+
+  describe("a plan its reports repeat", () => {
+    const scope =
+      "The pager keeps its place while rows arrive, on the home and on every other computer.";
+    const steps =
+      "Store the cursor beside the page, then read the next page from the cursor alone.";
+    const mark = "[Left out here: another of its reports in this brief has the same words.]";
+    const history = (texts: string[], outcome = facts.outcome) => {
+      const section = renderBasisSection({
+        ...facts,
+        outcome,
+        reports: [...texts, outcome].map((text, index) => ({ event_id: 11 + index, text })),
+      });
+      return section.slice(section.indexOf("Report event 11:"), section.indexOf("\n\nIts card,"));
+    };
+
+    it("keeps the newest copy and leaves one mark for each stretch an older report repeats", () => {
+      expect(
+        history([
+          `First draft.\n\n## Scope\n\n${scope}\n\n${steps}\n\nOpen: which key?`,
+          `Second draft.\n\n## Scope\n\n${scope}\n\n${steps}\n\nThe key is the row's id.`,
+        ]),
+      ).toBe(
+        `Report event 11:\nFirst draft.\n\n${mark}\n\nOpen: which key?\nReport event 12:\nSecond draft.\n\n## Scope\n\n${scope}\n\n${steps}\n\nThe key is the row's id.`,
+      );
+    });
+
+    it("leaves out what the final answer repeats", () => {
+      expect(history([`Draft.\n\n${scope}`], `Approved.\n\n${scope}`)).toBe(
+        `Report event 11:\nDraft.\n\n${mark}`,
+      );
+    });
+
+    it("compares the reports of dropped work that recorded no final answer", () => {
+      const section = renderBasisSection(
+        {
+          ...facts,
+          outcome: undefined,
+          reports: [
+            { event_id: 11, text: `Draft.\n\n${scope}` },
+            { event_id: 12, text: `Later.\n\n${scope}` },
+          ],
+        },
+        "replacement",
+      );
+      expect(section).toContain(
+        `Report event 11:\nDraft.\n\n${mark}\nReport event 12:\nLater.\n\n${scope}`,
+      );
+    });
+
+    it("keeps a paragraph that differs by one word, and one no longer than the mark", () => {
+      const short = "Tests pass. ".repeat(20).slice(0, mark.length);
+      const older = `${short}\n\n${scope}`;
+      const newer = `${short}\n\n${scope.replace("every", "each")}`;
+      expect(history([older, newer])).toBe(
+        `Report event 11:\n${older}\nReport event 12:\n${newer}`,
+      );
+    });
+
+    it("counts the blank line inside a stretch when it weighs the stretch against the mark", () => {
+      const pair = (length: number) => `${"a".repeat(35)}\n\n${"b".repeat(length - 37)}`;
+      const longer = pair(mark.length + 1);
+      expect(history([`Old.\n\n${longer}`, `New.\n\n${longer}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\nReport event 12:\nNew.\n\n${longer}`,
+      );
+      const equal = pair(mark.length);
+      expect(history([`Old.\n\n${equal}`, `New.\n\n${equal}`])).toBe(
+        `Report event 11:\nOld.\n\n${equal}\nReport event 12:\nNew.\n\n${equal}`,
+      );
+    });
+
+    it("marks each stretch where it was, with the words between them kept", () => {
+      expect(
+        history([
+          `${scope}\n\nKeep ten rows.\n\n${steps}`,
+          `${scope}\n\nKeep fifty rows.\n\n${steps}`,
+        ]),
+      ).toBe(
+        `Report event 11:\n${mark}\n\nKeep ten rows.\n\n${mark}\nReport event 12:\n${scope}\n\nKeep fifty rows.\n\n${steps}`,
+      );
+    });
+
+    it("compares a numbered plan step by step", () => {
+      const plan = (rows: string) => `1. ${scope}\n\n2. Keep ${rows} rows.\n\n3. ${steps}`;
+      expect(history([`Old.\n\n${plan("ten")}`, `New.\n\n${plan("fifty")}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\n\n2. Keep ten rows.\n\n${mark}\nReport event 12:\nNew.\n\n${plan("fifty")}`,
+      );
+    });
+
+    const first = "const page = await rows.after(cursor);";
+    const rest =
+      "return page.length > 0 ? { rows: page, cursor: page.at(-1).id } : { rows: [], cursor };";
+    it.each([
+      ["a backtick fence", `\`\`\`ts\n${first}\n\n${rest}\n\`\`\``],
+      ["a tilde fence", `~~~ts\n${first}\n\n${rest}\n~~~`],
+      [
+        "a longer fence around a shorter one",
+        `\`\`\`\`md\n\`\`\`ts\n${first}\n\`\`\`\n\n${rest}\n\`\`\`\``,
+      ],
+      ["a fence that quotes the other kind", `~~~md\n\`\`\`\n${first}\n~~~~ts\n\n${rest}\n~~~`],
+      [
+        "a fence that shows a quoted one",
+        `\`\`\`md\n${first}\n> \`\`\`ts\n> rows\n> \`\`\`\n\n${rest}\n\`\`\``,
+      ],
+      ["a fence after one its quote ended", `> ~~~\n> rows\n\n~~~\n${first}\n\n${rest}\n~~~`],
+      ["preformatted HTML", `<pre>\n${first}\n\n${rest}\n</pre>`],
+      ["a fence in a list item", `1. \`\`\`ts\n   ${first}\n\n   ${rest}\n   \`\`\``],
+      ["indented code", `    ${first}\n\n\n\n    ${rest}`],
+      [
+        "a fence on the line after a numbered list",
+        `1. Read the page.\n2. Return it.\n\`\`\`ts\n${first}\n\n${rest}\n\`\`\``,
+      ],
+    ])("takes %s whole, so a changed one keeps every line", (_, code) => {
+      const changed = code.replace("after(cursor)", "after(cursor, 50)");
+      expect(history([`Old.\n\n${changed}\n\n${scope}`, `New.\n\n${code}\n\n${scope}`])).toBe(
+        `Report event 11:\nOld.\n\n${changed}\n\n${mark}\nReport event 12:\nNew.\n\n${code}\n\n${scope}`,
+      );
+      expect(history([`Old.\n\n${scope}\n\n${code}`, `New.\n\n${scope}\n\n${code}`])).toBe(
+        `Report event 11:\nOld.\n\n${mark}\nReport event 12:\nNew.\n\n${scope}\n\n${code}`,
+      );
+    });
+
+    it.each([
+      "Put ~~~ around each sample.",
+      "~50 rows fit on a page.",
+      "```rows.after``` names the call.",
+    ])("reads a line that opens no fence as prose: %s", (line) => {
+      expect(history([`${line}\n\n${scope}`, `New.\n\n${scope}`])).toBe(
+        `Report event 11:\n${line}\n\n${mark}\nReport event 12:\nNew.\n\n${scope}`,
+      );
+    });
+
+    it("sends a report with Windows line endings as it was written", () => {
+      const older = `Old.\r\n\r\n${scope}\r\n\r\nKeep ten rows.`;
+      expect(history([older, `New.\n\n${scope}`])).toBe(
+        `Report event 11:\n${older}\nReport event 12:\nNew.\n\n${scope}`,
+      );
+      expect(history([older, older])).toBe(`Report event 11:\n${mark}\nReport event 12:\n${older}`);
+    });
+
+    it("never cuts a code sample below pasted lines with Windows line endings", () => {
+      // Eleven dropped characters move the cut above the scope to the sample's blank line.
+      const pasted = "Row.\r\n".repeat(11);
+      const draft = (rows: string) =>
+        `${pasted}\n\`\`\`ts\nlimit(${rows});\n\ngo();\n\`\`\`\n\n${scope}`;
+      expect(history([draft("10"), draft("20")])).toBe(
+        `Report event 11:\n${draft("10")}\nReport event 12:\n${draft("20")}`,
+      );
+    });
+
+    it("reads back off the receipt as it was served", () => {
+      const texts = [
+        `First draft.\n\n${scope}\n\n${steps}\n\n${"An idea dropped later. ".repeat(20)}`,
+        `Second draft.\n\n${scope}\n\n${steps}\n\n${"The rest of the plan. ".repeat(20)}`,
+      ];
+      const reports = [...texts, facts.outcome].map((text, index) => ({
+        event_id: 11 + index,
+        text,
+      }));
+      const parts = basisSectionParts({ ...facts, taskId: "ans9", reports });
+      const { text, refs } = compactBrief(parts);
+      expect(refs.map((ref) => ref.event)).toEqual([12]);
+      expect(
+        expandBrief(
+          text,
+          { reports: refs },
+          (ref) => reports.find((report) => report.event_id === ref.event)?.text,
+        ),
+      ).toBe(briefText(parts));
+      expect(briefText(parts)).toContain(`First draft.\n\n${mark}`);
+    });
   });
 });
 

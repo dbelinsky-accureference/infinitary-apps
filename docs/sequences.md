@@ -185,7 +185,7 @@ If a further landing belongs to no task, it asks once with a plain reply button 
 
 The authorization rule has one home, `HANDOFF` in `src/core/prompts/cardContract.ts`, included once per persona; the first mate's planning and start parts of it are its plans guide, read when a choice, Start or build words, or authorized work to file or start comes (`docs/orchestrator-contract.md`, "Guides read when their moment comes").
 A by-key `tasks` read exposes the persisted closing `resolution` (card, action, time and submitted answers), including the dispatched `offer` when captured; lists omit it.
-Basis briefs retain full report and thread history alongside these facts.
+Basis briefs retain report and thread history alongside these facts, a report's repeats left out (`docs/task-record.md`, "Specification delivery and history").
 Legacy resolutions without capture retain their stored card.
 For an approved multi-piece plan, the first mate reuses existing successors and files the other pieces Queued (`when-ready`), under the approved answer's parent, or under the answer itself when it has none and there are two or more pieces, except a piece in another project, which keeps no parent, as `start_plan` files declared parts (`docs/task-graph.md`, "An approved plan's chain"), with that answer as basis.
 The answer's kind need not be `plan`; the existing basis check and briefing path remain the owners of grounding.

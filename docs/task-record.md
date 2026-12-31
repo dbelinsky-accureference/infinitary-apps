@@ -342,6 +342,7 @@ Reports, closing choices and exact first-turn briefs are exempt from timeline co
 So is any event whose data marks it `journal: true`, a record a replay reads back, such as a program's ask answers and its start (`docs/programs.md`).
 
 At dispatch the named verified basis carries its latest report once, as the answer, and every report before it as history, the full card and its full thread, plus the existing saved choice/answer reader.
+A stretch of an earlier report that a newer one repeats word for word gives way to a mark where the mark is shorter, so the newest copy stands alone (`withoutRepeats`, `src/core/orchestrator/intentBrief.ts`).
 No card or thread tail is cut from the implementation handoff.
 An existing `discovered-from` edge also delivers its origin's recorded findings, explicitly labelled provenance, not accepted scope or a basis routing discount.
 That context includes reports, cards and their media, never the origin's working branch or saved code; a finding moved to another project starts from that project's own code.
@@ -354,7 +355,8 @@ No natural language scan attaches a basis, no self-basis is invented, and same-s
 
 The brief a first turn serves is appended as a non-feed `briefed` event just before serving it; Activity leaves this host receipt out as evidence ("What Activity holds").
 The project's standing directions are not part of it: the first served turn of a conversation adds the current ones, and a later turn adds them again after they change (`docs/knowledge.md`, "Knowledge as needed").
-Each report the brief copies off a task's timeline is stored in the receipt as a reference to its event wherever the reference is smaller than the copy (`src/core/tasks/briefReceipt.ts`): a short stand-in naming the event in the text, and its offset, task, event id and the text's hash in `data.reports`.
+Each report the brief copies whole off a task's timeline is stored in the receipt as a reference to its event wherever the reference is smaller than the copy (`src/core/tasks/briefReceipt.ts`): a short stand-in naming the event in the text, and its offset, task, event id and the text's hash in `data.reports`.
+A report shortened because a newer one repeats it is stored as the text that was served.
 Report events are never compacted, so `TaskService.servedBrief` reads the receipt back as served, for the `tasks` query's `brief` and the record's timeline.
 It reads each named event alone, by its id, since the record's window reads the brief back on every read; only when an export has reloaded the report under a new event id does it search that task's reports for the one whose text hashes the same.
 The card is already a file the brief names, so the receipt holds its path; a card that could not be saved rides in the brief, and the receipt, whole.
@@ -463,7 +465,7 @@ It copies title, goal, intent (including the captain's words and constraints), p
 A title it copies from an unsafe data reader's follow-up is still the reader's words, so an agent reads it marked as the dropped task's, in the fresh task's title and in its "replaces" line (`TaskGraph.titleOrigins`, `docs/agents-reach.md`, "An unsafe data reader").
 The supervisor carries the basis, captain-named model and task-level delivery, autonomy and care declarations, but no session, chosen model/account, delivery outcome or escalation stamp.
 It dispatches through the ordinary Start path with fresh routing, not a tier increase, after pending retirement has finished.
-The replacement's brief reads its predecessors beside discovered-from origins, carrying their keys, full reports and saved work even when they never reported.
+The replacement's brief reads its predecessors beside discovered-from origins, carrying their keys, reports and saved work even when they never reported; the reports are shortened as a basis's are ("Specification delivery and history").
 The crewmate starts a fresh conversation and applies saved work itself; the working copy is not preloaded.
 The basis remains a specification, never a substitute for saved-work provenance.
 
@@ -894,7 +896,7 @@ This is a paged presentation of the query, not a storage change or a change to a
 Lists omit this material.
 This is evidence, not authorization interpreted by the host.
 The shared `HANDOFF` contract owns that agent judgment.
-Basis briefs hand over the matching offer as a file they name and quote the answers alongside full report and thread history.
+Basis briefs hand over the matching offer as a file they name and quote the answers alongside report and thread history ("Specification delivery and history").
 
 A missing basis on an existing successor can be repaired with `update_task basis` before a separate `start_now` call.
 Only open work that has never started can change its basis; unknown/self references are refused.

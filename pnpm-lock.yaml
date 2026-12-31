@@ -95,6 +95,9 @@ importers:
       koffi:
         specifier: 3.2.1
         version: 3.2.1
+      marked:
+        specifier: 18.0.11
+        version: 18.0.11
       onnxruntime-common:
         specifier: 1.24.3
         version: 1.24.3

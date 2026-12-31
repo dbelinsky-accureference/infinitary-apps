@@ -9,6 +9,7 @@ import {
   type WorkKind,
 } from "@shared/routingPolicy";
 import { RIGOR_WORDS } from "@shared/vocabulary";
+import { lexer, type Tokens } from "marked";
 import { type AppToolWordsMode, appTool, appToolWordsMode } from "../axi/appToolWords";
 import { ANSWER_CARD_AUTHORING, ANSWER_HANDOFF, BASIS_HANDOFF } from "../prompts/cardContract";
 import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
@@ -997,7 +998,7 @@ export type BasisBriefFacts = {
   /** The basis task's conversational handle. */
   key: string;
   /**
-   * Its id, which marks each report the section copies as that task's
+   * Its id, which marks each report the section copies whole as that task's
    * event, so the receipt can keep it by reference; without one the
    * reports are plain text.
    */
@@ -1119,7 +1120,7 @@ export function renderBasisSection(
 }
 
 /**
- * The basis section in pieces, each report it copies marked as its event.
+ * The basis section in pieces, each report it copies whole marked as its event.
  * `builder` is false for a review or repair assessment, whose basis is the
  * change it reads: it builds nothing, so it reads no builder's hand-over.
  */
@@ -1174,9 +1175,9 @@ export function basisSectionParts(
     lines.push(
       "",
       "Its earlier reports in chronological order (history, not additional approval):",
-      ...earlier.flatMap((entry) => [
-        `Report event ${entry.event_id}:`,
-        report(entry.event_id, entry.text),
+      ...withoutRepeats(earlier, facts.outcome).flatMap(({ event_id, text, whole }) => [
+        `Report event ${event_id}:`,
+        whole ? report(event_id, text) : text,
       ]),
     );
   }
@@ -1256,6 +1257,73 @@ export function basisSectionParts(
     lines.map((line) => [line]),
     "\n",
   );
+}
+
+// i18n-exempt: served to the crewmate in its brief, stays English
+const REPEATED_WORDS = "[Left out here: another of its reports in this brief has the same words.]";
+
+/**
+ * A text's paragraphs, each with the blank lines after it. A Markdown block or
+ * list item with blank lines of its own, such as a code sample, is one
+ * paragraph, so no part of it is ever compared alone. The lexer only says where
+ * to cut, because its tokens do not always add up to the text: a list's items
+ * miss the line break after the list. It also shortens Windows line endings,
+ * which moves every cut, so such a text stays one paragraph.
+ */
+function paragraphsOf(text: string): string[] {
+  const starts = [0];
+  let blockStart = 0;
+  for (const block of lexer(text)) {
+    let start = blockStart;
+    for (const { raw } of block.type === "list" ? (block as Tokens.List).items : [block]) {
+      if (text.endsWith("\n\n", start)) starts.push(start);
+      start += raw.length;
+    }
+    blockStart += block.raw.length;
+  }
+  if (blockStart !== text.length) return [text];
+  return starts.map((start, index) => text.slice(start, starts[index + 1]));
+}
+
+/**
+ * The earlier reports, oldest first, each stretch of paragraphs that a newer
+ * one or the final answer repeats word for word replaced by a mark where the
+ * mark is shorter. A report left `whole` is still its event's text,
+ * which the brief's receipt can keep by reference.
+ */
+function withoutRepeats(
+  earlier: readonly { event_id: number; text: string }[],
+  outcome = "",
+): { event_id: number; text: string; whole: boolean }[] {
+  const words = (paragraph: string) => paragraph.trimEnd();
+  const newer = new Set(paragraphsOf(outcome).map(words));
+  return earlier
+    .toReversed()
+    .map(({ event_id, text }) => {
+      const paragraphs = paragraphsOf(text);
+      let served = "";
+      let stretch = "";
+      let whole = true;
+      const endStretch = () => {
+        const repeated = words(stretch);
+        if (repeated.length > REPEATED_WORDS.length) {
+          served += REPEATED_WORDS + stretch.slice(repeated.length);
+          whole = false;
+        } else served += stretch;
+        stretch = "";
+      };
+      for (const paragraph of paragraphs) {
+        if (newer.has(words(paragraph))) stretch += paragraph;
+        else {
+          endStretch();
+          served += paragraph;
+        }
+      }
+      endStretch();
+      for (const paragraph of paragraphs) newer.add(words(paragraph));
+      return { event_id, text: whole ? text : served, whole };
+    })
+    .reverse();
 }
 
 /**

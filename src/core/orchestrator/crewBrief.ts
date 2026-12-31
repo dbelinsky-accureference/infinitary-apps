@@ -283,7 +283,7 @@ export class CrewBrief {
    * F3 A), then the project's knowledge lines. Runs at
    * dispatch, after the classifier - the kind is never sorted on any of
    * these lines - so a queued row is told the shape and rigor of the moment
-   * it starts. It answers in pieces, each report it copied marked as its
+   * it starts. It answers in pieces, each report it copied whole marked as its
    * event, for the receipt (`TaskService.recordBrief`).
    */
   mintBrief(
