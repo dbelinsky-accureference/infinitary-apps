@@ -12,6 +12,8 @@ export function forkChildProcess(entryPath: string): HostChildSpawner {
     spawn: (): HostChildProcess => {
       const child = fork(entryPath, [], {
         execArgv: [],
+        // Structured clone, as a utility process's messages are.
+        serialization: "advanced",
         stdio: ["ignore", "inherit", "inherit", "ipc"],
       });
       let stopped = false;

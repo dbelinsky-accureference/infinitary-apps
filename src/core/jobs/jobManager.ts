@@ -11,6 +11,12 @@ import { processRoots } from "../placed/processRoots";
 import type { ShellGroups } from "../placed/shellGroups";
 import { windowsJobs } from "../placed/windowsProcesses";
 import { hostPlatform } from "../platform";
+import {
+  pidKnown,
+  type StartedProcess,
+  startProcess,
+  whenStarted,
+} from "../processStarter/processStarter";
 import type { JobRowStore } from "../session/conversationRules";
 import type { TaskShell } from "../session/session";
 import type { AppDatabase } from "../storage/db";
@@ -125,7 +131,7 @@ type RunningJob = {
   ownerId: string;
   command: string;
   startedAt: number;
-  child: ReturnType<typeof spawn>;
+  child: StartedProcess;
   /** It runs on Windows, which has no process groups (`killGroup`). */
   windows: boolean;
   /** On Windows, the shell's birth `WindowsJobs.lead` answered: the shell leads a job of its own. */
@@ -315,7 +321,7 @@ export class JobManager {
       owner: input.ownerId,
       label: input.command,
     });
-    const child = spawn(command.file, command.args, {
+    const child = startProcess(command.file, command.args, {
       cwd: input.cwd,
       env,
       // Its own process group, so killing a job kills what it spawned. On
@@ -330,25 +336,25 @@ export class JobManager {
       stdio: ["ignore", "pipe", "pipe"],
     });
     let led: string | undefined;
-    if (child.pid) {
-      const releaseRoot = processRoots.add(child.pid, input.ownerId);
+    whenStarted(child, (pid) => {
+      const releaseRoot = processRoots.add(pid, input.ownerId);
       // Detached, the shell leads a group numbered after it, which a program
       // it starts in the background stays in after the shell ends. On
       // Windows the shell leads a job instead, numbered after it the same way.
       // Inside the crew job, under the crew's memory ceiling (../placed/windowsCrew.ts).
       led = windows
-        ? windowsJobs.lead(child.pid, undefined, { owner: input.ownerId, label: input.command })
+        ? windowsJobs.lead(pid, undefined, { owner: input.ownerId, label: input.command })
         : undefined;
       const shellEnded = !windows
-        ? this.options.shellGroups?.add(child.pid, input.ownerId)
+        ? this.options.shellGroups?.add(pid, input.ownerId)
         : led
-          ? this.options.shellGroups?.add(child.pid, input.ownerId, led)
+          ? this.options.shellGroups?.add(pid, input.ownerId, led)
           : undefined;
       child.once("exit", () => {
         releaseRoot();
         shellEnded?.();
       });
-    }
+    });
     const job: RunningJob = {
       id,
       ownerId: input.ownerId,
@@ -554,6 +560,7 @@ export class JobManager {
   private async readJob(
     job: RunningJob,
   ): Promise<{ below: { id: number; started: string }[]; found: ProcessReading[] } | undefined> {
+    await pidKnown(job.child);
     const root = job.child.pid;
     if (!root) return { below: [], found: [] };
     const endedBefore = ended(job);
@@ -688,11 +695,15 @@ export function stillRunning(
  * and with no such job, its tree.
  */
 export function killGroup(
-  job: { child: ReturnType<typeof spawn>; windows: boolean; led?: string },
+  job: { child: StartedProcess; windows: boolean; led?: string },
   signal: NodeJS.Signals,
 ): void {
   const pid = job.child.pid;
-  if (!pid) return;
+  if (!pid) {
+    // Asked to start and not yet known: the starter ends it (../processStarter).
+    job.child.kill(signal);
+    return;
+  }
   if (job.windows) {
     // Git Bash's exec ends the program that started each script or program,
     // so the programs the shell starts, a heavy run's wrapper and what it

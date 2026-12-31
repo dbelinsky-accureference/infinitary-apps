@@ -4,6 +4,7 @@ import type { HookRun } from "@shared/hooks";
 import { hostEnv, withTaskGitKey } from "../hostEnv";
 import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
+import { type StartedProcess, startProcess, whenStarted } from "../processStarter/processStarter";
 import { asTaskProgram } from "../taskPrograms";
 import { endWindowsTree } from "../tasks/windowsTree";
 import { keptCopyPath, runLine } from "./hookCommand";
@@ -84,7 +85,7 @@ export async function runHook(
       context.signal?.removeEventListener("abort", onAbort);
       done(end);
     };
-    let child: ReturnType<typeof spawn>;
+    let child: StartedProcess;
     try {
       const options = {
         cwd: context.cwd,
@@ -99,9 +100,10 @@ export async function runHook(
       const command = windows
         ? undefined
         : asTaskProgram("/bin/sh", ["-c", line], platform, { owner: context.owner, label: line });
+      // Windows alone runs the line through `shell`, which Node's own start does.
       child = command
-        ? spawn(command.file, command.args, options)
-        : spawn(line, { ...options, shell: true });
+        ? startProcess(command.file, command.args, options)
+        : (spawn(line, { ...options, shell: true }) as unknown as StartedProcess);
     } catch (caught) {
       finish({
         ran: false,
@@ -110,7 +112,10 @@ export async function runHook(
       });
       return;
     }
-    const release = child.pid !== undefined ? processRoots.add(child.pid, context.owner) : () => {};
+    let release = () => {};
+    whenStarted(child, (pid) => {
+      release = processRoots.add(pid, context.owner);
+    });
     const end = () => {
       try {
         if (child.pid !== undefined && !windows) process.kill(-child.pid, "SIGKILL");

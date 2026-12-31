@@ -99,6 +99,7 @@ import {
   nativeStandbyLock,
 } from "./host/nativeSecrets";
 import { openWindowStandIn } from "./host/openWindowStandIn";
+import { startProcessStarter } from "./host/processStarter";
 import { chooseSecretRecoveryPaths } from "./host/secretRecoveryDialogs";
 import { sessionScreen } from "./host/sessionScreen";
 import { broadcast, registerIpc } from "./ipc";
@@ -281,6 +282,7 @@ export async function startApp(
       args: app.isPackaged ? [] : [app.getAppPath()],
     });
   }
+  startProcessStarter(mainDir);
   const rendererSource = defaultRendererSourceOptions(mainDir);
 
   // Privileged schemes must be registered before the app is ready, all in

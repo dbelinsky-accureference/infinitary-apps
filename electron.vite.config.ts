@@ -94,6 +94,9 @@ export default defineConfig({
           // axi-sdk-js writes process.exitCode (src/core/axi/axiProcess.ts).
           axiProcess: resolve(__dirname, "src/core/axi/axiProcess.ts"),
           programProcess: resolve(__dirname, "src/core/program/programProcess.ts"),
+          // The process that starts the app's programs on Linux, also a utility
+          // process, small so that starting from it is quick (src/core/processStarter/).
+          starterProcess: resolve(__dirname, "src/core/processStarter/starterProcess.ts"),
           panelProcess: resolve(__dirname, "src/core/panels/panelProcess.ts"),
           // The process one file the files command copies is set aside in, so
           // its handle's close never drops the app's own locks (src/core/files/).

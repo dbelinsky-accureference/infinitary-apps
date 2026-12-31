@@ -97,6 +97,12 @@
       "group": "First mate and crew"
     },
     {
+      "name": "processStarter",
+      "path": "src/core/processStarter",
+      "about": "On Linux, starts the app's programs from a small process of its own",
+      "group": "The app's upkeep"
+    },
+    {
       "name": "pi",
       "path": "src/core/pi",
       "about": "Sessions through Pi: the crew's tools, accounts and card checks",
@@ -939,6 +945,16 @@
     },
     {
       "from": "jobs",
+      "to": "processStarter",
+      "why": "starts each crew shell"
+    },
+    {
+      "from": "workspace",
+      "to": "processStarter",
+      "why": "starts git"
+    },
+    {
+      "from": "jobs",
       "to": "shared",
       "why": "cuts long output"
     },
@@ -1275,7 +1291,7 @@
     {
       "from": "placed",
       "to": "workspace",
-      "why": "copies working copies in git bundles"
+      "why": "copies working copies in git bundles and reads the system journal"
     },
     {
       "from": "plugins",

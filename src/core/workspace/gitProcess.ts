@@ -1,5 +1,5 @@
-import { spawn } from "node:child_process";
 import { hostPlatform } from "../platform";
+import { startProcess } from "../processStarter/processStarter";
 
 /**
  * One git process the host runs (`git.ts`), and its output: the whole of
@@ -42,11 +42,11 @@ export function runGitProcess(
       reject(Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" }));
       return;
     }
-    const child = spawn(file, args, { env: options.env, detached: ownGroup });
+    const child = startProcess(file, args, { env: options.env, detached: ownGroup });
     if (options.input !== undefined) {
       // A git that ended before it read all of it breaks the pipe; its exit says why.
-      child.stdin.on("error", () => {});
-      child.stdin.end(options.input);
+      child.stdin?.on("error", () => {});
+      child.stdin?.end(options.input);
     }
     const output = { stdout: [] as Buffer[], stderr: [] as Buffer[] };
     const bytes = { stdout: 0, stderr: 0 };
@@ -57,15 +57,16 @@ export function runGitProcess(
       if (killed || child.exitCode !== null || child.signalCode !== null) return;
       killed = true;
       failure ??= why;
-      // Its helpers hold these pipes too: the run ends when git does.
-      child.stdout.destroy();
-      child.stderr.destroy();
       try {
         if (ownGroup && child.pid !== undefined) process.kill(-child.pid, "SIGTERM");
         else child.kill("SIGTERM");
       } catch {
         child.kill("SIGTERM");
       }
+      // Its helpers hold these pipes too: the run ends when git does. Dropped
+      // after the kill, which a starter that has seen them close no longer hears.
+      child.stdout?.destroy();
+      child.stderr?.destroy();
     };
     const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
     const onAbort = () => stop(signal ? abortError(signal) : undefined);
@@ -91,7 +92,7 @@ export function runGitProcess(
       reject(Object.assign(error, { cmd, stdout, stderr }));
     };
     for (const stream of ["stdout", "stderr"] as const) {
-      child[stream].on("data", (chunk: Buffer) => {
+      child[stream]?.on("data", (chunk: Buffer) => {
         const room = maxBuffer - bytes[stream];
         bytes[stream] += chunk.length;
         output[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
@@ -104,8 +105,8 @@ export function runGitProcess(
     }
     child.on("error", (caught) => {
       failure ??= caught;
-      child.stdout.destroy();
-      child.stderr.destroy();
+      child.stdout?.destroy();
+      child.stderr?.destroy();
       settle(null, null);
     });
     child.once("close", settle);

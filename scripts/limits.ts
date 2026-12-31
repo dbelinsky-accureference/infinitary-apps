@@ -55,6 +55,12 @@ const physical = (way: string): LimitEntry => ({ rests: "physical limit", way })
 
 /** Each limit that rests on a fact, consent or a physical limit, by file, with its way out. */
 export const LIMITS: Record<string, Record<string, LimitEntry>> = {
+  // The starter's flow control (docs/architecture.md §17, "Starting programs on Linux").
+  "src/core/processStarter/starterProcess.ts": {
+    UNTAKEN_MAX: physical(
+      "the starter stops reading a program with 1 MiB of output the app has not taken, which holds the program on its full pipe; it reads on as the app takes it",
+    ),
+  },
   // A person's hooks cross the connection with each prompt and their kept
   // copies travel in the personal set (docs/hooks.md); the list and each
   // copy stay inside one message and one set.
