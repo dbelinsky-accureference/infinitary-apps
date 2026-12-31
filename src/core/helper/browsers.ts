@@ -498,8 +498,9 @@ export class ComputerBrowsers {
     task: string,
     appTools: readonly BoundTool[],
     appHome?: (command: string) => Promise<Record<string, unknown>>,
+    shellMaxBytes?: number,
   ): TaskShell {
-    return this.channel.grantAppTools(task, appTools, appHome);
+    return this.channel.grantAppTools(task, appTools, appHome, shellMaxBytes);
   }
 
   /** The task's conversation closed for good here: its browser goes, and its command answers nothing more. */

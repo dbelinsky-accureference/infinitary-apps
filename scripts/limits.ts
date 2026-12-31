@@ -367,7 +367,10 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/axi/appToolAnswers.ts": {
     SHELL_WHOLE_MAX_CHARACTERS: physical(
-      "a task key overview past it names its longest fields in omitted with their character size, each read whole via tasks --key <KEY> --field <name>",
+      "a task key overview past it names its longest fields in omitted with their character size, each read in pages via tasks --key <KEY> --field <name>",
+    ),
+    CLAUDE_SHELL_MAX_BYTES: physical(
+      "past it the client saves the whole output of a Claude crewmate's successful Bash command to a file and names it, which Read opens; a failed command's output follows the client's own cut instead; a task key overview past it names its longest fields as SHELL_WHOLE_MAX_CHARACTERS's does",
     ),
     RATE_LIMIT_LOW_WATERMARK: physical(
       "only hides plentiful rateLimit metadata on command output; remaining below it is always shown and direct tools keep the full header",

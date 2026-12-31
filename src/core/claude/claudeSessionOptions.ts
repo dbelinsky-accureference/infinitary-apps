@@ -5,6 +5,7 @@ import {
   SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { AutoReviewRules } from "@shared/approvalMode";
+import { CLAUDE_SHELL_MAX_BYTES } from "../axi/appToolAnswers";
 import { hostPlatform } from "../platform";
 import { compactionNow, SESSION_COMPACTION } from "../session/compaction";
 import type { SessionCompaction, SessionSpec } from "../session/session";
@@ -109,9 +110,16 @@ export const CLAUDE_COMMAND_TIME_CEILING_MS = 3 * 24 * 60 * 60 * 1000;
  * (`claudeCommandTimeLimit.integration.test.ts`). The default itself,
  * `BASH_DEFAULT_TIMEOUT_MS`, stays the client's own: it is also the
  * 2-minute limit of every ordinary command started without one.
+ *
+ * With it goes the client's limit on a command's output, half the client's
+ * own default because a crewmate's context carries every byte on each later
+ * request. The client saves a longer output whole to a file and serves its
+ * start with the file's path (`claudeCommandOutput.integration.test.ts`).
+ * A failed command's output it cuts at 10,000 characters, whatever this says.
  */
 export const CLAUDE_CODING_ENV = {
   BASH_MAX_TIMEOUT_MS: String(CLAUDE_COMMAND_TIME_CEILING_MS),
+  BASH_MAX_OUTPUT_LENGTH: String(CLAUDE_SHELL_MAX_BYTES),
 } as const;
 
 /** Claude clamps this to its model window, then subtracts output room and a 13k buffer. */
@@ -412,7 +420,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       // The account's own login and nothing ambient, none of the
       // person's Claude notes, plus the session state events the settle rule
       // reads, the output bound, for the seat none of the client's per-turn
-      // extras, and for a coding session the longest command time limit.
+      // extras, and for a coding session the command time and output limits.
       env: {
         ...claudeSessionEnv(input.env, input.configDir),
         ...CLAUDE_SESSION_ENV,

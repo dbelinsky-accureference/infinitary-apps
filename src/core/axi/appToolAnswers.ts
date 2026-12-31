@@ -21,12 +21,24 @@ export type ShapedAppAnswer = {
 };
 
 /**
- * The command answer a crewmate's shell hands its model whole: Claude Code's
- * Bash tool cuts output past 30,000 characters (its BASH_MAX_OUTPUT_LENGTH
- * default, which the app does not raise), below Pi's shell, which keeps
- * 32,768 (`OUTPUT_CAP` in src/core/jobs/jobManager.ts).
+ * The longest `tasks` key overview any crewmate's command answers, below what
+ * Pi's shell keeps, 32,768 characters (`OUTPUT_CAP` in
+ * src/core/jobs/jobManager.ts).
  */
 export const SHELL_WHOLE_MAX_CHARACTERS = 30_000;
+/**
+ * The output of a successful command that a Claude crewmate's Bash tool hands
+ * its model whole: the app sets it as the client's BASH_MAX_OUTPUT_LENGTH
+ * (`CLAUDE_CODING_ENV` in src/core/claude/claudeSessionOptions.ts), which
+ * counts bytes.
+ */
+export const CLAUDE_SHELL_MAX_BYTES = 15_000;
+
+/** The bytes `backend`'s shell shows whole, where they are fewer than `SHELL_WHOLE_MAX_CHARACTERS` allows. */
+export function shellMaxBytes(backend: string): number | undefined {
+  return backend === "claude" ? CLAUDE_SHELL_MAX_BYTES : undefined;
+}
+
 /** Room for the one line a parked answer is read back under (`renderAppToolReply`'s earlier lead). */
 const EARLIER_LEAD_ROOM = 200;
 const GITHUB_FIELDS_HINT_CHARS = 2_000;
@@ -85,9 +97,12 @@ function serializedLength(value: unknown): { as: "text" | "json"; chars: number 
 }
 
 /** Measured as `renderAppToolReply` prints a shaped answer: one TOON object with its help, and a newline. */
-function fitsShellWhole(shaped: ShapedAppAnswer): boolean {
-  const printed = encode({ ...shaped.data, help: shaped.help }).length + 1;
-  return printed <= SHELL_WHOLE_MAX_CHARACTERS - EARLIER_LEAD_ROOM;
+function fitsShellWhole(shaped: ShapedAppAnswer, maxBytes = Number.POSITIVE_INFINITY): boolean {
+  const printed = `${encode({ ...shaped.data, help: shaped.help })}\n`;
+  return (
+    printed.length <= SHELL_WHOLE_MAX_CHARACTERS - EARLIER_LEAD_ROOM &&
+    Buffer.byteLength(printed) <= maxBytes - EARLIER_LEAD_ROOM
+  );
 }
 
 function countBy(values: Iterable<string>): Record<string, number> {
@@ -134,6 +149,7 @@ function shapeTasksKeyOverview(
   commandName: string,
   params: Record<string, unknown>,
   rawText: string,
+  maxBytes?: number,
 ): ShapedAppAnswer | undefined {
   const heading = TASKS_LIST_HEADING.exec(rawText);
   if (!heading) return undefined;
@@ -215,7 +231,7 @@ function shapeTasksKeyOverview(
     .sort((a, b) => b.chars - a.chars || a.field.localeCompare(b.field));
   let shaped = shape();
   for (const { field, as, chars } of sizes) {
-    if (fitsShellWhole(shaped)) break;
+    if (fitsShellWhole(shaped, maxBytes)) break;
     delete kept[field];
     omitted.set(field, {
       field,
@@ -282,6 +298,7 @@ function shapeTasksAnswer(
   commandName: string,
   params: Record<string, unknown>,
   rawText: string,
+  maxBytes?: number,
 ): ShapedAppAnswer | undefined {
   // i18n-exempt: matches TASKS_QUERY_TOOL's English empty-list marker
   if (rawText === "No tasks match.") {
@@ -389,13 +406,13 @@ function shapeTasksAnswer(
     }
   }
   if (typeof params.key === "string" && !params.field) {
-    return shapeTasksKeyOverview(commandName, params, rawText);
+    return shapeTasksKeyOverview(commandName, params, rawText, maxBytes);
   }
   // A parked `tasks --key` answer read back via the bare command arrives with
   // empty params; detect a single-row key overview by its overview note or
   // non-list fields so it is never flattened by the list shaper.
   if (looksLikeTasksKeyOverview(rawText)) {
-    return shapeTasksKeyOverview(commandName, params, rawText);
+    return shapeTasksKeyOverview(commandName, params, rawText, maxBytes);
   }
   return shapeTasksList(commandName, rawText);
 }
@@ -943,6 +960,7 @@ function shapeNoteProgressAnswer(rawText: string): ShapedAppAnswer | undefined {
 /**
  * Shapes a raw app-tool answer into AXI-compliant structured data + contextual
  * `help` lines for command output. Direct tool calls never call this.
+ * `maxBytes` is what the asking shell shows whole (`shellMaxBytes`).
  */
 export function shapeAppToolAnswer(
   commandName: string,
@@ -950,11 +968,12 @@ export function shapeAppToolAnswer(
   toolName: string,
   params: Record<string, unknown>,
   rawText: string,
+  maxBytes?: number,
 ): ShapedAppAnswer {
   let shaped: ShapedAppAnswer | undefined;
   switch (toolName) {
     case "tasks":
-      shaped = shapeTasksAnswer(commandName, params, rawText);
+      shaped = shapeTasksAnswer(commandName, params, rawText, maxBytes);
       break;
     case "read_workflow":
       shaped = shapeReadWorkflowAnswer(commandName, params, rawText);

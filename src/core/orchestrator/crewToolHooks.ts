@@ -8,6 +8,7 @@ import { formatDurationShort } from "@shared/quotaSignals";
 import { isPullRepair } from "@shared/routingPolicy";
 import { planOf } from "@shared/taskPlan";
 import { branchWorkGoesInto, goesIntoOwnBranch } from "@shared/workingBranch";
+import { shellMaxBytes } from "../axi/appToolAnswers";
 import {
   CARD_AXI_COMMAND,
   CHANGE_AXI_COMMAND,
@@ -470,7 +471,7 @@ export class CrewToolHooks {
     taskId: string,
     spec: Pick<
       import("../session/session").SessionSpec,
-      "tools" | "appCommands" | "appCommandTool" | "shell" | "cwd"
+      "tools" | "appCommands" | "appCommandTool" | "shell" | "cwd" | "binding"
     >,
     commitName?: (
       cwd: string,
@@ -485,8 +486,11 @@ export class CrewToolHooks {
       // shell is granted the bridged tools it is also served.
       const bridged = spec.appCommands ?? spec.tools.filter((tool) => isBridgedAppTool(tool.name));
       if (bridged.length > 0)
-        shell = taskCommands.grantAppTools(taskId, bridged, (command) =>
-          this.appCommandHome(taskId, command),
+        shell = taskCommands.grantAppTools(
+          taskId,
+          bridged,
+          (command) => this.appCommandHome(taskId, command),
+          shellMaxBytes(spec.binding.backend),
         );
     }
     // Its git reaches a code host only through the app's endpoint, with this

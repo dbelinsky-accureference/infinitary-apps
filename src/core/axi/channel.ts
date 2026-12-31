@@ -188,6 +188,8 @@ export type TaskTools = {
   appTools?: readonly BoundTool[];
   /** Optional read-only state provider for each bare app-tool command's home view. */
   appHome?: (command: string) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  /** What the task's shell shows whole (`AppToolGrant.shellMaxBytes`). */
+  shellMaxBytes?: number | undefined;
 };
 
 /** A captain's ask the contract refuses as it is written: the command exits 2. */
@@ -470,17 +472,20 @@ export class AxiChannel {
   /**
    * Grants the session's bound crewmate app tools (and optional bare-command
    * state reader) to `taskId`, preserving any existing tools already granted
-   * on that task.
+   * on that task. `shellMaxBytes` is the opened session's own, never kept from
+   * the task's earlier one, which another runtime may have run.
    */
   grantAppTools(
     taskId: string,
     appTools: readonly BoundTool[],
     appHome?: TaskTools["appHome"],
+    shellMaxBytes?: number,
   ): { env: Record<string, string>; path: string[] } {
     const existing = this.grants.get(taskId)?.tools ?? {};
     return this.grant(taskId, {
       ...existing,
       appTools,
+      shellMaxBytes,
       ...(appHome ? { appHome } : existing.appHome ? { appHome: existing.appHome } : {}),
     });
   }

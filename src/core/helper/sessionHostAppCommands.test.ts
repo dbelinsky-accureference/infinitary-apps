@@ -1,4 +1,6 @@
+import type { PlacedSpec } from "@shared/work";
 import { describe, expect, it } from "vitest";
+import { scriptedClaudeWorld } from "../../../tests/helpers/scriptedClaudeContract";
 import { placed, sessionHostHooks } from "../../../tests/helpers/sessionHostWorld";
 import { isBridgedAppTool } from "../axi/appToolRegistry";
 import { sandboxedCrewSpec } from "../axi/crewCommandTool";
@@ -16,16 +18,18 @@ sessionHostHooks();
 function channel() {
   const granted: string[][] = [];
   const homes: (((command: string) => Promise<Record<string, unknown>>) | undefined)[] = [];
+  const shellLimits: (number | undefined)[] = [];
   const commands: NonNullable<SessionHostOptions["commands"]> = {
     grant: () => ({ shell: { env: {}, path: [] } }),
-    grantAppTools: (_task, tools, appHome) => {
+    grantAppTools: (_task, tools, appHome, shellMaxBytes) => {
       granted.push(tools.map((tool) => tool.name));
       homes.push(appHome);
+      shellLimits.push(shellMaxBytes);
       return { env: { INFINITARY_AXI_KEY: "/channel/key" }, path: ["/app/axi-bin"] };
     },
     close: () => {},
   };
-  return { commands, granted, homes };
+  return { commands, granted, homes, shellLimits };
 }
 
 describe("a conversation on a computer that runs work", () => {
@@ -42,6 +46,25 @@ describe("a conversation on a computer that runs work", () => {
     );
     expect(granted.map((names) => names.toSorted())).toEqual([bridged.toSorted()]);
     expect(at.opened[0]?.shell?.path).toContain("/app/axi-bin");
+  });
+
+  it("tells its commands how much its shell shows only where Claude runs it", async () => {
+    const { commands, shellLimits } = channel();
+    const claude = await scriptedClaudeWorld();
+    const at = await placed({ claude, commands });
+    const open = (task: string, spec: PlacedSpec) =>
+      at.order("inf:session:open", [{ orderId: `open:${task}`, task, spec }]);
+    try {
+      await open("pi-task", at.spec);
+      await open("claude-task", {
+        ...at.spec,
+        binding: { backend: "claude" },
+        model: claude.model,
+      });
+      expect(shellLimits).toEqual([undefined, 15_000]);
+    } finally {
+      if (!claude.released()) claude.endClient();
+    }
   });
 
   it("serves its bridged tools and grants them to its shell too when the home asks for tools", async () => {
