@@ -86,6 +86,19 @@ function holding(entry: string): number[] {
     });
 }
 
+/** The process group of `pid`, or undefined once it has ended. */
+function groupOf(pid: number): number | undefined {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // After the name, which may itself hold spaces: state, parent, group.
+    const group = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[2]);
+    // Negated, 1 and 0 would name far more than one group.
+    return group > 1 ? group : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function signalIfRunning(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(pid, signal);
@@ -183,7 +196,12 @@ class Started extends EventEmitter implements StartedProcess {
     this.stderr.take(Buffer.from(`${STARTER_ENDED}\n`));
     if (this.pid === undefined) {
       // It may be running with no number heard. It is not started again.
-      for (const pid of holding(`${START_MARK}=${this.mark}`)) signalIfRunning(pid, "SIGKILL");
+      for (const pid of holding(`${START_MARK}=${this.mark}`)) {
+        // A start with a group of its own is ended by group, which also ends
+        // what has no mark or began after the search.
+        const group = this.detached ? groupOf(pid) : undefined;
+        signalIfRunning(group === undefined ? pid : -group, "SIGKILL");
+      }
       this.emit("error", new Error(STARTER_ENDED));
       this.close(null, null);
       return;

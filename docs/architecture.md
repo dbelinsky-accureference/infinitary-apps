@@ -1060,7 +1060,8 @@ On Linux the app therefore keeps one small utility process, the starter (`src/co
 - A program started by the starter has no `pid` until the starter answers, so a caller records its owner with `whenStarted`, and a `kill` asked earlier reaches the program, with its group when it leads one.
 - The starter stops reading a program's output once `UNTAKEN_MAX` bytes wait for the app.
 - When the starter dies, the app stops every program that had not closed, with what is left of its group, and reports it interrupted, never succeeded, since nothing can read it or report its end.
-  A program whose number had not arrived is found by the `INFINITARY_START` entry the app put in its environment.
+  A program whose number had not arrived is found by the `INFINITARY_START` entry the app put in its environment, and one that leads a group is ended with that group.
+  A group in which no process still has the entry is not found.
   The next start launches another starter, up to `STARTER_LAUNCHES` in all; after that the app starts its programs itself.
 - Its programs stay under the app in the process tree, so ownership read from ancestry holds.
 

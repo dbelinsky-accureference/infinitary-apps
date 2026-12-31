@@ -74,11 +74,17 @@ function running(pid: number): boolean {
   }
 }
 
-/** A script that writes its own child's number to a file and waits on it. */
-function sleeper() {
+/**
+ * A script that writes its own child's number to a file and waits on it. A
+ * `bare` child has nothing in its environment, and writes the number itself
+ * once that is so.
+ */
+function sleeper({ bare = false } = {}) {
   const file = join(scratchDir("inf-starter-"), "pid");
   return {
-    script: `sleep 30 & echo $! > '${file}'; wait`,
+    script: bare
+      ? `env -i /bin/sh -c 'echo $$ > "$0"; exec /bin/sleep 30' '${file}' & wait`
+      : `sleep 30 & echo $! > '${file}'; wait`,
     pid: () =>
       vi.waitFor(() => {
         const pid = Number(readFileSync(file, "utf8"));
@@ -298,10 +304,10 @@ describe.skipIf(process.platform !== "linux")("programs the starter process star
     await vi.waitFor(() => expect(ends).toEqual([null]), 10_000);
   });
 
-  it("stops a program whose starter died before the app heard its number", async () => {
+  it("stops the whole group of a program whose starter died before the app heard its number", async () => {
     const { unheard, pid } = await starter();
     unheard.add("started");
-    const sleeping = sleeper();
+    const sleeping = sleeper({ bare: true });
     const run = git(sleeping.script, { timeoutMs: 60_000 });
     const rejected = expect(run).rejects.toMatchObject({ message: STARTER_ENDED });
     const child = await sleeping.pid();
