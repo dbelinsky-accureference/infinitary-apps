@@ -63,15 +63,17 @@ async function reported(
   const levels = { ...LEVELS };
   /** Models a case leaves no room on, each with the percent of its allowance left. */
   const spent: { provider: string; id: string; left: number }[] = [];
+  const textOnly = new Set([TERRA.id]);
   /** What a case does as a model's conversation opens, by model; throwing opens nothing. */
   const onOpen = new Map<string, () => void | Promise<void>>();
   const open = async (spec: SessionSpec) => {
     if (spec.model) await onOpen.get(keyOf(spec.model))?.();
     const crewmate = fakeCrewmate(spec.model ? { model: spec.model } : {});
-    if (spec.model?.id === TERRA.id) {
+    const id = spec.model?.id;
+    if (id && textOnly.has(id)) {
       const { prompt } = crewmate;
       crewmate.prompt = async (text, images, order) => {
-        refuseUnreadablePictures({ name: TERRA.id, input: ["text"] }, images);
+        refuseUnreadablePictures({ name: id, input: ["text"] }, images);
         return prompt(text, images, order);
       };
     }
@@ -87,7 +89,7 @@ async function reported(
         slotsFor: (model) => levels[keyOf(model)] ?? [],
         capabilityFor: ({ id }) => ({
           reasoning: true,
-          input: id === TERRA.id ? ["text"] : ["text", "image"],
+          input: textOnly.has(id) ? ["text"] : ["text", "image"],
           contextWindow: 272_000,
         }),
         spent,
@@ -139,6 +141,7 @@ async function reported(
     opened,
     levels,
     spent,
+    textOnly,
     onOpen,
     builder,
     builderId,
@@ -270,7 +273,18 @@ describe("the model an open review's next round reads on", () => {
       await reportTurn(env.builder, env.builderId, `${REPORT} Proof run ${revision}.`);
       await tick();
     };
-    return { ...env, reviewId, passes, returns };
+    const kept = keepImages(randomUUID(), [solidPng(40, 200, 120)]);
+    const images = loadImages(kept);
+    const sendsPicture = () =>
+      env.supervisor.steer.steerCrewmate(reviewId, "Compare it with this.", "captain", {
+        images,
+        attachments: kept,
+      });
+    /** The pictures each prompt of a conversation carried, by their bytes. */
+    const picturesOf = (crewmate: FakeCrewmate | undefined) =>
+      crewmate?.promptImageCalls.map((sent) => sent?.map(({ data }) => data));
+    const picture = images.map(({ data }) => data);
+    return { ...env, reviewId, passes, returns, sendsPicture, picturesOf, picture };
   }
 
   it("moves to Sol for the passed commit, and back to Astra once the code changed", async () => {
@@ -401,18 +415,7 @@ describe("the model an open review's next round reads on", () => {
     env.levels[keyOf(OPUS)] = [];
     env.levels[keyOf(TERRA)] = ["high"];
     env.holds(LATER, EDITED);
-    const kept = keepImages(randomUUID(), [solidPng(40, 200, 120)]);
-    const images = loadImages(kept);
-    const sendsPicture = () =>
-      env.supervisor.steer.steerCrewmate(env.reviewId, "Compare it with this.", "captain", {
-        images,
-        attachments: kept,
-      });
-    /** The pictures each prompt of a conversation carried, by their bytes. */
-    const picturesOf = (crewmate: FakeCrewmate | undefined) =>
-      crewmate?.promptImageCalls.map((sent) => sent?.map(({ data }) => data));
-    const picture = images.map(({ data }) => data);
-    return { ...env, sendsPicture, picturesOf, picture };
+    return env;
   }
 
   it.each([
@@ -540,6 +543,19 @@ describe("the model an open review's next round reads on", () => {
     expect(env.roundLines(env.reviewId).at(-1)).toMatch(
       /gpt-6\.2-sol reads this round: .*cannot read the pictures/,
     );
+  });
+
+  it("leaves Sol for the passed code when a message brings a picture Sol cannot read", async () => {
+    const env = await passedOnAstra();
+    env.textOnly.add(SOL.id);
+    await env.returns(PASSED, READING);
+    await env.passes();
+    await env.sendsPicture();
+    await tick();
+
+    expect(env.opened[2]?.promptCalls).toHaveLength(1);
+    expect(env.specs.at(-1)).toMatchObject({ taskId: env.reviewId, model: ASTRA });
+    expect(env.picturesOf(env.opened.at(-1))).toEqual([env.picture]);
   });
 
   it("leaves Sol for the passed code once Sol's allowance is nearly spent", async () => {
